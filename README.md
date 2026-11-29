@@ -33,19 +33,20 @@
 
 ## Contents
 1. [What Vermilion Editor is](#what-vermilion-editor-is)
-2. [Status](#status)
-3. [The window](#the-window)
-4. [Planned features](#planned-features)
-5. [The AI agent](#the-ai-agent)
-6. [ctxmon (model monitor)](#ctxmon-model-monitor)
-7. [Project file](#project-file)
-8. [Configuration and data](#configuration-and-data)
-9. [Building](#building)
-10. [Repository layout](#repository-layout)
-11. [How the project is developed](#how-the-project-is-developed)
-12. [Roadmap](#roadmap)
-13. [Feedback](#feedback)
-14. [Licence](#licence)
+2. [How it compares](#how-it-compares)
+3. [Status](#status)
+4. [The window](#the-window)
+5. [Planned features](#planned-features)
+6. [The AI agent](#the-ai-agent)
+7. [ctxmon (model monitor)](#ctxmon-model-monitor)
+8. [Project file](#project-file)
+9. [Configuration and data](#configuration-and-data)
+10. [Building](#building)
+11. [Repository layout](#repository-layout)
+12. [How the project is developed](#how-the-project-is-developed)
+13. [Roadmap](#roadmap)
+14. [Feedback](#feedback)
+15. [Licence](#licence)
 
 ---
 
@@ -61,6 +62,38 @@ loop: edit, ask the agent, review its changes, build, run, debug and watch the m
 - **Local first.** Built for a local llama.cpp server, with a monitor for it. Other OpenAI-compatible servers work, with
   a key taken from an environment variable.
 - **Linux only.** Wayland and X11 through GTK. English interface. No telemetry.
+
+---
+
+## How it compares
+Zed and Notepatra are two other code editors that pair editing with an AI agent. Vermilion is pre-alpha, so most of its
+column is plans: the version in brackets is the release meant to bring each one, and "post 1.0.0" means after
+1.0.0-stable (those plans wait in [`docs/ideas.md`](docs/ideas.md)).
+
+| | Vermilion Editor | Zed | Notepatra |
+|---|---|---|---|
+| Stage | Pre-alpha, no release yet | Stable, 1.29 | 0.1.135 |
+| Written in | C++17 | Rust | C++ and Rust |
+| Interface | GTK 4 | GPUI, its own GPU toolkit | Qt 5 |
+| Platforms | Linux | Linux, macOS, Windows | Linux, macOS, Windows |
+| Licence | GPL-3.0-or-later | GPL-3.0-or-later, some parts Apache-2.0 | GPL-3.0 |
+| Price | Free | Free; AI plans from $10 a month | Free |
+| AI agent | Planned (0.3.0) | Yes | Yes |
+| Local models | Planned (0.3.0), llama.cpp | Yes | Yes, Ollama and llama.cpp |
+| Outside agents | Planned (post 1.0.0), through MCP | Yes, through ACP | Yes, through MCP |
+| Diff view | In progress | Yes | Yes |
+| Git | Planned (post 1.0.0) | Yes | Yes |
+| Terminal | Planned (0.4.0) | Yes | Yes |
+| Debugger | Planned (0.5.0) | Yes | — |
+| Plugins | Planned (post 1.0.0) | Yes | Yes |
+| Collaboration | — | Yes | — |
+| llama.cpp monitor | ctxmon: logic built, window planned (0.4.0) | — | — |
+| Telemetry | None | On by default, can be turned off | None |
+| Made by | One developer | Zed Industries | One developer |
+
+A dash (—) means the feature is not offered, or the project's own documentation does not mention it. Compiled on
+2026-11-29 from [zed.dev](https://zed.dev), [Zed's repository](https://github.com/zed-industries/zed) and
+[Notepatra's repository](https://github.com/singhpratech/notepatra).
 
 ---
 
