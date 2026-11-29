@@ -473,4 +473,15 @@ target_compile_definitions(vermilion_help_window_tests PRIVATE
     VERMILION_MANUAL_DIR="${CMAKE_SOURCE_DIR}/docs/manual")
 gtest_discover_tests(vermilion_help_window_tests)
 
+# The diff text view on a real display (the tests skip without one): the row colours it paints,
+# read back from the pixels of the rendered view.
+add_executable(vermilion_diff_text_view_tests diff_text_view_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_text_view.cpp)
+target_link_libraries(vermilion_diff_text_view_tests PRIVATE
+    GTest::gtest_main
+    vermilion_core
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_diff_text_view_tests)
+
 add_subdirectory(ctxmon)
