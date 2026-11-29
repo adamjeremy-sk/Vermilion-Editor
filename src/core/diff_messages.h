@@ -33,6 +33,9 @@ std::string missing_message(std::string_view name);
 // "Cannot compare: NAME could not be read: REASON"
 std::string read_error_message(std::string_view name, std::string_view reason);
 
+// "No newline at the end of NAME": the note for a side whose text does not end with a newline.
+std::string no_newline_note(std::string_view name);
+
 // How the two sides are stored, for the status line. Each side reads "E, L": E its encoding label,
 // L its line ending label ("LF", "CRLF", "CR") or "mixed line endings". The same on both sides:
 // "E, L on both sides". Otherwise "E, L PLACE; E, L PLACE" with the two places ("on disk",

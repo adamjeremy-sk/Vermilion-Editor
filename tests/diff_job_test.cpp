@@ -403,4 +403,60 @@ TEST_F(DiffJobCompare, AMillionLinesFoldAroundOneChange) {
               std::string::npos);
 }
 
+TEST_F(DiffJobCompare, TheOneSideEndingWithoutANewlineIsNamed) {
+    const DiffReport report = compare(request(disk(put("a.txt", "a\nb\n")), editor("a\nb")));
+    ASSERT_EQ(report.kind, ReportKind::Different);
+    EXPECT_EQ(report.newline_note, "No newline at the end of the text in the editor");
+    EXPECT_EQ(report.message, "Change 1 of 1: line 2 on disk, line 2 in the editor. No newline at "
+                              "the end of the text in the editor");
+    EXPECT_EQ(report.left_text, "a\nb");
+    EXPECT_EQ(report.right_text, "a\nb");
+    // The line endings are made LF first, so CR LF and a lone CR end a line too.
+    const DiffReport left = compare(request(disk(put("b.txt", "a\r\nb")), editor("a\nb\n")));
+    ASSERT_EQ(left.kind, ReportKind::Different);
+    EXPECT_EQ(left.message, "Change 1 of 1: line 2 on disk, line 2 in the editor. No newline at "
+                            "the end of the file on disk");
+    EXPECT_EQ(compare(request(disk(put("c.txt", "a\rb\r")), editor("a\nb"))).newline_note,
+              "No newline at the end of the text in the editor");
+    const DiffReport added = compare(request(disk(put("d.txt", "")), editor("b")));
+    EXPECT_EQ(added.message, "Change 1 of 1: no lines on disk, line 1 in the editor. No newline at "
+                             "the end of the text in the editor");
+}
+
+TEST_F(DiffJobCompare, NoNoteWhenBothSidesEndAlikeNorForAnEmptySide) {
+    const DiffReport open = compare(request(disk(put("a.txt", "a\nx")), editor("a\ny")));
+    ASSERT_EQ(open.kind, ReportKind::Different);
+    EXPECT_EQ(open.newline_note, "");
+    EXPECT_EQ(open.message, "Change 1 of 1: line 2 on disk, line 2 in the editor");
+    const DiffReport closed = compare(request(disk(put("b.txt", "a\nx\n")), editor("a\ny\n")));
+    EXPECT_EQ(closed.newline_note, "");
+    EXPECT_EQ(closed.message, "Change 1 of 1: line 2 on disk, line 2 in the editor");
+    const DiffReport empty = compare(request(disk(put("c.txt", "")), editor("\n")));
+    ASSERT_EQ(empty.kind, ReportKind::Different);
+    EXPECT_EQ(empty.newline_note, "");
+    EXPECT_EQ(empty.message, "Change 1 of 1: no lines on disk, line 1 in the editor");
+    const DiffReport same = compare(request(disk(put("d.txt", "a\nb")), editor("a\nb")));
+    EXPECT_EQ(same.kind, ReportKind::Identical);
+    EXPECT_EQ(same.newline_note, "");
+}
+
+TEST_F(DiffJobCompare, OnlyTheLastChangeCarriesTheNoteAfterTheLimitNote) {
+    const std::string middle = "m\nn\no\np\nq\nr\ns\nt\n";
+    const DiffReport report =
+        compare(request(disk(put("a.txt", "x\n" + middle + "b\n")), editor("y\n" + middle + "b")));
+    ASSERT_EQ(report.layout.changes.size(), 2u);
+    EXPECT_EQ(report.message, "Change 1 of 2: line 1 on disk, line 1 in the editor");
+    EXPECT_EQ(vermilion::change_status(report, 0), report.message);
+    EXPECT_EQ(vermilion::change_status(report, 1),
+              "Change 2 of 2: line 10 on disk, line 10 in the editor. No newline at the end of the "
+              "text in the editor");
+    EXPECT_EQ(vermilion::change_status(report, 2), "");
+    DiffRequest job = request(disk(put("b.txt", "a\nb\nc\n")), editor("x\ny\nz"));
+    job.limits.gap_cap = 1;
+    EXPECT_EQ(compare(job).message,
+              "Change 1 of 1: lines 1 to 3 on disk, lines 1 to 3 in the editor. More than 10,000 "
+              "lines differ here: shown as one replaced block. No newline at the end of the text "
+              "in the editor");
+}
+
 } // namespace

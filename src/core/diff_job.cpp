@@ -219,6 +219,11 @@ DiffSnapshot stopped() {
     return snapshot;
 }
 
+// True when `text` is not empty and its last character is not an LF.
+bool no_trailing_lf(std::string_view text) {
+    return !text.empty() && text.back() != '\n';
+}
+
 } // namespace
 
 DiffSnapshot read_sides(const DiffRequest& request, const std::function<bool()>& cancelled) {
@@ -272,9 +277,24 @@ DiffReport compare_sides(const DiffSnapshot& snapshot, const std::function<bool(
         report.message = identical_message();
     } else {
         report.kind = ReportKind::Different;
-        report.message = change_text(report.layout, 0, report.left_place, report.right_place);
+        const bool left_open = no_trailing_lf(snapshot.left.side.text);
+        if (left_open != no_trailing_lf(snapshot.right.side.text)) {
+            report.newline_note =
+                no_newline_note(left_open ? snapshot.left.name : snapshot.right.name);
+        }
+        report.message = change_status(report, 0);
     }
     return report;
+}
+
+std::string change_status(const DiffReport& report, std::size_t index) {
+    std::string text = change_text(report.layout, index, report.left_place, report.right_place);
+    if (!text.empty() && !report.newline_note.empty() &&
+        index == report.layout.changes.size() - 1) {
+        text += ". ";
+        text += report.newline_note;
+    }
+    return text;
 }
 
 } // namespace vermilion

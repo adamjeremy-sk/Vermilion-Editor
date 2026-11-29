@@ -103,7 +103,8 @@ enum class ReportKind {
 // line; a Marker row shows fold_marker_text() of its fold's hidden rows, in both panes.
 struct DiffReport {
     ReportKind kind = ReportKind::Cancelled;
-    // Problem: why; Identical: identical_message(); Different: change_text() of the first change.
+    // Problem: why; Identical: identical_message(); Different: change_status() of the first
+    // change.
     std::string message;
     std::string formats; // formats_text() of the two sides, with their places
     DiffLayout layout;   // diff_layout() of the blocks
@@ -111,6 +112,9 @@ struct DiffReport {
     std::string right_text;
     std::string left_place; // the snapshot's places, for change_text() of the other changes
     std::string right_place;
+    // Different: when exactly one side's text is not empty and does not end with an LF,
+    // no_newline_note() of that side's name; otherwise empty.
+    std::string newline_note;
 };
 
 // Compares the two sides of `snapshot`. A cancelled snapshot gives a Cancelled report. Then the
@@ -121,5 +125,10 @@ struct DiffReport {
 // is cancelled the report is Cancelled. Otherwise the report is Identical when the texts are the
 // same, else Different.
 DiffReport compare_sides(const DiffSnapshot& snapshot, const std::function<bool()>& cancelled);
+
+// The status line text of change `index` (from 0) of `report`: change_text() of its layout and
+// places, then, for the last change when `newline_note` is not empty, ". " and the note. Empty
+// when `index` is not below the number of changes.
+std::string change_status(const DiffReport& report, std::size_t index);
 
 } // namespace vermilion

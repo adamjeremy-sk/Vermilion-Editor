@@ -89,4 +89,10 @@ TEST(DiffMessages, TheFormatsOfEachSideAreNamedWhenTheyDiffer) {
         "UTF-8 with BOM, mixed line endings in a.txt; Windows-1252, CR in b.txt");
 }
 
+TEST(DiffMessages, TheNewlineNoteNamesItsSide) {
+    EXPECT_EQ(vermilion::no_newline_note("the file on disk"),
+              "No newline at the end of the file on disk");
+    EXPECT_EQ(vermilion::no_newline_note("\"b.txt\""), "No newline at the end of \"b.txt\"");
+}
+
 } // namespace

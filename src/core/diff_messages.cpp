@@ -62,6 +62,10 @@ std::string read_error_message(std::string_view name, std::string_view reason) {
     return "Cannot compare: " + std::string(name) + " could not be read: " + std::string(reason);
 }
 
+std::string no_newline_note(std::string_view name) {
+    return "No newline at the end of " + std::string(name);
+}
+
 std::string formats_text(const DiffSide& left, const DiffSide& right, std::string_view left_place,
                          std::string_view right_place) {
     const std::string left_label = side_label(left);
