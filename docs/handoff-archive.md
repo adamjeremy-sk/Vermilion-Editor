@@ -1694,3 +1694,14 @@ Section 3, closed by amendment A10 (Adam, 2026-11-29, option 1; step 4c):
 Next action (4), its last clause replaced by the M2.7b talk:
 
 (4) Later: M2.7c Open Recent design talk; milestone review before M2 ends (look at `document_tabs.cpp` and `editor_page.cpp`, M2 has 16 gates); OpenCode usage log (archive, Part 28; `docs/ideas.md`); alpha distribution is Adam's open decision (M9). **Gate Protocol master** (`~/Projects/gate-protocol`, 1.0.0, Adam 2026-11-25) is for new projects only: Vermilion keeps AI_ONBOARDING.md and is not migrated. That folder is not requested again unless Adam asks.
+
+## Part 57 — rotated out of HANDOFF.md on 2026-11-29 (thirty-sixth chat, amendment A11, M2.6 steps 5a and 5b, handoff)
+
+### Session log entry rotated out
+
+### 2026-11-29 (thirty-third chat) - GPU resets, steps 3, 4a and 4b0 audited, step 4b issued
+- Resumed at `c8361b8`. The GPU compute resets: kernel 7.0 cut the amdgpu job limit from 10 s to 2 s; change 1 raised compute to 10 s (Backlog, Hardware), docs `0a6b586`.
+- Step 3 (rows) and step 4a (one side as a text) PASS at the first try, `694628f` and `90fd484`. In 3 a retyped hash lost a word and in 4a Qwen wrote a scratch file under `/tmp/opencode`: prompts now ask for pasted hashes and repeat the no-scratch rule.
+- Adam asked about braceless `if`s and chose `InsertBraces: true` before 4b (step 4b0, 11 files, objects byte-identical), `28d8e80`. New rule (Adam): "If we're going to do something, let's do it right (subject to review)" (AI_ONBOARDING.md 2.9).
+- Step 4b (the job: `read_sides`, `compare_sides`, the report with the pane texts): reference in the cloud, 39 mutants all caught, replayed from the prompt text; issued at the handoff; the audit goes to a new chat (Adam).
+- Lessons: a new header, its tests and a spec fill a 35 KB prompt, so merge small tests early and keep one readable test per behaviour; mutants must compile under `-Werror` (an unused variable or parameter is a build failure, not a catch).
