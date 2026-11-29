@@ -97,6 +97,7 @@ The detail behind the gates of `docs/roadmap.md`. The roadmap keeps one short ro
   - The agent's Review and the per-hunk controls (M5.6b, M5.11b) use it later.
 - **M2.7c** Open Recent: a menu of the files opened last, with a way to clear it. A design talk with Adam comes first: how many entries, where the list is kept, what happens to a file that no longer exists, and whether it follows the start state of M2.7.
 - **M2.7b** the light program.
+  - **Distribution talk first (Adam, 2026-11-29).** `vermilion` is the first program we can ship, so the gate opens with a discussion with Adam of how to package and distribute it. The talk starts from what ARCHITECTURE.md 7.12 and the roadmap's M9 section decided for the release: `.deb` packages and a release zip with `install.sh`.
   - The M2 code moves into a static library and `vermilion` becomes a thin `main` over it (no `--feather` flag).
   - `vermilion [file...]`: files from the command line (done in M2.4b) and from "Open with", its own application ID, a desktop entry for text files, the single-instance rule, quits when the last document closes. It shows only File, Edit, Search, View and Help, treats the "blank window" start state as untitled, and uses recovery folder `light`.
   - A ctest checks that the executable links no VTE, libsoup, libsecret, agent or ctxmon code. Startup time is measured.

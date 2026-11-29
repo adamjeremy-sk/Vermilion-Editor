@@ -2,7 +2,7 @@
 
 **Status**: rewritten 2026-11-05 for the greenfield plan. This is the live roadmap (the old claude.ai Roadmap Doc is obsolete). Architecture: ARCHITECTURE.md. Process: AI_ONBOARDING.md and AGENTS.md.
 
-**Line rule**: no line of this file has more than 60 words. A gate's table row stays short. Longer detail and the notes go in `docs/gate-details.md`; a row that says "see gate-details" has more there. Check: `awk 'NF > 60' docs/roadmap.md` prints nothing.
+**Line rule**: no line of this file has more than 60 words (one exception, Adam 2026-11-29: the M2.7b row, which carries the DOGFOOD 1 note). A gate's table row stays short. Longer detail and the notes go in `docs/gate-details.md`; a row that says "see gate-details" has more there. Check: `awk 'NF > 60' docs/roadmap.md` prints only the M2.7b row.
 
 ## How this plan works
 
@@ -103,7 +103,7 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 | M2.6 | Diff engine and `DiffView` (see gate-details) | Tests incl. edge cases (applying a diff to A gives B); manual check of the view, the banner button and the Compare button | Orchestrator plans, Qwen codes | ☐ |
 | M2.7 | Window size restored; start state (a new untitled document by default; or reopen the last document, a single file; or a blank window); no tab limit | Restored on start | Qwen | ☐ |
 | M2.7c | File → Open Recent (proposed at the end of M2.3; design talk first, see gate-details) | Opens a recent file; a missing file is handled as the talk decides | Plan first (rule 10) | ☐ |
-| M2.7b | The light program `vermilion` (ARCHITECTURE.md 7.12; see gate-details) | Opens text files from the file manager; the link check passes; Adam measures startup with and without the warm-ups (ARCHITECTURE.md 5). **◆ DOGFOOD 1: `vermilion` replaces gedit and Mousepad on Adam's system** | Orchestrator plans, Qwen codes | ☐ |
+| M2.7b | The light program `vermilion` (ARCHITECTURE.md 7.12; see gate-details). It is the first shippable product, so the gate opens with a discussion of how to distribute it | Opens text files from the file manager; the link check passes; Adam measures startup with and without the warm-ups (ARCHITECTURE.md 5). **◆ DOGFOOD 1: `vermilion` replaces gedit and Mousepad on Adam's system** | Orchestrator plans, Qwen codes | ☐ |
 
 ## M3: Directory sidebar (right-hand side) (v0.1.0 with M1 and M2)
 **Status**: ☐
