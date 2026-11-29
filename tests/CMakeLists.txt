@@ -513,4 +513,21 @@ target_link_libraries(vermilion_diff_pane_tests PRIVATE
     PkgConfig::GTKSOURCEVIEW5)
 gtest_discover_tests(vermilion_diff_pane_tests)
 
+# The diff view on a real display (the tests skip without one): the two panes under their titles,
+# a report in them and the status line, messages, the look and the sizes of the text areas.
+add_executable(vermilion_diff_view_tests diff_view_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_pane.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_colours.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_text_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/editor_scheme.cpp)
+target_link_libraries(vermilion_diff_view_tests PRIVATE
+    GTest::gtest_main
+    vermilion_core
+    vermilion_gtkx
+    vermilion_resources
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_diff_view_tests)
+
 add_subdirectory(ctxmon)
