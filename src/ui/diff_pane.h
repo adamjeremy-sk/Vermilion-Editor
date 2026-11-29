@@ -14,6 +14,7 @@
 
 #include "core/diff_fill.h"
 #include "core/diff_rows.h"
+#include "core/editor_look.h"
 #include "ui/diff_text_view.h"
 #include "ui/gtkx/object_ptr.h"
 
@@ -30,7 +31,7 @@ namespace vermilion::ui {
 class DiffPane {
 public:
     // An empty pane for `side`. Its paint, set on the view for the pane's whole life, has no runs
-    // and the colours diff_shade_colours(nullptr, false) (ui/diff_colours.h: the light ones).
+    // and the colours diff_shade_colours(nullptr, false) (the light ones) until apply_look().
     explicit DiffPane(PaneSide side);
     // Stops a fill (its `done` is never called) and takes the paint off the view, which may live
     // on in a parent after the pane is gone.
@@ -43,6 +44,12 @@ public:
     GtkWidget* widget() const { return scrolled_.get(); }
     // The diff text view inside it (borrowed: the scrolled window owns it).
     GtkWidget* view() const { return view_; }
+
+    // Sets the scheme editor_scheme(look.dark) on every buffer of the pane (the empty one, the one
+    // shown and the one being filled) and on every buffer it makes later, the paint's colours to
+    // diff_shade_colours() of that scheme, and the view's tab width; then redraws. The current-line
+    // band of the look is not used (the panes never show it), nor its font (the class gives it).
+    void apply_look(const EditorLook& look);
 
     // Shows `text` (UTF-8: the rows joined by LF, as DiffReport gives a pane text, so row r is
     // line r) with the colours of the rows of `layout` on this pane's side. First stops a fill in
@@ -72,21 +79,22 @@ private:
     void stop_fill();
     // The view shows the empty buffer, and the paint has no runs.
     void show_empty();
-    // A new buffer: no bracket matching, no undo.
+    // A new buffer: no bracket matching, no undo, the scheme of apply_look() when there is one.
     gtkx::ObjectPtr<GtkSourceBuffer> make_buffer() const;
 
     PaneSide side_;
     gtkx::ObjectPtr<GtkWidget> scrolled_;
-    GtkWidget* view_ = nullptr;              // owned by scrolled_
-    gtkx::ObjectPtr<GtkSourceBuffer> empty_; // empty: shown during a fill and after clear()
-    gtkx::ObjectPtr<GtkSourceBuffer> shown_; // the filled buffer the view shows, or null
-    gtkx::ObjectPtr<GtkSourceBuffer> next_;  // the buffer being filled, or null
-    std::string text_;                       // the text being filled
-    std::size_t offset_ = 0;                 // the bytes of text_ already in next_
-    std::vector<ShadeRun> runs_;             // the runs of the text being filled
-    std::function<void()> done_;             // the fill's done
-    guint fill_source_ = 0;                  // the fill's idle source, or 0
-    DiffPaint paint_;                        // borrowed by the view
+    GtkWidget* view_ = nullptr;                    // owned by scrolled_
+    gtkx::ObjectPtr<GtkSourceStyleScheme> scheme_; // the look's; null before apply_look()
+    gtkx::ObjectPtr<GtkSourceBuffer> empty_;       // empty: shown during a fill and after clear()
+    gtkx::ObjectPtr<GtkSourceBuffer> shown_;       // the filled buffer the view shows, or null
+    gtkx::ObjectPtr<GtkSourceBuffer> next_;        // the buffer being filled, or null
+    std::string text_;                             // the text being filled
+    std::size_t offset_ = 0;                       // the bytes of text_ already in next_
+    std::vector<ShadeRun> runs_;                   // the runs of the text being filled
+    std::function<void()> done_;                   // the fill's done
+    guint fill_source_ = 0;                        // the fill's idle source, or 0
+    DiffPaint paint_;                              // borrowed by the view
 };
 
 } // namespace vermilion::ui

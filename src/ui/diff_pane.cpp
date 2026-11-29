@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The diff pane: its view and buffers, and the fill of its text in slices on the main loop.
+// The diff pane: its view and buffers, the fill in slices on the main loop, and its look.
 
 #include "ui/diff_pane.h"
 
+#include <initializer_list>
 #include <utility>
 
 #include "ui/diff_colours.h"
+#include "ui/editor_scheme.h"
 #include "ui/font_css.h"
 
 namespace vermilion::ui {
@@ -40,6 +42,20 @@ DiffPane::DiffPane(PaneSide side)
 DiffPane::~DiffPane() {
     stop_fill();
     diff_text_view_set_paint(view_, nullptr); // the view may live on in a parent
+}
+
+void DiffPane::apply_look(const EditorLook& look) {
+    scheme_ = gtkx::ObjectPtr<GtkSourceStyleScheme>::ref(editor_scheme(look.dark));
+    if (scheme_) {
+        for (GtkSourceBuffer* buffer : {empty_.get(), shown_.get(), next_.get()}) {
+            if (buffer != nullptr) {
+                gtk_source_buffer_set_style_scheme(buffer, scheme_.get());
+            }
+        }
+    }
+    paint_.colours = diff_shade_colours(scheme_.get(), look.dark);
+    gtk_source_view_set_tab_width(GTK_SOURCE_VIEW(view_), static_cast<guint>(look.tab_width));
+    diff_text_view_set_paint(view_, &paint_);
 }
 
 void DiffPane::show(std::string text, const DiffLayout& layout, std::function<void()> done) {
@@ -122,6 +138,9 @@ gtkx::ObjectPtr<GtkSourceBuffer> DiffPane::make_buffer() const {
     auto buffer = gtkx::ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
     gtk_text_buffer_set_enable_undo(GTK_TEXT_BUFFER(buffer.get()), FALSE);
     gtk_source_buffer_set_highlight_matching_brackets(buffer.get(), FALSE);
+    if (scheme_) {
+        gtk_source_buffer_set_style_scheme(buffer.get(), scheme_.get());
+    }
     return buffer;
 }
 
