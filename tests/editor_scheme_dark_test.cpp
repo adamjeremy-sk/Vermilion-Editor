@@ -224,4 +224,33 @@ TEST_F(EditorSchemeDarkTest, EveryColourNameTheStructureUsesIsDefinedByTheDarkPa
     }
 }
 
+// The colour that the scheme's style paints across a whole row (its line background), "" when it
+// sets none, and "(no style)" when the scheme has no style of that name.
+std::string line_background_of(GtkSourceStyleScheme* scheme, const char* style_id) {
+    GtkSourceStyle* style = gtk_source_style_scheme_get_style(scheme, style_id); // borrowed
+    if (style == nullptr) {
+        return "(no style)";
+    }
+    gboolean is_set = FALSE;
+    gchar* raw = nullptr;
+    g_object_get(style, "line-background-set", &is_set, "line-background", &raw, nullptr);
+    std::unique_ptr<gchar, decltype(&g_free)> color(raw, &g_free);
+    if (is_set == FALSE || !color) {
+        return "";
+    }
+    return std::string(color.get());
+}
+
+TEST_F(EditorSchemeDarkTest, TheDiffRowsHaveTheirDarkColours) {
+    GtkSourceStyleScheme* scheme = editor_scheme(true);
+    ASSERT_NE(scheme, nullptr);
+    EXPECT_EQ(line_background_of(scheme, "vermilion:diff-removed"), "#662B2B");
+    EXPECT_EQ(line_background_of(scheme, "vermilion:diff-added"), "#245A2E");
+    EXPECT_EQ(line_background_of(scheme, "vermilion:diff-changed"), "#5A4F1A");
+    EXPECT_EQ(line_background_of(scheme, "vermilion:diff-filler"), "#2C2C2C");
+    EXPECT_EQ(line_background_of(scheme, "vermilion:diff-marker"), "#3C3C3C");
+    // Only the row is coloured: the text keeps its own background and colours.
+    EXPECT_EQ(background_of(scheme, "vermilion:diff-changed"), "");
+}
+
 } // namespace
