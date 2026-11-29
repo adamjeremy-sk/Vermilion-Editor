@@ -1705,3 +1705,20 @@ Next action (4), its last clause replaced by the M2.7b talk:
 - Adam asked about braceless `if`s and chose `InsertBraces: true` before 4b (step 4b0, 11 files, objects byte-identical), `28d8e80`. New rule (Adam): "If we're going to do something, let's do it right (subject to review)" (AI_ONBOARDING.md 2.9).
 - Step 4b (the job: `read_sides`, `compare_sides`, the report with the pane texts): reference in the cloud, 39 mutants all caught, replayed from the prompt text; issued at the handoff; the audit goes to a new chat (Adam).
 - Lessons: a new header, its tests and a spec fill a 35 KB prompt, so merge small tests early and keep one readable test per behaviour; mutants must compile under `-Werror` (an unused variable or parameter is a build failure, not a catch).
+
+## Part 58 — rotated out of HANDOFF.md on 2026-11-29 (thirty-eighth chat, M2.6 steps 5c1 to 5c3, the README comparison table, handoff)
+
+### Session log entries rotated out
+
+### 2026-11-29 (thirty-fifth chat) - step 4b committed, A10 and step 4c, the M2.7b distribution talk
+- Resumed at `d32d7d4`. Drift: the step 4b files were still uncommitted under the handoff docs commit (hashes as audited); Adam committed them as `a36df03`.
+- The Backlog's final-newline point: Adam chose option 1, a note on the last change's status text ("No newline at the end of NAME"); the git-style note row was rejected (amendment A10, plan step 4c). The replaced lines are word for word in the archive, Part 56.
+- M2.7b: Adam added a discussion of how to distribute `vermilion`, the first shippable product, at the start of the gate (roadmap row with a one-time exception to the 60-word rule, gate-details), docs `493edb4`.
+- Step 4c: reference in the cloud, 16 mutants caught, replayed from the prompt text, anchors counted on the device; Qwen's result PASS at the first try with no notes (`diff_messages.cpp` byte-identical to the reference), `9f18288`.
+- Lessons: run `clang-format` from inside the repo (elsewhere it finds no `.clang-format` and checks the default style); the Projects tool overwrites an existing doc only after a `project_read` of it in the chat and a full read of the local file after its last edit.
+
+### 2026-11-29 (thirty-fourth chat) - Opus Extra, HANDOFF.md cut, step 4b audited and closed
+- Resumed at `36b2e2e`. Adam: sessions now run on Opus 5.5, thinking level Extra (AI_ONBOARDING.md 6.1); HANDOFF.md aims at 15 KB, 25 KB is only the ceiling. Cut from 25.3 KB to 16 KB (`be3356c`): the moved text is word for word in the archive, Part 55; the standing process facts went to AI_ONBOARDING.md 2.10.
+- Drift: the handoff docs commit `36b2e2e` came after the 4b prompt was written, so its 1.0 log check did not match; Qwen saw it was docs-only and went on (Prompt doubt). Lesson (AI_ONBOARDING.md 2.10): a 1.0 log check accepts a later `docs:` commit.
+- Step 4b: hashes matched, 1610 tests; Qwen's `.cpp` equal to the reference on 13,680 differential checks (the reference compiled with `-Dread_sides=ref_read_sides` and linked beside the real `vermilion_core`). Four notes (late `errno`, a guessed reserve, a copied line with an unreachable guard, a move out of a `const`) became fix 1, exact edits replayed in the cloud first; PASS at the first try.
+- Lessons: a `reserve` shows no RSS until its pages are touched, so judge an over-reserve by entries, not by peak memory; a spec should name the C++ expression ("`static_cast<bool>(f)`", not "not empty").
