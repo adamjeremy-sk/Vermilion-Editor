@@ -16,9 +16,11 @@ namespace {
 
 std::string lower_ascii(std::string_view text) {
     std::string result(text);
-    for (char& c : result)
-        if (c >= 'A' && c <= 'Z')
+    for (char& c : result) {
+        if (c >= 'A' && c <= 'Z') {
             c = static_cast<char>(c + ('a' - 'A'));
+        }
+    }
     return result;
 }
 
@@ -26,16 +28,19 @@ std::string_view trim_blanks(std::string_view text) {
     const auto is_blank = [](char c) { return c == ' ' || c == '\t'; };
     std::size_t begin = 0;
     std::size_t end = text.size();
-    while (begin < end && is_blank(text[begin]))
+    while (begin < end && is_blank(text[begin])) {
         ++begin;
-    while (end > begin && is_blank(text[end - 1]))
+    }
+    while (end > begin && is_blank(text[end - 1])) {
         --end;
+    }
     return text.substr(begin, end - begin);
 }
 
 bool ends_in_dark(const std::string& theme_name) {
-    if (theme_name.size() <= 5)
+    if (theme_name.size() <= 5) {
         return false;
+    }
     const std::string lower = lower_ascii(theme_name);
     return lower.compare(lower.size() - 5, 5, "-dark") == 0;
 }
@@ -56,18 +61,22 @@ const char* colour_mode_id(ColourMode mode) {
 
 ColourMode parse_colour_mode(std::string_view text) {
     const std::string lower = lower_ascii(trim_blanks(text));
-    if (lower == "light")
+    if (lower == "light") {
         return ColourMode::Light;
-    if (lower == "dark")
+    }
+    if (lower == "dark") {
         return ColourMode::Dark;
+    }
     return ColourMode::System;
 }
 
 std::optional<bool> portal_dark_from_color_scheme(std::uint32_t value) {
-    if (value == 1)
+    if (value == 1) {
         return true;
-    if (value == 2)
+    }
+    if (value == 2) {
         return false;
+    }
     return std::nullopt;
 }
 
@@ -80,10 +89,12 @@ bool resolve_dark(ColourMode mode, const SystemHints& hints) {
     case ColourMode::System:
         break;
     }
-    if (hints.portal_dark.has_value())
+    if (hints.portal_dark.has_value()) {
         return *hints.portal_dark;
-    if (ends_in_dark(hints.theme_name))
+    }
+    if (ends_in_dark(hints.theme_name)) {
         return true;
+    }
     return hints.prefer_dark_at_start;
 }
 

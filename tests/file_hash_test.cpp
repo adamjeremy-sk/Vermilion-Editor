@@ -49,8 +49,9 @@ protected:
     }
 
     void TearDown() override {
-        if (!folder_.empty())
+        if (!folder_.empty()) {
             g_rmdir(folder_.c_str());
+        }
     }
 
     std::string folder_;

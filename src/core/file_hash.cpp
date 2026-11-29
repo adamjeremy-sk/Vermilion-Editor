@@ -33,8 +33,9 @@ StreamHasher::StreamHasher() : state_(std::make_unique<State>()) {}
 StreamHasher::~StreamHasher() = default;
 
 void StreamHasher::update(const char* data, std::size_t size) {
-    if (size == 0)
+    if (size == 0) {
         return;
+    }
     XXH3_64bits_update(&state_->xxh, data, size);
 }
 
@@ -50,11 +51,13 @@ Result<FileHash> hash_file_blocking(const std::string& path) {
     int fd = -1;
     while (true) {
         fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
-        if (fd >= 0)
+        if (fd >= 0) {
             break;
-        if (errno != EINTR)
+        }
+        if (errno != EINTR) {
             return Result<FileHash>::err(
                 Error{"Could not read " + path + ": " + g_strerror(errno)});
+        }
     }
 
     std::vector<char> block(kBlockSize);
@@ -64,18 +67,21 @@ Result<FileHash> hash_file_blocking(const std::string& path) {
         ssize_t n = -1;
         while (true) {
             n = ::read(fd, block.data(), block.size());
-            if (n >= 0)
+            if (n >= 0) {
                 break;
-            if (errno != EINTR)
+            }
+            if (errno != EINTR) {
                 break;
+            }
         }
         if (n < 0) {
             std::string reason = g_strerror(errno);
             ::close(fd);
             return Result<FileHash>::err(Error{"Could not read " + path + ": " + reason});
         }
-        if (n == 0)
+        if (n == 0) {
             break;
+        }
         hasher.update(block.data(), static_cast<std::size_t>(n));
         size += static_cast<std::uint64_t>(n);
     }

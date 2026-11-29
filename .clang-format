@@ -5,3 +5,4 @@ PointerAlignment: Left
 AllowShortFunctionsOnASingleLine: Inline
 AccessModifierOffset: -4
 AlwaysBreakTemplateDeclarations: Yes
+InsertBraces: true

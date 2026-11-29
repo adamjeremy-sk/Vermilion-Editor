@@ -16,10 +16,11 @@ namespace {
 std::string side_label(const DiffSide& side) {
     std::string label = encoding_label(side.format);
     label += ", ";
-    if (side.mixed_line_endings)
+    if (side.mixed_line_endings) {
         label += "mixed line endings";
-    else
+    } else {
         label += line_ending_label(side.format.line_ending);
+    }
     return label;
 }
 

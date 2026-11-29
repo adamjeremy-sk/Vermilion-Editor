@@ -38,11 +38,13 @@ std::string lf_endings(std::string_view text) {
 // The number of lines of an LF text: the LF bytes, plus one when the text is not empty and its last
 // byte is not an LF.
 std::size_t line_count(std::string_view text) {
-    if (text.empty())
+    if (text.empty()) {
         return 0;
+    }
     std::size_t count = static_cast<std::size_t>(std::count(text.begin(), text.end(), '\n'));
-    if (text.back() != '\n')
+    if (text.back() != '\n') {
         ++count;
+    }
     return count;
 }
 
@@ -53,16 +55,19 @@ std::uint64_t longest_line(std::string_view text) {
     std::uint64_t current = 0;
     for (const char c : text) {
         if (c == '\n') {
-            if (current > best)
+            if (current > best) {
                 best = current;
+            }
             current = 0;
             continue;
         }
-        if ((static_cast<unsigned char>(c) & 0xC0) != 0x80)
+        if ((static_cast<unsigned char>(c) & 0xC0) != 0x80) {
             ++current;
+        }
     }
-    if (current > best)
+    if (current > best) {
         best = current;
+    }
     return best;
 }
 
@@ -79,8 +84,9 @@ bool decode(std::string_view bytes, TextEncoding encoding, std::string& out) {
     gchar* converted = g_convert(bytes.data(), static_cast<gssize>(bytes.size()), "UTF-8",
                                  charset_name(encoding), nullptr, &written, &raw);
     std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
-    if (converted == nullptr)
+    if (converted == nullptr) {
         return false;
+    }
     std::unique_ptr<gchar, decltype(&g_free)> result(converted, &g_free);
     out.assign(result.get(), written);
     return true;

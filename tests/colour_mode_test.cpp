@@ -40,8 +40,9 @@ TEST(ColourModeText, TheKnownWordsParse) {
 }
 
 TEST(ColourModeText, EveryIdParsesBack) {
-    for (ColourMode mode : {ColourMode::Light, ColourMode::Dark, ColourMode::System})
+    for (ColourMode mode : {ColourMode::Light, ColourMode::Dark, ColourMode::System}) {
         EXPECT_EQ(parse_colour_mode(colour_mode_id(mode)), mode);
+    }
 }
 
 TEST(ColourModeText, CaseAndBlanksAreIgnored) {
