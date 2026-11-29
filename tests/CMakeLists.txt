@@ -484,4 +484,17 @@ target_link_libraries(vermilion_diff_text_view_tests PRIVATE
     PkgConfig::GTKSOURCEVIEW5)
 gtest_discover_tests(vermilion_diff_text_view_tests)
 
+# The colours of the diff rows from the style schemes (no display needed).
+add_executable(vermilion_diff_colours_tests diff_colours_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_colours.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/editor_scheme.cpp)
+target_link_libraries(vermilion_diff_colours_tests PRIVATE
+    GTest::gtest_main
+    vermilion_core
+    vermilion_gtkx
+    vermilion_resources
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_diff_colours_tests)
+
 add_subdirectory(ctxmon)
