@@ -1670,3 +1670,27 @@ Maintained by the Orchestrator per AI_ONBOARDING.md §6. Read after AI_ONBOARDIN
 - **DocsCheck gate (Adam, 2026-11-21, after the full Markdown audit; findings in `claude/DOC_AUDIT_2026-11-21.md`):** a ctest like `SourceCheck` (dead `src/` and `docs/` paths, section pointers to missing headings, settings keys in docs but not in `settings_keys.h`, lines over 60 words, README progress vs roadmap); its own gate after M2.5b (roadmap row: Adam's word). Audit fixes A to E are applied; group F was closed in the M2.5b step 8 sweep (the manual paragraph moved from 7.6 to 7.10; the font and fontconfig items were already gone with step 5f). Rules: rewrite, don't append; built/planned tags in ARCHITECTURE; a doc-touch list in every prompt.
 
 - Hardware (Adam's tower, RX 7900 XTX at stock, nothing undervolted: Adam 2026-11-29). Kernel panics: archive Part 47 (no new dump since 2026-11-21); making `7.0.0-43-generic` the default is Adam's. **GPU compute resets** (2026-11-24 and 2026-11-28, both on 7.0, none on 6.17; full diagnosis in the archive, Part 54): kernel 7.0 cut the amdgpu job limit from 10 s to 2 s. **Change 1 (Adam, 2026-11-29):** `/etc/modprobe.d/amdgpu-lockup-timeout.conf` with `options amdgpu lockup_timeout=2000,10000,2000,2000`, initramfs rebuilt, checked after the reboot (`cat /sys/module/amdgpu/parameters/lockup_timeout`); undo: delete the file, `sudo update-initramfs -u -k 7.0.0-43-generic`, reboot. If a reset recurs: save the devcoredump within 5 minutes (Part 53), then drop `--spec-type draft-mtp`; later `-c 98304` (with `opencode.json`, never its permission block), `-ub 256`.
+
+## Part 56 — rotated out of HANDOFF.md on 2026-11-29 (thirty-fifth chat, M2.6 step 4c, M2.7b distribution talk, handoff)
+
+### Session log entry rotated out
+
+### 2026-11-28 (thirty-second chat) - step 2 audited, fix 1, Project space, tests in parallel
+- Step 2: every dictated hash matched, 1553 of 1553; both Prompt doubts were right (2.4 said a gap is never empty on one side; an empty candidate list crashed `longest_chain`). Note 1 (three hash lookups a line, an unread table) became fix 1 (0.59-0.69 s to 0.37-0.46 s on 900,000 lines); the GPU hang ended Qwen's session, so it went as form (b); PASS, pushed `bcd26fa`.
+- Project space 75% to 41%: 95 finished-gate working files deleted after their `Claude outputs/` copies were checked; about 80 older ones kept for now.
+- The serial `ctest` (126 s) passed opencode's 120 s limit; Adam's 21 runs at `-j 8` to `-j 16` all passed (11.15 s from `-j 12`): AGENTS.md rule 11.
+- Lessons: SendUserFile does not reach `Claude outputs/`, `device_commit_files` does; check a spec's "never happens" against every caller; read a log's timestamps twice and the kernel's own words before blaming another process.
+
+### Lines replaced in HANDOFF.md during the thirty-fifth chat (word for word, as they stood at `d32d7d4`)
+
+Section 2, replaced by the M2.7b distribution talk (Adam, 2026-11-29):
+
+- **Open decision (Adam):** how to distribute the alpha (Adam leans to one `install.sh`; the Orchestrator suggests a release zip with `install.sh` for the alpha and `.deb` at the beta; settle at M9).
+
+Section 3, closed by amendment A10 (Adam, 2026-11-29, option 1; step 4c):
+
+- **M2.6 open point for Adam (2026-11-29):** when only the final newline differs, the last line shows as a Changed row that looks the same on both sides (each line keeps its newline, design item 8). How to show it (a mark like git's "No newline at end of file" on that row, or a note on the status line) is to be settled with Adam before step 5 or 6a; the report of step 4b holds the pane texts without LFs.
+
+Next action (4), its last clause replaced by the M2.7b talk:
+
+(4) Later: M2.7c Open Recent design talk; milestone review before M2 ends (look at `document_tabs.cpp` and `editor_page.cpp`, M2 has 16 gates); OpenCode usage log (archive, Part 28; `docs/ideas.md`); alpha distribution is Adam's open decision (M9). **Gate Protocol master** (`~/Projects/gate-protocol`, 1.0.0, Adam 2026-11-25) is for new projects only: Vermilion keeps AI_ONBOARDING.md and is not migrated. That folder is not requested again unless Adam asks.
