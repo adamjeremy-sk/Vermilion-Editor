@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "core/diff_rows.h"
+#include "core/search_messages.h"
 
 namespace vermilion::ui {
 
@@ -108,6 +109,14 @@ void DiffView::show(const DiffReport& report, std::function<void()> done) {
     if (report.kind == ReportKind::Cancelled) {
         return;
     }
+    forget_changes();
+    if (report.kind == ReportKind::Different) {
+        changes_.kind = report.kind;
+        changes_.layout.changes = report.layout.changes;
+        changes_.left_place = report.left_place;
+        changes_.right_place = report.right_place;
+        changes_.newline_note = report.newline_note;
+    }
     gtk_label_set_text(GTK_LABEL(message_), report.message.c_str());
     if (report.kind == ReportKind::Problem) {
         gtk_label_set_text(GTK_LABEL(formats_), "");
@@ -128,6 +137,7 @@ void DiffView::show(const DiffReport& report, std::function<void()> done) {
 }
 
 void DiffView::show_message(const std::string& text) {
+    forget_changes();
     left_.clear();
     right_.clear();
     waiting_ = 0;
@@ -153,9 +163,78 @@ bool DiffView::filling() const {
     return left_.filling() || right_.filling();
 }
 
+std::size_t DiffView::change_count() const {
+    return ready_ ? changes_.layout.changes.size() : 0;
+}
+
+std::size_t DiffView::current_change() const {
+    return current_;
+}
+
+void DiffView::next_change() {
+    const std::size_t count = change_count();
+    if (count == 0) {
+        return;
+    }
+    const bool wrapped = current_ + 1 >= count;
+    const std::size_t index = wrapped ? 0 : current_ + 1;
+    make_current(index);
+    show_change(index, wrapped, true);
+}
+
+void DiffView::previous_change() {
+    const std::size_t count = change_count();
+    if (count == 0) {
+        return;
+    }
+    const bool wrapped = current_ == 0;
+    const std::size_t index = wrapped ? count - 1 : current_ - 1;
+    make_current(index);
+    show_change(index, wrapped, false);
+}
+
+void DiffView::set_changes_listener(std::function<void()> changed) {
+    changes_listener_ = std::move(changed);
+}
+
+void DiffView::make_current(std::size_t index) {
+    current_ = index;
+    const DiffChange& change = changes_.layout.changes[index];
+    left_.set_band(change.row_begin, change.row_end);
+    right_.set_band(change.row_begin, change.row_end);
+    left_.scroll_to_row(change.row_begin);
+    right_.scroll_to_row(change.row_begin);
+}
+
+void DiffView::show_change(std::size_t index, bool wrapped, bool forward) {
+    std::string text = change_status(changes_, index);
+    if (wrapped) {
+        text += ". ";
+        text += wrapped_message(forward);
+    }
+    gtk_label_set_text(GTK_LABEL(message_), text.c_str());
+}
+
+void DiffView::forget_changes() {
+    const bool had = change_count() != 0;
+    changes_ = DiffReport{};
+    ready_ = false;
+    current_ = 0;
+    if (had && changes_listener_) {
+        changes_listener_();
+    }
+}
+
 void DiffView::pane_done() {
     if (--waiting_ > 0) {
         return;
+    }
+    if (!changes_.layout.changes.empty()) {
+        ready_ = true;
+        make_current(0);
+        if (changes_listener_) {
+            changes_listener_();
+        }
     }
     std::function<void()> done = std::move(done_);
     done_ = nullptr;

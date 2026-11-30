@@ -6,6 +6,7 @@
 
 #include <gtk/gtk.h>
 
+#include <cstddef>
 #include <functional>
 #include <string>
 
@@ -24,6 +25,10 @@ namespace vermilion::ui {
 // "vm-statusbar" holding the message (class "vm-status-message", cut at the end) and, at its
 // right, the formats of the two sides in a panel of the class "vm-status-panel", which is hidden
 // while it has no text. Read-only: nothing in it changes a text or a file. Main loop only.
+//
+// The changes of a Different report can be moved through once both panes have its text; one of
+// them is the current change. The current change has the band in both panes (DiffPane::set_band
+// over its rows) and both panes scroll to its first row (DiffPane::scroll_to_row).
 class DiffView {
 public:
     // Empty panes, empty titles, an empty message, the formats panel hidden.
@@ -51,14 +56,36 @@ public:
     // and the formats panel is hidden, and both panes show an empty text with an empty layout;
     // for Identical and Different the message is report.message, the formats panel shows
     // report.formats, the left pane shows report.left_text and the right pane report.right_text,
-    // both with report.layout. The panes fill in slices (DiffPane::show). `done` (may be empty)
-    // is called once, when both panes have their text, never from inside show(); it may call
-    // show() or show_message() again, but must not destroy the view.
+    // both with report.layout. The panes fill in slices (DiffPane::show). The changes of the
+    // report shown before are forgotten at once. When both panes have their text, the first
+    // change of a Different report becomes current (the message stays report.message, which is
+    // its status), and then `done` (may be empty) is called, once, never from inside show(); it
+    // may call show() or show_message() again, but must not destroy the view.
     void show(const DiffReport& report, std::function<void()> done);
 
-    // Stops the fills in progress (their `done` is never called), empties both panes (no text, no
-    // colours), shows `text` as the message and hides the formats panel. The titles stay.
+    // Stops the fills in progress (their `done` is never called), forgets the changes, empties
+    // both panes (no text, no colours), shows `text` as the message and hides the formats panel.
+    // The titles stay.
     void show_message(const std::string& text);
+
+    // The number of changes that can be moved through: those of the Different report shown, from
+    // the time both panes have its text until the next show() or show_message(); otherwise 0.
+    std::size_t change_count() const;
+    // The current change, counted from 0; 0 while change_count() is 0.
+    std::size_t current_change() const;
+
+    // Next Change: the change after the current one becomes current; after the last, the first,
+    // and the message then ends with ". " and wrapped_message(true) ("Wrapped to the top").
+    // Otherwise the message is change_status() of the report and the new current change. Does
+    // nothing while change_count() is 0.
+    void next_change();
+    // Previous Change: as next_change(), towards the first; before the first comes the last, with
+    // ". " and wrapped_message(false) ("Wrapped to the bottom").
+    void previous_change();
+
+    // `changed` (may be empty; replaces the one set before) is called each time change_count()
+    // changes, after the change. It must not destroy the view.
+    void set_changes_listener(std::function<void()> changed);
 
     // The text of the message of the status line.
     std::string message() const;
@@ -76,8 +103,16 @@ public:
     int text_height(int lines) const;
 
 private:
-    // Called by each pane's `done`; calls the view's `done` when it is the second.
+    // Called by each pane's `done`; when it is the second, makes the first change current (when
+    // there is one), then calls the view's `done`.
     void pane_done();
+    // Makes change `index` current: the band over its rows and the scroll to its first row in
+    // both panes.
+    void make_current(std::size_t index);
+    // Shows change_status() of change `index`, with the wrap notice when `wrapped`.
+    void show_change(std::size_t index, bool wrapped, bool forward);
+    // Forgets the changes; calls the listener when change_count() was not 0.
+    void forget_changes();
 
     gtkx::ObjectPtr<GtkWidget> root_;
     DiffPane left_{PaneSide::Left};
@@ -88,6 +123,12 @@ private:
     GtkWidget* formats_ = nullptr;
     int waiting_ = 0;            // the panes still filling for the report of done_
     std::function<void()> done_; // the done of the report being shown
+    // What the status of a change needs from the report shown (DiffReport::layout holds only its
+    // changes: no rows, no folds; no texts), kept from show() on.
+    DiffReport changes_;
+    bool ready_ = false; // both panes have the text of changes_
+    std::size_t current_ = 0;
+    std::function<void()> changes_listener_;
 };
 
 } // namespace vermilion::ui
