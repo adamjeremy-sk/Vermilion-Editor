@@ -72,6 +72,18 @@ public:
     // until the next set_band(), show() or clear().
     void set_band(std::size_t begin, std::size_t end);
 
+    // Scrolls the view so that the top of `row` (line `row` of the text shown when the scroll
+    // runs; a row past the last is the last row) is a quarter of the way down the pane and the
+    // start of its line is at the left edge, as GTK scrolls to a line start (to the left margin).
+    // The scroll runs from an idle callback of G_PRIORITY_LOW, so after GTK has laid out the whole
+    // text: earlier, GTK places a far row by the heights of lines it has not laid out yet and
+    // misses it. A call while a scroll waits replaces its row; show(), clear() and the pane's
+    // destruction cancel it.
+    void scroll_to_row(std::size_t row);
+
+    // True while a scroll of scroll_to_row() waits to run.
+    bool scrolling() const { return scroll_source_ != 0; }
+
     // True from show() until its fill ends (just before its `done`) or is stopped.
     bool filling() const { return fill_source_ != 0; }
 
@@ -84,7 +96,14 @@ private:
     void finish_fill();
     // Removes the idle source and drops what the fill held (buffer, text, runs, done).
     void stop_fill();
-    // The view shows the empty buffer, and the paint has no runs and no band.
+    // The idle callback of scroll_to_row(); `data` is the pane.
+    static gboolean on_scroll(gpointer data);
+    // Scrolls to scroll_row_ in the text shown now.
+    void scroll_now();
+    // Removes the idle source of a scroll that waits.
+    void stop_scroll();
+    // Cancels a scroll that waits; the view shows the empty buffer, and the paint has no runs and
+    // no band.
     void show_empty();
     // A new buffer: no bracket matching, no undo, the scheme of apply_look() when there is one.
     gtkx::ObjectPtr<GtkSourceBuffer> make_buffer() const;
@@ -101,6 +120,8 @@ private:
     std::vector<ShadeRun> runs_;                   // the runs of the text being filled
     std::function<void()> done_;                   // the fill's done
     guint fill_source_ = 0;                        // the fill's idle source, or 0
+    std::size_t scroll_row_ = 0;                   // the row of the scroll that waits
+    guint scroll_source_ = 0;                      // its idle source, or 0
     DiffPaint paint_;                              // borrowed by the view
 };
 

@@ -13,6 +13,12 @@
 
 namespace vermilion::ui {
 
+namespace {
+// The pane's own mark in a buffer and how far down the pane a row goes.
+constexpr char kRowMark[] = "vermilion-diff-row";
+constexpr double kRowAlign = 0.25;
+} // namespace
+
 // The scrolled window is floating from gtk_scrolled_window_new() and adopt_floating sinks it
 // into scrolled_; the view is floating from diff_text_view_new() too, and the scrolled window
 // sinks it when it becomes its child.
@@ -42,6 +48,7 @@ DiffPane::DiffPane(PaneSide side)
 
 DiffPane::~DiffPane() {
     stop_fill();
+    stop_scroll();
     diff_text_view_set_paint(view_, nullptr); // the view may live on in a parent
 }
 
@@ -82,6 +89,44 @@ void DiffPane::set_band(std::size_t begin, std::size_t end) {
     paint_.band_begin = begin;
     paint_.band_end = end;
     diff_text_view_set_paint(view_, &paint_);
+}
+
+void DiffPane::scroll_to_row(std::size_t row) {
+    scroll_row_ = row;
+    if (scroll_source_ == 0) {
+        // this is safe: the pane removes the source before it dies.
+        scroll_source_ = g_idle_add_full(G_PRIORITY_LOW, &DiffPane::on_scroll, this, nullptr);
+    }
+}
+
+gboolean DiffPane::on_scroll(gpointer data) {
+    DiffPane* pane = static_cast<DiffPane*>(data);
+    pane->scroll_source_ = 0;
+    pane->scroll_now();
+    return G_SOURCE_REMOVE;
+}
+
+void DiffPane::scroll_now() {
+    GtkTextBuffer* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view_));
+    const int lines = gtk_text_buffer_get_line_count(buffer);
+    const int row =
+        static_cast<int>(scroll_row_ < static_cast<std::size_t>(lines) ? scroll_row_ : lines - 1);
+    GtkTextIter at;
+    gtk_text_buffer_get_iter_at_line(buffer, &at, row);
+    GtkTextMark* mark = gtk_text_buffer_get_mark(buffer, kRowMark);
+    if (mark == nullptr) {
+        mark = gtk_text_buffer_create_mark(buffer, kRowMark, &at, TRUE);
+    } else {
+        gtk_text_buffer_move_mark(buffer, mark, &at);
+    }
+    gtk_text_view_scroll_to_mark(GTK_TEXT_VIEW(view_), mark, 0.0, TRUE, 0.0, kRowAlign);
+}
+
+void DiffPane::stop_scroll() {
+    if (scroll_source_ != 0) {
+        g_source_remove(scroll_source_);
+        scroll_source_ = 0;
+    }
 }
 
 gboolean DiffPane::on_fill(gpointer data) {
@@ -136,6 +181,7 @@ void DiffPane::stop_fill() {
 }
 
 void DiffPane::show_empty() {
+    stop_scroll();
     gtk_text_view_set_buffer(GTK_TEXT_VIEW(view_), GTK_TEXT_BUFFER(empty_.get()));
     shown_.reset();
     paint_.runs.clear();
