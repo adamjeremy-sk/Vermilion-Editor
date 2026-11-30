@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Opens the one diff window for every request, compares the two sides off the main loop and shows
-// the result; Refresh compares again.
+// the result; Refresh compares again; each request hears when its sides are read and when the
+// window closes.
 
 #pragma once
 
@@ -12,8 +13,10 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "core/diff_job.h"
+#include "core/editor_look.h"
 #include "ui/background_task.h"
 #include "ui/diff_window.h"
 #include "ui/gtkx/signal.h"
@@ -53,8 +56,10 @@ public:
     // One request for a comparison: the banner's Show diff, File > Compare with Disk, the recovery
     // question's Compare, or `vermilion --diff`.
     struct Request {
-        // The main window (borrowed; may be null). The window opens transient for the parent of
-        // the request that opens it, and is destroyed with it.
+        // The main window (borrowed; may be null). The window opens transient for it and is
+        // destroyed with it. A later request with another parent that is not null makes the open
+        // window transient for that one (and destroyed with it); a request with none leaves the
+        // open window's parent as it is.
         GtkWindow* parent = nullptr;
         // The pane titles without their time: "On disk: main.cpp", "In the editor: main.cpp".
         std::string left_label;
@@ -63,28 +68,48 @@ public:
         // and each Refresh): both sides afresh, or nothing when what a side comes from is gone (a
         // closed document). Empty counts as nothing. It must not call the launcher.
         std::function<std::optional<DiffRequest>()> take;
+        // May be empty. Called once: when the first comparison of this request has read both
+        // sides (the snapshot is taken: the files may go), before they are compared; or, when the
+        // request ends before that, at once: a later request replaces it, the window closes, or
+        // its first take() gives nothing. It must not call the launcher. (`vermilion --diff`
+        // returns when it is called, amendment A2.)
+        std::function<void()> read;
+        // May be empty. The recovery question's return (amendment A3): called once, when the
+        // window closes (Escape, the title bar's close button), whatever it shows by then; kept
+        // when later requests replace what the window shows. Every return kept is called, in the
+        // order the requests came, after the launcher has let go of the window, so a return may
+        // call compare() again. Never called when the window goes because its parent is destroyed
+        // (Quit ends the recovery walk) or because the launcher is destroyed.
+        std::function<void()> closed;
     };
 
     // No window until the first request. `app` (borrowed) must outlive the launcher. `clock`
     // gives the time for the titles at the start of each comparison; empty means
     // local_time_text().
     explicit DiffLauncher(GtkApplication* app, DiffClock clock = {});
-    // Cancels the comparison in progress and destroys the window if it is open.
+    // Cancels the comparison in progress and destroys the window if it is open, calling nothing:
+    // no read, no return.
     ~DiffLauncher();
 
     DiffLauncher(const DiffLauncher&) = delete;
     DiffLauncher& operator=(const DiffLauncher&) = delete;
 
-    // Starts a comparison for `request`, which becomes the current one. Opens the window if it is
-    // not open (a DiffWindow over request.parent whose refresh starts a new comparison of the
-    // current request), and shows it or brings it forward. Then starts a comparison: the one in
-    // progress is cancelled, take() is called; when it gives nothing, the status line shows
-    // kDiffGoneMessage with empty panes; otherwise both titles become diff_title() of their label
-    // and the clock's time, the status line shows kDiffComparingMessage with empty panes, and the
-    // worker reads both sides (read_sides), then, back on the main loop and out again, compares
-    // them (compare_sides). The report is then shown in the view (DiffView::show), which fills the
-    // panes in slices.
+    // Starts a comparison for `request`, which becomes the current one. First calls the read of
+    // the request it replaces, if that has not been called, and keeps `request.closed`. Opens the
+    // window if it is not open (a DiffWindow over request.parent whose refresh starts a new
+    // comparison of the current request, with the look of the last apply_look() if there was
+    // one), and shows it or brings it forward. Then starts a comparison: the one in progress is
+    // cancelled, take() is called; when it gives nothing, the status line shows kDiffGoneMessage
+    // with empty panes and the read is called; otherwise both titles become diff_title() of their
+    // label and the clock's time, the status line shows kDiffComparingMessage with empty panes,
+    // and the worker reads both sides (read_sides), then, back on the main loop, the read is
+    // called and the worker compares them (compare_sides). The report is then shown in the view
+    // (DiffView::show), which fills the panes in slices.
     void compare(Request request);
+
+    // The look of the panes: kept for later windows and applied to the open one at once
+    // (DiffView::apply_look).
+    void apply_look(const EditorLook& look);
 
     // The window while it is open, else null (borrowed).
     DiffWindow* window() const { return window_.get(); }
@@ -93,23 +118,31 @@ public:
     bool busy() const { return busy_; }
 
 private:
-    // Creates the window over `parent` (may be null) and watches its "destroy".
+    // Creates the window over `parent` (may be null), gives it the kept look and watches its
+    // "destroy".
     void open_window(GtkWindow* parent);
     // A new comparison of the current request (compare() and Refresh).
     void start();
-    // On the main loop after the worker has read both sides: compares them on the worker.
+    // On the main loop after the worker has read both sides: calls the read, then compares them
+    // on the worker.
     void on_read(DiffSnapshot snapshot);
     // On the main loop with the worker's report: shows it.
     void on_report(DiffReport report);
     // The window's "destroy" (Escape, the title bar's close button, its parent destroyed): lets
-    // go of the window, the request and the comparison.
+    // go of the window, the request and the comparison, then calls the read if it is still
+    // pending, then the returns unless the parent is being destroyed.
     void on_destroyed();
+    // Calls the current request's read if it has not been called, and forgets it.
+    void release_read();
 
     GtkApplication* app_; // borrowed
     DiffClock clock_;
+    std::optional<EditorLook> look_; // the last apply_look()
     std::unique_ptr<DiffWindow> window_;
     gtkx::SignalConnection window_destroy_;
-    Request current_; // the request the window shows
+    GtkWindow* parent_ = nullptr; // the open window's parent (borrowed), or null
+    Request current_;             // the request the window shows; its `closed` is in returns_
+    std::vector<std::function<void()>> returns_; // the returns kept, in the order they came
     bool busy_ = false;
     // Declared last, so it goes first: no worker result arrives while the rest is torn down.
     std::unique_ptr<BackgroundScope> scope_;

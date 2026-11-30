@@ -20,18 +20,25 @@
 
 #include "core/diff_job.h"
 #include "core/diff_messages.h"
+#include "core/editor_look.h"
 #include "diff_pane_harness.h"
 #include "diff_pixels.h"
 #include "test_app.h"
+#include "ui/diff_colours.h"
+#include "ui/diff_text_view.h"
+#include "ui/editor_scheme.h"
 #include "ui/gtkx/signal.h"
+#include "vermilion_resources.h"
 
 namespace {
 
 using diff_pane_harness::buffer_of;
+using diff_pane_harness::colours_of;
 using diff_pane_harness::text_of;
 using diff_pixels::spin_until;
 using vermilion::DiffReport;
 using vermilion::DiffRequest;
+using vermilion::EditorLook;
 using vermilion::SideSource;
 using vermilion::SourceKind;
 using vermilion::ui::DiffLauncher;
@@ -41,6 +48,12 @@ using vermilion::ui::kDiffComparingMessage;
 using vermilion::ui::kDiffGoneMessage;
 
 bool g_display = false;
+
+// The test's own cache folder for the scheme files (XDG_CACHE_HOME), as in the diff view tests.
+std::string& cache_root() {
+    static std::string root;
+    return root;
+}
 
 // A side that holds `text`, named as the file on disk (left) or the text in the editor (right).
 SideSource text_side(const std::string& text, bool left) {
@@ -71,10 +84,22 @@ std::string pane_text(const DiffPane& pane) {
 class DiffLauncherTest : public ::testing::Test {
 protected:
     static void SetUpTestSuite() {
+        gchar* made = g_dir_make_tmp("vermilion-diff-launcher-XXXXXX", nullptr);
+        std::unique_ptr<gchar, decltype(&g_free)> folder(made, &g_free);
+        if (folder) {
+            cache_root() = folder.get();
+            g_setenv("XDG_CACHE_HOME", cache_root().c_str(), TRUE);
+        }
         g_display = gtk_init_check();
         if (g_display) {
             gtk_source_init();
+            vermilion_register_resource();
         }
+    }
+
+    static void TearDownTestSuite() {
+        std::error_code error;
+        std::filesystem::remove_all(cache_root(), error);
     }
 
     void SetUp() override {
@@ -217,7 +242,7 @@ TEST_F(DiffLauncherTest, AnEmptyClockGivesTheLocalTime) {
     ASSERT_TRUE(settle());
 }
 
-TEST_F(DiffLauncherTest, FileSidesAreReadFromDiskAndRefreshReadsThemAgain) {
+TEST_F(DiffLauncherTest, TheReadComesOnceAfterBothFilesAreReadAndRefreshReadsThemAgain) {
     DiffLauncher::Request request;
     request.parent = parent_;
     request.left_label = "first.txt";
@@ -236,15 +261,24 @@ TEST_F(DiffLauncherTest, FileSidesAreReadFromDiskAndRefreshReadsThemAgain) {
         sides.right.place = "in second.txt";
         return sides;
     };
+    int reads = 0;
+    request.read = [&reads, first, second] {
+        ++reads;
+        // The snapshot is taken: the files may go, as the temporary files of git difftool do.
+        std::error_code error;
+        std::filesystem::remove(first, error);
+        std::filesystem::remove(second, error);
+    };
     launcher_->compare(std::move(request));
+    EXPECT_EQ(reads, 0);
     ASSERT_TRUE(settle());
+    EXPECT_EQ(reads, 1);
     EXPECT_EQ(pane_text(launcher_->window()->view().left()), "one\ntwo");
     EXPECT_EQ(pane_text(launcher_->window()->view().right()), "one\nthree");
     EXPECT_EQ(message(), "Change 1 of 1: line 2 in first.txt, line 2 in second.txt");
-    std::error_code error;
-    std::filesystem::remove(first, error);
     activate("win.refresh");
     ASSERT_TRUE(settle());
+    EXPECT_EQ(reads, 1);
     EXPECT_EQ(message(), vermilion::missing_message("\"first.txt\""));
     EXPECT_EQ(pane_text(launcher_->window()->view().left()), "");
     EXPECT_EQ(launcher_->window()->view().left_title(), "first.txt (10:00:02)");
@@ -296,24 +330,41 @@ TEST_F(DiffLauncherTest, WhenASideIsGoneRefreshSaysSoAndKeepsTheTitles) {
     EXPECT_EQ(message(), kDiffGoneMessage);
 }
 
-TEST_F(DiffLauncherTest, AFirstTakeThatGivesNothingShowsTheMessage) {
+TEST_F(DiffLauncherTest, AFirstTakeThatGivesNothingShowsTheMessageAndCallsTheReadAndTheReturn) {
     DiffLauncher::Request request; // no take
     request.parent = parent_;
+    int reads = 0;
+    int returns = 0;
+    request.read = [&reads] { ++reads; };
+    request.closed = [&returns] { ++returns; };
     launcher_->compare(std::move(request));
+    EXPECT_EQ(reads, 1);
     ASSERT_NE(launcher_->window(), nullptr);
     EXPECT_FALSE(launcher_->busy());
     EXPECT_EQ(message(), kDiffGoneMessage);
     EXPECT_EQ(launcher_->window()->view().left_title(), "");
     EXPECT_EQ(ticks_, 0);
+    EXPECT_EQ(returns, 0);
+    activate("win.close"); // the return comes whatever the window shows
+    EXPECT_EQ(returns, 1);
+    EXPECT_EQ(reads, 1);
 }
 
 TEST_F(DiffLauncherTest, ANewRequestReusesTheWindowAndCancelsTheComparisonInProgress) {
-    launcher_->compare(text_request("a\n", "b\n"));
+    DiffLauncher::Request first = text_request("a\n", "b\n");
+    int first_reads = 0;
+    first.read = [&first_reads] { ++first_reads; };
+    launcher_->compare(std::move(first));
     GtkWindow* window = launcher_->window()->window();
     bool destroyed = false;
     vermilion::gtkx::SignalConnection watch_window = vermilion::gtkx::connect<void(GtkWidget*)>(
         GTK_WIDGET(window), "destroy", [&destroyed](GtkWidget*) { destroyed = true; });
-    launcher_->compare(text_request("same\n", "same\n"));
+    DiffLauncher::Request second = text_request("same\n", "same\n");
+    int second_reads = 0;
+    second.read = [&second_reads] { ++second_reads; };
+    launcher_->compare(std::move(second));
+    EXPECT_EQ(first_reads, 1); // its snapshot will never be taken
+    EXPECT_EQ(second_reads, 0);
     EXPECT_FALSE(destroyed);
     EXPECT_EQ(launcher_->window()->window(), window);
     // Every message the status line shows from here on, in order.
@@ -333,19 +384,26 @@ TEST_F(DiffLauncherTest, ANewRequestReusesTheWindowAndCancelsTheComparisonInProg
     EXPECT_EQ(seen, (std::vector<std::string>{std::string(kDiffComparingMessage),
                                               vermilion::identical_message()}));
     EXPECT_EQ(pane_text(launcher_->window()->view().left()), "same");
+    EXPECT_EQ(first_reads, 1);
+    EXPECT_EQ(second_reads, 1);
     activate("win.refresh");
     EXPECT_EQ(takes_, 3); // the second request's take, again
     ASSERT_TRUE(settle());
 }
 
-TEST_F(DiffLauncherTest, ClosingTheWindowDropsTheComparisonInProgress) {
-    launcher_->compare(text_request("a\n", "b\n"));
+TEST_F(DiffLauncherTest, ClosingTheWindowCallsThePendingReadAndDropsTheComparison) {
+    DiffLauncher::Request request = text_request("a\n", "b\n");
+    int reads = 0;
+    request.read = [&reads] { ++reads; };
+    launcher_->compare(std::move(request));
     EXPECT_TRUE(launcher_->busy());
     activate("win.close");
+    EXPECT_EQ(reads, 1);
     EXPECT_EQ(launcher_->window(), nullptr);
     EXPECT_FALSE(launcher_->busy());
     drain();
     EXPECT_EQ(launcher_->window(), nullptr);
+    EXPECT_EQ(reads, 1);
     // The next request opens a new window.
     launcher_->compare(text_request("b\n", "b\n"));
     ASSERT_NE(launcher_->window(), nullptr);
@@ -353,25 +411,132 @@ TEST_F(DiffLauncherTest, ClosingTheWindowDropsTheComparisonInProgress) {
     EXPECT_EQ(message(), vermilion::identical_message());
 }
 
-TEST_F(DiffLauncherTest, DestroyingTheParentClosesTheWindow) {
-    launcher_->compare(text_request("a\n", "b\n"));
+TEST_F(DiffLauncherTest, DestroyingTheParentClosesTheWindowAndCallsTheReadButNoReturn) {
+    int returns = 0;
+    int reads = 0;
+    DiffLauncher::Request request = text_request("a\n", "b\n");
+    request.closed = [&returns] { ++returns; };
+    request.read = [&reads] { ++reads; };
+    launcher_->compare(std::move(request));
     gtk_window_destroy(parent_); // Quit
     parent_ = nullptr;
     EXPECT_EQ(launcher_->window(), nullptr);
     EXPECT_FALSE(launcher_->busy());
+    EXPECT_EQ(reads, 1);
+    EXPECT_EQ(returns, 0);
     drain();
     EXPECT_EQ(launcher_->window(), nullptr);
+    EXPECT_EQ(returns, 0);
 }
 
-TEST_F(DiffLauncherTest, DestroyingTheLauncherClosesTheWindow) {
-    launcher_->compare(text_request("a\n", "b\n"));
+TEST_F(DiffLauncherTest, DestroyingTheLauncherClosesTheWindowAndCallsNothing) {
+    int returns = 0;
+    int reads = 0;
+    DiffLauncher::Request request = text_request("a\n", "b\n");
+    request.closed = [&returns] { ++returns; };
+    request.read = [&reads] { ++reads; };
+    launcher_->compare(std::move(request));
     bool destroyed = false;
     vermilion::gtkx::SignalConnection watch = vermilion::gtkx::connect<void(GtkWidget*)>(
         GTK_WIDGET(launcher_->window()->window()), "destroy",
         [&destroyed](GtkWidget*) { destroyed = true; });
     launcher_.reset();
     EXPECT_TRUE(destroyed);
+    EXPECT_EQ(reads, 0);
+    EXPECT_EQ(returns, 0);
     drain();
+    EXPECT_EQ(reads, 0);
+}
+
+TEST_F(DiffLauncherTest, ClosingTheWindowCallsTheReturnsOnceInTheOrderTheRequestsCame) {
+    std::vector<std::string> calls;
+    DiffLauncher::Request a = text_request("a\n", "a\n");
+    a.closed = [&calls] { calls.push_back("a"); };
+    launcher_->compare(std::move(a));
+    launcher_->compare(text_request("b\n", "b\n")); // no return
+    DiffLauncher::Request c = text_request("c\n", "c\n");
+    c.closed = [&calls] { calls.push_back("c"); };
+    launcher_->compare(std::move(c));
+    ASSERT_TRUE(settle());
+    EXPECT_TRUE(calls.empty());
+    activate("win.close");
+    EXPECT_EQ(launcher_->window(), nullptr);
+    EXPECT_FALSE(launcher_->busy());
+    EXPECT_EQ(calls, (std::vector<std::string>{"a", "c"}));
+    drain();
+    EXPECT_EQ(calls.size(), 2u);
+}
+
+TEST_F(DiffLauncherTest, AReturnMayAskForANewComparison) {
+    int returns = 0;
+    DiffLauncher::Request a = text_request("a\n", "b\n");
+    a.closed = [this, &returns] {
+        DiffLauncher::Request again = text_request("n\n", "n\n");
+        again.closed = [&returns] { ++returns; };
+        launcher_->compare(std::move(again));
+    };
+    launcher_->compare(std::move(a));
+    ASSERT_TRUE(settle());
+    activate("win.close");
+    ASSERT_NE(launcher_->window(), nullptr);
+    EXPECT_TRUE(gtk_widget_get_visible(GTK_WIDGET(launcher_->window()->window())));
+    ASSERT_TRUE(settle());
+    EXPECT_EQ(message(), vermilion::identical_message());
+    // The close button of the title bar ends it the same way.
+    gtk_window_close(launcher_->window()->window());
+    EXPECT_EQ(launcher_->window(), nullptr);
+    EXPECT_EQ(returns, 1);
+}
+
+TEST_F(DiffLauncherTest, ALaterRequestWithAParentMakesTheWindowTransientForIt) {
+    int returns = 0;
+    DiffLauncher::Request alone = text_request("a\n", "a\n");
+    alone.parent = nullptr; // vermilion --diff
+    launcher_->compare(std::move(alone));
+    GtkWindow* window = launcher_->window()->window();
+    EXPECT_EQ(gtk_window_get_transient_for(window), nullptr);
+    launcher_->compare(text_request("b\n", "b\n"));
+    EXPECT_EQ(launcher_->window()->window(), window);
+    EXPECT_EQ(gtk_window_get_transient_for(window), parent_);
+    EXPECT_TRUE(gtk_window_get_destroy_with_parent(window));
+    DiffLauncher::Request again = text_request("c\n", "c\n");
+    again.parent = nullptr;
+    again.closed = [&returns] { ++returns; };
+    launcher_->compare(std::move(again));
+    EXPECT_EQ(gtk_window_get_transient_for(window), parent_);
+    ASSERT_TRUE(settle());
+    gtk_window_destroy(parent_);
+    parent_ = nullptr;
+    EXPECT_EQ(launcher_->window(), nullptr);
+    EXPECT_EQ(returns, 0);
+}
+
+TEST_F(DiffLauncherTest, TheLookReachesBothPanesBeforeAndAfterTheWindowOpens) {
+    EditorLook dark;
+    dark.dark = true;
+    dark.tab_width = 8;
+    launcher_->apply_look(dark);
+    launcher_->compare(text_request("a\n", "b\n"));
+    const std::string dark_colours =
+        colours_of(vermilion::ui::diff_shade_colours(vermilion::ui::editor_scheme(true), true));
+    for (DiffPane* pane :
+         {&launcher_->window()->view().left(), &launcher_->window()->view().right()}) {
+        EXPECT_EQ(gtk_source_view_get_tab_width(GTK_SOURCE_VIEW(pane->view())), 8u);
+        EXPECT_EQ(colours_of(vermilion::ui::diff_text_view_paint(pane->view())->colours),
+                  dark_colours);
+    }
+    EditorLook light;
+    light.tab_width = 4;
+    launcher_->apply_look(light);
+    const std::string light_colours =
+        colours_of(vermilion::ui::diff_shade_colours(vermilion::ui::editor_scheme(false), false));
+    for (DiffPane* pane :
+         {&launcher_->window()->view().left(), &launcher_->window()->view().right()}) {
+        EXPECT_EQ(gtk_source_view_get_tab_width(GTK_SOURCE_VIEW(pane->view())), 4u);
+        EXPECT_EQ(colours_of(vermilion::ui::diff_text_view_paint(pane->view())->colours),
+                  light_colours);
+    }
+    ASSERT_TRUE(settle());
 }
 
 } // namespace

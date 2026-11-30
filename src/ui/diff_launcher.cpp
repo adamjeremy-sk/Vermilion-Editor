@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Runs the diff window's comparisons: the window, the worker and Refresh.
+// Runs the diff window's comparisons: the window, the worker, Refresh, the reads and the returns.
 
 #include "ui/diff_launcher.h"
 
@@ -44,18 +44,38 @@ DiffLauncher::~DiffLauncher() {
 }
 
 void DiffLauncher::compare(Request request) {
+    release_read();
+    if (request.closed) {
+        returns_.push_back(std::move(request.closed));
+        request.closed = nullptr;
+    }
     if (window_ == nullptr) {
         open_window(request.parent);
+    } else if (request.parent != nullptr && request.parent != parent_) {
+        gtk_window_set_transient_for(window_->window(), request.parent);
+        gtk_window_set_destroy_with_parent(window_->window(), TRUE);
+        parent_ = request.parent;
     }
     current_ = std::move(request);
     window_->present();
     start();
 }
 
+void DiffLauncher::apply_look(const EditorLook& look) {
+    look_ = look;
+    if (window_ != nullptr) {
+        window_->view().apply_look(look);
+    }
+}
+
 void DiffLauncher::open_window(GtkWindow* parent) {
     DiffWindow::Host host;
     host.refresh = [this] { start(); };
     window_ = std::make_unique<DiffWindow>(app_, parent, std::move(host));
+    parent_ = parent;
+    if (look_) {
+        window_->view().apply_look(*look_);
+    }
     window_destroy_ = gtkx::connect<void(GtkWidget*)>(GTK_WIDGET(window_->window()), "destroy",
                                                       [this](GtkWidget*) { on_destroyed(); });
 }
@@ -71,6 +91,7 @@ void DiffLauncher::start() {
     if (!sides) {
         busy_ = false;
         view.show_message(std::string(kDiffGoneMessage));
+        release_read();
         return;
     }
     const std::string time = clock_();
@@ -85,6 +106,7 @@ void DiffLauncher::start() {
 }
 
 void DiffLauncher::on_read(DiffSnapshot snapshot) {
+    release_read();
     auto shared = std::make_shared<DiffSnapshot>(std::move(snapshot));
     scope_->run<DiffReport>(
         [shared](const CancelCheck& cancelled) { return compare_sides(*shared, cancelled); },
@@ -96,10 +118,34 @@ void DiffLauncher::on_report(DiffReport report) {
 }
 
 void DiffLauncher::on_destroyed() {
+    // GTK has already cleared the window's transient parent here, so the launcher's own parent_
+    // is asked.
+    const bool parent_gone =
+        parent_ != nullptr && gtk_widget_in_destruction(GTK_WIDGET(parent_)) != FALSE;
+    std::function<void()> read = std::move(current_.read);
+    std::vector<std::function<void()>> returns = std::move(returns_);
+    returns_.clear();
     current_ = Request{};
     scope_.reset();
     window_.reset();
+    parent_ = nullptr;
     busy_ = false;
+    if (read) {
+        read();
+    }
+    if (!parent_gone) {
+        for (std::function<void()>& back : returns) {
+            back();
+        }
+    }
+}
+
+void DiffLauncher::release_read() {
+    std::function<void()> read = std::move(current_.read);
+    current_.read = nullptr; // a moved-from std::function is not guaranteed to be empty
+    if (read) {
+        read();
+    }
 }
 
 } // namespace vermilion::ui
