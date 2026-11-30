@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of the diff window on a real display (the tests skip without one): what kind of window it
-// is, its bar, Refresh and F5, Escape and closing, and its opening size.
+// is, its bar, Previous Change and Next Change with their keys, Refresh and F5, Escape and closing,
+// and its opening size.
 
 #include "ui/diff_window.h"
 
@@ -111,6 +112,40 @@ protected:
     // The bar: the first row of the window.
     GtkWidget* bar() { return gtk_widget_get_first_child(gtk_window_get_child(diff_->window())); }
 
+    // Button `index` of the bar, from 0: Previous Change, Next Change, Refresh.
+    GtkWidget* bar_button(int index) {
+        GtkWidget* button = gtk_widget_get_first_child(bar());
+        for (int i = 0; i < index && button != nullptr; ++i) {
+            button = gtk_widget_get_next_sibling(button);
+        }
+        return button;
+    }
+
+    // Shows `report` in the window's view and runs the main loop until both panes have their text.
+    void show_all(const vermilion::DiffReport& report) {
+        bool done = false;
+        diff_->view().show(report, [&done] { done = true; });
+        run_until(done);
+        ASSERT_TRUE(done);
+    }
+
+    // Whether the window's action `name` (without "win.") is enabled.
+    bool enabled(const char* name) {
+        return g_action_group_get_action_enabled(G_ACTION_GROUP(diff_->window()), name) != FALSE;
+    }
+
+    // Previous Change and Next Change, their actions and their buttons, are enabled exactly when
+    // `on`; Refresh always is. `when` names the moment in a failure.
+    void expect_moves(bool on, const char* when) {
+        SCOPED_TRACE(when);
+        EXPECT_EQ(enabled("previous-change"), on);
+        EXPECT_EQ(enabled("next-change"), on);
+        EXPECT_EQ(gtk_widget_get_sensitive(bar_button(0)) != FALSE, on);
+        EXPECT_EQ(gtk_widget_get_sensitive(bar_button(1)) != FALSE, on);
+        EXPECT_TRUE(enabled("refresh"));
+        EXPECT_TRUE(gtk_widget_get_sensitive(bar_button(2)));
+    }
+
     void activate(const char* action) {
         ASSERT_TRUE(gtk_widget_activate_action(GTK_WIDGET(diff_->window()), action, nullptr));
     }
@@ -141,32 +176,111 @@ TEST_F(DiffWindowTest, ItIsAHiddenNonModalWindowOfTheApplicationOverItsParent) {
     EXPECT_TRUE(gtk_widget_get_visible(GTK_WIDGET(window)));
 }
 
-TEST_F(DiffWindowTest, ItsChildIsTheBarWithTheRefreshButtonThenTheDiffView) {
+// The label, the action and the tooltip of each button of the bar, in order.
+struct BarButton {
+    const char* label;
+    const char* action;
+    const char* tooltip;
+};
+
+const BarButton kBarButtons[] = {
+    {"Previous Change", "win.previous-change", "Previous change (Shift+F3)"},
+    {"Next Change", "win.next-change", "Next change (F3)"},
+    {"Refresh", "win.refresh", "Compare again (F5)"},
+};
+
+TEST_F(DiffWindowTest, ItsChildIsTheBarWithItsThreeButtonsThenTheDiffView) {
     open(parent_);
     GtkWidget* root = gtk_window_get_child(diff_->window());
     ASSERT_TRUE(GTK_IS_BOX(root));
     EXPECT_EQ(gtk_widget_get_last_child(root), diff_->view().widget());
     EXPECT_EQ(gtk_widget_get_next_sibling(bar()), diff_->view().widget());
     EXPECT_TRUE(gtk_widget_has_css_class(bar(), "vm-diff-bar"));
-    GtkWidget* refresh = gtk_widget_get_first_child(bar());
-    ASSERT_TRUE(GTK_IS_BUTTON(refresh));
-    EXPECT_EQ(gtk_widget_get_next_sibling(refresh), nullptr);
-    EXPECT_STREQ(gtk_button_get_label(GTK_BUTTON(refresh)), "Refresh");
-    EXPECT_STREQ(gtk_actionable_get_action_name(GTK_ACTIONABLE(refresh)), "win.refresh");
-    EXPECT_STREQ(gtk_widget_get_tooltip_text(refresh), "Compare again (F5)");
+    GtkWidget* button = gtk_widget_get_first_child(bar());
+    for (const BarButton& want : kBarButtons) {
+        ASSERT_TRUE(GTK_IS_BUTTON(button)) << want.label;
+        EXPECT_STREQ(gtk_button_get_label(GTK_BUTTON(button)), want.label);
+        EXPECT_STREQ(gtk_actionable_get_action_name(GTK_ACTIONABLE(button)), want.action);
+        EXPECT_STREQ(gtk_widget_get_tooltip_text(button), want.tooltip);
+        button = gtk_widget_get_next_sibling(button);
+    }
+    EXPECT_EQ(button, nullptr);
 }
 
 TEST_F(DiffWindowTest, RefreshComesFromTheButtonFiveAndTheAction) {
     open(parent_);
     EXPECT_EQ(keys_of(app_, "win.refresh"), std::vector<std::string>{"F5"});
     EXPECT_EQ(refreshes_, 0);
-    g_signal_emit_by_name(gtk_widget_get_first_child(bar()), "clicked");
+    g_signal_emit_by_name(bar_button(2), "clicked");
     EXPECT_EQ(refreshes_, 1);
     activate("win.refresh");
     EXPECT_EQ(refreshes_, 2);
     diff_->refresh();
     EXPECT_EQ(refreshes_, 3);
     EXPECT_FALSE(destroyed_);
+}
+
+// Eight lines against the same lines with lines 1, 4 and 8 changed: three changes.
+vermilion::DiffReport three_changes() {
+    return report_of("a\nb\nc\nd\ne\nf\ng\nh\n", "A\nb\nc\nD\ne\nf\ng\nH\n");
+}
+
+// A report that says the sides cannot be compared.
+vermilion::DiffReport problem_report() {
+    vermilion::DiffReport report;
+    report.kind = vermilion::ReportKind::Problem;
+    report.message = "Cannot compare.";
+    return report;
+}
+
+TEST_F(DiffWindowTest, PreviousChangeIsShiftFThreeAndNextChangeIsFThree) {
+    open(parent_);
+    EXPECT_EQ(keys_of(app_, "win.previous-change"), std::vector<std::string>{"<Shift>F3"});
+    EXPECT_EQ(keys_of(app_, "win.next-change"), std::vector<std::string>{"F3"});
+}
+
+TEST_F(DiffWindowTest, TheButtonsAndTheActionsMoveThroughTheChanges) {
+    open(parent_);
+    vermilion::ui::DiffView& view = diff_->view();
+    const vermilion::DiffReport report = three_changes();
+    show_all(report);
+    ASSERT_EQ(view.change_count(), 3U);
+    EXPECT_EQ(view.current_change(), 0U);
+    g_signal_emit_by_name(bar_button(1), "clicked");
+    EXPECT_EQ(view.current_change(), 1U);
+    activate("win.next-change");
+    EXPECT_EQ(view.current_change(), 2U);
+    view.next_change();
+    EXPECT_EQ(view.current_change(), 0U);
+    EXPECT_EQ(view.message(), vermilion::change_status(report, 0) + ". Wrapped to the top");
+    g_signal_emit_by_name(bar_button(0), "clicked");
+    EXPECT_EQ(view.current_change(), 2U);
+    EXPECT_EQ(view.message(), vermilion::change_status(report, 2) + ". Wrapped to the bottom");
+    activate("win.previous-change");
+    EXPECT_EQ(view.current_change(), 1U);
+    EXPECT_EQ(view.message(), vermilion::change_status(report, 1));
+    EXPECT_EQ(refreshes_, 0);
+}
+
+TEST_F(DiffWindowTest, PreviousAndNextAreGreyedWhileTheViewHasNoChange) {
+    open(parent_);
+    expect_moves(false, "a new window");
+    show_all(report_of("same\n", "same\n"));
+    expect_moves(false, "identical texts");
+    show_all(problem_report());
+    expect_moves(false, "a problem");
+    bool done = false;
+    diff_->view().show(three_changes(), [&done] { done = true; });
+    expect_moves(false, "while the panes fill");
+    run_until(done);
+    ASSERT_TRUE(done);
+    expect_moves(true, "three changes");
+    diff_->view().show_message("Comparing...");
+    expect_moves(false, "a message");
+    show_all(three_changes());
+    expect_moves(true, "three changes again");
+    diff_->view().show(report_of("same\n", "same\n"), {});
+    expect_moves(false, "a new report, at once");
 }
 
 TEST_F(DiffWindowTest, WithoutAParentOrAHostItStandsAlone) {
@@ -268,14 +382,15 @@ TEST_F(DiffWindowTest, ItOpensWithTwoTextAreasOfEightyColumnsAndThirtySixLines) 
     // One line more scrolls down; two columns more scroll sideways.
     show(kDiffOpenLines + 1, kDiffOpenColumns + 2);
     EXPECT_TRUE(spin_until([&] { return scrolls(across_of(left)) && scrolls(down_of(left)); }));
-    // The window can be made smaller than it opens.
+    // The window can be made smaller than it opens, two text areas wide: narrower than both (the
+    // three buttons of the bar may need more than one) and lower than one.
     int narrowest = 0;
     int lowest = 0;
     gtk_widget_measure(GTK_WIDGET(diff_->window()), GTK_ORIENTATION_HORIZONTAL, -1, &narrowest,
                        nullptr, nullptr, nullptr);
     gtk_widget_measure(GTK_WIDGET(diff_->window()), GTK_ORIENTATION_VERTICAL, -1, &lowest, nullptr,
                        nullptr, nullptr);
-    EXPECT_LT(narrowest, wide);
+    EXPECT_LT(narrowest, 2 * wide);
     EXPECT_LT(lowest, high);
 }
 

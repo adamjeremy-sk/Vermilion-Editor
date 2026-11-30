@@ -14,6 +14,14 @@ DiffWindow* self(gpointer data) {
     return static_cast<DiffWindow*>(data);
 }
 
+void on_previous_change(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->view().previous_change();
+}
+
+void on_next_change(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->view().next_change();
+}
+
 void on_refresh(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->refresh();
 }
@@ -29,9 +37,19 @@ struct DiffKey {
 };
 
 const DiffKey kKeys[] = {
+    {"win.previous-change", {"<Shift>F3", nullptr}},
+    {"win.next-change", {"F3", nullptr}},
     {"win.refresh", {"F5", nullptr}},
     {"win.close", {"Escape", nullptr}},
 };
+
+// A bar button: its label, its action and its tooltip.
+GtkWidget* bar_button(const char* label, const char* action, const char* tooltip) {
+    GtkWidget* button = gtk_button_new_with_label(label);
+    gtk_actionable_set_action_name(GTK_ACTIONABLE(button), action);
+    gtk_widget_set_tooltip_text(button, tooltip);
+    return button;
+}
 
 // The natural size of `widget` along `orientation`, in pixels.
 int natural(GtkWidget* widget, GtkOrientation orientation) {
@@ -55,6 +73,8 @@ DiffWindow::DiffWindow(GtkApplication* app, GtkWindow* parent, Host host)
     add_actions(app);
     assemble();
     set_opening_size();
+    view_.set_changes_listener([this] { update_changes(); });
+    update_changes();
 }
 
 void DiffWindow::present() {
@@ -73,6 +93,8 @@ void DiffWindow::close() {
 
 void DiffWindow::add_actions(GtkApplication* app) {
     const GActionEntry entries[] = {
+        {"previous-change", on_previous_change, nullptr, nullptr, nullptr, {0, 0, 0}},
+        {"next-change", on_next_change, nullptr, nullptr, nullptr, {0, 0, 0}},
         {"refresh", on_refresh, nullptr, nullptr, nullptr, {0, 0, 0}},
         {"close", on_close, nullptr, nullptr, nullptr, {0, 0, 0}},
     };
@@ -83,12 +105,12 @@ void DiffWindow::add_actions(GtkApplication* app) {
 }
 
 void DiffWindow::assemble() {
-    GtkWidget* button = gtk_button_new_with_label("Refresh");
-    gtk_actionable_set_action_name(GTK_ACTIONABLE(button), "win.refresh");
-    gtk_widget_set_tooltip_text(button, "Compare again (F5)");
     GtkWidget* bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_widget_add_css_class(bar, "vm-diff-bar");
-    gtk_box_append(GTK_BOX(bar), button);
+    gtk_box_append(GTK_BOX(bar), bar_button("Previous Change", "win.previous-change",
+                                            "Previous change (Shift+F3)"));
+    gtk_box_append(GTK_BOX(bar), bar_button("Next Change", "win.next-change", "Next change (F3)"));
+    gtk_box_append(GTK_BOX(bar), bar_button("Refresh", "win.refresh", "Compare again (F5)"));
     GtkWidget* root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_box_append(GTK_BOX(root), bar);
     gtk_box_append(GTK_BOX(root), view_.widget());
@@ -112,6 +134,14 @@ void DiffWindow::set_opening_size() {
         gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(pane->widget()), -1);
     }
     gtk_window_set_default_size(window_, natural_width, natural_height);
+}
+
+void DiffWindow::update_changes() {
+    const gboolean enabled = view_.change_count() != 0 ? TRUE : FALSE;
+    for (const char* name : {"previous-change", "next-change"}) {
+        GAction* action = g_action_map_lookup_action(G_ACTION_MAP(window_), name);
+        g_simple_action_set_enabled(G_SIMPLE_ACTION(action), enabled);
+    }
 }
 
 } // namespace vermilion::ui

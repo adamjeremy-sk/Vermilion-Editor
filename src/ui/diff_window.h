@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The diff window: the bar with its Refresh button above the diff view, and the window's keys.
+// The diff window: the bar with its buttons above the diff view, and the window's keys.
 
 #pragma once
 
@@ -19,8 +19,8 @@ inline constexpr int kDiffOpenLines = 36;
 
 // The separate, non-modal, read-only window that shows a diff (M2.6, design item 1), titled
 // "Vermilion Editor Compare", with the classes "vm-main" (the classic look) and "vm-diff". Its
-// child is a vertical box: the bar (a box of the class "vm-diff-bar" holding the Refresh button),
-// then the diff view. Main loop only.
+// child is a vertical box: the bar (a box of the class "vm-diff-bar" holding the buttons Previous
+// Change, Next Change and Refresh, in that order), then the diff view. Main loop only.
 class DiffWindow {
 public:
     // What the window needs from its owner.
@@ -32,11 +32,17 @@ public:
     // Creates the window for `app`, hidden, with no menu bar. With a `parent` (borrowed; may be
     // null) the window is transient for it and destroyed with it. GTK owns the window; this
     // object must be destroyed when the window emits "destroy". Closing the window (Escape, or
-    // the close button of the title bar) destroys it. The window's actions: "win.refresh" (F5 and
-    // the Refresh button, tooltip "Compare again (F5)") calls refresh(); "win.close" (Escape)
-    // calls close(). Their keys are set on `app` here. The window opens with the text area of
-    // each pane exactly text_width(kDiffOpenColumns) wide and text_height(kDiffOpenLines) high,
-    // and can be made smaller afterwards.
+    // the close button of the title bar) destroys it. The window's actions: "win.previous-change"
+    // (Shift+F3 and the Previous Change button, tooltip "Previous change (Shift+F3)") calls the
+    // view's previous_change(); "win.next-change" (F3 and the Next Change button, tooltip "Next
+    // change (F3)") calls its next_change(); both are enabled only while the view's
+    // change_count() is not 0 (the window is the view's changes listener), so their buttons are
+    // greyed otherwise. "win.refresh" (F5 and the Refresh button, tooltip "Compare again (F5)")
+    // calls refresh(); "win.close" (Escape) calls close(). Their keys are set on `app` here; the
+    // main window's Find Next and Find Previous have the same keys, and each window runs its own
+    // action. The window opens with the text area of each pane exactly
+    // text_width(kDiffOpenColumns) wide and text_height(kDiffOpenLines) high, and can be made
+    // smaller afterwards.
     DiffWindow(GtkApplication* app, GtkWindow* parent, Host host);
 
     DiffWindow(const DiffWindow&) = delete;
@@ -59,6 +65,8 @@ private:
     void add_actions(GtkApplication* app);
     void assemble();
     void set_opening_size();
+    // Enables Previous Change and Next Change while the view has changes, else disables them.
+    void update_changes();
 
     GtkWindow* window_ = nullptr; // borrowed; GTK owns the window
     Host host_;
