@@ -530,4 +530,22 @@ target_link_libraries(vermilion_diff_view_tests PRIVATE
     PkgConfig::GTKSOURCEVIEW5)
 gtest_discover_tests(vermilion_diff_view_tests)
 
+# The diff window on a real display (the tests skip without one): its kind, its bar, Refresh and
+# F5, Escape and closing, and its opening size.
+add_executable(vermilion_diff_window_tests diff_window_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_pane.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_colours.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_text_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/editor_scheme.cpp)
+target_link_libraries(vermilion_diff_window_tests PRIVATE
+    GTest::gtest_main
+    vermilion_core
+    vermilion_gtkx
+    vermilion_resources
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_diff_window_tests)
+
 add_subdirectory(ctxmon)

@@ -1,0 +1,293 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+// Tests of the diff window on a real display (the tests skip without one): what kind of window it
+// is, its bar, Refresh and F5, Escape and closing, and its opening size.
+
+#include "ui/diff_window.h"
+
+#include <glib.h>
+#include <gtest/gtest.h>
+#include <gtk/gtk.h>
+#include <gtksourceview/gtksource.h>
+
+#include <cstddef>
+#include <initializer_list>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "core/diff_job.h"
+#include "diff_pane_harness.h"
+#include "diff_pixels.h"
+#include "test_app.h"
+#include "ui/gtkx/object_ptr.h"
+#include "ui/gtkx/signal.h"
+
+namespace {
+
+using diff_pane_harness::report_of;
+using diff_pane_harness::run_until;
+using diff_pixels::spin;
+using vermilion::gtkx::ObjectPtr;
+using vermilion::ui::DiffWindow;
+using vermilion::ui::kDiffOpenColumns;
+using vermilion::ui::kDiffOpenLines;
+
+bool g_display = false;
+
+// The keys that `app` has for `action`, as GTK spells them.
+std::vector<std::string> keys_of(GtkApplication* app, const char* action) {
+    std::unique_ptr<char*, void (*)(char**)> accels(
+        gtk_application_get_accels_for_action(app, action), &g_strfreev);
+    std::vector<std::string> keys;
+    for (char** key = accels.get(); key != nullptr && *key != nullptr; ++key) {
+        keys.emplace_back(*key);
+    }
+    return keys;
+}
+
+class DiffWindowTest : public ::testing::Test {
+protected:
+    static void SetUpTestSuite() {
+        g_display = gtk_init_check();
+        if (g_display) {
+            gtk_source_init();
+            // A small font in the panes, so the window opens far smaller than any screen: a
+            // window manager makes a window that does not fit smaller than it asked to be.
+            auto small = ObjectPtr<GtkCssProvider>::adopt(gtk_css_provider_new());
+            gtk_css_provider_load_from_string(
+                small.get(), "textview.vm-editor { font-family: monospace; font-size: 7px; }");
+            gtk_style_context_add_provider_for_display(gdk_display_get_default(),
+                                                       GTK_STYLE_PROVIDER(small.get()),
+                                                       GTK_STYLE_PROVIDER_PRIORITY_USER);
+        }
+    }
+
+    void SetUp() override {
+        if (!g_display) {
+            GTEST_SKIP() << "no display";
+        }
+        // All the tests of the process share one application (test_app.h).
+        static GtkApplication* const app =
+            test_app::registered("io.github.adamjeremy_sk.VermilionDiffWindowTest");
+        app_ = app;
+        ASSERT_NE(app_, nullptr);
+        parent_ = GTK_WINDOW(gtk_window_new()); // toplevel; destroyed in TearDown
+    }
+
+    void TearDown() override {
+        close_diff();
+        if (parent_ != nullptr) {
+            gtk_window_destroy(parent_);
+        }
+    }
+
+    // A diff window over `parent`, its "destroy" watched; Refresh counts in `refreshes_`.
+    void open(GtkWindow* parent) {
+        DiffWindow::Host host;
+        host.refresh = [this] { ++refreshes_; };
+        diff_ = std::make_unique<DiffWindow>(app_, parent, std::move(host));
+        destroyed_ = false;
+        destroy_signal_ = vermilion::gtkx::connect<void(GtkWidget*)>(
+            GTK_WIDGET(diff_->window()), "destroy", [this](GtkWidget*) { destroyed_ = true; });
+    }
+
+    // What the owner does: the object goes, and the window too when it is still there.
+    void close_diff() {
+        if (diff_ == nullptr) {
+            return;
+        }
+        GtkWindow* window = diff_->window();
+        const bool gone = destroyed_;
+        destroy_signal_.disconnect();
+        diff_.reset();
+        if (!gone) {
+            gtk_window_destroy(window);
+        }
+    }
+
+    // The bar: the first row of the window.
+    GtkWidget* bar() { return gtk_widget_get_first_child(gtk_window_get_child(diff_->window())); }
+
+    void activate(const char* action) {
+        ASSERT_TRUE(gtk_widget_activate_action(GTK_WIDGET(diff_->window()), action, nullptr));
+    }
+
+    GtkApplication* app_ = nullptr; // the shared application, borrowed
+    GtkWindow* parent_ = nullptr;
+    std::unique_ptr<DiffWindow> diff_;
+    bool destroyed_ = false;
+    int refreshes_ = 0;
+    vermilion::gtkx::SignalConnection destroy_signal_;
+};
+
+TEST_F(DiffWindowTest, ItIsAHiddenNonModalWindowOfTheApplicationOverItsParent) {
+    open(parent_);
+    GtkWindow* window = diff_->window();
+    EXPECT_STREQ(gtk_window_get_title(window), "Vermilion Editor Compare");
+    EXPECT_EQ(gtk_window_get_application(window), app_);
+    ASSERT_TRUE(GTK_IS_APPLICATION_WINDOW(window));
+    EXPECT_FALSE(gtk_application_window_get_show_menubar(GTK_APPLICATION_WINDOW(window)));
+    EXPECT_FALSE(gtk_widget_get_visible(GTK_WIDGET(window)));
+    EXPECT_FALSE(gtk_window_get_modal(window));
+    EXPECT_EQ(gtk_window_get_transient_for(window), parent_);
+    EXPECT_TRUE(gtk_window_get_destroy_with_parent(window));
+    EXPECT_FALSE(gtk_window_get_hide_on_close(window));
+    EXPECT_TRUE(gtk_widget_has_css_class(GTK_WIDGET(window), "vm-main"));
+    EXPECT_TRUE(gtk_widget_has_css_class(GTK_WIDGET(window), "vm-diff"));
+    diff_->present();
+    EXPECT_TRUE(gtk_widget_get_visible(GTK_WIDGET(window)));
+}
+
+TEST_F(DiffWindowTest, ItsChildIsTheBarWithTheRefreshButtonThenTheDiffView) {
+    open(parent_);
+    GtkWidget* root = gtk_window_get_child(diff_->window());
+    ASSERT_TRUE(GTK_IS_BOX(root));
+    EXPECT_EQ(gtk_widget_get_last_child(root), diff_->view().widget());
+    EXPECT_EQ(gtk_widget_get_next_sibling(bar()), diff_->view().widget());
+    EXPECT_TRUE(gtk_widget_has_css_class(bar(), "vm-diff-bar"));
+    GtkWidget* refresh = gtk_widget_get_first_child(bar());
+    ASSERT_TRUE(GTK_IS_BUTTON(refresh));
+    EXPECT_EQ(gtk_widget_get_next_sibling(refresh), nullptr);
+    EXPECT_STREQ(gtk_button_get_label(GTK_BUTTON(refresh)), "Refresh");
+    EXPECT_STREQ(gtk_actionable_get_action_name(GTK_ACTIONABLE(refresh)), "win.refresh");
+    EXPECT_STREQ(gtk_widget_get_tooltip_text(refresh), "Compare again (F5)");
+}
+
+TEST_F(DiffWindowTest, RefreshComesFromTheButtonFiveAndTheAction) {
+    open(parent_);
+    EXPECT_EQ(keys_of(app_, "win.refresh"), std::vector<std::string>{"F5"});
+    EXPECT_EQ(refreshes_, 0);
+    g_signal_emit_by_name(gtk_widget_get_first_child(bar()), "clicked");
+    EXPECT_EQ(refreshes_, 1);
+    activate("win.refresh");
+    EXPECT_EQ(refreshes_, 2);
+    diff_->refresh();
+    EXPECT_EQ(refreshes_, 3);
+    EXPECT_FALSE(destroyed_);
+}
+
+TEST_F(DiffWindowTest, WithoutAParentOrAHostItStandsAlone) {
+    DiffWindow alone(app_, nullptr, DiffWindow::Host{});
+    EXPECT_EQ(gtk_window_get_transient_for(alone.window()), nullptr);
+    EXPECT_FALSE(gtk_window_get_destroy_with_parent(alone.window()));
+    ASSERT_TRUE(gtk_widget_activate_action(GTK_WIDGET(alone.window()), "win.refresh", nullptr));
+    alone.refresh();
+    gtk_window_destroy(alone.window());
+}
+
+TEST_F(DiffWindowTest, EscapeClosesTheWindowAndClosingDestroysIt) {
+    open(parent_);
+    EXPECT_EQ(keys_of(app_, "win.close"), std::vector<std::string>{"Escape"});
+    diff_->present();
+    spin(100);
+    activate("win.close");
+    spin(100);
+    EXPECT_TRUE(destroyed_);
+    EXPECT_EQ(refreshes_, 0);
+    close_diff();
+    // The close button of the title bar asks the same.
+    open(parent_);
+    diff_->present();
+    spin(100);
+    gtk_window_close(diff_->window());
+    spin(100);
+    EXPECT_TRUE(destroyed_);
+    close_diff();
+    open(parent_);
+    diff_->close();
+    spin(100);
+    EXPECT_TRUE(destroyed_);
+}
+
+TEST_F(DiffWindowTest, ItIsDestroyedWithItsParent) {
+    open(parent_);
+    diff_->present();
+    spin(100);
+    gtk_window_destroy(parent_);
+    parent_ = nullptr;
+    spin(100);
+    EXPECT_TRUE(destroyed_);
+}
+
+// `lines` lines of `columns` zeros.
+std::string zeros(int lines, int columns) {
+    std::string text;
+    for (int line = 0; line < lines; ++line) {
+        text += std::string(static_cast<std::size_t>(columns), '0') + "\n";
+    }
+    return text;
+}
+
+// Runs the main loop until `done()` is true, for at most ten seconds; returns `done()`. A busy
+// machine (twelve test programs at a time) can take long to map a window and lay out its text,
+// so a test waits for what it checks, not for a fixed time.
+template <typename Done>
+bool spin_until(Done done) {
+    const gint64 end = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
+    while (!done() && g_get_monotonic_time() < end) {
+        g_main_context_iteration(nullptr, FALSE);
+    }
+    return done();
+}
+
+GtkAdjustment* across_of(vermilion::ui::DiffPane& pane) {
+    return gtk_scrollable_get_hadjustment(GTK_SCROLLABLE(pane.view()));
+}
+
+GtkAdjustment* down_of(vermilion::ui::DiffPane& pane) {
+    return gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(pane.view()));
+}
+
+int page_of(GtkAdjustment* adjustment) {
+    return static_cast<int>(gtk_adjustment_get_page_size(adjustment));
+}
+
+bool scrolls(GtkAdjustment* adjustment) {
+    return gtk_adjustment_get_upper(adjustment) > gtk_adjustment_get_page_size(adjustment);
+}
+
+TEST_F(DiffWindowTest, ItOpensWithTwoTextAreasOfEightyColumnsAndThirtySixLines) {
+    EXPECT_EQ(kDiffOpenColumns, 80);
+    EXPECT_EQ(kDiffOpenLines, 36);
+    open(parent_);
+    vermilion::ui::DiffView& view = diff_->view();
+    const auto show = [&view](int lines, int columns) {
+        const std::string text = zeros(lines, columns);
+        bool done = false;
+        view.show(report_of(text, text), [&done] { done = true; });
+        run_until(done);
+        ASSERT_TRUE(done);
+    };
+    show(kDiffOpenLines, kDiffOpenColumns);
+    diff_->present();
+    const int wide = view.text_width(kDiffOpenColumns);
+    const int high = view.text_height(kDiffOpenLines);
+    vermilion::ui::DiffPane& left = view.left();
+    vermilion::ui::DiffPane& right = view.right();
+    EXPECT_TRUE(spin_until([&] {
+        return page_of(across_of(left)) == wide && page_of(down_of(left)) == high &&
+               page_of(across_of(right)) == wide && page_of(down_of(right)) == high;
+    }));
+    spin(200);
+    // Thirty-six lines of eighty columns fit: the panes scroll neither way.
+    for (vermilion::ui::DiffPane* pane : {&left, &right}) {
+        EXPECT_FALSE(scrolls(across_of(*pane)));
+        EXPECT_FALSE(scrolls(down_of(*pane)));
+    }
+    // One line more scrolls down; two columns more scroll sideways.
+    show(kDiffOpenLines + 1, kDiffOpenColumns + 2);
+    EXPECT_TRUE(spin_until([&] { return scrolls(across_of(left)) && scrolls(down_of(left)); }));
+    // The window can be made smaller than it opens.
+    int narrowest = 0;
+    int lowest = 0;
+    gtk_widget_measure(GTK_WIDGET(diff_->window()), GTK_ORIENTATION_HORIZONTAL, -1, &narrowest,
+                       nullptr, nullptr, nullptr);
+    gtk_widget_measure(GTK_WIDGET(diff_->window()), GTK_ORIENTATION_VERTICAL, -1, &lowest, nullptr,
+                       nullptr, nullptr);
+    EXPECT_LT(narrowest, wide);
+    EXPECT_LT(lowest, high);
+}
+
+} // namespace
