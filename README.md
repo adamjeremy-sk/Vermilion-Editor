@@ -299,7 +299,7 @@ ctest --test-dir build --output-on-failure
 
 - The test run includes two repository checks: `SourceCheck.Repo` (licence header, purpose comment and size of every source
   file) and `Format.Check` (`clang-format --dry-run --Werror`; skipped, not failed, when clang-format is missing).
-- GitHub Actions runs the same steps on a clean Ubuntu 24.04 for every push to `main` and to the `gate/**` branches, and for every pull request to `main`.
+- GitHub Actions runs the same steps on a clean Ubuntu 24.04 for every push to `main` and to the `gate/**` branches, and for every pull request to `main`, with the tests 4 at a time. A gate branch reuses the compiled files of its last run (ccache), and a push that changes only documents runs nothing; `main` builds from nothing.
 - `librsvg2-bin` provides `rsvg-convert`, which the build uses to render the application icons from `res/vedt/`. CMake stops
   at configure with the package name if it is missing.
 - Optional: `python3 tools/ctxmon_oracle.py` regenerates the ctxmon tests' expected values from the Python original. The

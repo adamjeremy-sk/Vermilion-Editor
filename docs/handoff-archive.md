@@ -1754,3 +1754,10 @@ Next action (4), its last clause replaced by the M2.7b talk:
 - Written in the fortieth chat from the records (that chat's handoff left no entry). Step 6a was split into 6a1 (`DiffView`, 34.8 KB) and 6a2 (`DiffWindow`): one prompt came to about 45 KB. Defaults: the title "Vermilion Editor Compare", F5 and Escape as application accels, closing destroys the window, two columns of the same width, the formats panel hidden while empty. Adam saw screenshots of the reference window (light, dark); the step order stays (Adam, 18:33).
 - Step 6a1 PASS with no notes, `9e7250a`; step 6a2 PASS after fix 1 (a leading space in the CSS) and fix 2 (a window test that waited a fixed time), `70b2670`.
 - Qwen's 6a2 runs failed a pixel test under load: fixed waits. Step 6a3 (test files only) added `spin_until`, `wait_drawn` and `row_in_view` to `tests/diff_pixels.h`; twelve loaded cloud runs passed and the pixel-test mutants are still caught.
+
+## Part 62 — rotated out of HANDOFF.md on 2026-11-30 (forty-third chat, M2.6 step 7a2 closed, 7b split, 7b1 issued)
+
+### 2026-11-29 (fortieth chat) - step 6a3 closed, step 6b split, 6b1 issued
+- Resumed at `5cb229c` with step 6a3 in Qwen's hands. Adam: CI green; the merged local `gate/m2.5b-wrap` deleted with the 6a3 commit. Step 6a3 PASS with no notes (the six files as dictated, 1688 tests, three 307-test repeats), `fa0bacb`.
+- Step 6b: the whole launcher built in the cloud first (17 tests, 32 mutants caught, 1705 passing, 40 repeats under load). Probe for A3: inside the diff window's "destroy" caused by its parent's destruction, `gtk_widget_in_destruction(parent)` is true and `gtk_window_get_transient_for` is already null. One prompt would have been about 40 KB, so 6b became 6b1 (the launcher) and 6b2 (read, returns, a later parent, the look); plan amended; 6b1 issued (34.8 KB, 12 tests, 24 mutants caught).
+- Lessons: a test of window reuse watches "destroy", not the pointer (a rebuilt window got the old address); a time format needs a fixed-time test (`%I` equals `%H` before 13:00).
