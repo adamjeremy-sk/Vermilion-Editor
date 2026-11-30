@@ -1745,3 +1745,12 @@ Next action (4), its last clause replaced by the M2.7b talk:
 - Adam's website comparison table (Vermilion, Zed, Notepatra) checked against zed.dev and both repositories: Zed is now GPL-3.0-or-later with Apache-2.0 parts (no AGPL), and Vermilion's outside-agents cell was wrong. Added to the README as "How it compares" (`afd633b`); the website still needs four fixes.
 - Adam: git integration, a plugin system and an MCP server (outside agents use Vermilion's tools; OpenAI's connectors are MCP) are planned for after 1.0.0-stable, parked in `docs/ideas.md`, not in the roadmap (ARCHITECTURE.md section 2 "After 1.0.0", roadmap backlog, ideas rows; `afd633b`). The Project's `IDEAS.md` had been missing the 2026-11-27 rows; rewritten with ARCHITECTURE P1 and P2 and ROADMAP.
 - Lessons: `wc -l` misses a last line without a newline, so count a block's lines with `grep -c ''` (Qwen's doubt on 5c3); a spec never asks for a "one-line" comment that cannot fit 100 columns (5c1); a step that edits Qwen's earlier file takes its anchors and its prediction from Qwen's file, not the reference.
+
+## Part 61 — rotated out of HANDOFF.md on 2026-11-29 (forty-second chat, M2.6 step 7 split, band colours, 7a1 issued)
+
+### Session log entries rotated out
+
+### 2026-11-29 (thirty-ninth chat) - steps 6a1 and 6a2 closed, 6a3 issued
+- Written in the fortieth chat from the records (that chat's handoff left no entry). Step 6a was split into 6a1 (`DiffView`, 34.8 KB) and 6a2 (`DiffWindow`): one prompt came to about 45 KB. Defaults: the title "Vermilion Editor Compare", F5 and Escape as application accels, closing destroys the window, two columns of the same width, the formats panel hidden while empty. Adam saw screenshots of the reference window (light, dark); the step order stays (Adam, 18:33).
+- Step 6a1 PASS with no notes, `9e7250a`; step 6a2 PASS after fix 1 (a leading space in the CSS) and fix 2 (a window test that waited a fixed time), `70b2670`.
+- Qwen's 6a2 runs failed a pixel test under load: fixed waits. Step 6a3 (test files only) added `spin_until`, `wait_drawn` and `row_in_view` to `tests/diff_pixels.h`; twelve loaded cloud runs passed and the pixel-test mutants are still caught.
