@@ -87,7 +87,8 @@ inline std::string colours_of(const std::array<GdkRGBA, vermilion::kRowShadeCoun
     return out;
 }
 
-// A window 400 by 300 pixels showing `child`, for as long as it lives.
+// A window 400 by 300 pixels showing `child`, drawn before the constructor returns, for as long as
+// it lives.
 class Shown {
 public:
     explicit Shown(GtkWidget* child) {
@@ -95,7 +96,7 @@ public:
         gtk_window_set_default_size(GTK_WINDOW(window_), 400, 300);
         gtk_window_set_child(GTK_WINDOW(window_), child);
         gtk_window_present(GTK_WINDOW(window_));
-        diff_pixels::spin(300);
+        diff_pixels::wait_drawn(child);
     }
     ~Shown() { gtk_window_destroy(GTK_WINDOW(window_)); }
     Shown(const Shown&) = delete;

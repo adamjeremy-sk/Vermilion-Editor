@@ -184,7 +184,7 @@ std::vector<std::string> painted_rows(PaneSide side, bool dark) {
     pane.show(side == PaneSide::Left ? report.left_text : report.right_text, report.layout,
               [&done] { done = true; });
     run_until(done);
-    diff_pixels::spin(200);
+    diff_pixels::wait_drawn(pane.view());
     std::vector<std::string> rows;
     for (int row = 0; row < 13; ++row) {
         rows.push_back(diff_pixels::row_pixel(GTK_TEXT_VIEW(pane.view()), -3, row));

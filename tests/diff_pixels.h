@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Helpers of the diff display tests: a text view rendered to pixels, and the colours of its rows.
+// Helpers of the diff display tests: waiting until a window is drawn, a text view rendered to
+// pixels, and the colours of its rows.
 
 #pragma once
 
@@ -19,6 +20,42 @@ inline void spin(int ms) {
     while (g_get_monotonic_time() < end) {
         g_main_context_iteration(nullptr, FALSE);
     }
+}
+
+// Runs the main loop until `done()` is true, for at most ten seconds; returns `done()`. A busy
+// machine (twelve test programs at a time) can take long to map a window, lay out its text or
+// scroll it, so a test waits for what it needs, never for a fixed time.
+template <typename Done>
+bool spin_until(Done done) {
+    const gint64 end = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
+    while (!done() && g_get_monotonic_time() < end) {
+        g_main_context_iteration(nullptr, FALSE);
+    }
+    return done();
+}
+
+inline void count_frame(GdkFrameClock*, gpointer data) {
+    ++*static_cast<int*>(data);
+}
+
+// Waits until `widget` is on the screen (mapped, with a size), then until one frame of its window
+// has been laid out and painted after this call, so a picture of it shows the latest change.
+// Returns whether it got there.
+inline bool wait_drawn(GtkWidget* widget) {
+    const bool shown = spin_until([widget] {
+        return gtk_widget_get_mapped(widget) && gtk_widget_get_width(widget) > 0 &&
+               gtk_widget_get_height(widget) > 0;
+    });
+    GdkFrameClock* clock = gtk_widget_get_frame_clock(widget); // borrowed
+    if (!shown || clock == nullptr) {
+        return false;
+    }
+    int frames = 0;
+    const gulong handler = g_signal_connect(clock, "after-paint", G_CALLBACK(count_frame), &frames);
+    gtk_widget_queue_draw(widget);
+    const bool drawn = spin_until([&frames] { return frames > 0; });
+    g_signal_handler_disconnect(clock, handler);
+    return drawn;
 }
 
 inline GdkRGBA rgba(const char* text) {
@@ -127,6 +164,14 @@ inline void row_place(GtkTextView* view, int row, int& top, int& height) {
     gtk_text_view_get_line_yrange(view, &line, &buffer_top, &height);
     int x = 0;
     gtk_text_view_buffer_to_window_coords(view, GTK_TEXT_WINDOW_WIDGET, 0, buffer_top, &x, &top);
+}
+
+// True when row `row` of `view` (shown in a window) lies wholly inside the view.
+inline bool row_in_view(GtkTextView* view, int row) {
+    int top = 0;
+    int height = 0;
+    row_place(view, row, top, height);
+    return height > 0 && top >= 0 && top + height <= gtk_widget_get_height(GTK_WIDGET(view));
 }
 
 // The colours at `x` across (a negative `x` counts from the right edge) on the first, the middle

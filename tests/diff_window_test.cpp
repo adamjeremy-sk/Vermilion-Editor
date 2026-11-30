@@ -29,6 +29,7 @@ namespace {
 using diff_pane_harness::report_of;
 using diff_pane_harness::run_until;
 using diff_pixels::spin;
+using diff_pixels::spin_until;
 using vermilion::gtkx::ObjectPtr;
 using vermilion::ui::DiffWindow;
 using vermilion::ui::kDiffOpenColumns;
@@ -218,18 +219,6 @@ std::string zeros(int lines, int columns) {
         text += std::string(static_cast<std::size_t>(columns), '0') + "\n";
     }
     return text;
-}
-
-// Runs the main loop until `done()` is true, for at most ten seconds; returns `done()`. A busy
-// machine (twelve test programs at a time) can take long to map a window and lay out its text,
-// so a test waits for what it checks, not for a fixed time.
-template <typename Done>
-bool spin_until(Done done) {
-    const gint64 end = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
-    while (!done() && g_get_monotonic_time() < end) {
-        g_main_context_iteration(nullptr, FALSE);
-    }
-    return done();
 }
 
 GtkAdjustment* across_of(vermilion::ui::DiffPane& pane) {

@@ -44,7 +44,8 @@ DiffPaint paint_of(std::vector<ShadeRun> runs) {
     return paint;
 }
 
-// A window 400 by 300 pixels holding one diff text view, inside a scrolled window, with `text`.
+// A window 400 by 300 pixels holding one diff text view, inside a scrolled window, with `text`;
+// drawn before the constructor returns.
 class Shown {
 public:
     explicit Shown(const std::string& text) {
@@ -57,7 +58,7 @@ public:
         gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolled), view_);
         gtk_window_set_child(GTK_WINDOW(window_), scrolled);
         gtk_window_present(GTK_WINDOW(window_));
-        spin(300);
+        diff_pixels::wait_drawn(view_);
     }
     ~Shown() { gtk_window_destroy(GTK_WINDOW(window_)); }
     Shown(const Shown&) = delete;
@@ -68,12 +69,16 @@ public:
     GtkTextBuffer* buffer() const { return gtk_text_view_get_buffer(text()); }
     std::string pixel(int x, int row) const { return diff_pixels::row_pixel(text(), x, row); }
 
-    // Scrolls so that `row` is in the middle of the view.
+    // Scrolls so that `row` is in the middle of the view, drawn there. GTK can move the view again
+    // while it first lays out the text, so the scroll is repeated until the row stays in view.
     void scroll_to(int row) {
         GtkTextIter line;
         gtk_text_buffer_get_iter_at_line(buffer(), &line, row);
-        gtk_text_view_scroll_to_iter(text(), &line, 0.0, TRUE, 0.0, 0.5);
-        spin(300);
+        diff_pixels::spin_until([this, row, &line] {
+            gtk_text_view_scroll_to_iter(text(), &line, 0.0, TRUE, 0.0, 0.5);
+            diff_pixels::wait_drawn(view_);
+            return diff_pixels::row_in_view(text(), row);
+        });
     }
 
 private:
@@ -118,7 +123,7 @@ TEST_F(DiffTextViewTest, EveryRowOfThePaintIsColouredAcrossTheViewEmptyRowsToo) 
     const std::string plain = shown.pixel(-3, 0);
     const DiffPaint paint = paint_of(kRuns);
     diff_text_view_set_paint(shown.view(), &paint);
-    spin(100);
+    diff_pixels::wait_drawn(shown.view());
     EXPECT_EQ(shown.pixel(-3, 0), plain);
     EXPECT_EQ(shown.pixel(-3, 1), "#808080");
     EXPECT_EQ(shown.pixel(-3, 2), "#FF0000");
@@ -142,7 +147,7 @@ TEST_F(DiffTextViewTest, TheTextIsDrawnOverTheColour) {
     Shown shown(kRows);
     const DiffPaint paint = paint_of(kRuns);
     diff_text_view_set_paint(shown.view(), &paint);
-    spin(100);
+    diff_pixels::wait_drawn(shown.view());
     // Row 2 holds "removed": some pixels along it are the text, the rest the row's colour.
     const std::vector<std::string> removed = diff_pixels::row_across(shown.text(), 2);
     const auto red = std::count(removed.begin(), removed.end(), "#FF0000");
@@ -171,7 +176,7 @@ TEST_F(DiffTextViewTest, GtkSourceViewStillPaintsItsOwnPartOfTheLayerOverTheColo
     gtk_source_buffer_create_source_mark(buffer, nullptr, "test", &row);
     const DiffPaint paint = paint_of(kRuns);
     diff_text_view_set_paint(shown.view(), &paint);
-    spin(100);
+    diff_pixels::wait_drawn(shown.view());
     EXPECT_EQ(shown.pixel(-3, 0), "#FFFF00");
     EXPECT_EQ(shown.pixel(-3, 2), "#FFFF00");
     EXPECT_EQ(shown.pixel(-3, 4), "#00FF00");
@@ -187,11 +192,11 @@ TEST_F(DiffTextViewTest, WithoutAPaintNothingIsPainted) {
     const DiffPaint paint = paint_of(kRuns);
     diff_text_view_set_paint(shown.view(), &paint);
     EXPECT_EQ(diff_text_view_paint(shown.view()), &paint);
-    spin(100);
+    diff_pixels::wait_drawn(shown.view());
     EXPECT_EQ(shown.pixel(-3, 2), "#FF0000");
     diff_text_view_set_paint(shown.view(), nullptr);
     EXPECT_EQ(diff_text_view_paint(shown.view()), nullptr);
-    spin(100);
+    diff_pixels::wait_drawn(shown.view());
     EXPECT_EQ(shown.pixel(-3, 2), plain);
 }
 
@@ -199,12 +204,12 @@ TEST_F(DiffTextViewTest, SettingThePaintAgainShowsItsNewColours) {
     Shown shown(kRows);
     DiffPaint paint = paint_of(kRuns);
     diff_text_view_set_paint(shown.view(), &paint);
-    spin(100);
+    diff_pixels::wait_drawn(shown.view());
     ASSERT_EQ(shown.pixel(-3, 2), "#FF0000");
     paint.colours[static_cast<std::size_t>(RowShade::Removed)] = rgba("#AA5500");
     paint.runs = {{RowShade::Removed, 0, 1}};
     diff_text_view_set_paint(shown.view(), &paint);
-    spin(100);
+    diff_pixels::wait_drawn(shown.view());
     EXPECT_EQ(shown.pixel(-3, 0), "#AA5500");
     EXPECT_NE(shown.pixel(-3, 2), "#FF0000");
     diff_text_view_set_paint(shown.view(), nullptr);
@@ -233,8 +238,7 @@ TEST_F(DiffTextViewTest, SettingThePaintAsksForARedraw) {
     ASSERT_EQ(frames, 0);
     const DiffPaint paint = paint_of(kRuns);
     diff_text_view_set_paint(shown.view(), &paint);
-    spin(300);
-    EXPECT_GT(frames, 0);
+    EXPECT_TRUE(diff_pixels::spin_until([&frames] { return frames > 0; }));
     g_signal_handler_disconnect(clock, handler);
     diff_text_view_set_paint(shown.view(), nullptr);
 }
@@ -252,7 +256,7 @@ TEST_F(DiffTextViewTest, HiddenRowsArePassedOverAndTheRowsAfterThemArePainted) {
     const DiffPaint paint = paint_of(
         {{RowShade::Changed, 2, 10}, {RowShade::Added, 40, 41}, {RowShade::Removed, 42, 43}});
     diff_text_view_set_paint(shown.view(), &paint);
-    spin(200);
+    diff_pixels::wait_drawn(shown.view());
     const std::string plain = shown.pixel(-3, 0);
     EXPECT_EQ(shown.pixel(-3, 2), "#0000FF");
     EXPECT_EQ(shown.pixel(-3, 40), "#00FF00");
@@ -291,8 +295,11 @@ TEST_F(DiffTextViewTest, ARowScrolledSidewaysIsPaintedFromTheLeftEdge) {
     const DiffPaint paint = paint_of({{RowShade::Removed, 1, 2}, {RowShade::Filler, 2, 3}});
     diff_text_view_set_paint(shown.view(), &paint);
     GtkAdjustment* sideways = gtk_scrollable_get_hadjustment(GTK_SCROLLABLE(shown.view()));
-    gtk_adjustment_set_value(sideways, gtk_adjustment_get_upper(sideways));
-    spin(300);
+    diff_pixels::spin_until([&shown, sideways] {
+        gtk_adjustment_set_value(sideways, gtk_adjustment_get_upper(sideways));
+        diff_pixels::wait_drawn(shown.view());
+        return gtk_adjustment_get_value(sideways) > 0.0;
+    });
     ASSERT_GT(gtk_adjustment_get_value(sideways), 0.0);
     EXPECT_EQ(shown.pixel(1, 1), "#FF0000");
     EXPECT_EQ(shown.pixel(1, 2), "#808080");

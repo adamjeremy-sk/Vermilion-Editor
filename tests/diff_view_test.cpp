@@ -389,7 +389,7 @@ TEST_F(DiffViewTest, TheTextSizesAreLinesAndColumnsOfThePanesFontAndItsMargins) 
     DiffView view;
     Shown shown(view.widget());
     show_all(view, report_of(std::string(100, '0') + "\n1\n2\n", std::string(100, '0') + "\n"));
-    spin(100);
+    ASSERT_TRUE(diff_pixels::wait_drawn(view.left().view()));
     GtkTextView* text = GTK_TEXT_VIEW(view.left().view());
     GtkTextBuffer* buffer = buffer_of(view.left());
     // The height of the first line as the view lays it out.
