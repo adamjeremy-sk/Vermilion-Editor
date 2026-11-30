@@ -36,14 +36,17 @@ void paint_rows(GtkTextView* view, const vermilion::ui::DiffPaint& paint, GtkSna
         if (top + height <= y) {
             break;
         }
-        const vermilion::RowShade shade = vermilion::shade_at(
-            paint.runs, static_cast<std::size_t>(gtk_text_iter_get_line(&line)));
+        const std::size_t row = static_cast<std::size_t>(gtk_text_iter_get_line(&line));
+        const vermilion::RowShade shade = vermilion::shade_at(paint.runs, row);
         if (shade != vermilion::RowShade::None) {
+            const std::size_t index = static_cast<std::size_t>(shade);
+            const GdkRGBA* colour = (row >= paint.band_begin && row < paint.band_end)
+                                        ? &paint.band[index]
+                                        : &paint.colours[index];
             graphene_rect_t area;
             graphene_rect_init(&area, static_cast<float>(visible.x), static_cast<float>(top),
                                static_cast<float>(visible.width), static_cast<float>(height));
-            gtk_snapshot_append_color(snapshot, &paint.colours[static_cast<std::size_t>(shade)],
-                                      &area);
+            gtk_snapshot_append_color(snapshot, colour, &area);
         }
         y = top + height;
     }

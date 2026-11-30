@@ -325,4 +325,66 @@ TEST_F(DiffTextViewTest, ANewViewIsAFloatingReference) {
     g_object_unref(view);
 }
 
+// The paint of kRuns with distinct band colours, and the band from `begin` to `end`.
+DiffPaint banded(std::size_t begin, std::size_t end) {
+    DiffPaint paint = paint_of(kRuns);
+    paint.band[static_cast<std::size_t>(RowShade::Removed)] = rgba("#800000");
+    paint.band[static_cast<std::size_t>(RowShade::Added)] = rgba("#008000");
+    paint.band[static_cast<std::size_t>(RowShade::Changed)] = rgba("#000080");
+    paint.band[static_cast<std::size_t>(RowShade::Filler)] = rgba("#202020");
+    paint.band_begin = begin;
+    paint.band_end = end;
+    return paint;
+}
+
+TEST_F(DiffTextViewTest, TheRowsOfTheBandTakeTheBandColoursOfTheirShades) {
+    Shown shown(kRows);
+    const std::string plain = shown.pixel(-3, 0);
+    const DiffPaint paint = banded(1, 5);
+    diff_text_view_set_paint(shown.view(), &paint);
+    diff_pixels::wait_drawn(shown.view());
+    EXPECT_EQ(shown.pixel(-3, 0), plain);
+    EXPECT_EQ(shown.pixel(-3, 1), "#202020");
+    EXPECT_EQ(shown.pixel(-3, 2), "#800000");
+    EXPECT_EQ(shown.pixel(-3, 3), "#000080");
+    EXPECT_EQ(shown.pixel(-3, 4), "#008000");
+    // The rows from band_end on keep their own colours.
+    EXPECT_EQ(shown.pixel(-3, 5), "#404040");
+    EXPECT_EQ(shown.pixel(-3, 6), "#808080");
+    // An empty row of the band is painted from the left edge too.
+    EXPECT_EQ(shown.pixel(1, 1), "#202020");
+    diff_text_view_set_paint(shown.view(), nullptr);
+}
+
+TEST_F(DiffTextViewTest, ARowWithoutAShadeInsideTheBandIsNotPainted) {
+    Shown shown(kRows);
+    const std::string plain = shown.pixel(-3, 0);
+    const DiffPaint paint = banded(0, 2);
+    diff_text_view_set_paint(shown.view(), &paint);
+    diff_pixels::wait_drawn(shown.view());
+    EXPECT_EQ(shown.pixel(-3, 0), plain);
+    EXPECT_EQ(shown.pixel(-3, 1), "#202020");
+    EXPECT_EQ(shown.pixel(-3, 2), "#FF0000");
+    // Nothing is drawn for row 0, not even the clear band colour of None.
+    EXPECT_EQ(diff_pixels::rectangles_of(shown.view(), "rgba(0,0,0,0)"), 0);
+    diff_text_view_set_paint(shown.view(), nullptr);
+}
+
+TEST_F(DiffTextViewTest, AnEmptyBandPaintsNothingAndMovingTheBandRedrawsIt) {
+    Shown shown(kRows);
+    DiffPaint paint = banded(3, 3);
+    diff_text_view_set_paint(shown.view(), &paint);
+    diff_pixels::wait_drawn(shown.view());
+    EXPECT_EQ(shown.pixel(-3, 2), "#FF0000");
+    EXPECT_EQ(shown.pixel(-3, 3), "#0000FF");
+    EXPECT_EQ(shown.pixel(-3, 4), "#00FF00");
+    paint.band_end = 4;
+    diff_text_view_set_paint(shown.view(), &paint);
+    diff_pixels::wait_drawn(shown.view());
+    EXPECT_EQ(shown.pixel(-3, 2), "#FF0000");
+    EXPECT_EQ(shown.pixel(-3, 3), "#000080");
+    EXPECT_EQ(shown.pixel(-3, 4), "#00FF00");
+    diff_text_view_set_paint(shown.view(), nullptr);
+}
+
 } // namespace

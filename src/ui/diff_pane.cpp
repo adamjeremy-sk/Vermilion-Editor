@@ -36,6 +36,7 @@ DiffPane::DiffPane(PaneSide side)
     gtk_widget_set_vexpand(scrolled_.get(), TRUE);
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolled_.get()), view_);
     paint_.colours = diff_shade_colours(nullptr, false);
+    paint_.band = diff_band_colours(nullptr, false);
     diff_text_view_set_paint(view_, &paint_);
 }
 
@@ -54,6 +55,7 @@ void DiffPane::apply_look(const EditorLook& look) {
         }
     }
     paint_.colours = diff_shade_colours(scheme_.get(), look.dark);
+    paint_.band = diff_band_colours(scheme_.get(), look.dark);
     gtk_source_view_set_tab_width(GTK_SOURCE_VIEW(view_), static_cast<guint>(look.tab_width));
     diff_text_view_set_paint(view_, &paint_);
 }
@@ -74,6 +76,12 @@ void DiffPane::show(std::string text, const DiffLayout& layout, std::function<vo
 void DiffPane::clear() {
     stop_fill();
     show_empty();
+}
+
+void DiffPane::set_band(std::size_t begin, std::size_t end) {
+    paint_.band_begin = begin;
+    paint_.band_end = end;
+    diff_text_view_set_paint(view_, &paint_);
 }
 
 gboolean DiffPane::on_fill(gpointer data) {
@@ -131,6 +139,8 @@ void DiffPane::show_empty() {
     gtk_text_view_set_buffer(GTK_TEXT_VIEW(view_), GTK_TEXT_BUFFER(empty_.get()));
     shown_.reset();
     paint_.runs.clear();
+    paint_.band_begin = 0;
+    paint_.band_end = 0;
     diff_text_view_set_paint(view_, &paint_);
 }
 

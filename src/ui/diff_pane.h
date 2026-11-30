@@ -30,8 +30,9 @@ namespace vermilion::ui {
 // empty buffer; the filled buffer is then attached, so the fill costs no layout. Main loop only.
 class DiffPane {
 public:
-    // An empty pane for `side`. Its paint, set on the view for the pane's whole life, has no runs
-    // and the colours diff_shade_colours(nullptr, false) (the light ones) until apply_look().
+    // An empty pane for `side`. Its paint, set on the view for the pane's whole life, has no runs,
+    // no band, and the colours diff_shade_colours(nullptr, false) and diff_band_colours(nullptr,
+    // false) (the light ones) until apply_look().
     explicit DiffPane(PaneSide side);
     // Stops a fill (its `done` is never called) and takes the paint off the view, which may live
     // on in a parent after the pane is gone.
@@ -47,23 +48,29 @@ public:
 
     // Sets the scheme editor_scheme(look.dark) on every buffer of the pane (the empty one, the one
     // shown and the one being filled) and on every buffer it makes later, the paint's colours to
-    // diff_shade_colours() of that scheme, and the view's tab width; then redraws. The current-line
-    // band of the look is not used (the panes never show it), nor its font (the class gives it).
+    // diff_shade_colours() and its band colours to diff_band_colours() of that scheme, and the
+    // view's tab width; then redraws. The current-line band of the look is not used (the panes
+    // never show it), nor its font (the class gives it).
     void apply_look(const EditorLook& look);
 
     // Shows `text` (UTF-8: the rows joined by LF, as DiffReport gives a pane text, so row r is
     // line r) with the colours of the rows of `layout` on this pane's side. First stops a fill in
-    // progress (its `done` is never called). The view at once shows the empty buffer and no
-    // colours; `text` goes into a new buffer, one slice per idle call. When all of it is in, the
-    // cursor is put at the start, the buffer is attached to the view, the paint gets the runs
+    // progress (its `done` is never called). The view at once shows the empty buffer, no colours
+    // and no band; `text` goes into a new buffer, one slice per idle call. When all of it is in,
+    // the cursor is put at the start, the buffer is attached to the view, the paint gets the runs
     // shade_runs(layout, side), and then `done` (may be empty) is called, last: it may call show()
     // or clear() again, but must not destroy the pane. `done` is never called from inside show(),
     // not even for an empty text.
     void show(std::string text, const DiffLayout& layout, std::function<void()> done);
 
-    // Stops a fill in progress (its `done` is never called), then shows the empty buffer and no
-    // colours.
+    // Stops a fill in progress (its `done` is never called), then shows the empty buffer, no
+    // colours and no band.
     void clear();
+
+    // The band of the current change: the rows `begin` to `end` (not included) are painted in the
+    // band colours of their shades; begin == end takes the band away. Redraws. The band stays
+    // until the next set_band(), show() or clear().
+    void set_band(std::size_t begin, std::size_t end);
 
     // True from show() until its fill ends (just before its `done`) or is stopped.
     bool filling() const { return fill_source_ != 0; }
@@ -77,7 +84,7 @@ private:
     void finish_fill();
     // Removes the idle source and drops what the fill held (buffer, text, runs, done).
     void stop_fill();
-    // The view shows the empty buffer, and the paint has no runs.
+    // The view shows the empty buffer, and the paint has no runs and no band.
     void show_empty();
     // A new buffer: no bracket matching, no undo, the scheme of apply_look() when there is one.
     gtkx::ObjectPtr<GtkSourceBuffer> make_buffer() const;

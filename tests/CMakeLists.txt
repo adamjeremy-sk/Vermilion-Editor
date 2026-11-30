@@ -498,8 +498,10 @@ target_link_libraries(vermilion_diff_colours_tests PRIVATE
 gtest_discover_tests(vermilion_diff_colours_tests)
 
 # The diff pane on a real display (the tests skip without one): its view, its buffers, the fill
-# of its text in slices, its look and the colours of its rows, read back from the pixels.
+# of its text in slices, its look, the colours of its rows and the band of the current change,
+# read back from the pixels.
 add_executable(vermilion_diff_pane_tests diff_pane_test.cpp diff_pane_look_test.cpp
+    diff_pane_band_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_pane.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_colours.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_text_view.cpp
