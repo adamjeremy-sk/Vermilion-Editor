@@ -27,6 +27,9 @@ namespace {
 namespace fs = std::filesystem;
 using vermilion::kRowShadeCount;
 using vermilion::RowShade;
+using vermilion::ui::diff_band_colours;
+using vermilion::ui::diff_band_fallback;
+using vermilion::ui::diff_band_style;
 using vermilion::ui::diff_shade_colour;
 using vermilion::ui::diff_shade_colours;
 using vermilion::ui::diff_shade_fallback;
@@ -36,6 +39,10 @@ using vermilion::ui::editor_scheme;
 // The five shades that have a colour.
 constexpr std::array<RowShade, 5> kShades = {RowShade::Removed, RowShade::Added, RowShade::Changed,
                                              RowShade::Filler, RowShade::Marker};
+
+// The four shades that have a band colour: a change has no Same and no Marker rows.
+constexpr std::array<RowShade, 4> kBandShades = {RowShade::Removed, RowShade::Added,
+                                                 RowShade::Changed, RowShade::Filler};
 
 // A test scheme: removed and marker set a line background, added sets only a text background,
 // changed and filler have no style. Its child sets changed and takes the rest from it.
@@ -50,6 +57,15 @@ constexpr char kChildScheme[] = R"(<?xml version="1.0" encoding="UTF-8"?>
 <style-scheme id="vermilion-diff-test-child" name="Diff test child"
               parent-scheme="vermilion-diff-test" version="1.0">
   <style name="vermilion:diff-changed" line-background="#0F0F0F"/>
+</style-scheme>
+)";
+// A band test scheme over the test scheme: the band of removed sets a line background, the band of
+// added sets only a text background, the bands of changed and filler have no style.
+constexpr char kBandScheme[] = R"(<?xml version="1.0" encoding="UTF-8"?>
+<style-scheme id="vermilion-diff-test-band" name="Diff test band"
+              parent-scheme="vermilion-diff-test" version="1.0">
+  <style name="vermilion:diff-current-removed" line-background="#224466"/>
+  <style name="vermilion:diff-current-added" background="#ABCDEF"/>
 </style-scheme>
 )";
 
@@ -74,6 +90,7 @@ protected:
         fs::create_directories(schemes);
         std::ofstream(schemes + "/vermilion-diff-test.xml") << kTestScheme;
         std::ofstream(schemes + "/vermilion-diff-test-child.xml") << kChildScheme;
+        std::ofstream(schemes + "/vermilion-diff-test-band.xml") << kBandScheme;
         gtk_source_style_scheme_manager_append_search_path(
             gtk_source_style_scheme_manager_get_default(), schemes.c_str());
     }
@@ -231,6 +248,82 @@ TEST_F(DiffColoursTest, TheColoursOfAPaintAreIndexedByTheShade) {
     EXPECT_EQ(hex(dark[static_cast<std::size_t>(RowShade::Changed)]), "#5A4F1AFF");
     EXPECT_EQ(hex(dark[static_cast<std::size_t>(RowShade::Filler)]), "#2C2C2CFF");
     EXPECT_EQ(hex(dark[static_cast<std::size_t>(RowShade::Marker)]), "#3C3C3CFF");
+}
+
+TEST_F(DiffColoursTest, TheBandStyleNamesAreThoseOfTheSchemeFiles) {
+    EXPECT_STREQ(diff_band_style(RowShade::Removed), "vermilion:diff-current-removed");
+    EXPECT_STREQ(diff_band_style(RowShade::Added), "vermilion:diff-current-added");
+    EXPECT_STREQ(diff_band_style(RowShade::Changed), "vermilion:diff-current-changed");
+    EXPECT_STREQ(diff_band_style(RowShade::Filler), "vermilion:diff-current-filler");
+    EXPECT_EQ(diff_band_style(RowShade::Marker), nullptr);
+    EXPECT_EQ(diff_band_style(RowShade::None), nullptr);
+}
+
+TEST_F(DiffColoursTest, TheBuiltInBandColoursAreTheChosenOnes) {
+    EXPECT_EQ(hex(diff_band_fallback(RowShade::Removed, false)), "#FF9494FF");
+    EXPECT_EQ(hex(diff_band_fallback(RowShade::Added, false)), "#8CDC8CFF");
+    EXPECT_EQ(hex(diff_band_fallback(RowShade::Changed, false)), "#FFD84DFF");
+    EXPECT_EQ(hex(diff_band_fallback(RowShade::Filler, false)), "#CACACAFF");
+    EXPECT_EQ(hex(diff_band_fallback(RowShade::Removed, true)), "#993939FF");
+    EXPECT_EQ(hex(diff_band_fallback(RowShade::Added, true)), "#318040FF");
+    EXPECT_EQ(hex(diff_band_fallback(RowShade::Changed, true)), "#85731FFF");
+    EXPECT_EQ(hex(diff_band_fallback(RowShade::Filler, true)), "#3C3C3CFF");
+    for (const bool dark : {false, true}) {
+        EXPECT_EQ(hex(diff_band_fallback(RowShade::None, dark)), "#00000000");
+        EXPECT_EQ(hex(diff_band_fallback(RowShade::Marker, dark)), "#00000000");
+    }
+}
+
+TEST_F(DiffColoursTest, TheBuiltInBandColoursEqualTheSchemeFiles) {
+    for (const bool dark : {false, true}) {
+        GtkSourceStyleScheme* in_use = editor_scheme(dark);
+        ASSERT_NE(in_use, nullptr);
+        const std::array<GdkRGBA, kRowShadeCount> band = diff_band_colours(in_use, dark);
+        for (const RowShade shade : kBandShades) {
+            const std::string built_in = hex(diff_band_fallback(shade, dark));
+            EXPECT_EQ(line_background(in_use, diff_band_style(shade)), built_in)
+                << diff_band_style(shade) << (dark ? " dark" : " light");
+            EXPECT_EQ(hex(band[static_cast<std::size_t>(shade)]), built_in)
+                << diff_band_style(shade);
+        }
+    }
+}
+
+TEST_F(DiffColoursTest, TheBandColoursOfASchemeAreItsBandStylesNotItsRowStyles) {
+    GtkSourceStyleScheme* band_scheme = scheme("vermilion-diff-test-band");
+    ASSERT_NE(band_scheme, nullptr);
+    // The parent sets the row colours of removed and marker; they are not the band's.
+    ASSERT_EQ(hex(diff_shade_colour(band_scheme, RowShade::Removed, false)), "#123456FF");
+    for (const bool dark : {false, true}) {
+        const std::array<GdkRGBA, kRowShadeCount> band = diff_band_colours(band_scheme, dark);
+        EXPECT_EQ(hex(band[static_cast<std::size_t>(RowShade::Removed)]), "#224466FF");
+        for (const RowShade shade : {RowShade::Added, RowShade::Changed, RowShade::Filler}) {
+            EXPECT_EQ(hex(band[static_cast<std::size_t>(shade)]),
+                      hex(diff_band_fallback(shade, dark)))
+                << diff_band_style(shade) << (dark ? " dark" : " light");
+        }
+        EXPECT_EQ(hex(band[static_cast<std::size_t>(RowShade::None)]), "#00000000");
+        EXPECT_EQ(hex(band[static_cast<std::size_t>(RowShade::Marker)]), "#00000000");
+    }
+}
+
+TEST_F(DiffColoursTest, WithoutBandStylesOrASchemeTheBandIsBuiltIn) {
+    for (const bool dark : {false, true}) {
+        GtkSourceStyleScheme* parent = scheme(dark ? "classic-dark" : "classic");
+        ASSERT_NE(parent, nullptr);
+        for (GtkSourceStyleScheme* from : {parent, static_cast<GtkSourceStyleScheme*>(nullptr)}) {
+            const std::array<GdkRGBA, kRowShadeCount> band = diff_band_colours(from, dark);
+            for (const RowShade shade : kBandShades) {
+                EXPECT_EQ(hex(band[static_cast<std::size_t>(shade)]),
+                          hex(diff_band_fallback(shade, dark)));
+            }
+        }
+    }
+    // The real scheme has a marker row colour, but the band has none.
+    const std::array<GdkRGBA, kRowShadeCount> light =
+        diff_band_colours(editor_scheme(false), false);
+    EXPECT_EQ(hex(light[static_cast<std::size_t>(RowShade::Marker)]), "#00000000");
+    EXPECT_EQ(hex(light[static_cast<std::size_t>(RowShade::None)]), "#00000000");
 }
 
 } // namespace

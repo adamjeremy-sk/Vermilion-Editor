@@ -19,6 +19,34 @@ constexpr std::array<const char*, kRowShadeCount> kLight = {"",        "#FFC8C8"
                                                             "#FFEC9E", "#E2E2E2", "#CFCFCF"};
 constexpr std::array<const char*, kRowShadeCount> kDark = {"",        "#662B2B", "#245A2E",
                                                            "#5A4F1A", "#2C2C2C", "#3C3C3C"};
+// The band colour of each RowShade as text, indexed by its value; None and Marker are never read.
+constexpr std::array<const char*, kRowShadeCount> kBandLight = {"",        "#FF9494", "#8CDC8C",
+                                                                "#FFD84D", "#CACACA", ""};
+constexpr std::array<const char*, kRowShadeCount> kBandDark = {"",        "#993939", "#318040",
+                                                               "#85731F", "#3C3C3C", ""};
+
+// The lookup that diff_shade_colour() does: the line background of `name` in `scheme` or one of
+// its parents when the style sets one and its text parses as a colour; `fallback` otherwise (a
+// null scheme or name, no such style, a style that sets no line background, an empty text, or one
+// that is not a colour).
+GdkRGBA colour_of(GtkSourceStyleScheme* scheme, const char* name, const GdkRGBA& fallback) {
+    if (scheme == nullptr || name == nullptr) {
+        return fallback;
+    }
+    GtkSourceStyle* style = gtk_source_style_scheme_get_style(scheme, name); // borrowed
+    if (style == nullptr) {
+        return fallback;
+    }
+    gboolean set = FALSE;
+    gchar* raw = nullptr;
+    g_object_get(style, "line-background-set", &set, "line-background", &raw, nullptr);
+    const std::string text = gtkx::take_string(raw);
+    GdkRGBA colour{};
+    if (set == FALSE || text.empty() || !gdk_rgba_parse(&colour, text.c_str())) {
+        return fallback;
+    }
+    return colour;
+}
 
 } // namespace
 
@@ -51,29 +79,50 @@ GdkRGBA diff_shade_fallback(RowShade shade, bool dark) {
 }
 
 GdkRGBA diff_shade_colour(GtkSourceStyleScheme* scheme, RowShade shade, bool dark) {
-    const char* name = diff_shade_style(shade);
-    if (scheme == nullptr || name == nullptr) {
-        return diff_shade_fallback(shade, dark);
-    }
-    GtkSourceStyle* style = gtk_source_style_scheme_get_style(scheme, name); // borrowed
-    if (style == nullptr) {
-        return diff_shade_fallback(shade, dark);
-    }
-    gboolean set = FALSE;
-    gchar* raw = nullptr;
-    g_object_get(style, "line-background-set", &set, "line-background", &raw, nullptr);
-    const std::string text = gtkx::take_string(raw);
-    GdkRGBA colour{};
-    if (set == FALSE || text.empty() || !gdk_rgba_parse(&colour, text.c_str())) {
-        return diff_shade_fallback(shade, dark);
-    }
-    return colour;
+    return colour_of(scheme, diff_shade_style(shade), diff_shade_fallback(shade, dark));
 }
 
 std::array<GdkRGBA, kRowShadeCount> diff_shade_colours(GtkSourceStyleScheme* scheme, bool dark) {
     std::array<GdkRGBA, kRowShadeCount> colours{};
     for (std::size_t index = 0; index < kRowShadeCount; index++) {
         colours[index] = diff_shade_colour(scheme, static_cast<RowShade>(index), dark);
+    }
+    return colours;
+}
+
+const char* diff_band_style(RowShade shade) {
+    switch (shade) {
+    case RowShade::Removed:
+        return "vermilion:diff-current-removed";
+    case RowShade::Added:
+        return "vermilion:diff-current-added";
+    case RowShade::Changed:
+        return "vermilion:diff-current-changed";
+    case RowShade::Filler:
+        return "vermilion:diff-current-filler";
+    case RowShade::Marker:
+        break;
+    case RowShade::None:
+        break;
+    }
+    return nullptr;
+}
+
+GdkRGBA diff_band_fallback(RowShade shade, bool dark) {
+    if (diff_band_style(shade) == nullptr) {
+        return GdkRGBA{};
+    }
+    const std::size_t index = static_cast<std::size_t>(shade);
+    GdkRGBA colour{};
+    gdk_rgba_parse(&colour, dark ? kBandDark[index] : kBandLight[index]);
+    return colour;
+}
+
+std::array<GdkRGBA, kRowShadeCount> diff_band_colours(GtkSourceStyleScheme* scheme, bool dark) {
+    std::array<GdkRGBA, kRowShadeCount> colours{};
+    for (std::size_t index = 0; index < kRowShadeCount; index++) {
+        const RowShade shade = static_cast<RowShade>(index);
+        colours[index] = colour_of(scheme, diff_band_style(shade), diff_band_fallback(shade, dark));
     }
     return colours;
 }

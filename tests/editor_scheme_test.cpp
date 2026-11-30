@@ -195,4 +195,14 @@ TEST_F(EditorSchemeTest, TheDiffRowsHaveTheirColours) {
     EXPECT_EQ(background_of(scheme, "vermilion:diff-changed"), "");
 }
 
+TEST_F(EditorSchemeTest, TheBandOfTheCurrentChangeHasItsStrongerColours) {
+    GtkSourceStyleScheme* scheme = editor_scheme(false);
+    ASSERT_NE(scheme, nullptr);
+    EXPECT_EQ(line_background_of(scheme, "vermilion:diff-current-removed"), "#FF9494");
+    EXPECT_EQ(line_background_of(scheme, "vermilion:diff-current-added"), "#8CDC8C");
+    EXPECT_EQ(line_background_of(scheme, "vermilion:diff-current-changed"), "#FFD84D");
+    EXPECT_EQ(line_background_of(scheme, "vermilion:diff-current-filler"), "#CACACA");
+    EXPECT_EQ(background_of(scheme, "vermilion:diff-current-changed"), "");
+}
+
 } // namespace

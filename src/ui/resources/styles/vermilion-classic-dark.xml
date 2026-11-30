@@ -13,4 +13,9 @@
   <style name="vermilion:diff-changed" line-background="#5A4F1A"/>
   <style name="vermilion:diff-filler" line-background="#2C2C2C"/>
   <style name="vermilion:diff-marker" line-background="#3C3C3C"/>
+  <!-- The band of the current change: its rows, stronger (M2.6 step 7; Adam, 2026-11-29). -->
+  <style name="vermilion:diff-current-removed" line-background="#993939"/>
+  <style name="vermilion:diff-current-added" line-background="#318040"/>
+  <style name="vermilion:diff-current-changed" line-background="#85731F"/>
+  <style name="vermilion:diff-current-filler" line-background="#3C3C3C"/>
 </style-scheme>
