@@ -1722,3 +1722,16 @@ Next action (4), its last clause replaced by the M2.7b talk:
 - Drift: the handoff docs commit `36b2e2e` came after the 4b prompt was written, so its 1.0 log check did not match; Qwen saw it was docs-only and went on (Prompt doubt). Lesson (AI_ONBOARDING.md 2.10): a 1.0 log check accepts a later `docs:` commit.
 - Step 4b: hashes matched, 1610 tests; Qwen's `.cpp` equal to the reference on 13,680 differential checks (the reference compiled with `-Dread_sides=ref_read_sides` and linked beside the real `vermilion_core`). Four notes (late `errno`, a guessed reserve, a copied line with an unreachable guard, a move out of a `const`) became fix 1, exact edits replayed in the cloud first; PASS at the first try.
 - Lessons: a `reserve` shows no RSS until its pages are touched, so judge an over-reserve by entries, not by peak memory; a spec should name the C++ expression ("`static_cast<bool>(f)`", not "not empty").
+
+## Part 59 — rotated out of HANDOFF.md on 2026-11-29 (fortieth chat, M2.6 step 6a3 closed, step 6b split, 6b1 issued, handoff)
+
+### Session log entries rotated out
+
+### 2026-11-29 (thirty-seventh chat) - step 5c split in three, 5c1 issued
+- Written in the thirty-eighth chat from the records (that chat's handoff left no entry). Resumed at `c6113ab`. The pane's tests came to 603 lines and one prompt to about 45 KB, so step 5c was split into 5c1 (`ui/diff_colours`), 5c2 (`DiffPane` and its fill) and 5c3 (its look); Adam: "do whatever is best"; the plan's step table amended.
+- All three built and mutation-checked in the cloud on 2 cores (`ctest -j 3` there): 5c1 12 of 14 mutants caught (2 equivalent), 5c2 30 of 31 (1 equivalent), 5c3 all 9. References `claude/M2.6_5c2_reference.md` and `claude/M2.6_5c3_reference.md`; the 5c1 prompt (25,023 bytes) issued, docs `c4b2220`.
+
+### 2026-11-29 (thirty-sixth chat) - A11 (the panes paint their rows), steps 5a and 5b
+- Resumed at `fcab32a`. The step 5 probe: GTK paints no `paragraph-background` on an empty line (`gtktextlayout.c`, every version to `main`), so fillers and blank changed lines stayed white. Tested a tag on the newline, marks (1M rows: 7.9 s, +320 MB) and a `GtkSourceView` subclass painting in `snapshot_layer`; Adam had another agent's six ideas scoped and chose the subclass: amendment A11, a narrow exception to "no custom drawing code" (ARCHITECTURE.md 7.10 and rail 10 at the sweep). Records: amendments, probe section 4, plan (step 5 split into 5a, 5b, 5c). Colours: Adam chose the stronger set B from cloud previews.
+- Step 5a (core `diff_fill`, the five scheme colours): 21 mutants caught; PASS WITH NOTES (a missing `<iterator>`), fix 1 PASS, `af984b8`. Step 5b (`VermilionDiffTextView`, pixel tests through `GtkWidgetPaintable` and the Cairo renderer, `tests/diff_pixels.h`): 19 mutants caught after three tests were added; PASS at the first try, no notes. The step 5c prompt is the next chat's (`claude/M2.6_5c_notes.md`).
+- Lessons: probe a finding on empty and last lines too, not only on lines with text; a widget paintable renders the widget afresh, so a missing `queue_draw` shows only through the frame clock's `paint` signal; the Projects tool wants the whole local file read in one Read before a write.
