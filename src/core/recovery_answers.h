@@ -18,9 +18,9 @@
 namespace vermilion {
 
 // What the user can answer to the question about one copy.
-enum class RecoveryAnswer { Recover, Discard, RecoverAll, DecideLater };
+enum class RecoveryAnswer { Recover, Compare, Discard, RecoverAll, DecideLater };
 
-// The text of the button: "Recover", "Discard", "Recover All" or "Decide Later".
+// The text of the button: "Recover", "Compare", "Discard", "Recover All" or "Decide Later".
 const char* recovery_answer_label(RecoveryAnswer answer);
 
 // True when the question about item offers Compare (M2.6): the copy is valid, belongs to a local
@@ -31,9 +31,12 @@ bool recovery_can_compare(const RecoveryItem& item, std::optional<std::int64_t> 
 
 // The buttons of the question about item, in the order they are shown. The last one is always
 // DecideLater: it is the dialog's Cancel, which Escape and the default key choose.
-//   a valid copy:   Recover, Discard, RecoverAll (only when can_recover_all), DecideLater
-//   a damaged copy: Discard, DecideLater (RecoverAll is never offered, whatever can_recover_all)
-std::vector<RecoveryAnswer> recovery_answers(const RecoveryItem& item, bool can_recover_all);
+//   a valid copy:   Recover, Compare (only when can_compare), Discard, RecoverAll (only when
+//                   can_recover_all), DecideLater
+//   a damaged copy: Discard, DecideLater (Compare and RecoverAll are never offered, whatever
+//                   can_compare and can_recover_all say)
+std::vector<RecoveryAnswer> recovery_answers(const RecoveryItem& item, bool can_recover_all,
+                                             bool can_compare);
 
 // Why the body of a copy cannot be made a document, or nothing when it can: the text has a NUL
 // byte, checked first ("the text contains a NUL character"), or is not UTF-8 ("the text is not

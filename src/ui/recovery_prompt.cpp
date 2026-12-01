@@ -4,8 +4,11 @@
 
 #include "ui/recovery_prompt.h"
 
+#include <cstdint>
 #include <utility>
 
+#include "core/diff_disk.h"
+#include "core/diff_recovered.h"
 #include "core/log.h"
 #include "core/recovery_answers.h"
 #include "core/recovery_offer.h"
@@ -60,7 +63,8 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     // Asks the question about one copy and carries out the answer when it comes.
     void show(RecoveryItem item, std::optional<std::int64_t> mtime) {
         RecoveryQuestion question = recovery_question(item, offer.number(), offer.total(), mtime);
-        std::vector<RecoveryAnswer> answers = recovery_answers(item, offer.can_recover_all());
+        std::vector<RecoveryAnswer> answers =
+            recovery_answers(item, offer.can_recover_all(), recovery_can_compare(item, mtime));
         std::vector<std::string> labels;
         labels.reserve(answers.size());
         for (RecoveryAnswer answer : answers) {
@@ -83,6 +87,9 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
         switch (answer) {
         case RecoveryAnswer::Recover:
             recover(std::move(item));
+            break;
+        case RecoveryAnswer::Compare:
+            compare(std::move(item));
             break;
         case RecoveryAnswer::Discard:
             confirm_discard(std::move(item), std::move(mtime));
@@ -146,11 +153,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     // shown again as damaged.
     void read_done(RecoveryItem item, CopyRead read) {
         if (!read.copy.has_value()) {
-            logging::warning("recovery: cannot read the copy " + item.id + ": " + read.problem);
-            RecoveryItem stand_in = item;
-            stand_in.damaged = true;
-            stand_in.problem = std::move(read.problem);
-            show(std::move(stand_in), std::nullopt);
+            show_unreadable(std::move(item), std::move(read.problem));
             return;
         }
         bool adopted = open(std::move(item), std::move(*read.copy));
@@ -160,6 +163,57 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
             offer.decide_later();
         }
         next();
+    }
+
+    // A copy that could not be read for Recover or Compare is asked about again as damaged.
+    void show_unreadable(RecoveryItem item, std::string problem) {
+        logging::warning("recovery: cannot read the copy " + item.id + ": " + problem);
+        item.damaged = true;
+        item.problem = std::move(problem);
+        show(std::move(item), std::nullopt);
+    }
+
+    // Reads the copy and, when it is whole, shows it against its file in the diff window.
+    void compare(RecoveryItem item) {
+        std::string id = item.id;
+        std::weak_ptr<Core> weak = weak_from_this();
+        read_recovery_copy(store, id, [weak, item = std::move(item)](CopyRead read) mutable {
+            std::shared_ptr<Core> self = weak.lock();
+            if (!self) {
+                return;
+            }
+            self->compare_read(std::move(item), std::move(read));
+        });
+    }
+
+    // The result of reading a copy for Compare: a bad copy is shown again as damaged; a whole one
+    // goes to the diff window, and the question returns when the window closes. The offer stays
+    // on this copy meanwhile.
+    void compare_read(RecoveryItem item, CopyRead read) {
+        if (!read.copy.has_value()) {
+            show_unreadable(std::move(item), std::move(read.problem));
+            return;
+        }
+        RecoveryHeader header = read.copy->header;
+        std::string path = recovery_path(header).value_or(std::string());
+        std::string name = recovery_name(header);
+        auto text = std::make_shared<const std::string>(std::move(read.copy->text));
+        Comparison comparison;
+        comparison.left_label = disk_label(name);
+        comparison.right_label = recovered_label(name);
+        comparison.sides = [path = std::move(path), header = std::move(header),
+                            text](std::uint64_t long_line_limit) {
+            return recovered_request(path, header, *text, long_line_limit);
+        };
+        std::weak_ptr<Core> weak = weak_from_this();
+        comparison.closed = [weak]() {
+            std::shared_ptr<Core> self = weak.lock();
+            if (!self) {
+                return;
+            }
+            self->next();
+        };
+        host.compare(std::move(comparison));
     }
 
     // Recover All: every remaining valid copy is recovered in order, with no further question.

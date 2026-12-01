@@ -135,6 +135,9 @@ private:
     void before_file_opens();
     void on_open_queue_idle();
     RecoveryPrompt::Added add_recovered_document(RecoveryPrompt::Document document);
+    // The recovery prompt's Compare: shows a copy against its file in the diff window, which
+    // calls the comparison's `closed` when it closes (main_window_recovery.cpp).
+    void compare_recovered(RecoveryPrompt::Comparison comparison);
     // Makes the host and the controller of the look and applies the settings once, before the first
     // document is made, so the first page already has its look. The code is in
     // main_window_appearance.cpp.

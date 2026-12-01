@@ -15,8 +15,10 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
+#include "core/diff_job.h"
 #include "core/recovery_file.h"
 #include "core/recovery_store.h"
 #include "ui/recovery_prompt.h"
@@ -24,6 +26,7 @@
 namespace {
 
 namespace fs = std::filesystem;
+using vermilion::DiffRequest;
 using vermilion::DocumentId;
 using vermilion::RecoveryHeader;
 using vermilion::RecoveryProgram;
@@ -50,8 +53,9 @@ struct Fake {
         std::function<void(int)> on_answer;
     };
 
-    Strings events; // close_blank, add, adopt and message, in order
+    Strings events; // close_blank, add, adopt, message and compare, in order
     std::vector<RecoveryPrompt::Document> docs;
+    std::vector<RecoveryPrompt::Comparison> comparisons;
     std::vector<Question> asked;
     std::optional<Question> pending;
     bool adopt_ok = true;
@@ -81,6 +85,10 @@ struct Fake {
             return adopt_ok;
         };
         host.message = [this](const std::string& text) { events.push_back("message " + text); };
+        host.compare = [this](RecoveryPrompt::Comparison comparison) {
+            events.push_back("compare " + comparison.left_label + " | " + comparison.right_label);
+            comparisons.push_back(std::move(comparison));
+        };
         return host;
     }
 
@@ -488,6 +496,139 @@ TEST_F(PromptTest, NothingHappensAfterThePromptIsDestroyedWhileAFileTimeIsRead) 
     settle();
     EXPECT_TRUE(fake.asked.empty());
     EXPECT_TRUE(fake.events.empty());
+}
+
+TEST_F(PromptTest, CompareIsOfferedForACopyWhoseFileIsThere) {
+    std::string path = make_file("notes.txt");
+    put(kA, of_file(path, 100, time_of(path)), "one");
+    put(kB, untitled("Untitled 2", 200), "two");
+    start();
+    ASSERT_TRUE(wait_question());
+    EXPECT_EQ((Strings{"Recover", "Compare", "Discard", "Recover All", "Decide Later"}),
+              fake.asked[0].buttons);
+    fake.answer("Decide Later");
+    ASSERT_TRUE(wait_question());
+    EXPECT_EQ((Strings{"Recover", "Discard", "Decide Later"}), fake.asked[1].buttons);
+}
+
+TEST_F(PromptTest, NoCompareWhenTheFileIsGone) {
+    put(kA, of_file(root + "/gone.txt", 100, 1794450001123456), "one");
+    start();
+    ASSERT_TRUE(wait_question());
+    EXPECT_TRUE(has(fake.asked[0].detail, "no longer exists"));
+    EXPECT_EQ((Strings{"Recover", "Discard", "Decide Later"}), fake.asked[0].buttons);
+}
+
+TEST_F(PromptTest, CompareShowsTheCopyAgainstItsFileAndTheWalkWaits) {
+    std::string path = make_file("notes.txt");
+    RecoveryHeader header = of_file(path, 100, time_of(path));
+    header.format.encoding = vermilion::TextEncoding::Windows1252;
+    header.mixed_line_endings = true;
+    put(kA, header, "copied text\n");
+    start();
+    ASSERT_TRUE(wait_question());
+    fake.answer("Compare");
+    ASSERT_TRUE(wait([&] { return !fake.comparisons.empty(); }));
+    settle();
+    EXPECT_EQ((Strings{"compare On disk: notes.txt | Recovered copy: notes.txt"}), fake.events);
+    EXPECT_EQ(1u, fake.comparisons.size());
+    EXPECT_EQ(1u, fake.asked.size());
+    EXPECT_FALSE(fake.pending.has_value());
+    EXPECT_FALSE(prompt->finished());
+    EXPECT_TRUE(exists(kA));
+    ASSERT_TRUE(fake.comparisons[0].sides);
+    for (std::uint64_t limit : {1000u, 7u}) {
+        DiffRequest request = fake.comparisons[0].sides(limit);
+        EXPECT_EQ(path, request.left.path);
+        EXPECT_EQ("the file on disk", request.left.name);
+        EXPECT_EQ("copied text\n", request.right.text);
+        EXPECT_EQ("the recovered copy", request.right.name);
+        EXPECT_TRUE(request.right.format.encoding == vermilion::TextEncoding::Windows1252);
+        EXPECT_TRUE(request.right.mixed_line_endings);
+        EXPECT_EQ(limit, request.long_line_limit);
+    }
+}
+
+TEST_F(PromptTest, TheSameQuestionReturnsWhenTheWindowCloses) {
+    std::string path = make_file("notes.txt");
+    put(kA, of_file(path, 100, time_of(path)), "recovered text");
+    put(kB, untitled("Untitled 2", 200), "two");
+    start();
+    ASSERT_TRUE(wait_question());
+    fake.answer("Compare");
+    ASSERT_TRUE(wait([&] { return !fake.comparisons.empty(); }));
+    ASSERT_TRUE(fake.comparisons[0].closed);
+    fake.comparisons[0].closed();
+    ASSERT_TRUE(wait_question());
+    ASSERT_EQ(2u, fake.asked.size());
+    EXPECT_EQ(fake.asked[0].message, fake.asked[1].message);
+    EXPECT_EQ(fake.asked[0].detail, fake.asked[1].detail);
+    EXPECT_EQ(fake.asked[0].buttons, fake.asked[1].buttons);
+    fake.answer("Recover");
+    ASSERT_TRUE(wait_question());
+    EXPECT_TRUE(has(fake.asked[2].message, "Untitled 2"));
+    fake.answer("Decide Later");
+    ASSERT_TRUE(wait_finished());
+    EXPECT_EQ((Strings{"compare On disk: notes.txt | Recovered copy: notes.txt", "close_blank",
+                       "add " + path + " recovered text",
+                       "adopt 1 " + kA + " " + std::to_string(time_of(path)), kKept1}),
+              fake.events);
+}
+
+TEST_F(PromptTest, TheQuestionReturnsWithoutCompareWhenTheFileWentMeanwhile) {
+    std::string path = make_file("notes.txt");
+    put(kA, of_file(path, 100, time_of(path)), "text");
+    start();
+    ASSERT_TRUE(wait_question());
+    fake.answer("Compare");
+    ASSERT_TRUE(wait([&] { return !fake.comparisons.empty(); }));
+    fs::remove(path);
+    fake.comparisons[0].closed();
+    ASSERT_TRUE(wait_question());
+    EXPECT_TRUE(has(fake.asked[1].detail, "no longer exists"));
+    EXPECT_EQ((Strings{"Recover", "Discard", "Decide Later"}), fake.asked[1].buttons);
+    fake.answer("Decide Later");
+    ASSERT_TRUE(wait_finished());
+    EXPECT_TRUE(exists(kA));
+}
+
+TEST_F(PromptTest, ACopyWhoseTextIsDamagedIsShownAsDamagedOnCompare) {
+    std::string path = make_file("notes.txt");
+    put(kA, of_file(path, 100, time_of(path)), std::string("ab\0cd", 5));
+    start();
+    ASSERT_TRUE(wait_question());
+    fake.answer("Compare");
+    ASSERT_TRUE(wait_question());
+    EXPECT_EQ("A recovery copy is damaged.", fake.asked[1].message);
+    EXPECT_EQ((Strings{"Discard", "Decide Later"}), fake.asked[1].buttons);
+    EXPECT_TRUE(fake.comparisons.empty());
+    EXPECT_TRUE(fake.events.empty());
+}
+
+TEST_F(PromptTest, NothingHappensAfterThePromptIsDestroyedWhileACopyIsReadForCompare) {
+    std::string path = make_file("notes.txt");
+    put(kA, of_file(path, 100, time_of(path)), "text");
+    start();
+    ASSERT_TRUE(wait_question());
+    fake.answer("Compare");
+    prompt.reset();
+    settle();
+    EXPECT_TRUE(fake.comparisons.empty());
+    EXPECT_TRUE(fake.events.empty());
+}
+
+TEST_F(PromptTest, NothingHappensWhenTheWindowClosesAfterThePromptIsDestroyed) {
+    std::string path = make_file("notes.txt");
+    put(kA, of_file(path, 100, time_of(path)), "text");
+    start();
+    ASSERT_TRUE(wait_question());
+    fake.answer("Compare");
+    ASSERT_TRUE(wait([&] { return !fake.comparisons.empty(); }));
+    prompt.reset();
+    fake.comparisons[0].closed();
+    settle();
+    EXPECT_EQ(1u, fake.asked.size());
+    EXPECT_FALSE(fake.pending.has_value());
 }
 
 } // namespace
