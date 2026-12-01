@@ -586,4 +586,16 @@ target_link_libraries(vermilion_diff_scroll_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_diff_scroll_tests)
 
+# The fold tags of a diff pane's buffer on a real display (the tests skip without one): made,
+# applied in batches, opened and closed, all shown and folded again, over syntax tags; and the
+# fold of a marker row.
+add_executable(vermilion_diff_folds_tests diff_folds_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_folds.cpp)
+target_link_libraries(vermilion_diff_folds_tests PRIVATE
+    GTest::gtest_main
+    vermilion_core
+    vermilion_warnings
+    PkgConfig::GTK4)
+gtest_discover_tests(vermilion_diff_folds_tests)
+
 add_subdirectory(ctxmon)
