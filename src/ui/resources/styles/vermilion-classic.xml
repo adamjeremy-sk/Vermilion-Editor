@@ -12,7 +12,8 @@
   <style name="vermilion:diff-added" line-background="#C8F0C8"/>
   <style name="vermilion:diff-changed" line-background="#FFEC9E"/>
   <style name="vermilion:diff-filler" line-background="#E2E2E2"/>
-  <style name="vermilion:diff-marker" line-background="#CFCFCF"/>
+  <!-- A marker row and its text (amendment A13; Adam, 2026-11-30). -->
+  <style name="vermilion:diff-marker" line-background="#CFCFCF" foreground="#505050"/>
   <!-- The band of the current change: its rows, stronger (M2.6 step 7; Adam, 2026-11-29). -->
   <style name="vermilion:diff-current-removed" line-background="#FF9494"/>
   <style name="vermilion:diff-current-added" line-background="#8CDC8C"/>

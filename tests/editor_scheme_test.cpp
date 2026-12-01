@@ -195,6 +195,29 @@ TEST_F(EditorSchemeTest, TheDiffRowsHaveTheirColours) {
     EXPECT_EQ(background_of(scheme, "vermilion:diff-changed"), "");
 }
 
+// The text colour that the scheme's style sets, as written in the scheme file; "" when the style
+// sets none, and "(no style)" when the scheme has no style of that name.
+std::string foreground_of(GtkSourceStyleScheme* scheme, const char* style_id) {
+    GtkSourceStyle* style = gtk_source_style_scheme_get_style(scheme, style_id); // borrowed
+    if (style == nullptr) {
+        return "(no style)";
+    }
+    gboolean is_set = FALSE;
+    gchar* raw = nullptr;
+    g_object_get(style, "foreground-set", &is_set, "foreground", &raw, nullptr);
+    std::unique_ptr<gchar, decltype(&g_free)> color(raw, &g_free);
+    if (is_set == FALSE || !color) {
+        return "";
+    }
+    return std::string(color.get());
+}
+
+TEST_F(EditorSchemeTest, TheMarkerTextIsDarkGrey) {
+    GtkSourceStyleScheme* scheme = editor_scheme(false);
+    ASSERT_NE(scheme, nullptr);
+    EXPECT_EQ(foreground_of(scheme, "vermilion:diff-marker"), "#505050");
+}
+
 TEST_F(EditorSchemeTest, TheBandOfTheCurrentChangeHasItsStrongerColours) {
     GtkSourceStyleScheme* scheme = editor_scheme(false);
     ASSERT_NE(scheme, nullptr);

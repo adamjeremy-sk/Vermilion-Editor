@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of the diff row colours: the style names, the built-in colours (equal to the scheme
-// files') and the lookup in schemes with and without the styles. They need no display.
+// files') and the lookup in schemes with and without the styles, and the colour of the marker
+// text. They need no display.
 
 #include "ui/diff_colours.h"
 
@@ -30,6 +31,8 @@ using vermilion::RowShade;
 using vermilion::ui::diff_band_colours;
 using vermilion::ui::diff_band_fallback;
 using vermilion::ui::diff_band_style;
+using vermilion::ui::diff_marker_text_colour;
+using vermilion::ui::diff_marker_text_fallback;
 using vermilion::ui::diff_shade_colour;
 using vermilion::ui::diff_shade_colours;
 using vermilion::ui::diff_shade_fallback;
@@ -44,19 +47,21 @@ constexpr std::array<RowShade, 5> kShades = {RowShade::Removed, RowShade::Added,
 constexpr std::array<RowShade, 4> kBandShades = {RowShade::Removed, RowShade::Added,
                                                  RowShade::Changed, RowShade::Filler};
 
-// A test scheme: removed and marker set a line background, added sets only a text background,
-// changed and filler have no style. Its child sets changed and takes the rest from it.
+// A test scheme: removed and marker set a line background (marker a text colour too), added sets
+// only a text background, changed and filler have no style. Its child sets changed and a marker
+// style without a text colour, and takes the rest from it.
 constexpr char kTestScheme[] = R"(<?xml version="1.0" encoding="UTF-8"?>
 <style-scheme id="vermilion-diff-test" name="Diff test" parent-scheme="classic" version="1.0">
   <style name="vermilion:diff-removed" line-background="#123456"/>
   <style name="vermilion:diff-added" background="#ABCDEF"/>
-  <style name="vermilion:diff-marker" line-background="#654321"/>
+  <style name="vermilion:diff-marker" line-background="#654321" foreground="#13579B"/>
 </style-scheme>
 )";
 constexpr char kChildScheme[] = R"(<?xml version="1.0" encoding="UTF-8"?>
 <style-scheme id="vermilion-diff-test-child" name="Diff test child"
               parent-scheme="vermilion-diff-test" version="1.0">
   <style name="vermilion:diff-changed" line-background="#0F0F0F"/>
+  <style name="vermilion:diff-marker" line-background="#111111"/>
 </style-scheme>
 )";
 // A band test scheme over the test scheme: the band of removed sets a line background, the band of
@@ -125,6 +130,24 @@ std::string line_background(GtkSourceStyleScheme* in, const char* style_id) {
     gboolean is_set = FALSE;
     gchar* raw = nullptr;
     g_object_get(style, "line-background-set", &is_set, "line-background", &raw, nullptr);
+    std::unique_ptr<gchar, decltype(&g_free)> text(raw, &g_free);
+    GdkRGBA colour{};
+    if (is_set == FALSE || !text || !gdk_rgba_parse(&colour, text.get())) {
+        return "(not set)";
+    }
+    return hex(colour);
+}
+
+// The text colour that the scheme's style sets, parsed; "(no style)" when the scheme has no such
+// style and "(not set)" when the style sets no text colour.
+std::string foreground(GtkSourceStyleScheme* in, const char* style_id) {
+    GtkSourceStyle* style = gtk_source_style_scheme_get_style(in, style_id); // borrowed
+    if (style == nullptr) {
+        return "(no style)";
+    }
+    gboolean is_set = FALSE;
+    gchar* raw = nullptr;
+    g_object_get(style, "foreground-set", &is_set, "foreground", &raw, nullptr);
     std::unique_ptr<gchar, decltype(&g_free)> text(raw, &g_free);
     GdkRGBA colour{};
     if (is_set == FALSE || !text || !gdk_rgba_parse(&colour, text.get())) {
@@ -324,6 +347,45 @@ TEST_F(DiffColoursTest, WithoutBandStylesOrASchemeTheBandIsBuiltIn) {
         diff_band_colours(editor_scheme(false), false);
     EXPECT_EQ(hex(light[static_cast<std::size_t>(RowShade::Marker)]), "#00000000");
     EXPECT_EQ(hex(light[static_cast<std::size_t>(RowShade::None)]), "#00000000");
+}
+
+TEST_F(DiffColoursTest, TheBuiltInMarkerTextColoursAreTheChosenOnes) {
+    EXPECT_EQ(hex(diff_marker_text_fallback(false)), "#505050FF");
+    EXPECT_EQ(hex(diff_marker_text_fallback(true)), "#B4B4B4FF");
+}
+
+TEST_F(DiffColoursTest, TheBuiltInMarkerTextColoursEqualTheSchemeFiles) {
+    for (const bool dark : {false, true}) {
+        GtkSourceStyleScheme* in_use = editor_scheme(dark);
+        ASSERT_NE(in_use, nullptr);
+        const std::string built_in = hex(diff_marker_text_fallback(dark));
+        EXPECT_EQ(foreground(in_use, "vermilion:diff-marker"), built_in)
+            << (dark ? "dark" : "light");
+        EXPECT_EQ(hex(diff_marker_text_colour(in_use, dark)), built_in);
+    }
+}
+
+TEST_F(DiffColoursTest, AMarkerStyleWithATextColourGivesItInBothModes) {
+    GtkSourceStyleScheme* test = scheme("vermilion-diff-test");
+    ASSERT_NE(test, nullptr);
+    for (const bool dark : {false, true}) {
+        EXPECT_EQ(hex(diff_marker_text_colour(test, dark)), "#13579BFF");
+    }
+    // The band scheme has no marker style of its own: it takes its parent's.
+    EXPECT_EQ(hex(diff_marker_text_colour(scheme("vermilion-diff-test-band"), false)), "#13579BFF");
+}
+
+TEST_F(DiffColoursTest, WithoutAMarkerTextColourTheTextIsBuiltIn) {
+    GtkSourceStyleScheme* child = scheme("vermilion-diff-test-child");
+    ASSERT_NE(child, nullptr);
+    ASSERT_EQ(foreground(child, "vermilion:diff-marker"), "(not set)");
+    for (const bool dark : {false, true}) {
+        const std::string built_in = hex(diff_marker_text_fallback(dark));
+        EXPECT_EQ(hex(diff_marker_text_colour(child, dark)), built_in);
+        EXPECT_EQ(hex(diff_marker_text_colour(scheme(dark ? "classic-dark" : "classic"), dark)),
+                  built_in);
+        EXPECT_EQ(hex(diff_marker_text_colour(nullptr, dark)), built_in);
+    }
 }
 
 } // namespace

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The colours of the diff rows: read from a style scheme, with built-in copies as the fallback.
+// The colours of the diff rows and of the marker text: from a style scheme, or built-in copies.
 
 #pragma once
 
@@ -31,6 +31,17 @@ GdkRGBA diff_shade_colour(GtkSourceStyleScheme* scheme, RowShade shade, bool dar
 
 // diff_shade_colour() of every RowShade, indexed by its value: the colours of a DiffPaint.
 std::array<GdkRGBA, kRowShadeCount> diff_shade_colours(GtkSourceStyleScheme* scheme, bool dark);
+
+// The built-in colour of the text of a marker row: the foreground of the style
+// diff_shade_style(RowShade::Marker) in the light scheme file (`dark` false) or in the dark one
+// (amendment A13; a test pins the two equal).
+GdkRGBA diff_marker_text_fallback(bool dark);
+
+// The colour of the text of a marker row in `scheme` (borrowed; may be null): the foreground of
+// the style diff_shade_style(RowShade::Marker) when the scheme or one of its parents has that
+// style, the style sets a foreground and its text parses as a colour; otherwise
+// diff_marker_text_fallback(dark).
+GdkRGBA diff_marker_text_colour(GtkSourceStyleScheme* scheme, bool dark);
 
 // The style of the scheme files whose line background is the colour of `shade` in the band of the
 // current change: "vermilion:diff-current-removed", "vermilion:diff-current-added",
