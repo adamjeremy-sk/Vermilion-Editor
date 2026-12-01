@@ -1814,3 +1814,11 @@ Next action (4), its last clause replaced by the M2.7b talk:
 - 8b1 PASS with no notes (`0974fae`; `diff_folds.cpp` equal in behaviour). 8b2 PASS (`538a3f0`; Qwen's Prompt doubt was right: my 5b said the `diff_pane.cpp` line occurs four times in `tests/CMakeLists.txt`, three match after edit 5a). 8b3 PASS (`343114a`, CI green; the first build failed on my missing GTK 4 signature of `gtk_text_view_get_line_at_y`; Qwen did not keep `s8b3_build_first.txt`, no effect). 1775 tests.
 - Adam: 8c goes to a new chat. Handoff written at that point.
 - Lessons (also AI_ONBOARDING.md 2.10): put the installed header's signature in the spec for every GTK function it names; count an anchor on the file as it is after the earlier edits of the same step.
+
+## Part 70 — rotated out of HANDOFF.md on 2026-12-01 (fifty-first chat, M2.6 step 11 built and split in three, A15, 11a issued, mid-chat handoff)
+
+### 2026-11-30 (forty-eighth chat) - step 8c split in three and closed; step 8 done
+- Resumed at `84ae317`, no drift. One cloud tree from `git archive` of `84ae317`, built once; the base and the three references as local commits.
+- 8c built whole first: the view's fold-click test logged two GTK criticals as its window closed. gdb and GTK 4.14.5's source: `gtk_scrolled_window_unmap()` calls `gtk_adjustment_enable_animation(adj, NULL, 0)`, which sets the target value and emits "value-changed" before it disconnects its tick; inside that the text view laid out the changed rows, "changed" fired, and `DiffScroll::bounds_changed()` set the same adjustment (tick handler 0 under GTK). A 7c1 defect, fixed as 8c1 (the link ignores changes while either view is unmapped; two tests reproduce it). 8c split: 8c1 11.8 KB, 8c2 33.2 KB, 8c3 18.7 KB; 23 mutants, all caught.
+- 8c1 PASS `3d3d9d5`, 8c2 PASS `9ef5283` (Qwen's `.cpp` byte-identical to the references, no doubts), 8c3 PASS (equal in behaviour). 1785 tests, no CRITICAL in the diff tests' log. Prompts now ask for `grep -c CRITICAL build/Testing/Temporary/LastTest.log`.
+- Lessons (also AI_ONBOARDING.md 2.10): a GTK critical in a test log is a finding; a test that something does not move checks that nothing waits and looks again after the animation time.
