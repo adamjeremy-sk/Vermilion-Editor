@@ -13,6 +13,7 @@
 #include "core/diff_job.h"
 #include "core/editor_look.h"
 #include "ui/diff_pane.h"
+#include "ui/diff_scroll.h"
 #include "ui/gtkx/object_ptr.h"
 
 namespace vermilion::ui {
@@ -29,6 +30,9 @@ namespace vermilion::ui {
 // The changes of a Different report can be moved through once both panes have its text; one of
 // them is the current change. The current change has the band in both panes (DiffPane::set_band
 // over its rows) and both panes scroll to its first row (DiffPane::scroll_to_row).
+//
+// The two panes scroll together (DiffScroll, amendment A12): up and down by row, sideways by value.
+// A new report or message forgets where they were scrolled to.
 class DiffView {
 public:
     // Empty panes, empty titles, an empty message, the formats panel hidden.
@@ -50,22 +54,23 @@ public:
     std::string left_title() const;
     std::string right_title() const;
 
-    // Shows `report`. A Cancelled report changes nothing, and its `done` is never called.
-    // Otherwise the fills in progress are stopped first (their `done` is never called), and the
-    // message and the formats panel change at once: for a Problem the message is report.message
-    // and the formats panel is hidden, and both panes show an empty text with an empty layout;
-    // for Identical and Different the message is report.message, the formats panel shows
-    // report.formats, the left pane shows report.left_text and the right pane report.right_text,
-    // both with report.layout. The panes fill in slices (DiffPane::show). The changes of the
-    // report shown before are forgotten at once. When both panes have their text, the first
-    // change of a Different report becomes current (the message stays report.message, which is
-    // its status), and then `done` (may be empty) is called, once, never from inside show(); it
-    // may call show() or show_message() again, but must not destroy the view.
+    // Shows `report`. A Cancelled report changes nothing, and its `done` is never called. Otherwise
+    // the panes' link forgets its position (DiffScroll::forget), the fills in progress are stopped
+    // (their `done` is never called), and the message and the formats panel change at once: for a
+    // Problem the message is report.message and the formats panel is hidden, and both panes show an
+    // empty text with an empty layout; for Identical and Different the message is report.message,
+    // the formats panel shows report.formats, the left pane shows report.left_text and the right
+    // pane report.right_text, both with report.layout. The panes fill in slices (DiffPane::show).
+    // The changes of the report shown before are forgotten at once. When both panes have their
+    // text, the first change of a Different report becomes current (the message stays
+    // report.message, which is its status), and then `done` (may be empty) is called, once, never
+    // from inside show(); it may call show() or show_message() again, but must not destroy the
+    // view.
     void show(const DiffReport& report, std::function<void()> done);
 
-    // Stops the fills in progress (their `done` is never called), forgets the changes, empties
-    // both panes (no text, no colours), shows `text` as the message and hides the formats panel.
-    // The titles stay.
+    // Stops the fills in progress (their `done` is never called), forgets the changes and the
+    // panes' scroll position, empties both panes (no text, no colours), shows `text` as the message
+    // and hides the formats panel. The titles stay.
     void show_message(const std::string& text);
 
     // The number of changes that can be moved through: those of the Different report shown, from
@@ -129,6 +134,9 @@ private:
     bool ready_ = false; // both panes have the text of changes_
     std::size_t current_ = 0;
     std::function<void()> changes_listener_;
+    // The link of the panes' scrolling; declared after the panes, so it is made after them and
+    // goes before them.
+    DiffScroll scroll_{GTK_TEXT_VIEW(left_.view()), GTK_TEXT_VIEW(right_.view())};
 };
 
 } // namespace vermilion::ui

@@ -109,6 +109,7 @@ void DiffView::show(const DiffReport& report, std::function<void()> done) {
     if (report.kind == ReportKind::Cancelled) {
         return;
     }
+    scroll_.forget();
     forget_changes();
     if (report.kind == ReportKind::Different) {
         changes_.kind = report.kind;
@@ -137,6 +138,7 @@ void DiffView::show(const DiffReport& report, std::function<void()> done) {
 }
 
 void DiffView::show_message(const std::string& text) {
+    scroll_.forget();
     forget_changes();
     left_.clear();
     right_.clear();
