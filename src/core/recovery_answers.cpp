@@ -26,6 +26,10 @@ const char* recovery_answer_label(RecoveryAnswer answer) {
     return "";
 }
 
+bool recovery_can_compare(const RecoveryItem& item, std::optional<std::int64_t> current_mtime_us) {
+    return !item.damaged && recovery_path(item.header).has_value() && current_mtime_us.has_value();
+}
+
 std::vector<RecoveryAnswer> recovery_answers(const RecoveryItem& item, bool can_recover_all) {
     std::vector<RecoveryAnswer> answers;
     if (!item.damaged) {
