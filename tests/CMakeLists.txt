@@ -571,4 +571,15 @@ target_link_libraries(vermilion_diff_launcher_tests PRIVATE
     PkgConfig::GTKSOURCEVIEW5)
 gtest_discover_tests(vermilion_diff_launcher_tests)
 
+# The linked scrolling of two text views on a real display (the tests skip without one): by row up
+# and down, by value sideways, the changes that are not moves, new bounds and forgetting.
+add_executable(vermilion_diff_scroll_tests diff_scroll_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_scroll.cpp)
+target_link_libraries(vermilion_diff_scroll_tests PRIVATE
+    GTest::gtest_main
+    vermilion_gtkx
+    vermilion_warnings
+    PkgConfig::GTK4)
+gtest_discover_tests(vermilion_diff_scroll_tests)
+
 add_subdirectory(ctxmon)
