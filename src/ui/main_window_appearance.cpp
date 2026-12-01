@@ -19,6 +19,7 @@ void MainWindow::start_appearance(Style* style, FontStyle* font_style) {
             if (external_) {
                 external_->set_long_line_limit(limit);
             }
+            diff_.set_long_line_limit(limit);
         },
         [this](const EditorLook& look) { diff_.apply_look(look); });
     appearance_ =

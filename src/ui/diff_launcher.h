@@ -8,6 +8,7 @@
 
 #include <gtk/gtk.h>
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -17,6 +18,7 @@
 
 #include "core/diff_job.h"
 #include "core/editor_look.h"
+#include "core/settings_keys.h"
 #include "ui/background_task.h"
 #include "ui/diff_window.h"
 #include "ui/gtkx/signal.h"
@@ -66,7 +68,8 @@ public:
         std::string right_label;
         // Called on the main loop at the start of every comparison of this request (the first,
         // and each Refresh): both sides afresh, or nothing when what a side comes from is gone (a
-        // closed document). Empty counts as nothing. It must not call the launcher.
+        // closed document). Empty counts as nothing. It may read long_line_limit() but must not
+        // call the launcher otherwise.
         std::function<std::optional<DiffRequest>()> take;
         // May be empty. Called once: when the first comparison of this request has read both
         // sides (the snapshot is taken: the files may go), before they are compared; or, when the
@@ -111,6 +114,12 @@ public:
     // (DiffView::apply_look).
     void apply_look(const EditorLook& look);
 
+    // The long-line limit of Settings, given with the look (by the main window, or by the diff
+    // window's own appearance while there is no main window), for the requests that read it in
+    // their take() (`vermilion --diff`). settings::kLongLineLimitDefault until it is first set.
+    void set_long_line_limit(std::uint64_t limit) { long_line_limit_ = limit; }
+    std::uint64_t long_line_limit() const { return long_line_limit_; }
+
     // The window while it is open, else null (borrowed).
     DiffWindow* window() const { return window_.get(); }
     // True from the start of a comparison until its report is in both panes; false once it is
@@ -138,6 +147,7 @@ private:
     GtkApplication* app_; // borrowed
     DiffClock clock_;
     std::optional<EditorLook> look_; // the last apply_look()
+    std::uint64_t long_line_limit_ = settings::kLongLineLimitDefault;
     std::unique_ptr<DiffWindow> window_;
     gtkx::SignalConnection window_destroy_;
     GtkWindow* parent_ = nullptr; // the open window's parent (borrowed), or null

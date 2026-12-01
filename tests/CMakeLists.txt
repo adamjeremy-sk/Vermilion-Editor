@@ -598,6 +598,37 @@ target_link_libraries(vermilion_diff_launcher_tests PRIVATE
     PkgConfig::GTKSOURCEVIEW5)
 gtest_discover_tests(vermilion_diff_launcher_tests)
 
+# The diff window's own look on a real display (the tests skip without one): the settings and the
+# desktop's answer, given to the style, the font style and the launcher.
+add_executable(vermilion_diff_appearance_tests diff_appearance_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_appearance.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/appearance_controller.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/glib_timer.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/system_theme.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/style.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/font_style.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/font_css.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_launcher.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/background_task.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_view_folds.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_scroll.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_pane.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_pane_folds.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_folds.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_colours.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_text_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/editor_scheme.cpp)
+target_link_libraries(vermilion_diff_appearance_tests PRIVATE
+    GTest::gtest_main
+    vermilion_core
+    vermilion_gtkx
+    vermilion_resources
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_diff_appearance_tests)
+
 # The linked scrolling of two text views on a real display (the tests skip without one): by row up
 # and down, by value sideways, the changes that are not moves, new bounds and forgetting.
 add_executable(vermilion_diff_scroll_tests diff_scroll_test.cpp
