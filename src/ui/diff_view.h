@@ -33,6 +33,11 @@ namespace vermilion::ui {
 //
 // The two panes scroll together (DiffScroll, amendment A12): up and down by row, sideways by value.
 // A new report or message forgets where they were scrolled to.
+//
+// The folds (amendments A1 and A13): both panes show the folds of a report closed. A click on the
+// marker row of a closed fold, in either pane, opens that fold in both panes (open_fold); Show All
+// and Fold Unchanged (show_all_folds) change every fold in both. The panes do not scroll for it:
+// GTK keeps the row at the top of each pane, so both keep the same top row.
 class DiffView {
 public:
     // Empty panes, empty titles, an empty message, the formats panel hidden.
@@ -61,16 +66,16 @@ public:
     // empty text with an empty layout; for Identical and Different the message is report.message,
     // the formats panel shows report.formats, the left pane shows report.left_text and the right
     // pane report.right_text, both with report.layout. The panes fill in slices (DiffPane::show).
-    // The changes of the report shown before are forgotten at once. When both panes have their
-    // text, the first change of a Different report becomes current (the message stays
-    // report.message, which is its status), and then `done` (may be empty) is called, once, never
-    // from inside show(); it may call show() or show_message() again, but must not destroy the
-    // view.
+    // The changes and the folds of the report shown before are forgotten at once. When both panes
+    // have their text, the first change of a Different report becomes current (the message stays
+    // report.message, which is its status), the folds listener is called when the report has
+    // folds, and then `done` (may be empty) is called, once, never from inside show(); it may call
+    // show() or show_message() again, but must not destroy the view.
     void show(const DiffReport& report, std::function<void()> done);
 
-    // Stops the fills in progress (their `done` is never called), forgets the changes and the
-    // panes' scroll position, empties both panes (no text, no colours), shows `text` as the message
-    // and hides the formats panel. The titles stay.
+    // Stops the fills in progress (their `done` is never called), forgets the changes, the folds
+    // and the panes' scroll position, empties both panes (no text, no colours), shows `text` as the
+    // message and hides the formats panel. The titles stay.
     void show_message(const std::string& text);
 
     // The number of changes that can be moved through: those of the Different report shown, from
@@ -92,6 +97,24 @@ public:
     // changes, after the change. It must not destroy the view.
     void set_changes_listener(std::function<void()> changed);
 
+    // The number of folds of the report shown (those of its layout), from the time both panes have
+    // its text until the next show() or show_message(); otherwise 0.
+    std::size_t fold_count() const;
+    // True while every fold is shown (show_all_folds(true)); false after show(), show_message() and
+    // show_all_folds(false).
+    bool folds_shown() const;
+    // Opens fold `index` in both panes (DiffPane::open_fold) where it stands, then calls the folds
+    // listener. Does nothing when `index` is not below fold_count() or the fold is open already. A
+    // click on the marker row of a closed fold in either pane calls this.
+    void open_fold(std::size_t index);
+    // Show All (`all` true) or Fold Unchanged (`all` false, which closes the folds opened alone
+    // too) in both panes (DiffPane::show_all_folds), then calls the folds listener. Does nothing
+    // while fold_count() is 0.
+    void show_all_folds(bool all);
+    // `changed` (may be empty; replaces the one set before) is called each time fold_count(),
+    // folds_shown() or the open folds change, after the change. It must not destroy the view.
+    void set_folds_listener(std::function<void()> changed);
+
     // The text of the message of the status line.
     std::string message() const;
     // The text of the formats panel, and whether the panel is shown.
@@ -109,7 +132,7 @@ public:
 
 private:
     // Called by each pane's `done`; when it is the second, makes the first change current (when
-    // there is one), then calls the view's `done`.
+    // there is one), calls the folds listener (when there are folds), then calls the view's `done`.
     void pane_done();
     // Makes change `index` current: the band over its rows and the scroll to its first row in
     // both panes.
@@ -118,6 +141,8 @@ private:
     void show_change(std::size_t index, bool wrapped, bool forward);
     // Forgets the changes; calls the listener when change_count() was not 0.
     void forget_changes();
+    // Calls the folds listener when it is set.
+    void folds_changed();
 
     gtkx::ObjectPtr<GtkWidget> root_;
     DiffPane left_{PaneSide::Left};
@@ -134,6 +159,7 @@ private:
     bool ready_ = false; // both panes have the text of changes_
     std::size_t current_ = 0;
     std::function<void()> changes_listener_;
+    std::function<void()> folds_listener_;
     // The link of the panes' scrolling; declared after the panes, so it is made after them and
     // goes before them.
     DiffScroll scroll_{GTK_TEXT_VIEW(left_.view()), GTK_TEXT_VIEW(right_.view())};

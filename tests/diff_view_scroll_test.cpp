@@ -111,15 +111,14 @@ int top_row(DiffPane& pane) {
     return gtk_text_iter_get_line(&line);
 }
 
-// Shows `report` with every fold open (the tests scroll over rows that are folded at first) and
-// waits until both panes have their text and the scroll to the first change has ended.
+// Shows `report` with every fold shown (Show All: the tests scroll over rows that are folded at
+// first) and waits until both panes have their text and the scroll to the first change has ended.
 void show_all(DiffView& view, const DiffReport& report) {
     bool done = false;
     view.show(report, [&done] { done = true; });
     run_until(done);
     ASSERT_TRUE(done);
-    view.left().show_all_folds(true);
-    view.right().show_all_folds(true);
+    view.show_all_folds(true);
     ASSERT_TRUE(spin_until([&] { return !view.left().scrolling() && !view.right().scrolling(); }));
     spin(300); // the end of GTK's scroll animation
 }

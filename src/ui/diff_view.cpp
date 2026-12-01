@@ -85,6 +85,8 @@ DiffView::DiffView()
     gtk_box_append(GTK_BOX(status), formats_);
     gtk_box_append(GTK_BOX(root_.get()), row);
     gtk_box_append(GTK_BOX(root_.get()), status);
+    left_.set_fold_listener([this](std::size_t index) { open_fold(index); });
+    right_.set_fold_listener([this](std::size_t index) { open_fold(index); });
 }
 
 void DiffView::apply_look(const EditorLook& look) {
@@ -109,6 +111,7 @@ void DiffView::show(const DiffReport& report, std::function<void()> done) {
     if (report.kind == ReportKind::Cancelled) {
         return;
     }
+    const bool had_folds = fold_count() != 0;
     scroll_.forget();
     forget_changes();
     if (report.kind == ReportKind::Different) {
@@ -135,9 +138,13 @@ void DiffView::show(const DiffReport& report, std::function<void()> done) {
         left_.show(report.left_text, report.layout, [this] { pane_done(); });
         right_.show(report.right_text, report.layout, [this] { pane_done(); });
     }
+    if (had_folds) {
+        folds_changed();
+    }
 }
 
 void DiffView::show_message(const std::string& text) {
+    const bool had_folds = fold_count() != 0;
     scroll_.forget();
     forget_changes();
     left_.clear();
@@ -147,6 +154,9 @@ void DiffView::show_message(const std::string& text) {
     gtk_label_set_text(GTK_LABEL(message_), text.c_str());
     gtk_label_set_text(GTK_LABEL(formats_), "");
     gtk_widget_set_visible(formats_, FALSE);
+    if (had_folds) {
+        folds_changed();
+    }
 }
 
 std::string DiffView::message() const {
@@ -237,6 +247,9 @@ void DiffView::pane_done() {
         if (changes_listener_) {
             changes_listener_();
         }
+    }
+    if (fold_count() != 0) {
+        folds_changed();
     }
     std::function<void()> done = std::move(done_);
     done_ = nullptr;

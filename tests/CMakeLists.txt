@@ -519,10 +519,11 @@ gtest_discover_tests(vermilion_diff_pane_tests)
 
 # The diff view on a real display (the tests skip without one): the two panes under their titles,
 # a report in them and the status line, messages, the look, the sizes of the text areas, moving
-# through the changes, and the panes scrolling together.
+# through the changes, the panes scrolling together, and the folds opened in both panes.
 add_executable(vermilion_diff_view_tests diff_view_test.cpp diff_view_changes_test.cpp
-    diff_view_scroll_test.cpp
+    diff_view_scroll_test.cpp diff_view_fold_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_view_folds.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_scroll.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_pane.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_pane_folds.cpp
@@ -544,6 +545,7 @@ gtest_discover_tests(vermilion_diff_view_tests)
 add_executable(vermilion_diff_window_tests diff_window_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_window.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_view_folds.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_scroll.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_pane.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_pane_folds.cpp
@@ -567,6 +569,7 @@ add_executable(vermilion_diff_launcher_tests diff_launcher_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/background_task.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_window.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_view_folds.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_scroll.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_pane.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_pane_folds.cpp
