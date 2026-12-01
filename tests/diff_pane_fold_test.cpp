@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of a diff pane's folds on a real display (the tests skip without one): folded when its text
-// is in, the folds tagged in batches, one fold opened, all shown and folded again, a new text, and
-// the marker's colours in both looks.
+// is in, the folds tagged in batches, one fold opened, all shown and folded again, a new text, a
+// click on a marker, the pointer over it, and the marker's colours in both looks.
 
 #include "ui/diff_pane.h"
 
@@ -128,6 +128,35 @@ bool folded_as(DiffPane& pane, const DiffReport& report, const std::vector<bool>
         }
         return true;
     });
+}
+
+// The middle of `row` in the view's widget coordinates, a little in from the left edge.
+std::pair<double, double> middle_of(DiffPane& pane, std::size_t row) {
+    int top = 0;
+    int high = 0;
+    row_place(text_view(pane), static_cast<int>(row), top, high);
+    return {20.0, top + high / 2.0};
+}
+
+std::string cursor_name(DiffPane& pane) {
+    GdkCursor* cursor = gtk_widget_get_cursor(pane.view());
+    return cursor == nullptr ? std::string() : std::string(gdk_cursor_get_name(cursor));
+}
+
+// The controller of `view` named `name`.
+GObject* controller(GtkWidget* view, const char* name) {
+    GListModel* controllers = gtk_widget_observe_controllers(view);
+    GObject* found = nullptr;
+    for (guint i = 0; i < g_list_model_get_n_items(controllers) && found == nullptr; ++i) {
+        GObject* item = static_cast<GObject*>(g_list_model_get_item(controllers, i));
+        const char* item_name = gtk_event_controller_get_name(GTK_EVENT_CONTROLLER(item));
+        if (item_name != nullptr && std::string(item_name) == name) {
+            found = item;
+        }
+        g_object_unref(item); // the view still holds it
+    }
+    g_object_unref(controllers);
+    return found;
 }
 
 // The text colour and the colour behind the text of the tag that gives `row` of the buffer shown a
@@ -292,6 +321,73 @@ TEST_F(DiffPaneFoldTest, ANewTextOrClearForgetsTheFolds) {
     EXPECT_FALSE(pane.folds_shown());
     pane.open_fold(0);
     EXPECT_FALSE(pane.fold_open(0));
+}
+
+TEST_F(DiffPaneFoldTest, AClickOnTheMarkerOfAClosedFoldCallsTheListener) {
+    const DiffReport report = three_folds();
+    DiffPane pane(PaneSide::Left);
+    Shown shown(pane.widget());
+    fill(pane, report);
+    ASSERT_TRUE(folded_as(pane, report, {false, false, false}));
+    std::vector<std::size_t> clicked;
+    pane.set_fold_listener([&clicked](std::size_t index) { clicked.push_back(index); });
+    auto at = middle_of(pane, 25);
+    EXPECT_TRUE(pane.click_at(at.first, at.second));
+    at = middle_of(pane, 0);
+    EXPECT_TRUE(pane.click_at(at.first, at.second));
+    EXPECT_EQ(clicked, (std::vector<std::size_t>{1, 0}));
+    EXPECT_FALSE(pane.fold_open(1)); // the pane opens nothing itself
+    at = middle_of(pane, 21);
+    EXPECT_FALSE(pane.click_at(at.first, at.second));                            // a row of text
+    EXPECT_FALSE(pane.click_at(20.0, gtk_widget_get_height(pane.view()) - 2.0)); // below the text
+    // The click controller of the view calls click_at().
+    GObject* click = controller(pane.view(), vermilion::ui::kDiffPaneClickController);
+    ASSERT_NE(click, nullptr);
+    at = middle_of(pane, 25);
+    g_signal_emit_by_name(click, "released", 1, at.first, at.second);
+    EXPECT_EQ(clicked.size(), 3U);
+    // Not while text is selected, and not on the marker of an open fold.
+    GtkTextIter from;
+    GtkTextIter to;
+    gtk_text_buffer_get_iter_at_line(buffer_of(pane), &from, 21);
+    gtk_text_buffer_get_iter_at_line(buffer_of(pane), &to, 22);
+    gtk_text_buffer_select_range(buffer_of(pane), &from, &to);
+    EXPECT_FALSE(pane.click_at(at.first, at.second));
+    gtk_text_buffer_select_range(buffer_of(pane), &from, &from);
+    pane.open_fold(1);
+    ASSERT_TRUE(folded_as(pane, report, {false, true, false}));
+    EXPECT_FALSE(pane.click_at(at.first, at.second));
+    pane.set_fold_listener(nullptr);
+    at = middle_of(pane, 0);
+    EXPECT_TRUE(pane.click_at(at.first, at.second)); // no listener: found, nothing called
+    EXPECT_EQ(clicked.size(), 3U);
+}
+
+TEST_F(DiffPaneFoldTest, ThePointerIsAHandOverTheMarkerOfAClosedFold) {
+    const DiffReport report = three_folds();
+    DiffPane pane(PaneSide::Left);
+    Shown shown(pane.widget());
+    EXPECT_EQ(cursor_name(pane), "text");
+    fill(pane, report);
+    ASSERT_TRUE(folded_as(pane, report, {false, false, false}));
+    auto at = middle_of(pane, 25);
+    pane.hover_at(at.first, at.second);
+    EXPECT_TRUE(pane.pointer_on_marker());
+    EXPECT_EQ(cursor_name(pane), "pointer");
+    const auto text_at = middle_of(pane, 22);
+    pane.hover_at(text_at.first, text_at.second);
+    EXPECT_FALSE(pane.pointer_on_marker());
+    EXPECT_EQ(cursor_name(pane), "text");
+    GObject* motion = controller(pane.view(), vermilion::ui::kDiffPaneMotionController);
+    ASSERT_NE(motion, nullptr);
+    g_signal_emit_by_name(motion, "motion", at.first, at.second);
+    EXPECT_EQ(cursor_name(pane), "pointer");
+    g_signal_emit_by_name(motion, "leave");
+    EXPECT_FALSE(pane.pointer_on_marker());
+    EXPECT_EQ(cursor_name(pane), "text");
+    pane.hover_at(at.first, at.second);
+    pane.clear(); // a new text puts the text pointer back
+    EXPECT_EQ(cursor_name(pane), "text");
 }
 
 TEST_F(DiffPaneFoldTest, TheMarkerColoursFollowTheLook) {

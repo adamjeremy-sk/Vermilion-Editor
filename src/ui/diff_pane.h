@@ -18,8 +18,13 @@
 #include "ui/diff_folds.h"
 #include "ui/diff_text_view.h"
 #include "ui/gtkx/object_ptr.h"
+#include "ui/gtkx/signal.h"
 
 namespace vermilion::ui {
+
+// The names of the pane's click and pointer controllers on its view, so a test can find them.
+inline constexpr char kDiffPaneClickController[] = "diff-pane-click";
+inline constexpr char kDiffPaneMotionController[] = "diff-pane-motion";
 
 // One side of the diff window (amendment A11): a scrolled window holding a diff text view that
 // shows one pane text of a DiffReport (core/diff_job.h) with the colours of its rows. The view is
@@ -33,13 +38,18 @@ namespace vermilion::ui {
 // The folds (amendments A1 and A13): the fold tags of diff_folds.h are made in every buffer the
 // pane fills, and the folds of its layout are tagged after the text, kDiffFoldBatch per idle call,
 // before the buffer is attached, so a text is never laid out unfolded. The pane shows its text
-// folded; folds open alone (open_fold) or all at once (show_all_folds).
+// folded; folds open alone (open_fold) or all at once (show_all_folds). A click on the marker row
+// of a closed fold calls the fold listener, and the pointer is a hand over such a row; the pane
+// opens nothing by itself, so its owner can open the fold in both panes.
 class DiffPane {
 public:
     // An empty pane for `side`. Its paint, set on the view for the pane's whole life, has no runs,
     // no band, and the colours diff_shade_colours(nullptr, false) and diff_band_colours(nullptr,
     // false) (the light ones) until apply_look(); the marker text colour is
-    // diff_marker_text_fallback(false) until then.
+    // diff_marker_text_fallback(false) until then. The view gets a click controller (primary
+    // button, named kDiffPaneClickController; its "released" calls click_at()) and a pointer
+    // controller (named kDiffPaneMotionController; "motion" calls hover_at(), "leave" puts the
+    // text pointer back); GTK starts it with the text pointer ("text").
     explicit DiffPane(PaneSide side);
     // Stops a fill (its `done` is never called) and takes the paint off the view, which may live
     // on in a parent after the pane is gone.
@@ -114,6 +124,20 @@ public:
     // diff_folds.h). `all` false folds every fold again, those opened alone too (close_fold), and
     // shows every marker. Does nothing while fold_count() is 0.
     void show_all_folds(bool all);
+    // `clicked` (may be empty; replaces the one set before) is called with the index of a fold
+    // when its marker row is clicked while it is closed. It may open folds, but must not destroy
+    // the pane.
+    void set_fold_listener(std::function<void(std::size_t)> clicked);
+    // What a click at (`x`, `y`) does, in the view's widget coordinates: nothing (false) while the
+    // buffer shown has a selection (a drag that selected text is not a click); otherwise, when the
+    // row there (the line whose height holds `y`) is the marker row of a closed fold, calls the
+    // fold listener with its index and returns true; false for any other place.
+    bool click_at(double x, double y);
+    // The pointer at (`x`, `y`), in the view's widget coordinates: "pointer" (a hand) over the
+    // marker row of a closed fold, "text" anywhere else.
+    void hover_at(double x, double y);
+    // True while the pointer is a hand (the last hover_at() found a closed fold's marker row).
+    bool pointer_on_marker() const { return pointer_on_marker_; }
 
 private:
     // The idle callback of the fill; `data` is the pane.
@@ -136,6 +160,11 @@ private:
     void show_empty();
     // A new buffer: no bracket matching, no undo, the scheme of apply_look() when there is one.
     gtkx::ObjectPtr<GtkSourceBuffer> make_buffer() const;
+    // The fold at (`x`, `y`) in the view's widget coordinates when the row there is the marker row
+    // of a closed fold; fold_count() otherwise.
+    std::size_t closed_marker_at(double x, double y) const;
+    // Sets the pointer: a hand when `hand`, otherwise the text pointer.
+    void set_pointer(bool hand);
 
     PaneSide side_;
     gtkx::ObjectPtr<GtkWidget> scrolled_;
@@ -160,6 +189,12 @@ private:
     std::vector<DiffFold> shown_folds_;            // the folds of the text shown
     std::vector<std::size_t> opened_;              // the folds of shown_ opened alone
     bool all_shown_ = false;                       // every fold of shown_ is shown
+    std::function<void(std::size_t)> fold_listener_;
+    bool pointer_on_marker_ = false;
+    // Declared last, so they are disconnected first; the controllers belong to the view.
+    gtkx::SignalConnection click_signal_;
+    gtkx::SignalConnection motion_signal_;
+    gtkx::SignalConnection leave_signal_;
 };
 
 } // namespace vermilion::ui

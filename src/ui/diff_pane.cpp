@@ -46,6 +46,21 @@ DiffPane::DiffPane(PaneSide side)
     paint_.band = diff_band_colours(nullptr, false);
     marker_text_ = diff_marker_text_fallback(false);
     diff_text_view_set_paint(view_, &paint_);
+    // The controllers belong to the view; the pane disconnects from them before it goes.
+    GtkGesture* click = gtk_gesture_click_new(); // floating; the view owns it from the add
+    gtk_event_controller_set_name(GTK_EVENT_CONTROLLER(click), kDiffPaneClickController);
+    gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(click), GDK_BUTTON_PRIMARY);
+    gtk_widget_add_controller(view_, GTK_EVENT_CONTROLLER(click));
+    click_signal_ = gtkx::connect<void(GtkGestureClick*, int, double, double)>(
+        click, "released", [this](GtkGestureClick*, int, double x, double y) { click_at(x, y); });
+    GtkEventController* motion = gtk_event_controller_motion_new(); // floating; the view owns it
+    gtk_event_controller_set_name(motion, kDiffPaneMotionController);
+    gtk_widget_add_controller(view_, motion);
+    motion_signal_ = gtkx::connect<void(GtkEventControllerMotion*, double, double)>(
+        motion, "motion",
+        [this](GtkEventControllerMotion*, double x, double y) { hover_at(x, y); });
+    leave_signal_ = gtkx::connect<void(GtkEventControllerMotion*)>(
+        motion, "leave", [this](GtkEventControllerMotion*) { set_pointer(false); });
 }
 
 DiffPane::~DiffPane() {
@@ -219,6 +234,7 @@ void DiffPane::show_empty() {
     shown_folds_.clear();
     opened_.clear();
     all_shown_ = false;
+    set_pointer(false);
     paint_.runs.clear();
     paint_.band_begin = 0;
     paint_.band_end = 0;
