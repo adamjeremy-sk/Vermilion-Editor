@@ -11,6 +11,7 @@
 #include "ui/diff_colours.h"
 #include "ui/editor_scheme.h"
 #include "ui/font_css.h"
+#include "ui/source_language.h"
 
 namespace vermilion::ui {
 
@@ -89,6 +90,10 @@ void DiffPane::apply_look(const EditorLook& look) {
     }
     gtk_source_view_set_tab_width(GTK_SOURCE_VIEW(view_), static_cast<guint>(look.tab_width));
     diff_text_view_set_paint(view_, &paint_);
+}
+
+void DiffPane::set_syntax_file(const std::string& file) {
+    language_ = gtkx::ObjectPtr<GtkSourceLanguage>::ref(guess_source_language(file));
 }
 
 void DiffPane::show(std::string text, const DiffLayout& layout, std::function<void()> done) {
@@ -191,6 +196,8 @@ void DiffPane::finish_fill() {
     gtk_text_buffer_get_start_iter(buffer, &at);
     gtk_text_buffer_place_cursor(buffer, &at); // the insert mark has right gravity
     gtk_text_view_set_buffer(GTK_TEXT_VIEW(view_), buffer);
+    // The language only now: the text and its folds went in without it (design item 17).
+    gtk_source_buffer_set_language(next_.get(), language_.get());
     shown_ = std::move(next_);
     shown_tags_ = next_tags_;
     next_tags_ = FoldTags{};

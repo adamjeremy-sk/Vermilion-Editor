@@ -94,6 +94,11 @@ void DiffView::apply_look(const EditorLook& look) {
     right_.apply_look(look);
 }
 
+void DiffView::set_syntax_files(const std::string& left, const std::string& right) {
+    left_.set_syntax_file(left);
+    right_.set_syntax_file(right);
+}
+
 void DiffView::set_titles(const std::string& left, const std::string& right) {
     gtk_label_set_text(GTK_LABEL(left_title_), left.c_str());
     gtk_label_set_text(GTK_LABEL(right_title_), right.c_str());

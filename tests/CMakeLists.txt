@@ -523,9 +523,11 @@ gtest_discover_tests(vermilion_diff_colours_tests)
 
 # The diff pane on a real display (the tests skip without one): its view, its buffers, the fill
 # of its text in slices, its look, the colours of its rows and the band of the current change,
-# read back from the pixels, its scroll to a row, and its folds.
+# read back from the pixels, its scroll to a row, its folds and its syntax colouring.
 add_executable(vermilion_diff_pane_tests diff_pane_test.cpp diff_pane_look_test.cpp
     diff_pane_band_test.cpp diff_pane_scroll_test.cpp diff_pane_fold_test.cpp
+    diff_pane_syntax_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/source_language.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_pane.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_pane_folds.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_folds.cpp
@@ -546,6 +548,7 @@ gtest_discover_tests(vermilion_diff_pane_tests)
 # through the changes, the panes scrolling together, and the folds opened in both panes.
 add_executable(vermilion_diff_view_tests diff_view_test.cpp diff_view_changes_test.cpp
     diff_view_scroll_test.cpp diff_view_fold_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/source_language.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view_folds.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_scroll.cpp
@@ -568,6 +571,7 @@ gtest_discover_tests(vermilion_diff_view_tests)
 # Next Change with their keys, Refresh and F5, the fold button and F4, Escape and closing, and its
 # opening size.
 add_executable(vermilion_diff_window_tests diff_window_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/source_language.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_window.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view_folds.cpp
@@ -590,6 +594,7 @@ gtest_discover_tests(vermilion_diff_window_tests)
 # The diff launcher on a real display (the tests skip without one): the one diff window and the
 # comparisons shown in it, run on a worker thread.
 add_executable(vermilion_diff_launcher_tests diff_launcher_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/source_language.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_launcher.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/background_task.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_window.cpp
@@ -614,6 +619,7 @@ gtest_discover_tests(vermilion_diff_launcher_tests)
 # The diff window's own look on a real display (the tests skip without one): the settings and the
 # desktop's answer, given to the style, the font style and the launcher.
 add_executable(vermilion_diff_appearance_tests diff_appearance_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/source_language.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_appearance.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/appearance_controller.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/glib_timer.cpp

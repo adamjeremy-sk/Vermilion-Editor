@@ -97,6 +97,7 @@ void DiffLauncher::start() {
     const std::string time = clock_();
     view.set_titles(diff_title(current_.left_label, time), diff_title(current_.right_label, time));
     view.show_message(std::string(kDiffComparingMessage));
+    view.set_syntax_files(sides->left.syntax_file, sides->right.syntax_file);
     busy_ = true;
     auto request = std::make_shared<DiffRequest>(std::move(*sides));
     scope_->run<DiffSnapshot>(

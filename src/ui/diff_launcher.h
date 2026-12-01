@@ -105,6 +105,7 @@ public:
     // cancelled, take() is called; when it gives nothing, the status line shows kDiffGoneMessage
     // with empty panes and the read is called; otherwise both titles become diff_title() of their
     // label and the clock's time, the status line shows kDiffComparingMessage with empty panes,
+    // the panes take the syntax_file of their side (DiffView::set_syntax_files, design item 17),
     // and the worker reads both sides (read_sides), then, back on the main loop, the read is
     // called and the worker compares them (compare_sides). The report is then shown in the view
     // (DiffView::show), which fills the panes in slices.

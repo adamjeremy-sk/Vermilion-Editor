@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // The harness of the diff pane tests: a report of two texts, the main loop run until a fill is
-// done, the text of a pane and a window that shows it.
+// done, the text and the language of a pane and a window that shows it.
 
 #pragma once
 
@@ -45,6 +45,13 @@ inline vermilion::DiffReport report_of(const std::string& left, const std::strin
 // The buffer that the pane's view shows.
 inline GtkTextBuffer* buffer_of(const vermilion::ui::DiffPane& pane) {
     return gtk_text_view_get_buffer(GTK_TEXT_VIEW(pane.view()));
+}
+
+// The id of the language of the buffer that the pane's view shows ("cpp"); empty for none.
+inline std::string language_of(const vermilion::ui::DiffPane& pane) {
+    GtkSourceLanguage* language = // borrowed: the language manager owns it
+        gtk_source_buffer_get_language(GTK_SOURCE_BUFFER(buffer_of(pane)));
+    return language != nullptr ? gtk_source_language_get_id(language) : "";
 }
 
 inline std::string text_of(GtkTextBuffer* buffer) {

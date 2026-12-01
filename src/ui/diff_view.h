@@ -54,6 +54,10 @@ public:
     // Both panes take `look` (DiffPane::apply_look).
     void apply_look(const EditorLook& look);
 
+    // The files whose names give the left and the right pane their syntax colouring
+    // (DiffPane::set_syntax_file), for the reports shown from the next show() on.
+    void set_syntax_files(const std::string& left, const std::string& right);
+
     // The titles above the left and the right pane ("On disk: main.cpp (12:04:31)").
     void set_titles(const std::string& left, const std::string& right);
     std::string left_title() const;

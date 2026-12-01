@@ -41,6 +41,12 @@ inline constexpr char kDiffPaneMotionController[] = "diff-pane-motion";
 // folded; folds open alone (open_fold) or all at once (show_all_folds). A click on the marker row
 // of a closed fold calls the fold listener, and the pointer is a hand over such a row; the pane
 // opens nothing by itself, so its owner can open the fold in both panes.
+//
+// Syntax colouring (design item 17): set_syntax_file() names the file whose language colours the
+// texts the pane shows from then on. The language is set on a buffer only once its text and its
+// folds are in and it is attached, so the fill costs nothing more. The row colours are painted
+// below the text, and syntax highlighting puts its tags below the fold tags, so on a marker row
+// the marker tag's colours win.
 class DiffPane {
 public:
     // An empty pane for `side`. Its paint, set on the view for the pane's whole life, has no runs,
@@ -72,14 +78,20 @@ public:
     // (the panes never show it), nor its font (the class gives it).
     void apply_look(const EditorLook& look);
 
+    // The language of the texts shown from the next show() on: guess_source_language(file)
+    // (ui/source_language.h, as the editor guesses it), none (plain text) when nothing matches or
+    // `file` is empty. The text shown now keeps its language.
+    void set_syntax_file(const std::string& file);
+
     // Shows `text` (UTF-8: the rows joined by LF, as DiffReport gives a pane text, so row r is
     // line r) with the colours of the rows of `layout` on this pane's side and its folds. First
     // stops a fill in progress (its `done` is never called). The view at once shows the empty
     // buffer, no colours, no band and no folds; `text` goes into a new buffer with the fold tags
     // (add_fold_tags, the current marker colours), one slice per idle call, then the folds of
     // layout.folds, kDiffFoldBatch per idle call (tag_folds; none when it has none). When all of it
-    // is in, the cursor is put at the start, the buffer is attached to the view, the paint gets the
-    // runs shade_runs(layout, side), every fold is closed, and then `done` (may be empty) is
+    // is in, the cursor is put at the start, the buffer is attached to the view and then gets the
+    // language of set_syntax_file(), the paint gets the runs shade_runs(layout, side), every fold
+    // is closed, and then `done` (may be empty) is
     // called, last: it may call show() or clear() again, but must not destroy the pane. `done` is
     // never called from inside show(), not even for an empty text.
     void show(std::string text, const DiffLayout& layout, std::function<void()> done);
@@ -170,6 +182,7 @@ private:
     gtkx::ObjectPtr<GtkWidget> scrolled_;
     GtkWidget* view_ = nullptr;                    // owned by scrolled_
     gtkx::ObjectPtr<GtkSourceStyleScheme> scheme_; // the look's; null before apply_look()
+    gtkx::ObjectPtr<GtkSourceLanguage> language_;  // of set_syntax_file(); null: plain text
     gtkx::ObjectPtr<GtkSourceBuffer> empty_;       // empty: shown during a fill and after clear()
     gtkx::ObjectPtr<GtkSourceBuffer> shown_;       // the filled buffer the view shows, or null
     gtkx::ObjectPtr<GtkSourceBuffer> next_;        // the buffer being filled, or null

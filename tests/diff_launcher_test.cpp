@@ -34,6 +34,7 @@ namespace {
 
 using diff_pane_harness::buffer_of;
 using diff_pane_harness::colours_of;
+using diff_pane_harness::language_of;
 using diff_pane_harness::text_of;
 using diff_pixels::spin_until;
 using vermilion::DiffReport;
@@ -537,6 +538,24 @@ TEST_F(DiffLauncherTest, TheLookReachesBothPanesBeforeAndAfterTheWindowOpens) {
                   light_colours);
     }
     ASSERT_TRUE(settle());
+}
+
+TEST_F(DiffLauncherTest, EachPaneTakesTheLanguageOfItsSide) {
+    DiffLauncher::Request request = text_request("int a;\n", "int b;\n");
+    request.take = []() -> std::optional<DiffRequest> {
+        DiffRequest sides = sides_of("int a;\n", "int b;\n");
+        sides.left.syntax_file = "/somewhere/main.cpp";
+        sides.right.syntax_file = "CMakeLists.txt";
+        return sides;
+    };
+    launcher_->compare(std::move(request));
+    ASSERT_TRUE(settle());
+    EXPECT_EQ(language_of(launcher_->window()->view().left()), "cpp");
+    EXPECT_EQ(language_of(launcher_->window()->view().right()), "cmake");
+    launcher_->compare(text_request("a\n", "b\n"));
+    ASSERT_TRUE(settle());
+    EXPECT_EQ(language_of(launcher_->window()->view().left()), "");
+    EXPECT_EQ(language_of(launcher_->window()->view().right()), "");
 }
 
 } // namespace
