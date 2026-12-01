@@ -4,6 +4,7 @@
 
 #include "ui/diff_pane.h"
 
+#include <algorithm>
 #include <initializer_list>
 #include <utility>
 
@@ -43,6 +44,7 @@ DiffPane::DiffPane(PaneSide side)
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolled_.get()), view_);
     paint_.colours = diff_shade_colours(nullptr, false);
     paint_.band = diff_band_colours(nullptr, false);
+    marker_text_ = diff_marker_text_fallback(false);
     diff_text_view_set_paint(view_, &paint_);
 }
 
@@ -63,6 +65,13 @@ void DiffPane::apply_look(const EditorLook& look) {
     }
     paint_.colours = diff_shade_colours(scheme_.get(), look.dark);
     paint_.band = diff_band_colours(scheme_.get(), look.dark);
+    marker_text_ = diff_marker_text_colour(scheme_.get(), look.dark);
+    const GdkRGBA& row = paint_.colours[static_cast<std::size_t>(RowShade::Marker)];
+    for (FoldTags* tags : {&shown_tags_, &next_tags_}) {
+        if (tags->marker != nullptr) {
+            set_marker_colours(*tags, marker_text_, row);
+        }
+    }
     gtk_source_view_set_tab_width(GTK_SOURCE_VIEW(view_), static_cast<guint>(look.tab_width));
     diff_text_view_set_paint(view_, &paint_);
 }
@@ -71,6 +80,10 @@ void DiffPane::show(std::string text, const DiffLayout& layout, std::function<vo
     stop_fill();
     show_empty();
     next_ = make_buffer();
+    next_tags_ = add_fold_tags(GTK_TEXT_BUFFER(next_.get()), marker_text_,
+                               paint_.colours[static_cast<std::size_t>(RowShade::Marker)]);
+    folds_ = layout.folds;
+    folds_tagged_ = 0;
     text_ = std::move(text);
     offset_ = 0;
     runs_ = shade_runs(layout, side_);
@@ -134,14 +147,24 @@ gboolean DiffPane::on_fill(gpointer data) {
 }
 
 bool DiffPane::fill_slice() {
-    const std::size_t end = next_slice_end(text_, offset_, kDiffFillSlice);
     GtkTextBuffer* buffer = GTK_TEXT_BUFFER(next_.get());
-    GtkTextIter at;
-    gtk_text_buffer_get_end_iter(buffer, &at);
-    gtk_text_buffer_insert(buffer, &at, text_.data() + offset_, static_cast<int>(end - offset_));
-    offset_ = end;
     if (offset_ < text_.size()) {
-        return true;
+        const std::size_t end = next_slice_end(text_, offset_, kDiffFillSlice);
+        GtkTextIter at;
+        gtk_text_buffer_get_end_iter(buffer, &at);
+        gtk_text_buffer_insert(buffer, &at, text_.data() + offset_,
+                               static_cast<int>(end - offset_));
+        offset_ = end;
+        if (offset_ < text_.size() || folds_tagged_ < folds_.size()) {
+            return true;
+        }
+    } else {
+        const std::size_t end = std::min(folds_tagged_ + kDiffFoldBatch, folds_.size());
+        tag_folds(buffer, next_tags_, folds_, folds_tagged_, end);
+        folds_tagged_ = end;
+        if (folds_tagged_ < folds_.size()) {
+            return true;
+        }
     }
     finish_fill();
     return false;
@@ -154,6 +177,11 @@ void DiffPane::finish_fill() {
     gtk_text_buffer_place_cursor(buffer, &at); // the insert mark has right gravity
     gtk_text_view_set_buffer(GTK_TEXT_VIEW(view_), buffer);
     shown_ = std::move(next_);
+    shown_tags_ = next_tags_;
+    next_tags_ = FoldTags{};
+    shown_folds_ = std::move(folds_);
+    folds_.clear();
+    folds_tagged_ = 0;
     paint_.runs = std::move(runs_);
     runs_.clear();
     diff_text_view_set_paint(view_, &paint_);
@@ -174,9 +202,12 @@ void DiffPane::stop_fill() {
         fill_source_ = 0;
     }
     next_.reset();
+    next_tags_ = FoldTags{};
     std::string().swap(text_);
     offset_ = 0;
     runs_.clear();
+    folds_.clear();
+    folds_tagged_ = 0;
     done_ = nullptr; // a stopped fill's done is never called
 }
 
@@ -184,6 +215,10 @@ void DiffPane::show_empty() {
     stop_scroll();
     gtk_text_view_set_buffer(GTK_TEXT_VIEW(view_), GTK_TEXT_BUFFER(empty_.get()));
     shown_.reset();
+    shown_tags_ = FoldTags{};
+    shown_folds_.clear();
+    opened_.clear();
+    all_shown_ = false;
     paint_.runs.clear();
     paint_.band_begin = 0;
     paint_.band_end = 0;

@@ -499,10 +499,12 @@ gtest_discover_tests(vermilion_diff_colours_tests)
 
 # The diff pane on a real display (the tests skip without one): its view, its buffers, the fill
 # of its text in slices, its look, the colours of its rows and the band of the current change,
-# read back from the pixels, and its scroll to a row.
+# read back from the pixels, its scroll to a row, and its folds.
 add_executable(vermilion_diff_pane_tests diff_pane_test.cpp diff_pane_look_test.cpp
-    diff_pane_band_test.cpp diff_pane_scroll_test.cpp
+    diff_pane_band_test.cpp diff_pane_scroll_test.cpp diff_pane_fold_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_pane.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_pane_folds.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_folds.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_colours.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_text_view.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/editor_scheme.cpp)
@@ -523,6 +525,8 @@ add_executable(vermilion_diff_view_tests diff_view_test.cpp diff_view_changes_te
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_scroll.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_pane.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_pane_folds.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_folds.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_colours.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_text_view.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/editor_scheme.cpp)
@@ -542,6 +546,8 @@ add_executable(vermilion_diff_window_tests diff_window_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_scroll.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_pane.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_pane_folds.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_folds.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_colours.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_text_view.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/editor_scheme.cpp)
@@ -563,6 +569,8 @@ add_executable(vermilion_diff_launcher_tests diff_launcher_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_scroll.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_pane.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_pane_folds.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_folds.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_colours.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_text_view.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/editor_scheme.cpp)

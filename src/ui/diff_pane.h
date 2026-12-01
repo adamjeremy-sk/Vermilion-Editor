@@ -15,6 +15,7 @@
 #include "core/diff_fill.h"
 #include "core/diff_rows.h"
 #include "core/editor_look.h"
+#include "ui/diff_folds.h"
 #include "ui/diff_text_view.h"
 #include "ui/gtkx/object_ptr.h"
 
@@ -28,11 +29,17 @@ namespace vermilion::ui {
 // filled on the main loop in slices (next_slice_end() of kDiffFillSlice bytes, one slice per idle
 // call, below GTK's redraw priority) into a buffer that no view holds, while the view shows an
 // empty buffer; the filled buffer is then attached, so the fill costs no layout. Main loop only.
+//
+// The folds (amendments A1 and A13): the fold tags of diff_folds.h are made in every buffer the
+// pane fills, and the folds of its layout are tagged after the text, kDiffFoldBatch per idle call,
+// before the buffer is attached, so a text is never laid out unfolded. The pane shows its text
+// folded; folds open alone (open_fold) or all at once (show_all_folds).
 class DiffPane {
 public:
     // An empty pane for `side`. Its paint, set on the view for the pane's whole life, has no runs,
     // no band, and the colours diff_shade_colours(nullptr, false) and diff_band_colours(nullptr,
-    // false) (the light ones) until apply_look().
+    // false) (the light ones) until apply_look(); the marker text colour is
+    // diff_marker_text_fallback(false) until then.
     explicit DiffPane(PaneSide side);
     // Stops a fill (its `done` is never called) and takes the paint off the view, which may live
     // on in a parent after the pane is gone.
@@ -49,22 +56,26 @@ public:
     // Sets the scheme editor_scheme(look.dark) on every buffer of the pane (the empty one, the one
     // shown and the one being filled) and on every buffer it makes later, the paint's colours to
     // diff_shade_colours() and its band colours to diff_band_colours() of that scheme, and the
-    // view's tab width; then redraws. The current-line band of the look is not used (the panes
-    // never show it), nor its font (the class gives it).
+    // view's tab width, and the marker tag of the buffer shown and of the buffer being filled to
+    // the text colour diff_marker_text_colour() of that scheme with the paint's new Marker colour
+    // behind it (set_marker_colours); then redraws. The current-line band of the look is not used
+    // (the panes never show it), nor its font (the class gives it).
     void apply_look(const EditorLook& look);
 
     // Shows `text` (UTF-8: the rows joined by LF, as DiffReport gives a pane text, so row r is
-    // line r) with the colours of the rows of `layout` on this pane's side. First stops a fill in
-    // progress (its `done` is never called). The view at once shows the empty buffer, no colours
-    // and no band; `text` goes into a new buffer, one slice per idle call. When all of it is in,
-    // the cursor is put at the start, the buffer is attached to the view, the paint gets the runs
-    // shade_runs(layout, side), and then `done` (may be empty) is called, last: it may call show()
-    // or clear() again, but must not destroy the pane. `done` is never called from inside show(),
-    // not even for an empty text.
+    // line r) with the colours of the rows of `layout` on this pane's side and its folds. First
+    // stops a fill in progress (its `done` is never called). The view at once shows the empty
+    // buffer, no colours, no band and no folds; `text` goes into a new buffer with the fold tags
+    // (add_fold_tags, the current marker colours), one slice per idle call, then the folds of
+    // layout.folds, kDiffFoldBatch per idle call (tag_folds; none when it has none). When all of it
+    // is in, the cursor is put at the start, the buffer is attached to the view, the paint gets the
+    // runs shade_runs(layout, side), every fold is closed, and then `done` (may be empty) is
+    // called, last: it may call show() or clear() again, but must not destroy the pane. `done` is
+    // never called from inside show(), not even for an empty text.
     void show(std::string text, const DiffLayout& layout, std::function<void()> done);
 
     // Stops a fill in progress (its `done` is never called), then shows the empty buffer, no
-    // colours and no band.
+    // colours, no band and no folds.
     void clear();
 
     // The band of the current change: the rows `begin` to `end` (not included) are painted in the
@@ -87,10 +98,28 @@ public:
     // True from show() until its fill ends (just before its `done`) or is stopped.
     bool filling() const { return fill_source_ != 0; }
 
+    // The number of folds of the text shown: those of the layout of the last show(), once its fill
+    // has ended; 0 while a fill runs and after clear().
+    std::size_t fold_count() const { return shown_folds_.size(); }
+    // True while every fold is shown (show_all_folds(true)); false after show(), clear() and
+    // show_all_folds(false).
+    bool folds_shown() const { return all_shown_; }
+    // True when fold `index` (below fold_count()) shows its rows: every fold is shown, or it was
+    // opened alone; false for an index not below fold_count().
+    bool fold_open(std::size_t index) const;
+    // Opens fold `index` alone (open_fold of diff_folds.h): its rows show, its marker hides. Does
+    // nothing when `index` is not below fold_count() or the fold is already open.
+    void open_fold(std::size_t index);
+    // Show All (`all` true): every fold shows its rows and every marker hides (show_all_folds of
+    // diff_folds.h). `all` false folds every fold again, those opened alone too (close_fold), and
+    // shows every marker. Does nothing while fold_count() is 0.
+    void show_all_folds(bool all);
+
 private:
     // The idle callback of the fill; `data` is the pane.
     static gboolean on_fill(gpointer data);
-    // Inserts the next slice; true while more remain, false once finish_fill() has run.
+    // Inserts the next slice of the text, or, once it is all in, tags the next batch of folds;
+    // true while more remain, false once finish_fill() has run.
     bool fill_slice();
     // Attaches the filled buffer, paints its runs and calls `done` last.
     void finish_fill();
@@ -123,6 +152,14 @@ private:
     std::size_t scroll_row_ = 0;                   // the row of the scroll that waits
     guint scroll_source_ = 0;                      // its idle source, or 0
     DiffPaint paint_;                              // borrowed by the view
+    GdkRGBA marker_text_{};                        // the marker text colour of the look
+    FoldTags next_tags_;                           // the fold tags of next_
+    std::vector<DiffFold> folds_;                  // the folds of the text being filled
+    std::size_t folds_tagged_ = 0;                 // how many of folds_ are tagged in next_
+    FoldTags shown_tags_;                          // the fold tags of shown_
+    std::vector<DiffFold> shown_folds_;            // the folds of the text shown
+    std::vector<std::size_t> opened_;              // the folds of shown_ opened alone
+    bool all_shown_ = false;                       // every fold of shown_ is shown
 };
 
 } // namespace vermilion::ui

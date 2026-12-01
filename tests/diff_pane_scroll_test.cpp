@@ -86,10 +86,12 @@ std::size_t first_row(const DiffReport& report, std::size_t index) {
     return report.layout.changes[index].row_begin;
 }
 
-// Shows the left text of `report` in `pane`; `then` (may be empty) runs inside the fill's done.
+// Shows the left text of `report` in `pane` with every fold open (the tests scroll to rows that are
+// folded at first); `then` (may be empty) runs inside the fill's done, after the folds are opened.
 void fill(DiffPane& pane, const DiffReport& report, const std::function<void()>& then = {}) {
     bool done = false;
     pane.show(report.left_text, report.layout, [&] {
+        pane.show_all_folds(true);
         if (then) {
             then();
         }
