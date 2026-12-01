@@ -16,6 +16,7 @@
 #include "core/editor_look.h"
 #include "core/held_events.h"
 #include "core/text_format.h"
+#include "ui/banner_offer.h"
 #include "ui/change_banner.h"
 #include "ui/document_loader.h"
 #include "ui/document_saver.h"
@@ -62,13 +63,12 @@ public:
     // The document's text buffer (borrowed); the search runs on it.
     GtkSourceBuffer* buffer() const { return buffer_; }
 
-    // The strip above the text (ui/change_banner.h). show_banner() shows text with two buttons and
-    // replaces a banner that is already shown, together with its two functions. A click runs
-    // on_primary or on_secondary (a copy, so the function may call hide_banner()); the banner stays
-    // until hide_banner(). load() hides it. The functions must not destroy the page.
-    void show_banner(const std::string& text, const std::string& primary_label,
-                     const std::string& secondary_label, std::function<void()> on_primary,
-                     std::function<void()> on_secondary);
+    // The strip above the text (ui/change_banner.h). show_banner() shows the offer's text with its
+    // buttons (the third only when its label is not empty) and replaces a banner that is already
+    // shown, together with its functions. A click runs on_primary, on_secondary or on_third (a
+    // copy, so the function may call hide_banner()); the banner stays until hide_banner(). load()
+    // hides it. The functions must not destroy the page.
+    void show_banner(BannerOffer offer);
     void hide_banner();
     bool banner_visible() const;
     // The text of the banner that is shown; empty when none.
@@ -203,6 +203,7 @@ private:
     std::unique_ptr<ChangeBanner> banner_;
     std::function<void()> banner_primary_; // what the banner's buttons do, set by show_banner()
     std::function<void()> banner_secondary_;
+    std::function<void()> banner_third_;
     std::unique_ptr<DocumentLoader> loader_; // set while the file loads
     std::unique_ptr<DocumentSaver> saver_;   // set while the text is saved
     gtkx::SignalConnection modified_changed_;

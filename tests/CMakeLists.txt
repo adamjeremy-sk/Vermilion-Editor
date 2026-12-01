@@ -170,6 +170,17 @@ target_link_libraries(vermilion_external_change_controller_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_external_change_controller_tests)
 
+# The change banner on a real display (the tests skip without one): its label and buttons in
+# order, the third button shown only with a label, and the clicks.
+add_executable(vermilion_change_banner_tests change_banner_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/change_banner.cpp)
+target_link_libraries(vermilion_change_banner_tests PRIVATE
+    GTest::gtest_main
+    vermilion_gtkx
+    vermilion_warnings
+    PkgConfig::GTK4)
+gtest_discover_tests(vermilion_change_banner_tests)
+
 # The search controller on real buffers with no window and no display (the libraries of the
 # search session; no widget is created). The timer is a fake in the tests.
 add_executable(vermilion_search_controller_tests search_controller_test.cpp
@@ -279,9 +290,9 @@ target_link_libraries(vermilion_font_style_tests PRIVATE
     vermilion_warnings)
 gtest_discover_tests(vermilion_font_style_tests)
 
-# The look of the editor pages on a real display (the tests skip without one): EditorPage and
-# DocumentTabs with the sources they need.
-add_executable(vermilion_page_look_tests editor_page_look_test.cpp
+# The look and the change banner of the editor pages on a real display (the tests skip without
+# one): EditorPage and DocumentTabs with the sources they need.
+add_executable(vermilion_page_look_tests editor_page_look_test.cpp editor_page_banner_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/editor_page.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/editor_page_look.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/editor_scheme.cpp

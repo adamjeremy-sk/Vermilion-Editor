@@ -9,6 +9,7 @@
 #include "core/external_messages.h"
 #include "core/result.h"
 #include "core/settings_keys.h"
+#include "ui/banner_offer.h"
 #include "ui/check_question.h"
 #include "ui/close_dialog.h"
 
@@ -41,9 +42,16 @@ void TabsExternalHost::show_banner(DocumentId id, const std::string& text,
                                    std::function<void()> on_primary,
                                    std::function<void()> on_secondary) {
     EditorPage* page = tabs_.editor(id); // borrowed
-    if (page != nullptr) {
-        page->show_banner(text, primary, secondary, std::move(on_primary), std::move(on_secondary));
+    if (page == nullptr) {
+        return;
     }
+    BannerOffer offer;
+    offer.text = text;
+    offer.primary = primary;
+    offer.secondary = secondary;
+    offer.on_primary = std::move(on_primary);
+    offer.on_secondary = std::move(on_secondary);
+    page->show_banner(std::move(offer));
 }
 
 void TabsExternalHost::hide_banner(DocumentId id) {
