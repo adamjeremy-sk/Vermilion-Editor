@@ -9,9 +9,10 @@
 namespace vermilion::ui {
 
 AppearanceHost::AppearanceHost(Style* style, FontStyle* font_style, DocumentTabs& tabs,
-                               std::function<void(std::uint64_t)> long_line_limit)
+                               std::function<void(std::uint64_t)> long_line_limit,
+                               std::function<void(const EditorLook&)> look)
     : style_(style), font_style_(font_style), tabs_(tabs),
-      long_line_limit_(std::move(long_line_limit)) {}
+      long_line_limit_(std::move(long_line_limit)), look_(std::move(look)) {}
 
 void AppearanceHost::apply_palette(bool dark) {
     if (style_ != nullptr) {
@@ -23,6 +24,9 @@ void AppearanceHost::apply_look(const EditorLook& look) {
     tabs_.set_look(look);
     if (font_style_ != nullptr) {
         font_style_->set_font(look.font);
+    }
+    if (look_) {
+        look_(look);
     }
 }
 

@@ -11,6 +11,7 @@
 #include <string>
 #include <utility>
 
+#include "core/diff_disk.h"
 #include "core/log.h"
 #include "core/recovery_store.h"
 #include "core/version.h"
@@ -56,8 +57,8 @@ void MainWindow::install_menus_and_shortcuts(GtkApplication* app) {
 // The window from _new is owned by GTK (its toplevel list and the application), so it is
 // borrowed here, not adopted.
 MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
-                       ManualLibrary& manual)
-    : window_(GTK_WINDOW(gtk_application_window_new(app))), manual_(manual),
+                       ManualLibrary& manual, DiffLauncher& diff)
+    : window_(GTK_WINDOW(gtk_application_window_new(app))), manual_(manual), diff_(diff),
       search_(std::make_unique<GlibTimer>()), replace_(search_, std::make_unique<GlibTimer>()),
       tabs_(list_, DocumentTabs::Callbacks{
                        [this] { refresh(); }, [this](DocumentId id) { close_document(id); },
@@ -345,6 +346,7 @@ void MainWindow::update_state() {
     }
     set_enabled("reopen-encoding", idle && !record->path.empty());
     set_enabled("reload-from-disk", idle && !record->path.empty());
+    set_enabled("compare-with-disk", idle && can_compare_with_disk(*record));
     // Word wrap belongs to each document, so the menu's check mark follows the active one.
     GAction* wrap = g_action_map_lookup_action(G_ACTION_MAP(window_), "word-wrap"); // borrowed
     if (wrap != nullptr) {

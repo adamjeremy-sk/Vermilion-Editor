@@ -159,6 +159,22 @@ TEST_F(HostTest, TheLimitGoesToTheCallback) {
     EXPECT_EQ(limits[0], std::uint64_t{20000});
 }
 
+TEST_F(HostTest, TheLookAlsoGoesToTheLookCallbackAfterTheTabs) {
+    std::vector<EditorLook> looks;
+    bool tabs_had_it = false;
+    AppearanceHost host(nullptr, nullptr, *tabs_, nullptr, [&](const EditorLook& look) {
+        looks.push_back(look);
+        tabs_had_it = tabs_->look() == look;
+    });
+    host.apply_look(dark_look());
+    ASSERT_EQ(looks.size(), std::size_t{1});
+    EXPECT_TRUE(looks[0] == dark_look());
+    EXPECT_TRUE(tabs_had_it);
+    host.apply_palette(true);
+    host.apply_long_line_limit(20000);
+    EXPECT_EQ(looks.size(), std::size_t{1});
+}
+
 TEST_F(HostTest, MissingPartsAreLeftAlone) {
     AppearanceHost host(nullptr, nullptr, *tabs_, nullptr);
     host.apply_palette(true);

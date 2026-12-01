@@ -167,11 +167,18 @@ TEST(UiResources, FileMenuHasReloadFromDisk) {
     EXPECT_NE(ui.find("win.reload-from-disk</attribute>"), std::string::npos);
 }
 
-// The File menu reads Save As, Reload from Disk, Close Tab (Reload has a section of its own).
+TEST(UiResources, FileMenuHasCompareWithDisk) {
+    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    EXPECT_NE(ui.find("Compare with _Disk</attribute>"), std::string::npos);
+    EXPECT_NE(ui.find("win.compare-with-disk</attribute>"), std::string::npos);
+}
+
+// The File menu reads Save As, Reload from Disk, Compare with Disk, Close Tab (Reload and Compare
+// share a section of their own).
 TEST(UiResources, FileMenuOrder) {
     std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
     const char* order[] = {"win.save-as</attribute>", "win.reload-from-disk</attribute>",
-                           "win.close-tab</attribute>"};
+                           "win.compare-with-disk</attribute>", "win.close-tab</attribute>"};
     std::size_t last = 0;
     for (const char* action : order) {
         SCOPED_TRACE(action);

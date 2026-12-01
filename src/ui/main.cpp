@@ -12,6 +12,7 @@
 #include "core/editor_settings.h"
 #include "core/settings_file.h"
 #include "ui/command_line.h"
+#include "ui/diff_launcher.h"
 #include "ui/font_style.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
@@ -31,6 +32,9 @@ struct AppState {
     // The manual, read in the background once the first window is shown; before the window, so it
     // is destroyed after it (the help window reads its pages).
     vermilion::ui::ManualLibrary manual;
+    // The one diff window of the program and its comparisons (M2.6), made with the application;
+    // before the window, which borrows it, so it is destroyed after it.
+    std::unique_ptr<vermilion::ui::DiffLauncher> diff;
     std::unique_ptr<vermilion::ui::MainWindow> window;
     vermilion::gtkx::SignalConnection window_destroy;
     std::unique_ptr<vermilion::ui::CommandLineHandler> command_line;
@@ -60,7 +64,7 @@ vermilion::ui::MainWindow& show_window(GtkApplication* app, AppState& state) {
     gtk_window_set_default_icon_name(g_application_get_application_id(G_APPLICATION(app)));
     vermilion::ui::MainWindow::install_menus_and_shortcuts(app);
     state.window = std::make_unique<vermilion::ui::MainWindow>(
-        app, state.style.get(), state.font_style.get(), state.manual);
+        app, state.style.get(), state.font_style.get(), state.manual, *state.diff);
     // The C++ side of the window goes when GTK destroys the window.
     state.window_destroy = vermilion::gtkx::connect<void(GtkWidget*)>(
         state.window->window(), "destroy", [&state](GtkWidget*) { state.window.reset(); });
@@ -113,6 +117,7 @@ int main(int argc, char** argv) {
             "io.github.adamjeremy_sk.Vermilion", G_APPLICATION_HANDLES_COMMAND_LINE));
     g_application_set_option_context_parameter_string(G_APPLICATION(app.get()), "[FILE...]");
     GtkApplication* application = app.get();
+    state.diff = std::make_unique<vermilion::ui::DiffLauncher>(application);
     state.command_line = std::make_unique<vermilion::ui::CommandLineHandler>(
         G_APPLICATION(application),
         [application, &state](const vermilion::ui::CommandLineHandler::Result& result) {
@@ -129,5 +134,7 @@ int main(int argc, char** argv) {
     int status = g_application_run(G_APPLICATION(application), argc, argv);
     // Its launches hold the application; they let go while the application still exists.
     state.command_line.reset();
+    // A diff window that is still open goes while the application still exists.
+    state.diff.reset();
     return status;
 }

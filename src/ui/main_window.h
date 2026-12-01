@@ -14,8 +14,10 @@
 
 #include "core/document_list.h"
 #include "core/settings_file.h"
+#include "core/text_scan.h"
 #include "ui/appearance_controller.h"
 #include "ui/appearance_host.h"
+#include "ui/diff_launcher.h"
 #include "ui/document_tabs.h"
 #include "ui/external_change_controller.h"
 #include "ui/file_opener.h"
@@ -48,8 +50,10 @@ public:
     // destroyed when the window emits "destroy". `style` and `font_style` are borrowed, may be null
     // (then that part of the look is not changed) and must outlive the window: the settings give
     // them the palette and the editor font (start_appearance, M2.5). `manual` is borrowed and must
-    // outlive the window: the help window reads its pages there.
-    MainWindow(GtkApplication* app, Style* style, FontStyle* font_style, ManualLibrary& manual);
+    // outlive the window: the help window reads its pages there. `diff` is borrowed and must
+    // outlive the window: Compare with Disk shows its comparisons in the program's one diff window.
+    MainWindow(GtkApplication* app, Style* style, FontStyle* font_style, ManualLibrary& manual,
+               DiffLauncher& diff);
 
     // Detaches the recovery controller from the document tabs first (see the .cpp).
     ~MainWindow();
@@ -68,6 +72,9 @@ public:
     void save();
     void save_as();
     void reload_from_disk(); // File > Reload from Disk (Ctrl+R); may ask first (M2.4)
+    // File > Compare with Disk (Ctrl+D): the active document against its file, in the diff window.
+    // The code is in main_window_diff.cpp.
+    void compare_with_disk();
     void close_active();
     void quit();
     void edit(const char* widget_action); // runs e.g. "clipboard.copy" on the active editor
@@ -147,9 +154,13 @@ private:
     void open_replace(const std::optional<std::string>& selection);
     // The work of find_next() and find_previous() (main_window_search.cpp).
     void find_again(bool forward);
+    // Shows document `id` against its file in the diff window: does nothing for an unknown
+    // document, one without a page, or an untitled one (main_window_diff.cpp).
+    void compare_document(DocumentId id);
 
     GtkWindow* window_ = nullptr; // borrowed; GTK owns the window, this object dies with it
     ManualLibrary& manual_;       // borrowed; the application owns it for the whole session
+    DiffLauncher& diff_;          // borrowed; the application owns it for the whole session
     DocumentList list_;
     StatusBar status_;
     // The one search of the Find window (and, later, the Replace window). Before tabs_: the tabs
@@ -181,6 +192,9 @@ private:
     // The user's settings (settings.ini), loaded in the constructor before the host is created.
     // Declared before the host, which borrows it, so it is destroyed after the host.
     SettingsFile settings_{SettingsFile::default_path()};
+    // The long-line limit of Settings, given with the look (main_window_appearance.cpp); every
+    // comparison of a document with its file uses it.
+    std::uint64_t long_line_limit_ = kDefaultLongLineLimit;
     // The look at the files of the open documents (M2.4). Created in the constructor after the
     // tabs, which the host uses; the destructor resets them first (the tabs may still call
     // refresh() while they are destroyed), and refresh() does nothing once they are gone.

@@ -22,15 +22,17 @@ namespace vermilion::ui {
 class AppearanceHost : public AppearanceController::Host {
 public:
     // `style` and `font_style` are borrowed and may be null (a missing stylesheet, no display):
-    // that part of the look is then left alone. `tabs` is borrowed. `long_line_limit` may be empty.
-    // All of them must outlive the host.
+    // that part of the look is then left alone. `tabs` is borrowed. `long_line_limit` and `look`
+    // may be empty. All of them must outlive the host.
     AppearanceHost(Style* style, FontStyle* font_style, DocumentTabs& tabs,
-                   std::function<void(std::uint64_t)> long_line_limit);
+                   std::function<void(std::uint64_t)> long_line_limit,
+                   std::function<void(const EditorLook&)> look = {});
 
     // Style::set_dark(dark) when there is a style.
     void apply_palette(bool dark) override;
 
-    // DocumentTabs::set_look(look), then FontStyle::set_font(look.font) when there is a font style.
+    // DocumentTabs::set_look(look), then FontStyle::set_font(look.font) when there is a font style,
+    // then the `look` callback with the look, when there is one.
     void apply_look(const EditorLook& look) override;
 
     // Calls the callback with the limit, when there is one.
@@ -41,6 +43,7 @@ private:
     FontStyle* font_style_; // borrowed, may be null
     DocumentTabs& tabs_;    // borrowed
     std::function<void(std::uint64_t)> long_line_limit_;
+    std::function<void(const EditorLook&)> look_;
 };
 
 } // namespace vermilion::ui

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // MainWindow::start_appearance: the look of the program follows the settings.
 
+#include "core/editor_look.h"
 #include "core/editor_settings.h"
 #include "ui/glib_timer.h"
 #include "ui/main_window.h"
@@ -10,13 +11,16 @@
 namespace vermilion::ui {
 
 void MainWindow::start_appearance(Style* style, FontStyle* font_style) {
-    appearance_host_ =
-        std::make_unique<AppearanceHost>(style, font_style, tabs_, [this](std::uint64_t limit) {
+    appearance_host_ = std::make_unique<AppearanceHost>(
+        style, font_style, tabs_,
+        [this](std::uint64_t limit) {
+            long_line_limit_ = limit;
             opener_.set_long_line_limit(limit);
             if (external_) {
                 external_->set_long_line_limit(limit);
             }
-        });
+        },
+        [this](const EditorLook& look) { diff_.apply_look(look); });
     appearance_ =
         std::make_unique<AppearanceController>(*appearance_host_, std::make_unique<GlibTimer>());
     // The hints are kept before start() and used by it, so Follow system is right from the first

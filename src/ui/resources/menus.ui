@@ -16,6 +16,7 @@
       </section>
       <section>
         <item><attribute name="label">_Reload from Disk</attribute><attribute name="action">win.reload-from-disk</attribute></item>
+        <item><attribute name="label">Compare with _Disk</attribute><attribute name="action">win.compare-with-disk</attribute></item>
       </section>
       <section>
         <item><attribute name="label">_Close Tab</attribute><attribute name="action">win.close-tab</attribute></item>

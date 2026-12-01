@@ -27,6 +27,7 @@ const std::vector<Expected>& expected_table() {
         {"win.save", {"<Control>s"}},
         {"win.save-as", {"<Control><Shift>s"}},
         {"win.reload-from-disk", {"<Control>r"}},
+        {"win.compare-with-disk", {"<Control>d"}},
         {"win.close-tab", {"<Control>w"}},
         {"win.quit", {"<Control>q"}},
         {"win.undo", {"<Control>z"}},
@@ -95,6 +96,14 @@ TEST_F(WindowShortcutsTest, ControlCommaOpensTheSettings) {
     ASSERT_EQ(accels.size(), 1U);
     EXPECT_EQ(accels[0], spelled("<Control>comma"));
     EXPECT_FALSE(accels[0].empty());
+}
+
+TEST_F(WindowShortcutsTest, ControlDComparesWithDisk) {
+    const std::vector<std::string> accels = accels_of("win.compare-with-disk");
+    ASSERT_EQ(accels.size(), 1U);
+    EXPECT_EQ(accels[0], spelled("<Control>d"));
+    EXPECT_FALSE(accels[0].empty());
+    EXPECT_EQ(actions_of("<Control>d"), std::vector<std::string>{"win.compare-with-disk"});
 }
 
 TEST_F(WindowShortcutsTest, EveryKeyOfTheTableIsSet) {

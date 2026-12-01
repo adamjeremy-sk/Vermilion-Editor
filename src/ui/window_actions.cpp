@@ -34,6 +34,9 @@ void on_save_as(GSimpleAction*, GVariant*, gpointer data) {
 void on_reload_from_disk(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->reload_from_disk();
 }
+void on_compare_with_disk(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->compare_with_disk();
+}
 void on_close_tab(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->close_active();
 }
@@ -110,6 +113,7 @@ const GActionEntry kActions[] = {
     {"save", on_save, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"save-as", on_save_as, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"reload-from-disk", on_reload_from_disk, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"compare-with-disk", on_compare_with_disk, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"close-tab", on_close_tab, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"quit", on_quit, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"undo", on_undo, nullptr, nullptr, nullptr, {0, 0, 0}},
