@@ -16,8 +16,10 @@
 namespace vermilion::ui {
 
 TabsExternalHost::TabsExternalHost(GtkWindow* parent, DocumentTabs& tabs, SettingsFile& settings,
-                                   std::function<void(const std::string&)> message)
-    : parent_(parent), tabs_(tabs), settings_(settings), message_(std::move(message)) {}
+                                   std::function<void(const std::string&)> message,
+                                   std::function<void(DocumentId)> show_diff)
+    : parent_(parent), tabs_(tabs), settings_(settings), message_(std::move(message)),
+      show_diff_(std::move(show_diff)) {}
 
 std::optional<ExternalChangeHost::PageState> TabsExternalHost::page_state(DocumentId id) const {
     EditorPage* page = tabs_.editor(id); // borrowed
@@ -37,20 +39,11 @@ void TabsExternalHost::set_baseline(DocumentId id, const FileStamp& stamp) {
     }
 }
 
-void TabsExternalHost::show_banner(DocumentId id, const std::string& text,
-                                   const std::string& primary, const std::string& secondary,
-                                   std::function<void()> on_primary,
-                                   std::function<void()> on_secondary) {
+void TabsExternalHost::show_banner(DocumentId id, BannerOffer offer) {
     EditorPage* page = tabs_.editor(id); // borrowed
     if (page == nullptr) {
         return;
     }
-    BannerOffer offer;
-    offer.text = text;
-    offer.primary = primary;
-    offer.secondary = secondary;
-    offer.on_primary = std::move(on_primary);
-    offer.on_secondary = std::move(on_secondary);
     page->show_banner(std::move(offer));
 }
 
@@ -71,6 +64,10 @@ void TabsExternalHost::mark_modified(DocumentId id) {
 
 void TabsExternalHost::deleted_on_disk(DocumentId id) {
     tabs_.note_deleted_on_disk(id);
+}
+
+void TabsExternalHost::back_on_disk(DocumentId id) {
+    tabs_.note_back_on_disk(id);
 }
 
 void TabsExternalHost::ask_reload_anyway(const std::string& message, const std::string& detail,
@@ -108,6 +105,12 @@ void TabsExternalHost::set_confirm_large_reload(bool confirm) {
 
 void TabsExternalHost::message(const std::string& text) {
     message_(text);
+}
+
+void TabsExternalHost::show_diff(DocumentId id) {
+    if (show_diff_) {
+        show_diff_(id);
+    }
 }
 
 } // namespace vermilion::ui

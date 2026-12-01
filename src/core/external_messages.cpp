@@ -39,9 +39,9 @@ BannerButtons banner_buttons(BannerKind kind) {
     switch (kind) {
     case BannerKind::Changed:
     case BannerKind::Returned:
-        return BannerButtons{"Reload", "Keep mine"};
+        return BannerButtons{"Reload", "Keep mine", "Show diff"};
     case BannerKind::ChangedLarge:
-        return BannerButtons{"Reload", "Ignore"};
+        return BannerButtons{"Reload", "Ignore", ""};
     case BannerKind::None:
         break;
     }

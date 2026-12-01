@@ -141,7 +141,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
     const SettingsLoad settings_state = settings_.load();
     external_host_ = std::make_unique<TabsExternalHost>(
         window_, tabs_, settings_,
-        [this](const std::string& message) { status_.show_message(message); });
+        [this](const std::string& message) { status_.show_message(message); },
+        [this](DocumentId id) { compare_document(id); });
     external_ = std::make_unique<ExternalChangeController>(list_, *external_host_,
                                                            std::make_unique<GlibTimer>());
     start_appearance(style, font_style);

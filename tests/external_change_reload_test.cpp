@@ -149,10 +149,7 @@ public:
         return found->second;
     }
     void set_baseline(DocumentId, const FileStamp&) override { ++other_calls; }
-    void show_banner(DocumentId, const std::string&, const std::string&, const std::string&,
-                     std::function<void()>, std::function<void()>) override {
-        ++other_calls;
-    }
+    void show_banner(DocumentId, vermilion::ui::BannerOffer) override { ++other_calls; }
     void hide_banner(DocumentId) override {}
     bool reload(DocumentId id, const ScanResult& scan, const std::string& text) override {
         reloads.push_back({id, text, scan});
@@ -160,6 +157,8 @@ public:
     }
     void mark_modified(DocumentId) override { ++other_calls; }
     void deleted_on_disk(DocumentId) override { ++other_calls; }
+    void back_on_disk(DocumentId) override { ++other_calls; }
+    void show_diff(DocumentId) override { ++other_calls; }
     void ask_reload_anyway(const std::string& text, const std::string&,
                            std::function<void()> go) override {
         open_asks.push_back({text, std::move(go)});

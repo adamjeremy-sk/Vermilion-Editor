@@ -199,9 +199,26 @@ void ExternalChangeController::show_banner(DocumentId id, BannerKind kind) {
         return;
     }
     const BannerButtons buttons = banner_buttons(kind);
-    host_.show_banner(
-        id, banner_text(kind, record->title), buttons.reload, buttons.secondary,
-        [this, id] { on_banner_reload(id); }, [this, id, kind] { on_banner_secondary(id, kind); });
+    BannerOffer offer;
+    offer.text = banner_text(kind, record->title);
+    offer.primary = buttons.reload;
+    offer.secondary = buttons.secondary;
+    offer.third = buttons.diff;
+    offer.on_primary = [this, id] { on_banner_reload(id); };
+    offer.on_secondary = [this, id, kind] { on_banner_secondary(id, kind); };
+    if (!buttons.diff.empty()) {
+        offer.on_third = [this, id] { on_banner_diff(id); };
+    }
+    host_.show_banner(id, std::move(offer));
+}
+
+// Show diff changes nothing here: no check, no baseline, the banner stays. The window shows the
+// file against the text as they are when it compares them.
+void ExternalChangeController::on_banner_diff(DocumentId id) {
+    if (list_.find(id) == nullptr) {
+        return;
+    }
+    host_.show_diff(id);
 }
 
 void ExternalChangeController::start_scan(DocumentId id, bool silent) {
@@ -339,6 +356,7 @@ void ExternalChangeController::on_banner_secondary(DocumentId id, BannerKind kin
         host_.set_baseline(id, stamp);
         if (kind == BannerKind::Returned) {
             list_.set_deleted_on_disk(id, false);
+            host_.back_on_disk(id);
             if (!was_modified) {
                 host_.mark_modified(id);
             }

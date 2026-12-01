@@ -154,8 +154,9 @@ private:
     void open_replace(const std::optional<std::string>& selection);
     // The work of find_next() and find_previous() (main_window_search.cpp).
     void find_again(bool forward);
-    // Shows document `id` against its file in the diff window: does nothing for an unknown
-    // document, one without a page, or an untitled one (main_window_diff.cpp).
+    // Shows document `id` against its file in the diff window (Compare with Disk and the banner's
+    // Show diff): does nothing for an unknown document, one without a page, or an untitled one
+    // (main_window_diff.cpp).
     void compare_document(DocumentId id);
 
     GtkWindow* window_ = nullptr; // borrowed; GTK owns the window, this object dies with it

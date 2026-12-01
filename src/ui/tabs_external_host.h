@@ -25,22 +25,23 @@ namespace vermilion::ui {
 class TabsExternalHost : public ExternalChangeHost {
 public:
     // parent (the window the questions belong to), tabs and settings are borrowed and must outlive
-    // this object. message shows a line on the status bar.
+    // this object. message shows a line on the status bar. show_diff (may be empty) shows a
+    // document against its file in the diff window: the banner's Show diff.
     TabsExternalHost(GtkWindow* parent, DocumentTabs& tabs, SettingsFile& settings,
-                     std::function<void(const std::string&)> message);
+                     std::function<void(const std::string&)> message,
+                     std::function<void(DocumentId)> show_diff);
 
     TabsExternalHost(const TabsExternalHost&) = delete;
     TabsExternalHost& operator=(const TabsExternalHost&) = delete;
 
     std::optional<PageState> page_state(DocumentId id) const override;
     void set_baseline(DocumentId id, const FileStamp& stamp) override;
-    void show_banner(DocumentId id, const std::string& text, const std::string& primary,
-                     const std::string& secondary, std::function<void()> on_primary,
-                     std::function<void()> on_secondary) override;
+    void show_banner(DocumentId id, BannerOffer offer) override;
     void hide_banner(DocumentId id) override;
     bool reload(DocumentId id, const ScanResult& scan, const std::string& message) override;
     void mark_modified(DocumentId id) override;
     void deleted_on_disk(DocumentId id) override;
+    void back_on_disk(DocumentId id) override;
     void ask_reload_anyway(const std::string& message, const std::string& detail,
                            std::function<void()> go) override;
     void ask_reload(const std::string& message, const std::string& detail,
@@ -49,12 +50,14 @@ public:
     bool confirm_large_reload() const override;
     void set_confirm_large_reload(bool confirm) override;
     void message(const std::string& text) override;
+    void show_diff(DocumentId id) override;
 
 private:
     GtkWindow* parent_;
     DocumentTabs& tabs_;
     SettingsFile& settings_;
     std::function<void(const std::string&)> message_;
+    std::function<void(DocumentId)> show_diff_;
 };
 
 } // namespace vermilion::ui

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The parts of DocumentTabs that a change of the file on disk uses: reload and the two marks.
+// The parts of DocumentTabs that a change of the file on disk uses: reload and the marks.
 
 #include "ui/document_tabs.h"
 
@@ -48,6 +48,14 @@ void DocumentTabs::note_deleted_on_disk(DocumentId id) {
     if (observer_ != nullptr) {
         observer_->document_deleted_on_disk(id, page->char_count());
     }
+    callbacks_.changed();
+}
+
+void DocumentTabs::note_back_on_disk(DocumentId id) {
+    if (editor(id) == nullptr) {
+        return;
+    }
+    refresh_tab(id);
     callbacks_.changed();
 }
 

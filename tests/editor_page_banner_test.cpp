@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of the change banner of an editor page on a real display (they skip without one): what an
-// offer shows, which answer each button runs, a new offer and hide_banner().
+// offer shows, which answer each button runs, a new offer and hide_banner(); and the tabs telling
+// the window that a document's file is back.
 
 #include <glib.h>
 #include <gtest/gtest.h>
@@ -10,17 +11,23 @@
 
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 #include <system_error>
 
+#include "core/document_list.h"
 #include "ui/banner_offer.h"
+#include "ui/document_tabs.h"
 #include "ui/editor_page.h"
 #include "vermilion_resources.h"
 
 namespace {
 
 namespace fs = std::filesystem;
+using vermilion::DocumentId;
+using vermilion::DocumentList;
 using vermilion::ui::BannerOffer;
+using vermilion::ui::DocumentTabs;
 using vermilion::ui::EditorPage;
 
 bool g_display = false;
@@ -191,6 +198,25 @@ TEST_F(PageBannerTest, AnAnswerMayHideTheBanner) {
     click(banner_child(page, 3));
     EXPECT_EQ(ran, 1);
     EXPECT_FALSE(page.banner_visible());
+}
+
+TEST_F(PageBannerTest, TheTabsTellTheWindowThatAFileIsBack) {
+    DocumentList list;
+    int changes = 0;
+    DocumentTabs tabs(
+        list, DocumentTabs::Callbacks{
+                  [&changes] { ++changes; }, [](DocumentId) {}, [](const std::string&) {},
+                  [](const std::string&, const std::string&) {},
+                  [](DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+                  [](DocumentId) {}});
+    tabs.add_untitled();
+    const std::optional<DocumentId> id = list.active();
+    ASSERT_TRUE(id.has_value());
+    changes = 0;
+    tabs.note_back_on_disk(*id);
+    EXPECT_EQ(changes, 1);
+    tabs.note_back_on_disk(*id + 100);
+    EXPECT_EQ(changes, 1) << "an unknown document changes nothing";
 }
 
 } // namespace

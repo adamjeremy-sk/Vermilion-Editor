@@ -120,13 +120,7 @@ FileStamp stamp_of(const std::string& path) {
     return stamp;
 }
 
-struct Banner {
-    std::string text;
-    std::string primary;
-    std::string secondary;
-    std::function<void()> on_primary;
-    std::function<void()> on_secondary;
-};
+using Banner = vermilion::ui::BannerOffer;
 
 struct Reload {
     DocumentId id = 0;
@@ -158,11 +152,8 @@ public:
             found->second.baseline->stamp = stamp;
         }
     }
-    void show_banner(DocumentId id, const std::string& text, const std::string& primary,
-                     const std::string& secondary, std::function<void()> on_primary,
-                     std::function<void()> on_secondary) override {
-        banners[id] =
-            Banner{text, primary, secondary, std::move(on_primary), std::move(on_secondary)};
+    void show_banner(DocumentId id, Banner offer) override {
+        banners[id] = std::move(offer);
         ++banners_shown;
     }
     void hide_banner(DocumentId id) override { banners.erase(id); }
@@ -176,15 +167,17 @@ public:
     }
     void mark_modified(DocumentId id) override { marked_modified.push_back(id); }
     void deleted_on_disk(DocumentId id) override { deleted.push_back(id); }
+    void back_on_disk(DocumentId id) override { back.push_back(id); }
     void ask_reload_anyway(const std::string& text, const std::string& detail,
                            std::function<void()> go) override {
         asks.push_back({text, detail, std::move(go)});
     }
     void message(const std::string& text) override { messages.push_back(text); }
+    void show_diff(DocumentId id) override { diffs.push_back(id); }
 
     bool nothing_happened() const {
         return baselines.empty() && banners.empty() && reloads.empty() && marked_modified.empty() &&
-               deleted.empty() && asks.empty() && messages.empty();
+               deleted.empty() && back.empty() && asks.empty() && messages.empty() && diffs.empty();
     }
 
     std::map<DocumentId, PageState> pages;
@@ -193,8 +186,10 @@ public:
     std::vector<Reload> reloads;
     std::vector<DocumentId> marked_modified;
     std::vector<DocumentId> deleted;
+    std::vector<DocumentId> back;
     std::vector<Ask> asks;
     std::vector<std::string> messages;
+    std::vector<DocumentId> diffs;
     bool reload_ok = true;
     int banners_shown = 0;
     int reloads_refused = 0;
@@ -358,6 +353,7 @@ TEST_F(ExternalChangeControllerTest, KeepMineAcceptsTheFileAsItIsNow) {
     EXPECT_EQ(host_.baselines[0].second.hash, now.hash);
     EXPECT_TRUE(host_.banners.empty());
     EXPECT_TRUE(host_.marked_modified.empty());
+    EXPECT_TRUE(host_.back.empty());
     EXPECT_TRUE(host_.reloads.empty());
     check(id);
     EXPECT_TRUE(host_.banners.empty()) << "the same file must not raise the banner again";
@@ -388,6 +384,7 @@ TEST_F(ExternalChangeControllerTest, KeepMineOnAReturnedFileLeavesTheDocumentNee
     host_.banners[id].on_secondary();
     ASSERT_TRUE(pump_until([this] { return !controller_.busy(); }));
     EXPECT_FALSE(list_.find(id)->deleted_on_disk);
+    EXPECT_EQ(host_.back, std::vector<DocumentId>{id});
     ASSERT_EQ(host_.marked_modified.size(), 1u);
     EXPECT_EQ(host_.marked_modified[0], id);
     EXPECT_EQ(host_.baselines.size(), 1u);
@@ -407,6 +404,103 @@ TEST_F(ExternalChangeControllerTest, KeepMineOnAReturnedEditedDocumentDoesNotMar
     EXPECT_FALSE(list_.find(id)->deleted_on_disk);
     EXPECT_TRUE(list_.find(id)->modified);
     EXPECT_TRUE(host_.marked_modified.empty());
+    EXPECT_EQ(host_.back, std::vector<DocumentId>{id});
+}
+
+TEST_F(ExternalChangeControllerTest, TheChangedBannerOffersShowDiff) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_modified(id, true);
+    write_file(path_of(id), "one\ntwo\n");
+    check(id);
+    ASSERT_EQ(host_.banners.count(id), 1u);
+    EXPECT_EQ(host_.banners[id].third, "Show diff");
+    EXPECT_TRUE(static_cast<bool>(host_.banners[id].on_third));
+}
+
+TEST_F(ExternalChangeControllerTest, TheReturnedBannerOffersShowDiff) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_modified(id, true);
+    fs::remove(path_of(id));
+    check(id);
+    write_file(path_of(id), "other\n");
+    check(id);
+    ASSERT_EQ(host_.banners.count(id), 1u);
+    EXPECT_EQ(host_.banners[id].third, "Show diff");
+    ASSERT_TRUE(static_cast<bool>(host_.banners[id].on_third));
+    host_.banners[id].on_third();
+    EXPECT_EQ(host_.diffs, std::vector<DocumentId>{id});
+    EXPECT_TRUE(list_.find(id)->deleted_on_disk);
+}
+
+TEST_F(ExternalChangeControllerTest, TheLargeFileBannerHasNoShowDiff) {
+    DocumentId id = open("big.txt", "one\n");
+    fs::resize_file(path_of(id), vermilion::kLargeFileBytes + 1);
+    check(id);
+    ASSERT_EQ(host_.banners.count(id), 1u);
+    EXPECT_TRUE(host_.banners[id].third.empty());
+    EXPECT_FALSE(static_cast<bool>(host_.banners[id].on_third));
+}
+
+TEST_F(ExternalChangeControllerTest, ShowDiffAsksTheHostAndLeavesTheBanner) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_modified(id, true);
+    write_file(path_of(id), "one\ntwo\n");
+    check(id);
+    ASSERT_EQ(host_.banners.count(id), 1u);
+    host_.banners[id].on_third();
+    EXPECT_EQ(host_.diffs, std::vector<DocumentId>{id});
+    EXPECT_FALSE(controller_.busy());
+    pump_for(100);
+    EXPECT_EQ(host_.banners.count(id), 1u);
+    EXPECT_EQ(host_.banners_shown, 1);
+    EXPECT_TRUE(host_.baselines.empty());
+    EXPECT_TRUE(host_.reloads.empty());
+    EXPECT_TRUE(host_.messages.empty());
+    EXPECT_TRUE(list_.find(id)->modified);
+    host_.banners[id].on_third();
+    EXPECT_EQ(host_.diffs, (std::vector<DocumentId>{id, id}));
+}
+
+TEST_F(ExternalChangeControllerTest, TheBannerStillAnswersAfterShowDiff) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_modified(id, true);
+    write_file(path_of(id), "one\ntwo\n");
+    check(id);
+    ASSERT_EQ(host_.banners.count(id), 1u);
+    host_.banners[id].on_third();
+    host_.banners[id].on_secondary();
+    ASSERT_TRUE(pump_until([this] { return !controller_.busy(); }));
+    EXPECT_EQ(host_.baselines.size(), 1u);
+    EXPECT_TRUE(host_.banners.empty());
+    EXPECT_EQ(host_.diffs, std::vector<DocumentId>{id});
+}
+
+TEST_F(ExternalChangeControllerTest, ShowDiffIsAnsweredWhileAReloadIsUnderWay) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_modified(id, true);
+    write_file(path_of(id), "one\ntwo\n");
+    check(id);
+    ASSERT_EQ(host_.banners.count(id), 1u);
+    const Banner banner = host_.banners[id]; // a copy: the reload takes the banner down
+    banner.on_primary();
+    ASSERT_TRUE(controller_.busy());
+    banner.on_third();
+    EXPECT_EQ(host_.diffs, std::vector<DocumentId>{id});
+    ASSERT_TRUE(pump_until([this] { return !controller_.busy(); }));
+    EXPECT_EQ(host_.reloads.size(), 1u);
+}
+
+TEST_F(ExternalChangeControllerTest, ShowDiffOfAClosedDocumentDoesNothing) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_modified(id, true);
+    write_file(path_of(id), "one\ntwo\n");
+    check(id);
+    ASSERT_EQ(host_.banners.count(id), 1u);
+    const Banner banner = host_.banners[id];
+    list_.close(id);
+    host_.pages.erase(id);
+    banner.on_third();
+    EXPECT_TRUE(host_.diffs.empty());
 }
 
 TEST_F(ExternalChangeControllerTest, TheBannersReloadScansTheFileAndReloads) {
