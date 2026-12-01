@@ -314,6 +314,43 @@ TEST_F(DiffScrollTest, AScrollThatGtkAnimatesEndsInBothViews) {
     }));
 }
 
+TEST_F(DiffScrollTest, AViewOffTheScreenNeitherMovesNorFollows) {
+    open(rows(200, 300), rows(200, 300));
+    gtk_widget_set_visible(window_, FALSE); // the views are unmapped
+    ASSERT_FALSE(gtk_widget_get_mapped(GTK_WIDGET(view_[0])));
+    gtk_adjustment_set_value(down(0), top_of(0, 60));
+    gtk_adjustment_set_value(across(1), 100.0);
+    EXPECT_EQ(value(down(0)), top_of(0, 60));
+    EXPECT_EQ(value(down(1)), 0.0);
+    EXPECT_EQ(value(across(0)), 0.0);
+}
+
+// Counts a critical message in `data` (an int).
+void count_critical(const gchar*, GLogLevelFlags, const gchar*, gpointer data) {
+    ++*static_cast<int*>(data);
+}
+
+TEST_F(DiffScrollTest, ClosingTheWindowWhileGtkAnimatesAScrollLogsNothing) {
+    open(rows(200, 30), rows(200, 30));
+    int criticals = 0;
+    const guint gobject =
+        g_log_set_handler("GLib-GObject", G_LOG_LEVEL_CRITICAL, count_critical, &criticals);
+    const guint gdk = g_log_set_handler("Gdk", G_LOG_LEVEL_CRITICAL, count_critical, &criticals);
+    // The left view scrolls to row 150 (GTK animates it) and the rows there become higher; then
+    // the window closes. GTK ends the animation as it takes the view off the screen, and a value
+    // that the link set from inside that would make GLib and GDK log two critical messages.
+    GtkTextIter line;
+    gtk_text_buffer_get_iter_at_line(gtk_text_view_get_buffer(view_[0]), &line, 150);
+    gtk_text_view_scroll_to_iter(view_[0], &line, 0.0, TRUE, 0.0, 0.25);
+    ASSERT_TRUE(spin_until([this] { return value(down(0)) > 0.0; }));
+    make_higher(view_[0], 140, 170);
+    gtk_window_destroy(GTK_WINDOW(window_));
+    window_ = nullptr;
+    g_log_remove_handler("GLib-GObject", gobject);
+    g_log_remove_handler("Gdk", gdk);
+    EXPECT_EQ(criticals, 0);
+}
+
 TEST_F(DiffScrollTest, WithoutTheLinkTheViewsScrollAlone) {
     open(rows(200, 300), rows(200, 300));
     link_.reset();

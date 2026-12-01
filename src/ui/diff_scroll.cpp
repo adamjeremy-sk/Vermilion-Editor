@@ -54,7 +54,7 @@ void DiffScroll::forget() {
 }
 
 void DiffScroll::moved(Axis& axis, int side) {
-    if (setting_ || (axis.wanted && side != axis.leader && shows(axis, side))) {
+    if (setting_ || !mapped() || (axis.wanted && side != axis.leader && shows(axis, side))) {
         return;
     }
     take(axis, side);
@@ -62,10 +62,15 @@ void DiffScroll::moved(Axis& axis, int side) {
 }
 
 void DiffScroll::bounds_changed(Axis& axis, int side) {
-    if (setting_ || !axis.wanted || shows(axis, side)) {
+    if (setting_ || !mapped() || !axis.wanted || shows(axis, side)) {
         return;
     }
     set(axis, side);
+}
+
+bool DiffScroll::mapped() const {
+    return gtk_widget_get_mapped(GTK_WIDGET(view_[0])) != FALSE &&
+           gtk_widget_get_mapped(GTK_WIDGET(view_[1])) != FALSE;
 }
 
 void DiffScroll::take(Axis& axis, int side) {

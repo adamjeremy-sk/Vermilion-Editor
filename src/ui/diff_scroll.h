@@ -29,6 +29,9 @@ namespace vermilion::ui {
 // view that changed, which is then the view that moved last, and sets the other view to it. When
 // the bounds of either view change (more text laid out, a new size) and it no longer shows the
 // position, it is set to it again. While the link sets a value it ignores every change reported.
+// While either view is not mapped (not on the screen, or being taken off it) it ignores every
+// change too: GTK ends a view's animated scroll as it takes the view off the screen, and a value
+// set from inside that breaks GTK's count of its animations (GLib and GDK log critical messages).
 // Before the first move of an axis, and after forget(), the link wants no position on it, and any
 // change is a move. Main loop only.
 class DiffScroll {
@@ -69,6 +72,8 @@ private:
     void moved(Axis& axis, int side);
     // "changed" (the bounds) of view `side` on `axis`: sets it to the position again when needed.
     void bounds_changed(Axis& axis, int side);
+    // True while both views are mapped (on the screen).
+    bool mapped() const;
     // Takes the position of `axis` from view `side`.
     void take(Axis& axis, int side);
     // The value that shows the position of `axis` in view `side`, within that view's bounds.
