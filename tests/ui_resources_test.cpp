@@ -167,18 +167,11 @@ TEST(UiResources, FileMenuHasReloadFromDisk) {
     EXPECT_NE(ui.find("win.reload-from-disk</attribute>"), std::string::npos);
 }
 
-TEST(UiResources, FileMenuHasCompareWithDisk) {
-    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
-    EXPECT_NE(ui.find("Compare with _Disk</attribute>"), std::string::npos);
-    EXPECT_NE(ui.find("win.compare-with-disk</attribute>"), std::string::npos);
-}
-
-// The File menu reads Save As, Reload from Disk, Compare with Disk, Close Tab (Reload and Compare
-// share a section of their own).
+// The File menu reads Save As, Reload from Disk, Close Tab (Reload has a section of its own).
 TEST(UiResources, FileMenuOrder) {
     std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
     const char* order[] = {"win.save-as</attribute>", "win.reload-from-disk</attribute>",
-                           "win.compare-with-disk</attribute>", "win.close-tab</attribute>"};
+                           "win.close-tab</attribute>"};
     std::size_t last = 0;
     for (const char* action : order) {
         SCOPED_TRACE(action);
@@ -187,6 +180,31 @@ TEST(UiResources, FileMenuOrder) {
         EXPECT_GT(at, last);
         last = at;
     }
+}
+
+// Compare with Disk is a tool (Adam, 2026-12-01): in Tools, above Settings with a line between
+// them (a section of its own), and in no other menu.
+TEST(UiResources, ToolsMenuHasCompareWithDiskAboveSettings) {
+    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    const std::size_t tools = ui.find("label\">_Tools</attribute>");
+    ASSERT_NE(tools, std::string::npos);
+    const std::size_t label = ui.find("Compare with _Disk</attribute>");
+    const std::size_t action = ui.find("win.compare-with-disk</attribute>");
+    const std::size_t settings = ui.find("win.settings</attribute>");
+    const std::size_t end = ui.find("</submenu>", tools);
+    ASSERT_NE(label, std::string::npos);
+    ASSERT_NE(action, std::string::npos);
+    ASSERT_NE(settings, std::string::npos);
+    ASSERT_NE(end, std::string::npos);
+    EXPECT_GT(label, tools);
+    EXPECT_GT(action, label);
+    EXPECT_GT(settings, action);
+    EXPECT_GT(end, settings);
+    const std::size_t line = ui.find("</section>", action);
+    EXPECT_LT(line, settings) << "Settings is in a section of its own, below a line";
+    EXPECT_EQ(ui.find("win.compare-with-disk", action + 1), std::string::npos)
+        << "Compare with Disk is in one menu only";
+    EXPECT_EQ(ui.find("Compare with", label + 1), std::string::npos);
 }
 
 TEST(UiResources, ToolsMenuHasSettings) {
