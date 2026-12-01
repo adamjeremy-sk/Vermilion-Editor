@@ -27,8 +27,9 @@ std::string recovered_label(std::string_view name);
 
 // The comparison of a copy's `text` (UTF-8, as the copy holds it) with the file at `path`. Left:
 // kind File, `path`, kDiskName, kDiskPlace. Right: kind Text, `text`, the format and
-// mixed_line_endings of `header`, kRecoveredName, kRecoveredPlace; its path stays empty.
-// `long_line_limit` is the limit of Settings; the limits stay at their defaults.
+// mixed_line_endings of `header`, kRecoveredName, kRecoveredPlace; its path stays empty. Both
+// sides have `path` as their syntax_file. `long_line_limit` is the limit of Settings; the limits
+// stay at their defaults.
 DiffRequest recovered_request(const std::string& path, const RecoveryHeader& header,
                               std::string text, std::uint64_t long_line_limit);
 

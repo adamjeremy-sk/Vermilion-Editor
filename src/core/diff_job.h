@@ -46,6 +46,9 @@ struct SideSource {
     bool mixed_line_endings = false; // Text: the document's mixed flag
     std::string name;                // in the middle of a sentence: kDiskName, kEditorName, ...
     std::string place;               // after line numbers: kDiskPlace, kEditorPlace, ...
+    // The file whose name gives the side's pane its syntax colouring (design item 17), or empty
+    // for none (plain text). Only the diff window reads it; read_sides() does not.
+    std::string syntax_file;
 };
 
 // Left is the file on disk (or the first file), right the text held (or the second file).

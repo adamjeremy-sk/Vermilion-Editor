@@ -181,11 +181,13 @@ TEST_F(DiffArgumentsFiles, TheRequestReadsBothFiles) {
     EXPECT_EQ(request.left.text, "");
     EXPECT_EQ(request.left.name, "'old.txt'");
     EXPECT_EQ(request.left.place, "in 'old.txt'");
+    EXPECT_EQ(request.left.syntax_file, path_of("old.txt"));
     EXPECT_EQ(request.right.kind, SourceKind::File);
     EXPECT_EQ(request.right.path, path_of("new.txt"));
     EXPECT_EQ(request.right.text, "");
     EXPECT_EQ(request.right.name, "'new.txt'");
     EXPECT_EQ(request.right.place, "in 'new.txt'");
+    EXPECT_EQ(request.right.syntax_file, path_of("new.txt"));
     EXPECT_EQ(request.long_line_limit, 1234u);
     EXPECT_EQ(request.limits.gap_cap, DiffLimits{}.gap_cap);
     EXPECT_EQ(request.limits.step_limit, DiffLimits{}.step_limit);

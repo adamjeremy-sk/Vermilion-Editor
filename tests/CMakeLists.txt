@@ -248,6 +248,17 @@ target_link_libraries(vermilion_editor_scheme_dark_tests PRIVATE
     PkgConfig::GTKSOURCEVIEW5)
 gtest_discover_tests(vermilion_editor_scheme_dark_tests)
 
+# The language of a text guessed from its file's name, for the editor and the diff panes (no window
+# and no display).
+add_executable(vermilion_source_language_tests source_language_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/source_language.cpp)
+target_include_directories(vermilion_source_language_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(vermilion_source_language_tests PRIVATE
+    GTest::gtest_main
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_source_language_tests)
+
 # Style on a real display (the tests skip without one): the palettes, the prefer-dark flag, the
 # parsing of the stylesheets.
 add_executable(vermilion_style_tests style_test.cpp ${CMAKE_SOURCE_DIR}/src/ui/style.cpp)
@@ -293,6 +304,7 @@ gtest_discover_tests(vermilion_font_style_tests)
 # The look and the change banner of the editor pages on a real display (the tests skip without
 # one): EditorPage and DocumentTabs with the sources they need.
 add_executable(vermilion_page_look_tests editor_page_look_test.cpp editor_page_banner_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/source_language.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/editor_page.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/editor_page_look.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/editor_scheme.cpp
@@ -316,6 +328,7 @@ gtest_discover_tests(vermilion_page_look_tests)
 # The host of the appearance controller on real parts (style, font, tabs; the tests skip without a
 # display).
 add_executable(vermilion_appearance_host_tests appearance_host_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/source_language.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/appearance_host.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/appearance_controller.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/style.cpp

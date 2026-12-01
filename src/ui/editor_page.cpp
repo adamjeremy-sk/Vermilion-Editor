@@ -12,6 +12,7 @@
 
 #include "ui/file_inspector.h"
 #include "ui/gtkx/string.h"
+#include "ui/source_language.h"
 
 namespace vermilion::ui {
 
@@ -217,11 +218,10 @@ void EditorPage::begin_save(const std::string& path, const TextFormat& format) {
                                  }});
 }
 
-// The language object is borrowed; nullptr (no match) means plain text.
+// The language from the file's name, as the diff panes guess it (amendment A16); null (no match)
+// means plain text.
 void EditorPage::guess_language(const std::string& path) {
-    GtkSourceLanguage* language = gtk_source_language_manager_guess_language(
-        gtk_source_language_manager_get_default(), path.c_str(), nullptr);
-    gtk_source_buffer_set_language(buffer_, language);
+    gtk_source_buffer_set_language(buffer_, guess_source_language(path));
 }
 
 bool EditorPage::starts_with_bom() const {

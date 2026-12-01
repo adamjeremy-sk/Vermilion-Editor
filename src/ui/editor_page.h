@@ -109,7 +109,8 @@ public:
     // True while the page loads, saves or is locked: the commands that write it are off.
     bool busy() const { return loading() || saving() || locked(); }
 
-    // Sets the language (syntax colouring) from the file name; plain text when nothing matches.
+    // Sets the language (syntax colouring) of guess_source_language(path) (ui/source_language.h);
+    // plain text when nothing matches.
     void guess_language(const std::string& path);
 
     // The text starts with U+FEFF, the byte-order mark as the text holds it.

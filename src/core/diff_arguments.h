@@ -52,9 +52,9 @@ std::string quoted_file_name(std::string_view name);
 // The place of a file's side after line numbers: "in 'a.txt'".
 std::string file_place(std::string_view name);
 
-// The comparison of the two files of `files`: both sides of kind File, with their paths and with
-// quoted_file_name() and file_place() of their names. `long_line_limit` is the limit of Settings;
-// the limits stay at their defaults.
+// The comparison of the two files of `files`: both sides of kind File, with their paths, with
+// quoted_file_name() and file_place() of their names, and with their paths as their syntax_file.
+// `long_line_limit` is the limit of Settings; the limits stay at their defaults.
 DiffRequest files_request(const DiffFiles& files, std::uint64_t long_line_limit);
 
 } // namespace vermilion

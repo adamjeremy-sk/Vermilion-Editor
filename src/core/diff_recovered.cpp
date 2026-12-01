@@ -21,12 +21,14 @@ DiffRequest recovered_request(const std::string& path, const RecoveryHeader& hea
     request.left.path = path;
     request.left.name = std::string(kDiskName);
     request.left.place = std::string(kDiskPlace);
+    request.left.syntax_file = path;
     request.right.kind = SourceKind::Text;
     request.right.text = std::move(text);
     request.right.format = header.format;
     request.right.mixed_line_endings = header.mixed_line_endings;
     request.right.name = std::string(kRecoveredName);
     request.right.place = std::string(kRecoveredPlace);
+    request.right.syntax_file = path;
     request.long_line_limit = long_line_limit;
     return request;
 }

@@ -31,12 +31,14 @@ DiffRequest disk_request(const std::string& path, const DocumentRecord& record, 
     request.left.path = path;
     request.left.name = std::string(kDiskName);
     request.left.place = std::string(kDiskPlace);
+    request.left.syntax_file = path;
     request.right.kind = SourceKind::Text;
     request.right.text = std::move(text);
     request.right.format = record.format;
     request.right.mixed_line_endings = record.mixed_line_endings;
     request.right.name = std::string(kEditorName);
     request.right.place = std::string(kEditorPlace);
+    request.right.syntax_file = path;
     request.long_line_limit = long_line_limit;
     return request;
 }

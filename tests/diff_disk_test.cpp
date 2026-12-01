@@ -73,11 +73,13 @@ TEST(DiffDisk, TheRequestPutsTheFileLeftAndTheTextRight) {
     EXPECT_EQ(request.left.text, "");
     EXPECT_EQ(request.left.name, "the file on disk");
     EXPECT_EQ(request.left.place, "on disk");
+    EXPECT_EQ(request.left.syntax_file, "/tmp/a.txt");
     EXPECT_EQ(request.right.kind, SourceKind::Text);
     EXPECT_EQ(request.right.path, "");
     EXPECT_EQ(request.right.text, "one\ntwo\n");
     EXPECT_EQ(request.right.name, "the text in the editor");
     EXPECT_EQ(request.right.place, "in the editor");
+    EXPECT_EQ(request.right.syntax_file, "/tmp/a.txt");
     EXPECT_EQ(request.long_line_limit, 1234u);
     EXPECT_EQ(request.limits.gap_cap, DiffLimits{}.gap_cap);
     EXPECT_EQ(request.limits.step_limit, DiffLimits{}.step_limit);

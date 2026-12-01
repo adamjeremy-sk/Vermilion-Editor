@@ -31,7 +31,8 @@ bool can_compare_with_disk(const DocumentRecord& record);
 // The comparison of `text` (the document's text now, UTF-8 as the editor holds it) with the file
 // at `path`. Left: kind File, `path`, kDiskName, kDiskPlace. Right: kind Text, `text`, the
 // format and mixed_line_endings of `record`, kEditorName, kEditorPlace; its path stays empty.
-// `long_line_limit` is the limit of Settings; the limits stay at their defaults.
+// Both sides have `path` as their syntax_file. `long_line_limit` is the limit of Settings; the
+// limits stay at their defaults.
 DiffRequest disk_request(const std::string& path, const DocumentRecord& record, std::string text,
                          std::uint64_t long_line_limit);
 

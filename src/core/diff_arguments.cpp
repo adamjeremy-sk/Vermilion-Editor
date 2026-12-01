@@ -35,6 +35,7 @@ SideSource file_side(const DiffFile& file) {
     side.path = file.path;
     side.name = quoted_file_name(file.name);
     side.place = file_place(file.name);
+    side.syntax_file = file.path;
     return side;
 }
 
