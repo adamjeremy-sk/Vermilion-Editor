@@ -1806,3 +1806,11 @@ Next action (4), its last clause replaced by the M2.7b talk:
 - Probes (GTK 4.14.5): the last line of a text keeps its height when all of it is hidden (the hidden tag's toggle-off sits in it, `totally_invisible_line()`), so one empty row stays under a last marker; a tag with `invisible` set to false makes GTK lay out the line where it begins, so an opened marker kept its height after Show All and folding again (the code unsets `invisible` instead); a transparent tag background is drawn black; tag scales multiply; both panes keep their top row through every fold change. 83,333 folds tag in 484 ms, at most 7.8 ms per 512.
 - Adam chose marker text B, F4 for the toggle (it does both) and confirmed the recap (A13). Step 8 split into 8a, 8b1, 8b2, 8b3 and 8c. 8a issued (20.9 KB, 12 mutants caught); 8b1 (31.8 KB, 19 mutants), 8b2 (34.9 KB, 15) and 8b3 (20.6 KB, 11 and one equivalent removed) built and waiting in `Claude outputs/`.
 - Lessons: run the mutants of a display test program through ctest, one process per test (in one process a band test failed for every mutant); when a mutant of a reset survives, look whether the reset is needed before writing a test (two in `finish_fill()` were not).
+
+## Part 69 — rotated out of HANDOFF.md on 2026-12-01 (fiftieth chat, M2.6 step 10 built and split, 10a issued, mid-chat handoff)
+
+### 2026-11-30 (forty-seventh chat) - steps 8b1, 8b2 and 8b3 closed, 8c next
+- Resumed at `d9fd3f1`, no drift (Adam had given 8b1 to Qwen and pushed). Each step: the dictated files checked by hash, Qwen's `.cpp` read against the reference, the evidence files read on the device (headers, mtimes after the last edit, counts).
+- 8b1 PASS with no notes (`0974fae`; `diff_folds.cpp` equal in behaviour). 8b2 PASS (`538a3f0`; Qwen's Prompt doubt was right: my 5b said the `diff_pane.cpp` line occurs four times in `tests/CMakeLists.txt`, three match after edit 5a). 8b3 PASS (`343114a`, CI green; the first build failed on my missing GTK 4 signature of `gtk_text_view_get_line_at_y`; Qwen did not keep `s8b3_build_first.txt`, no effect). 1775 tests.
+- Adam: 8c goes to a new chat. Handoff written at that point.
+- Lessons (also AI_ONBOARDING.md 2.10): put the installed header's signature in the spec for every GTK function it names; count an anchor on the file as it is after the earlier edits of the same step.
