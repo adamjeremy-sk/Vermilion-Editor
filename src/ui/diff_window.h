@@ -20,7 +20,8 @@ inline constexpr int kDiffOpenLines = 36;
 // The separate, non-modal, read-only window that shows a diff (M2.6, design item 1), titled
 // "Vermilion Editor Compare", with the classes "vm-main" (the classic look) and "vm-diff". Its
 // child is a vertical box: the bar (a box of the class "vm-diff-bar" holding the buttons Previous
-// Change, Next Change and Refresh, in that order), then the diff view. Main loop only.
+// Change, Next Change, Refresh and the fold button, in that order), then the diff view. Main loop
+// only.
 class DiffWindow {
 public:
     // What the window needs from its owner.
@@ -38,9 +39,14 @@ public:
     // change (F3)") calls its next_change(); both are enabled only while the view's
     // change_count() is not 0 (the window is the view's changes listener), so their buttons are
     // greyed otherwise. "win.refresh" (F5 and the Refresh button, tooltip "Compare again (F5)")
-    // calls refresh(); "win.close" (Escape) calls close(). Their keys are set on `app` here; the
-    // main window's Find Next and Find Previous have the same keys, and each window runs its own
-    // action. The window opens with the text area of each pane exactly
+    // calls refresh(); "win.toggle-folds" (F4 and the fold button) calls toggle_folds() and is
+    // enabled only while the view's fold_count() is not 0 (the window is the view's folds
+    // listener). The fold button names what it does next (amendment A13): "Show All" with the
+    // tooltip "Show the unchanged lines (F4)", or "Fold Unchanged" with the tooltip "Fold the
+    // unchanged lines (F4)" while the view's folds_shown(). "win.close" (Escape) calls close().
+    // Their keys are set on `app` here; the main window's Find Next and Find Previous have the same
+    // keys as Next Change and Previous Change, and each window runs its own action. The window
+    // opens with the text area of each pane exactly
     // text_width(kDiffOpenColumns) wide and text_height(kDiffOpenLines) high, and can be made
     // smaller afterwards.
     DiffWindow(GtkApplication* app, GtkWindow* parent, Host host);
@@ -56,6 +62,9 @@ public:
 
     // What "win.refresh" does: calls Host::refresh when it is set.
     void refresh();
+    // What "win.toggle-folds" does: the view's show_all_folds(true) when not every fold is shown,
+    // otherwise its show_all_folds(false).
+    void toggle_folds();
     // What "win.close" does: destroys the window, as the close button of the title bar does.
     void close();
 
@@ -67,8 +76,12 @@ private:
     void set_opening_size();
     // Enables Previous Change and Next Change while the view has changes, else disables them.
     void update_changes();
+    // Enables the fold button's action while the view has folds, else disables it, and gives the
+    // button the label and the tooltip of what it does next.
+    void update_folds();
 
-    GtkWindow* window_ = nullptr; // borrowed; GTK owns the window
+    GtkWindow* window_ = nullptr;      // borrowed; GTK owns the window
+    GtkWidget* fold_button_ = nullptr; // borrowed; the bar owns it
     Host host_;
     DiffView view_;
 };

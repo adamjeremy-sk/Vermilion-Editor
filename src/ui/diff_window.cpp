@@ -26,6 +26,10 @@ void on_refresh(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->refresh();
 }
 
+void on_toggle_folds(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->toggle_folds();
+}
+
 void on_close(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->close();
 }
@@ -40,6 +44,7 @@ const DiffKey kKeys[] = {
     {"win.previous-change", {"<Shift>F3", nullptr}},
     {"win.next-change", {"F3", nullptr}},
     {"win.refresh", {"F5", nullptr}},
+    {"win.toggle-folds", {"F4", nullptr}},
     {"win.close", {"Escape", nullptr}},
 };
 
@@ -74,7 +79,9 @@ DiffWindow::DiffWindow(GtkApplication* app, GtkWindow* parent, Host host)
     assemble();
     set_opening_size();
     view_.set_changes_listener([this] { update_changes(); });
+    view_.set_folds_listener([this] { update_folds(); });
     update_changes();
+    update_folds();
 }
 
 void DiffWindow::present() {
@@ -87,6 +94,10 @@ void DiffWindow::refresh() {
     }
 }
 
+void DiffWindow::toggle_folds() {
+    view_.show_all_folds(!view_.folds_shown());
+}
+
 void DiffWindow::close() {
     gtk_window_destroy(window_);
 }
@@ -96,6 +107,7 @@ void DiffWindow::add_actions(GtkApplication* app) {
         {"previous-change", on_previous_change, nullptr, nullptr, nullptr, {0, 0, 0}},
         {"next-change", on_next_change, nullptr, nullptr, nullptr, {0, 0, 0}},
         {"refresh", on_refresh, nullptr, nullptr, nullptr, {0, 0, 0}},
+        {"toggle-folds", on_toggle_folds, nullptr, nullptr, nullptr, {0, 0, 0}},
         {"close", on_close, nullptr, nullptr, nullptr, {0, 0, 0}},
     };
     g_action_map_add_action_entries(G_ACTION_MAP(window_), entries, G_N_ELEMENTS(entries), this);
@@ -111,6 +123,8 @@ void DiffWindow::assemble() {
                                             "Previous change (Shift+F3)"));
     gtk_box_append(GTK_BOX(bar), bar_button("Next Change", "win.next-change", "Next change (F3)"));
     gtk_box_append(GTK_BOX(bar), bar_button("Refresh", "win.refresh", "Compare again (F5)"));
+    fold_button_ = bar_button("Show All", "win.toggle-folds", "Show the unchanged lines (F4)");
+    gtk_box_append(GTK_BOX(bar), fold_button_);
     GtkWidget* root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_box_append(GTK_BOX(root), bar);
     gtk_box_append(GTK_BOX(root), view_.widget());
@@ -142,6 +156,16 @@ void DiffWindow::update_changes() {
         GAction* action = g_action_map_lookup_action(G_ACTION_MAP(window_), name);
         g_simple_action_set_enabled(G_SIMPLE_ACTION(action), enabled);
     }
+}
+
+void DiffWindow::update_folds() {
+    const gboolean enabled = view_.fold_count() != 0 ? TRUE : FALSE;
+    GAction* action = g_action_map_lookup_action(G_ACTION_MAP(window_), "toggle-folds");
+    g_simple_action_set_enabled(G_SIMPLE_ACTION(action), enabled);
+    const bool shown = view_.folds_shown();
+    gtk_button_set_label(GTK_BUTTON(fold_button_), shown ? "Fold Unchanged" : "Show All");
+    gtk_widget_set_tooltip_text(fold_button_, shown ? "Fold the unchanged lines (F4)"
+                                                    : "Show the unchanged lines (F4)");
 }
 
 } // namespace vermilion::ui

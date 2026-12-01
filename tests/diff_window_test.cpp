@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of the diff window on a real display (the tests skip without one): what kind of window it
-// is, its bar, Previous Change and Next Change with their keys, Refresh and F5, Escape and closing,
-// and its opening size.
+// is, its bar, Previous Change and Next Change with their keys, Refresh and F5, the fold button and
+// F4, Escape and closing, and its opening size.
 
 #include "ui/diff_window.h"
 
@@ -112,7 +112,7 @@ protected:
     // The bar: the first row of the window.
     GtkWidget* bar() { return gtk_widget_get_first_child(gtk_window_get_child(diff_->window())); }
 
-    // Button `index` of the bar, from 0: Previous Change, Next Change, Refresh.
+    // Button `index` of the bar, from 0: Previous Change, Next Change, Refresh, the fold button.
     GtkWidget* bar_button(int index) {
         GtkWidget* button = gtk_widget_get_first_child(bar());
         for (int i = 0; i < index && button != nullptr; ++i) {
@@ -144,6 +144,18 @@ protected:
         EXPECT_EQ(gtk_widget_get_sensitive(bar_button(1)) != FALSE, on);
         EXPECT_TRUE(enabled("refresh"));
         EXPECT_TRUE(gtk_widget_get_sensitive(bar_button(2)));
+    }
+
+    // The fold button and its action are enabled exactly when `on`, and the button names Fold
+    // Unchanged when `shown`, else Show All. `when` names the moment in a failure.
+    void expect_fold_button(bool on, bool shown, const char* when) {
+        SCOPED_TRACE(when);
+        EXPECT_EQ(enabled("toggle-folds"), on);
+        EXPECT_EQ(gtk_widget_get_sensitive(bar_button(3)) != FALSE, on);
+        EXPECT_STREQ(gtk_button_get_label(GTK_BUTTON(bar_button(3))),
+                     shown ? "Fold Unchanged" : "Show All");
+        EXPECT_STREQ(gtk_widget_get_tooltip_text(bar_button(3)),
+                     shown ? "Fold the unchanged lines (F4)" : "Show the unchanged lines (F4)");
     }
 
     void activate(const char* action) {
@@ -187,9 +199,10 @@ const BarButton kBarButtons[] = {
     {"Previous Change", "win.previous-change", "Previous change (Shift+F3)"},
     {"Next Change", "win.next-change", "Next change (F3)"},
     {"Refresh", "win.refresh", "Compare again (F5)"},
+    {"Show All", "win.toggle-folds", "Show the unchanged lines (F4)"},
 };
 
-TEST_F(DiffWindowTest, ItsChildIsTheBarWithItsThreeButtonsThenTheDiffView) {
+TEST_F(DiffWindowTest, ItsChildIsTheBarWithItsFourButtonsThenTheDiffView) {
     open(parent_);
     GtkWidget* root = gtk_window_get_child(diff_->window());
     ASSERT_TRUE(GTK_IS_BOX(root));
@@ -281,6 +294,70 @@ TEST_F(DiffWindowTest, PreviousAndNextAreGreyedWhileTheViewHasNoChange) {
     expect_moves(true, "three changes again");
     diff_->view().show(report_of("same\n", "same\n"), {});
     expect_moves(false, "a new report, at once");
+}
+
+// 60 lines against the same lines with line 20 and line 40 changed: three folds.
+vermilion::DiffReport three_folds() {
+    std::string left;
+    std::string right;
+    for (int n = 0; n < 60; ++n) {
+        left += "line " + std::to_string(n) + "\n";
+        right += (n == 20 || n == 40 ? "changed " : "line ") + std::to_string(n) + "\n";
+    }
+    return report_of(left, right);
+}
+
+TEST_F(DiffWindowTest, TheFoldButtonAndFFourShowAllAndFoldAgain) {
+    open(parent_);
+    EXPECT_EQ(keys_of(app_, "win.toggle-folds"), std::vector<std::string>{"F4"});
+    vermilion::ui::DiffView& view = diff_->view();
+    show_all(three_folds());
+    ASSERT_EQ(view.fold_count(), 3U);
+    expect_fold_button(true, false, "folded");
+    g_signal_emit_by_name(bar_button(3), "clicked");
+    EXPECT_TRUE(view.folds_shown());
+    expect_fold_button(true, true, "all shown");
+    activate("win.toggle-folds");
+    EXPECT_FALSE(view.folds_shown());
+    expect_fold_button(true, false, "folded again");
+    // One fold opened alone leaves the others folded: the button still shows all.
+    view.open_fold(1);
+    expect_fold_button(true, false, "one fold open");
+    diff_->toggle_folds();
+    EXPECT_TRUE(view.folds_shown());
+    expect_fold_button(true, true, "all shown again");
+    diff_->toggle_folds();
+    EXPECT_FALSE(view.folds_shown());
+    EXPECT_FALSE(view.left().fold_open(1)); // folded again, the one opened alone too
+    expect_fold_button(true, false, "all folded");
+    EXPECT_EQ(refreshes_, 0);
+}
+
+TEST_F(DiffWindowTest, TheFoldButtonIsGreyedWhileTheViewHasNoFolds) {
+    open(parent_);
+    expect_fold_button(false, false, "a new window");
+    show_all(report_of("same\n", "same\n"));
+    expect_fold_button(false, false, "identical texts");
+    show_all(three_changes());
+    expect_fold_button(false, false, "changes too close together for a fold");
+    show_all(problem_report());
+    expect_fold_button(false, false, "a problem");
+    bool done = false;
+    diff_->view().show(three_folds(), [&done] { done = true; });
+    expect_fold_button(false, false, "while the panes fill");
+    run_until(done);
+    ASSERT_TRUE(done);
+    expect_fold_button(true, false, "three folds");
+    diff_->toggle_folds();
+    expect_fold_button(true, true, "three folds shown");
+    diff_->view().show_message("Comparing...");
+    expect_fold_button(false, false, "a message");
+    show_all(three_folds());
+    diff_->toggle_folds();
+    diff_->view().show(report_of("same\n", "same\n"), {});
+    expect_fold_button(false, false, "a new report, at once");
+    diff_->toggle_folds(); // without folds: nothing
+    EXPECT_FALSE(diff_->view().folds_shown());
 }
 
 TEST_F(DiffWindowTest, WithoutAParentOrAHostItStandsAlone) {
@@ -383,7 +460,7 @@ TEST_F(DiffWindowTest, ItOpensWithTwoTextAreasOfEightyColumnsAndThirtySixLines) 
     show(kDiffOpenLines + 1, kDiffOpenColumns + 2);
     EXPECT_TRUE(spin_until([&] { return scrolls(across_of(left)) && scrolls(down_of(left)); }));
     // The window can be made smaller than it opens, two text areas wide: narrower than both (the
-    // three buttons of the bar may need more than one) and lower than one.
+    // four buttons of the bar may need more than one) and lower than one.
     int narrowest = 0;
     int lowest = 0;
     gtk_widget_measure(GTK_WIDGET(diff_->window()), GTK_ORIENTATION_HORIZONTAL, -1, &narrowest,

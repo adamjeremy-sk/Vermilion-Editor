@@ -541,7 +541,8 @@ target_link_libraries(vermilion_diff_view_tests PRIVATE
 gtest_discover_tests(vermilion_diff_view_tests)
 
 # The diff window on a real display (the tests skip without one): its kind, its bar, Previous and
-# Next Change with their keys, Refresh and F5, Escape and closing, and its opening size.
+# Next Change with their keys, Refresh and F5, the fold button and F4, Escape and closing, and its
+# opening size.
 add_executable(vermilion_diff_window_tests diff_window_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_window.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
