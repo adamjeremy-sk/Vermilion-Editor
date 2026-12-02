@@ -1,11 +1,20 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-# Continuous integration: configures, builds and runs every test on a clean Ubuntu 24.04.
+# Continuous integration: configures, builds and runs every test on Ubuntu 24.04, the display tests
+# under a virtual X server. A gate branch reuses the compiled files of its last run (ccache); main
+# builds from nothing.
 name: CI
 
 on:
   push:
     branches: [main, 'gate/**']
+    # A push that changes only these documents runs nothing: neither the build nor the tests read
+    # them. The manual (docs/manual) is compiled into the program, so it is not listed.
+    paths-ignore:
+      - '*.md'
+      - 'docs/*.md'
+      - 'docs/milestones/**'
+      - 'docs/requirements/**'
   pull_request:
     branches: [main]
 
@@ -29,21 +38,67 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config \
             libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev libsoup-3.0-dev \
-            libvte-2.91-gtk4-dev libgtest-dev librsvg2-bin clang-format
+            libvte-2.91-gtk4-dev libgtest-dev librsvg2-bin clang-format ccache \
+            xvfb dbus-daemon libgl1-mesa-dri
+
+      - name: Set the compiler cache folder
+        run: echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
 
       - name: Show tool versions
         run: |
           cmake --version | head -n 1
           g++ --version | head -n 1
           clang-format --version
+          ccache --version | head -n 1
           pkg-config --modversion gtk4 gtksourceview-5
 
+      # A gate branch starts from the compiled files of its own last run, else from those of the
+      # last merge into main, so a step recompiles only what it changed. main and pull requests
+      # restore nothing: the merge is a full build from nothing.
+      - name: Restore the compiler cache
+        if: startsWith(github.ref, 'refs/heads/gate/')
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.ccache
+          key: ccache-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ github.ref_name }}-
+            ccache-main-
+
       - name: Configure
-        run: cmake -S . -B build
+        run: >
+          cmake -S . -B build -DCMAKE_C_COMPILER_LAUNCHER=ccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Build
         # A bare --parallel is an unlimited "gmake -j" here: it ended a run with exit code 143.
-        run: cmake --build build --parallel "$(nproc)"
+        run: |
+          ccache --max-size=500M
+          ccache --zero-stats
+          cmake --build build --parallel "$(nproc)"
+          ccache --show-stats
 
+      # Saved before the tests, so a failing test does not throw the compiled files away.
+      - name: Save the compiler cache
+        if: github.event_name == 'push'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.ccache
+          key: ccache-${{ github.ref_name }}-${{ github.sha }}
+
+      # The display tests need a display and a session bus: a virtual X server (Xvfb) and a bus of
+      # their own. Without a display they skip themselves, so the next step checks that none did.
+      # -noreset: Xvfb otherwise resets when its last client leaves, and a test that connects then
+      # finds no display (three of 1888 skipped so in the first run).
       - name: Test
-        run: ctest --test-dir build --output-on-failure
+        run: |
+          xvfb-run -a -s "-screen 0 1600x1000x24 -noreset" dbus-run-session -- \
+            ctest --test-dir build --output-on-failure --timeout 120 --parallel "$(nproc)"
+
+      - name: Check that the display tests ran
+        run: |
+          if grep -q "no display" build/Testing/Temporary/LastTest.log; then
+            echo "Display tests were skipped: the virtual X server did not work."
+            exit 1
+          fi
+          echo "CRITICAL lines in the log: $(grep -c CRITICAL build/Testing/Temporary/LastTest.log)"

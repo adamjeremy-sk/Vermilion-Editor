@@ -6,8 +6,11 @@
 
 #include <gtk/gtk.h>
 
+#include <optional>
 #include <string>
 #include <utility>
+
+#include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
 namespace {
@@ -24,6 +27,22 @@ bool is_enter(guint keyval) {
 }
 
 } // namespace
+
+std::optional<std::string> selected_find_text(GtkTextBuffer* buffer) {
+    GtkTextIter start;
+    GtkTextIter end;
+    if (gtk_text_buffer_get_selection_bounds(buffer, &start, &end) == FALSE) {
+        return std::nullopt;
+    }
+    if (gtk_text_iter_get_line(&start) != gtk_text_iter_get_line(&end)) {
+        return std::nullopt;
+    }
+    if (gtk_text_iter_get_offset(&end) - gtk_text_iter_get_offset(&start) >
+        kMaxFindSelectionChars) {
+        return std::nullopt;
+    }
+    return gtkx::take_string(gtk_text_buffer_get_text(buffer, &start, &end, FALSE));
+}
 
 FindWindow::FindWindow(GtkWindow* parent, SearchController& controller, Host host)
     : controller_(controller), host_(std::move(host)),

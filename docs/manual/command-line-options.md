@@ -24,8 +24,29 @@ A folder ("name is a directory, not a file"), a device or another entry that is 
 is not on this computer are not opened. The reason is printed in the terminal and, once the other files are done, shown
 in the status bar.
 
+## Comparing two files
+`vermilion --diff FILE1 FILE2` shows FILE1 against FILE2 in the Compare window (see
+[Comparing with the file on disk](comparing-with-disk.md)) instead of opening them in tabs. FILE1 is on the left and
+FILE2 on the right. `--diff` may stand before, between or after the two names, and relative names are taken from the
+folder the command was typed in.
+
+- When Vermilion is not running, only the Compare window opens, in the colours, font and tab width of your settings.
+  The command ends when you close the window, and any editor window opened in the meantime.
+- When Vermilion is already running, the two files are shown in its Compare window: the one already open, or a new one
+  over the editor. The command ends as soon as both files have been read.
+- Refresh (F5) reads both files again. A file that is gone by then gives "Cannot compare: 'name' is missing."
+- Nothing opens, nothing is asked or created, and the command ends with exit status 1 when the files cannot be
+  compared: not exactly two names ("--diff needs exactly two files: vermilion --diff FILE1 FILE2"), a name that does
+  not exist ("name does not exist"), a folder, another entry that is not a regular file, or a location that is not on
+  this computer. The reason is printed in the terminal.
+- A file that is too large, looks binary or has a line that is too long still opens the window, which says why it
+  cannot compare.
+- It is not a replacement for `git difftool`: when Vermilion is already running, the command does not wait until you
+  have looked at the files, and every comparison is shown in the same window.
+
 ## Options
 - `--help` or `-h` prints a short usage text and exits without opening a window. To open a file that is really named
   like an option, write it with a folder, for example `./--help`.
+- `--diff` compares two files, as described above.
 
 Every later option is described on this page.

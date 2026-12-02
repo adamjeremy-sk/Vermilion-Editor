@@ -17,6 +17,7 @@
 #include "core/external_change.h"
 #include "core/file_stamp.h"
 #include "core/text_scan.h"
+#include "ui/banner_offer.h"
 #include "ui/debounce_timer.h"
 #include "ui/file_inspector.h"
 #include "ui/file_probe.h"
@@ -46,11 +47,9 @@ public:
     // The page's baseline becomes this stamp (its path stays).
     virtual void set_baseline(DocumentId id, const FileStamp& stamp) = 0;
 
-    // Shows the banner on the document's page with these texts and answers, replacing a banner
-    // that is already shown. The answers may be called later, from the banner's buttons.
-    virtual void show_banner(DocumentId id, const std::string& text, const std::string& primary,
-                             const std::string& secondary, std::function<void()> on_primary,
-                             std::function<void()> on_secondary) = 0;
+    // Shows the banner on the document's page with the offer's text, labels and answers, replacing
+    // a banner that is already shown. The answers may be called later, from the banner's buttons.
+    virtual void show_banner(DocumentId id, BannerOffer offer) = 0;
 
     // Hides the banner; does nothing when none is shown.
     virtual void hide_banner(DocumentId id) = 0;
@@ -66,6 +65,11 @@ public:
     // The document was just marked deleted_on_disk in the list: refresh its tab label and tell
     // crash recovery.
     virtual void deleted_on_disk(DocumentId id) = 0;
+
+    // The document's file came back and the user kept the text (Keep mine on the banner
+    // Returned): deleted_on_disk was just cleared in the list. Refresh its tab label and the
+    // window's commands. The default does nothing.
+    virtual void back_on_disk(DocumentId /*id*/) {}
 
     // Asks the open-time question again before a reload (a very long line, a NUL byte); `go`
     // runs only when the user chooses to reload anyway.
@@ -92,13 +96,20 @@ public:
 
     // A line for the status bar.
     virtual void message(const std::string& text) = 0;
+
+    // The banner's Show diff: shows the document's text against its file in the diff window. The
+    // default does nothing.
+    virtual void show_diff(DocumentId /*id*/) {}
 };
 
 // Watches the active document's file, and checks a document's file on demand, then applies the
 // decision of core/external_change.h: nothing, a recorded touch, a silent reload, a banner or a
 // deleted mark. It owns no widget: everything it does to a page goes through the host. A check
 // reads only what it needs (time and size first, the bytes only when those differ), off the main
-// loop, and drops its answer when the document or its baseline changed meanwhile.
+// loop, and drops its answer when the document or its baseline changed meanwhile. The banner's
+// buttons are banner_buttons() of its kind: Reload, Keep mine or Ignore, and on the banners Changed
+// and Returned a third, Show diff, which only asks the host's show_diff() for the document and
+// leaves the banner as it is.
 class ExternalChangeController {
 public:
     // list and host are borrowed and must outlive this object. `timer` is the watcher's debounce
@@ -179,6 +190,7 @@ private:
     void do_reload(DocumentId id, const ScanResult& scan, bool by_hand);
     void on_banner_reload(DocumentId id);
     void on_banner_secondary(DocumentId id, BannerKind kind);
+    void on_banner_diff(DocumentId id);
     void on_looked(DocumentId id, const std::string& path, const FileStamp& used, bool hashed,
                    const FileInspection& seen, LookDone done);
     void on_reload_inspected(DocumentId id, const std::string& path, const FileInspection& seen);

@@ -40,7 +40,7 @@ The detail behind the gates of `docs/roadmap.md`. The roadmap keeps one short ro
   - The PNGs are compiled into the resources under `icons/<n>x<n>/apps/`, named by the application ID; GtkApplication adds that path to the icon theme. GTK picks the small icon for the title bar and the large one for the panel, Alt+Tab and About. The resource test checks every size. Fully dictated.
 - **M2.1d** continuous integration (build infrastructure, ahead of M2.2).
   - The workflow `.github/workflows/ci.yml` runs on every push and pull request to `main`, and since 2026-11-21 on every push to a `gate/**` branch.
-  - A clean Ubuntu 24.04 runner installs the README's packages (without `clang-tidy`), configures, builds and runs the full `ctest`, including `SourceCheck.Repo` and `Format.Check`. UI tests that need a display will add `xvfb`.
+  - A clean Ubuntu 24.04 runner installs the README's packages (without `clang-tidy`), configures, builds and runs the full `ctest`, including `SourceCheck.Repo` and `Format.Check`. UI tests that need a display run under `xvfb` since M2.6 (step 14b).
 - **M2.2 Open.**
   - Before a file loads, the core `TextScanner` reads it once in 64 KiB blocks ("Checking … P%") and decides the encoding: a strict whole-file UTF-8 check, a UTF-8 or UTF-16 byte-order mark, else Windows-1252, or Latin-1 when one of its five undefined bytes occurs.
   - It also decides the line endings (a file with several kinds shows "Mixed" and saves with the ending most lines use), the longest line, and whether the file is binary (a NUL byte).
@@ -66,9 +66,9 @@ The detail behind the gates of `docs/roadmap.md`. The roadmap keeps one short ro
   - A large document times its own main-loop freeze and the next copy waits at least 20 times that.
   - Above a ceiling size there is no copy and the status bar says so. The ceiling is counted in characters (fixed at 100,000,000 from Adam's run on the 39 MB file; the copy logs its hold, nothing is measured outside the repo).
   - Files and folder are private (0700 and 0600) and barred to the agent's file tools. The file format was planned with Adam first (AGENTS.md rule 10).
-  - At start-up each leftover copy is offered in turn with the time of the copy and of the file: Recover, Discard or Decide Later (Recover All when more than one waits). The Compare button comes with the diff view (M2.6).
+  - At start-up each leftover copy is offered in turn with the time of the copy and of the file: Recover, Discard or Decide Later (Recover All when more than one waits). The Compare button came with the diff view (M2.6).
 - **M2.4** file monitor and the external-change policy (design talks decided with Adam; ARCHITECTURE.md 7.1 "External changes as built").
-  - A clean tab whose file changes reloads by itself (10 MiB or less): undo cleared, cursor and scroll kept, the status bar says so. An edited tab, or a clean tab over 10 MiB, gets a banner: Reload, Keep mine (Reload, Ignore when large). Show diff joins at M2.6.
+  - A clean tab whose file changes reloads by itself (10 MiB or less): undo cleared, cursor and scroll kept, the status bar says so. An edited tab, or a clean tab over 10 MiB, gets a banner: Reload, Keep mine (Reload, Ignore when large). Show diff joined at M2.6 (not on the large-file banner).
   - A deleted or moved file keeps its tab and text, is marked as needing a save and keeps its recovery copy; its return reloads a clean tab or shows the banner.
   - Our own saves, `touch` and a rewrite of identical text show nothing: time and size first, then an xxHash of the bytes (vendored in `third_party/xxhash`).
   - Only the active tab is watched (300 ms debounce); a background tab is checked when selected, every tab at quit, and a tab when its close button is pressed.
@@ -90,13 +90,18 @@ The detail behind the gates of `docs/roadmap.md`. The roadmap keeps one short ro
   - Text-only buttons **Hide**/**Show**, **Back** and **Forward** at the top, a status line at the bottom. Keys: Alt+Left, Alt+Right, Ctrl+F, F3, Shift+F3 and the zoom keys. No Index tab or button.
   - The page is one read-only text view in the system monospace font and the program's colours. Text and tables follow the window width; the highlights follow the last search on every page.
   - The manual is read in the background after the first window shows (`ManualLibrary`, `BackgroundScope`; ARCHITECTURE.md 5). The program bundles no font (Adam, 2026-11-23).
-- **M2.6** diff (the diff is part of the light editor `vermilion` too).
-  - **Engine** in core: Myers on lines behind one function, so another algorithm (histogram, in `docs/ideas.md`) can replace it; aligned rows; word-level highlights inside paired lines.
-  - **`DiffView` widget** in the editor base: side by side with filler lines, shared scroll, folding of unchanged regions.
-  - Wired in here: the Show diff button of the external-change banner (M2.4) and the Compare button of the crash-recovery question (M2.2c). Other entry points (for example comparing a document with its file on disk) and the view's details are settled in a design talk first.
+- **M2.6** diff (built; ARCHITECTURE.md 7.1, "Diff as built"; the diff is part of the light editor `vermilion` too).
+  - **Engine** in core: lines numbered through a hash table, the common start and end stripped, anchors (lines that occur once on each side, patience style), then linear-space Myers between them (`myers_diff`, the one function another algorithm such as histogram would replace). Whole lines only: no word highlights (Adam, 2026-11-27).
+  - **Engine limits**: a cap of 10,000 differing lines per gap and a work limit of 200 million steps, counted and never timed; a place past a limit is one replaced block with a note.
+  - **Limits**, each a plain message: a side over 10 MiB, a binary file, a line over the long-line limit of Settings, bytes not valid in the file's encoding, over 1,000,000 lines.
+  - **The Compare window** (`DiffWindow`, one window reused by every request): two read-only panes side by side with filler rows, whole-row colours painted by the panes themselves (A11), a stronger band for the current change, syntax colours per pane. It shows a snapshot with its time in the pane titles.
+  - **In the window**: F3 and Shift+F3, scrolling linked by row, folds of unchanged lines behind marker rows (a click, Show All or Fold Unchanged, F4), Refresh (F5), Find (Ctrl+F or the Find button), Escape.
+  - **Ways in**: Tools → Compare with Disk (Ctrl+D), the Show diff button of the external-change banner (M2.4), the Compare button of the crash-recovery question (M2.2c), and `vermilion --diff FILE1 FILE2` (alone, with its own look, when the editor is not running).
+  - **On the way**: the editor guesses a file's language from its base name and the content type of that name, so `CMakeLists.txt`, `Makefile` and `.bashrc` are coloured (A16); `.clang-format` puts braces around every body (`InsertBraces`, step 4b0); CI reuses compiled files on gate branches and, since step 14b, runs the display tests under `xvfb`.
   - The agent's Review and the per-hunk controls (M5.6b, M5.11b) use it later.
 - **M2.7c** Open Recent: a menu of the files opened last, with a way to clear it. A design talk with Adam comes first: how many entries, where the list is kept, what happens to a file that no longer exists, and whether it follows the start state of M2.7.
 - **M2.7b** the light program.
+  - **Distribution talk first (Adam, 2026-11-29).** `vermilion` is the first program we can ship, so the gate opens with a discussion with Adam of how to package and distribute it. The talk starts from what ARCHITECTURE.md 7.12 and the roadmap's M9 section decided for the release: `.deb` packages and a release zip with `install.sh`.
   - The M2 code moves into a static library and `vermilion` becomes a thin `main` over it (no `--feather` flag).
   - `vermilion [file...]`: files from the command line (done in M2.4b) and from "Open with", its own application ID, a desktop entry for text files, the single-instance rule, quits when the last document closes. It shows only File, Edit, Search, View and Help, treats the "blank window" start state as untitled, and uses recovery folder `light`.
   - A ctest checks that the executable links no VTE, libsoup, libsecret, agent or ctxmon code. Startup time is measured.
@@ -142,6 +147,12 @@ Then the page view (5a to 5m), the search highlights and the background library 
 Revised on 2026-11-23 after Adam saw the first page: the bundled Fantasque Sans Mono and the fixed 100-column page were removed (steps 5f, 5i, 5m). On 2026-11-24 the side pane moved to the left.
 Qwen wrote the `.cpp` files from specifications; headers and tests were dictated and built in the cloud first. Step 8a made the Help window tests share one registered application per test program; 8b corrected a comment in `manual_text.h`.
 After the merge, a fix on `main` made the page wrap at whole words (it still broke lines inside words, as the fixed page had); one test added.
+
+‖‖ 1888 tests (ARCHITECTURE.md 7.1, "Diff as built"). 47 steps, 1 to 14c, each one prompt and one commit, plus the CI change after step 7b1. The design talk (17 items) and the amendments A1 to A17 were decided with Adam, from the cloud probe (A7 to A9) to the details of Find (A17).
+Steps 14a to 14c came from the docs sweep and its audit: four comments that still named the File menu; the display tests, which had skipped in CI for lack of a display; and the `--help` text, which said diff window.
+The first CI run with a display still skipped 3 tests: Xvfb resets when its last client leaves, so 14b fix 1 gave it `-noreset`.
+Qwen wrote the `.cpp` files from specifications; headers and tests were dictated, built and run in the cloud first and checked with mutants. Before step 9 nothing opened the window, so Adam judged cloud screenshots; from step 9 on, his hands-on lists passed after every step that changed the program, up to Find in step 13b.
+Found on the way: GTK paints no paragraph background on an empty line (the panes paint their rows, A11), rows can be higher in one pane (scrolling by row, A12), and the editor's language guess missed whole-name files (A16). The manual gained the topic "Comparing with the file on disk", and its index was put in three groups (Adam, 2026-12-01).
 
 ## M5: Agent core (v0.3.0)
 

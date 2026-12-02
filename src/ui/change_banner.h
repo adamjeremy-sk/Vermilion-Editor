@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The strip above a document's text that says its file changed on disk, with two buttons.
+// The strip above a document's text that says its file changed on disk, with two or three buttons.
 
 #pragma once
 
@@ -14,8 +14,9 @@
 
 namespace vermilion::ui {
 
-// A horizontal box with a label and two text buttons (the first is the main answer, for example
-// "Reload"; the second the other one, for example "Keep mine"). It has the style class
+// A horizontal box with a label and three text buttons, in this order: the first is the main answer
+// (for example "Reload"), the second the other one (for example "Keep mine"), the third an extra
+// one that is shown only when it has a label (for example "Show diff"). It has the style class
 // "vm-change-banner" and starts hidden. It decides nothing: a click calls the matching callback and
 // the owner hides the banner, or not. GtkInfoBar is deprecated in GTK 4, hence a plain box.
 class ChangeBanner {
@@ -23,6 +24,7 @@ public:
     struct Callbacks {
         std::function<void()> primary;   // the first button was clicked
         std::function<void()> secondary; // the second button was clicked
+        std::function<void()> third;     // the third button was clicked
     };
 
     // The callbacks may hide the banner or show it again; they must not destroy the banner or the
@@ -34,10 +36,11 @@ public:
 
     GtkWidget* widget() const { return box_.get(); }
 
-    // Sets the text and the two button labels and makes the banner visible. Showing a banner that
-    // is already visible replaces what it says.
+    // Sets the text and the button labels and makes the banner visible. The third button is shown
+    // with `third_label` when it is not empty and hidden when it is. Showing a banner that is
+    // already visible replaces what it says, the third button included.
     void show(const std::string& text, const std::string& primary_label,
-              const std::string& secondary_label);
+              const std::string& secondary_label, const std::string& third_label);
 
     void hide();
     bool visible() const;
@@ -51,9 +54,11 @@ private:
     GtkWidget* label_ = nullptr;     // borrowed; owned by box_
     GtkWidget* primary_ = nullptr;   // borrowed; owned by box_
     GtkWidget* secondary_ = nullptr; // borrowed; owned by box_
+    GtkWidget* third_ = nullptr;     // borrowed; owned by box_
     std::string text_;
     gtkx::SignalConnection primary_clicked_;
     gtkx::SignalConnection secondary_clicked_;
+    gtkx::SignalConnection third_clicked_;
 };
 
 } // namespace vermilion::ui

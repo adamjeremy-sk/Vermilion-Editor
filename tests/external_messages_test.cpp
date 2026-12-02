@@ -64,24 +64,28 @@ TEST(ExternalMessages, ChangedButtons) {
     const BannerButtons buttons = banner_buttons(BannerKind::Changed);
     EXPECT_EQ(buttons.reload, "Reload");
     EXPECT_EQ(buttons.secondary, "Keep mine");
+    EXPECT_EQ(buttons.diff, "Show diff");
 }
 
 TEST(ExternalMessages, ReturnedButtonsAreTheChangedButtons) {
     const BannerButtons buttons = banner_buttons(BannerKind::Returned);
     EXPECT_EQ(buttons.reload, "Reload");
     EXPECT_EQ(buttons.secondary, "Keep mine");
+    EXPECT_EQ(buttons.diff, "Show diff");
 }
 
 TEST(ExternalMessages, ChangedLargeButtons) {
     const BannerButtons buttons = banner_buttons(BannerKind::ChangedLarge);
     EXPECT_EQ(buttons.reload, "Reload");
     EXPECT_EQ(buttons.secondary, "Ignore");
+    EXPECT_TRUE(buttons.diff.empty());
 }
 
 TEST(ExternalMessages, NoBannerHasNoButtons) {
     const BannerButtons buttons = banner_buttons(BannerKind::None);
     EXPECT_TRUE(buttons.reload.empty());
     EXPECT_TRUE(buttons.secondary.empty());
+    EXPECT_TRUE(buttons.diff.empty());
 }
 
 TEST(ExternalMessages, QuitLine) {

@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "core/diff_job.h"
 #include "core/document_list.h"
 #include "core/recovery_store.h"
 #include "core/text_format.h"
@@ -23,6 +24,12 @@ namespace vermilion::ui {
 // loop. Everything runs on the main loop; a copy is read on a worker thread (ui/recovery_io.h).
 // Every call to Host comes from the main loop and none comes after the prompt is destroyed: a
 // question, a read or a file time that is still on its way then ends without effect.
+//
+// Compare (M2.6, amendment A3) reads the copy on a worker thread as Recover does; a copy whose
+// text cannot be used is then asked about again as damaged, as Recover does. A whole copy goes to
+// Host::compare, and the walk waits: no question is shown until the diff window closes. Then the
+// question about the same copy is asked again, the file's time read afresh (so Compare is gone
+// when the file went meanwhile). Nothing is recovered, deleted or kept by Compare itself.
 class RecoveryPrompt {
 public:
     // A document to build from a copy: the fields of DocumentTabs::Recovered. The text has passed
@@ -40,6 +47,21 @@ public:
     struct Added {
         DocumentId id = 0;
         bool has_path = false;
+    };
+
+    // What Compare shows in the diff window: the copy against its file.
+    struct Comparison {
+        // The pane titles without their time: disk_label() and recovered_label() of the copy's
+        // name (recovery_name() of its header): "On disk: NAME", "Recovered copy: NAME".
+        std::string left_label;
+        std::string right_label;
+        // Both sides for the long-line limit of Settings, asked at every comparison (the first,
+        // and each Refresh): recovered_request() of the copy's file, its header and its text. The
+        // file is read afresh each time; the copy's text is the one read for Compare.
+        std::function<DiffRequest(std::uint64_t long_line_limit)> sides;
+        // Called at most once, when the diff window closes: the question returns. Harmless once
+        // the prompt is destroyed.
+        std::function<void()> closed;
     };
 
     struct Host {
@@ -63,6 +85,9 @@ public:
             adopt;
         // A line for the status bar.
         std::function<void(const std::string&)> message;
+        // Shows the comparison in the diff window and calls its `closed` when the window closes
+        // (DiffLauncher::compare). Called only for Compare, after the question has been answered.
+        std::function<void(Comparison)> compare;
     };
 
     RecoveryPrompt(RecoveryStore store, Host host);

@@ -22,13 +22,16 @@ KeyFilePtr new_key_file() {
 
 SettingsLoad read_into(GKeyFile* keys, const std::string& path) {
     GError* raw = nullptr;
-    if (g_key_file_load_from_file(keys, path.c_str(), G_KEY_FILE_KEEP_COMMENTS, &raw))
+    if (g_key_file_load_from_file(keys, path.c_str(), G_KEY_FILE_KEEP_COMMENTS, &raw)) {
         return SettingsLoad::Loaded;
+    }
     std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
-    if (g_error_matches(error.get(), G_FILE_ERROR, G_FILE_ERROR_NOENT))
+    if (g_error_matches(error.get(), G_FILE_ERROR, G_FILE_ERROR_NOENT)) {
         return SettingsLoad::Missing;
-    if (error->domain == G_KEY_FILE_ERROR)
+    }
+    if (error->domain == G_KEY_FILE_ERROR) {
         return SettingsLoad::Damaged;
+    }
     return SettingsLoad::Unreadable;
 }
 
@@ -51,10 +54,11 @@ SettingsLoad SettingsFile::load() {
     KeyFilePtr fresh = new_key_file();
     const SettingsLoad result = read_into(fresh.get(), path_);
     state_ = result;
-    if (result == SettingsLoad::Loaded)
+    if (result == SettingsLoad::Loaded) {
         keys_ = std::move(fresh);
-    else
+    } else {
         keys_ = new_key_file();
+    }
     return state_;
 }
 
@@ -118,13 +122,15 @@ void SettingsFile::remember(const char* group, const char* key, const char* text
 }
 
 Status SettingsFile::save() {
-    if (changes_.empty())
+    if (changes_.empty()) {
         return ok_status();
+    }
 
     KeyFilePtr merged = new_key_file();
     const SettingsLoad on_disk = read_into(merged.get(), path_);
-    if (on_disk == SettingsLoad::Unreadable)
+    if (on_disk == SettingsLoad::Unreadable) {
         return Status::err(Error{"Could not read " + path_ + " before saving the settings"});
+    }
 
     g_autofree char* folder = g_path_get_dirname(path_.c_str());
     if (g_mkdir_with_parents(folder, 0700) != 0) {
@@ -140,9 +146,10 @@ Status SettingsFile::save() {
         merged = new_key_file();
     }
 
-    for (const Change& change : changes_)
+    for (const Change& change : changes_) {
         g_key_file_set_value(merged.get(), change.group.c_str(), change.key.c_str(),
                              change.value.c_str());
+    }
 
     gsize length = 0;
     g_autofree char* text = g_key_file_to_data(merged.get(), &length, nullptr);

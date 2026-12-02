@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -44,38 +45,78 @@ RecoveryItem damaged_item() {
 
 TEST(RecoveryAnswers, AValidCopyOffersRecoverDiscardAndDecideLater) {
     EXPECT_TRUE(
-        vermilion::recovery_answers(valid_item(), false) ==
+        vermilion::recovery_answers(valid_item(), false, false) ==
         (Answers{RecoveryAnswer::Recover, RecoveryAnswer::Discard, RecoveryAnswer::DecideLater}));
 }
 
 TEST(RecoveryAnswers, RecoverAllComesBeforeDecideLaterWhenOffered) {
-    EXPECT_TRUE(vermilion::recovery_answers(valid_item(), true) ==
+    EXPECT_TRUE(vermilion::recovery_answers(valid_item(), true, false) ==
                 (Answers{RecoveryAnswer::Recover, RecoveryAnswer::Discard,
+                         RecoveryAnswer::RecoverAll, RecoveryAnswer::DecideLater}));
+}
+
+TEST(RecoveryAnswers, CompareComesRightAfterRecoverWhenOffered) {
+    EXPECT_TRUE(vermilion::recovery_answers(valid_item(), false, true) ==
+                (Answers{RecoveryAnswer::Recover, RecoveryAnswer::Compare, RecoveryAnswer::Discard,
+                         RecoveryAnswer::DecideLater}));
+    EXPECT_TRUE(vermilion::recovery_answers(valid_item(), true, true) ==
+                (Answers{RecoveryAnswer::Recover, RecoveryAnswer::Compare, RecoveryAnswer::Discard,
                          RecoveryAnswer::RecoverAll, RecoveryAnswer::DecideLater}));
 }
 
 TEST(RecoveryAnswers, ADamagedCopyOffersOnlyDiscardAndDecideLater) {
     Answers expected{RecoveryAnswer::Discard, RecoveryAnswer::DecideLater};
-    EXPECT_TRUE(vermilion::recovery_answers(damaged_item(), false) == expected);
-    EXPECT_TRUE(vermilion::recovery_answers(damaged_item(), true) == expected);
+    for (bool all : {false, true}) {
+        for (bool compare : {false, true}) {
+            EXPECT_TRUE(vermilion::recovery_answers(damaged_item(), all, compare) == expected);
+        }
+    }
 }
 
 TEST(RecoveryAnswers, DecideLaterIsAlwaysTheLastButton) {
     for (bool all : {false, true}) {
-        EXPECT_TRUE(vermilion::recovery_answers(valid_item(), all).back() ==
-                    RecoveryAnswer::DecideLater);
-        EXPECT_TRUE(vermilion::recovery_answers(damaged_item(), all).back() ==
-                    RecoveryAnswer::DecideLater);
+        for (bool compare : {false, true}) {
+            EXPECT_TRUE(vermilion::recovery_answers(valid_item(), all, compare).back() ==
+                        RecoveryAnswer::DecideLater);
+            EXPECT_TRUE(vermilion::recovery_answers(damaged_item(), all, compare).back() ==
+                        RecoveryAnswer::DecideLater);
+        }
     }
 }
 
 TEST(RecoveryAnswers, EveryButtonHasItsLabel) {
     EXPECT_EQ(std::string(vermilion::recovery_answer_label(RecoveryAnswer::Recover)), "Recover");
+    EXPECT_EQ(std::string(vermilion::recovery_answer_label(RecoveryAnswer::Compare)), "Compare");
     EXPECT_EQ(std::string(vermilion::recovery_answer_label(RecoveryAnswer::Discard)), "Discard");
     EXPECT_EQ(std::string(vermilion::recovery_answer_label(RecoveryAnswer::RecoverAll)),
               "Recover All");
     EXPECT_EQ(std::string(vermilion::recovery_answer_label(RecoveryAnswer::DecideLater)),
               "Decide Later");
+}
+
+TEST(RecoveryCanCompare, NeedsAValidCopyOfALocalFileWhoseTimeWasRead) {
+    const std::optional<std::int64_t> now = 1794450001123456;
+    EXPECT_TRUE(vermilion::recovery_can_compare(valid_item(), now));
+    EXPECT_FALSE(vermilion::recovery_can_compare(valid_item(), std::nullopt)) << "the file is gone";
+    RecoveryItem untitled = valid_item();
+    untitled.header.uri = std::nullopt;
+    untitled.header.title = "Untitled 3";
+    EXPECT_FALSE(vermilion::recovery_can_compare(untitled, now));
+    RecoveryItem remote = valid_item();
+    remote.header.uri = "sftp://host/home/adam/notes/todo.txt";
+    EXPECT_FALSE(vermilion::recovery_can_compare(remote, now));
+    EXPECT_FALSE(vermilion::recovery_can_compare(damaged_item(), now));
+    RecoveryItem unreadable = valid_item();
+    unreadable.damaged = true;
+    EXPECT_FALSE(vermilion::recovery_can_compare(unreadable, now)) << "damaged, with its file";
+}
+
+TEST(RecoveryCanCompare, DoesNotNeedTheCopyToRecordAFileTime) {
+    RecoveryItem item = valid_item();
+    item.header.file_mtime_us = std::nullopt;
+    EXPECT_TRUE(vermilion::recovery_can_compare(item, 1794450001123456));
+    item.header.file_mtime_us = 1794450001123456;
+    EXPECT_TRUE(vermilion::recovery_can_compare(item, 1794450009999999)) << "a changed file";
 }
 
 TEST(RecoveryTextCheck, AcceptsTextThatTheBufferTakes) {

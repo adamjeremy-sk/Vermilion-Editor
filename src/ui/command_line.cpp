@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The command line of a launch: its files, the questions on the terminal, the files created.
+// The command line of a launch: its files, the questions on the terminal, the files created, and
+// the two files of `vermilion --diff`.
 
 #include "ui/command_line.h"
 
@@ -200,8 +201,8 @@ void CommandLineHandler::Launch::release() {
     }
 }
 
-CommandLineHandler::CommandLineHandler(GApplication* app, Done done)
-    : app_(app), done_(std::move(done)) {}
+CommandLineHandler::CommandLineHandler(GApplication* app, Done done, Compare compare)
+    : app_(app), done_(std::move(done)), compare_(std::move(compare)) {}
 
 CommandLineHandler::~CommandLineHandler() = default;
 
@@ -212,6 +213,21 @@ void CommandLineHandler::handle(GApplicationCommandLine* cmdline) {
         launches_.end());
     launches_.push_back(std::make_unique<Launch>(*this, cmdline));
     launches_.back()->start();
+}
+
+int CommandLineHandler::compare(GApplicationCommandLine* cmdline) {
+    const DiffFiles files = make_diff_files(argument_files(cmdline));
+    if (!files.messages.empty()) {
+        for (const std::string& message : files.messages) {
+            g_application_command_line_printerr(cmdline, "%s\n", message.c_str());
+        }
+        return 1;
+    }
+    // The launching process waits while a reference on its command line is held.
+    auto held = std::make_shared<gtkx::ObjectPtr<GApplicationCommandLine>>(
+        gtkx::ObjectPtr<GApplicationCommandLine>::ref(cmdline));
+    compare_(files, [held] { held->reset(); });
+    return 0;
 }
 
 } // namespace vermilion::ui

@@ -47,32 +47,37 @@ public:
     explicit operator bool() const { return is_ok(); }
 
     T& value() & {
-        if (storage_.index() != 0)
+        if (storage_.index() != 0) {
             die("Result::value() called on an error");
+        }
         return std::get<0>(storage_);
     }
 
     const T& value() const& {
-        if (storage_.index() != 0)
+        if (storage_.index() != 0) {
             die("Result::value() called on an error");
+        }
         return std::get<0>(storage_);
     }
 
     T value() && {
-        if (storage_.index() != 0)
+        if (storage_.index() != 0) {
             die("Result::value() called on an error");
+        }
         return std::move(std::get<0>(storage_));
     }
 
     const Error& error() const {
-        if (storage_.index() != 1)
+        if (storage_.index() != 1) {
             die("Result::error() called on a success");
+        }
         return std::get<1>(storage_);
     }
 
     T value_or(T fallback) const& {
-        if (is_ok())
+        if (is_ok()) {
             return std::get<0>(storage_);
+        }
         return std::move(fallback);
     }
 };

@@ -16,6 +16,8 @@ const char* recovery_answer_label(RecoveryAnswer answer) {
     switch (answer) {
     case RecoveryAnswer::Recover:
         return "Recover";
+    case RecoveryAnswer::Compare:
+        return "Compare";
     case RecoveryAnswer::Discard:
         return "Discard";
     case RecoveryAnswer::RecoverAll:
@@ -26,10 +28,18 @@ const char* recovery_answer_label(RecoveryAnswer answer) {
     return "";
 }
 
-std::vector<RecoveryAnswer> recovery_answers(const RecoveryItem& item, bool can_recover_all) {
+bool recovery_can_compare(const RecoveryItem& item, std::optional<std::int64_t> current_mtime_us) {
+    return !item.damaged && recovery_path(item.header).has_value() && current_mtime_us.has_value();
+}
+
+std::vector<RecoveryAnswer> recovery_answers(const RecoveryItem& item, bool can_recover_all,
+                                             bool can_compare) {
     std::vector<RecoveryAnswer> answers;
     if (!item.damaged) {
         answers.push_back(RecoveryAnswer::Recover);
+    }
+    if (!item.damaged && can_compare) {
+        answers.push_back(RecoveryAnswer::Compare);
     }
     answers.push_back(RecoveryAnswer::Discard);
     if (!item.damaged && can_recover_all) {

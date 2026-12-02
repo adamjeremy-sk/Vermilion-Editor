@@ -7,4 +7,16 @@
   <description>The classic scheme with a light blue band on the cursor's line.</description>
   <style name="current-line" background="#DCE6F5"/>
   <style name="current-line-number" foreground="#8A8A8A" background="#DCE6F5"/>
+  <!-- The rows of the diff panes, painted below the text (amendment A11; Adam, 2026-11-29). -->
+  <style name="vermilion:diff-removed" line-background="#FFC8C8"/>
+  <style name="vermilion:diff-added" line-background="#C8F0C8"/>
+  <style name="vermilion:diff-changed" line-background="#FFEC9E"/>
+  <style name="vermilion:diff-filler" line-background="#E2E2E2"/>
+  <!-- A marker row and its text (amendment A13; Adam, 2026-11-30). -->
+  <style name="vermilion:diff-marker" line-background="#CFCFCF" foreground="#505050"/>
+  <!-- The band of the current change: its rows, stronger (M2.6 step 7; Adam, 2026-11-29). -->
+  <style name="vermilion:diff-current-removed" line-background="#FF9494"/>
+  <style name="vermilion:diff-current-added" line-background="#8CDC8C"/>
+  <style name="vermilion:diff-current-changed" line-background="#FFD84D"/>
+  <style name="vermilion:diff-current-filler" line-background="#CACACA"/>
 </style-scheme>

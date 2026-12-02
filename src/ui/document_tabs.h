@@ -108,6 +108,12 @@ public:
     // the observer (a recovery copy of the text) and the window. Nothing for an unknown id.
     void note_deleted_on_disk(DocumentId id);
 
+    // The document's deleted_on_disk mark was just cleared in the list while it kept its text (its
+    // file came back): refreshes its tab and tells the window (its commands follow). The observer
+    // is not told: the text keeps its recovery copy while it has unsaved changes. Nothing for an
+    // unknown id.
+    void note_back_on_disk(DocumentId id);
+
     // Closes the tab without asking; an unknown id is ignored.
     void close(DocumentId id);
 

@@ -65,8 +65,9 @@ std::vector<std::string> samples() {
     std::string long_text;
     for (int i = 0; i < 3000; ++i) {
         long_text.push_back(static_cast<char>('a' + (i * 5 + i / 11) % 26));
-        if (i % 61 == 60)
+        if (i % 61 == 60) {
             long_text.push_back('\n');
+        }
     }
     all.push_back(long_text);
     return all;

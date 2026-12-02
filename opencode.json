@@ -11,7 +11,7 @@
         "qwen3.8-27b": {
           "name": "Qwen3.8-27B (local)",
           "limit": {
-            "context": 131072,
+            "context": 111072,
             "output": 8192
           }
         }

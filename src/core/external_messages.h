@@ -31,13 +31,16 @@ std::string deleted_message(const std::string& title);
 // None:         empty.
 std::string banner_text(BannerKind kind, const std::string& title);
 
-// The two button labels of the banner.
+// The button labels of the banner.
 struct BannerButtons {
     std::string reload;    // always "Reload"
     std::string secondary; // "Keep mine" for Changed and Returned, "Ignore" for ChangedLarge
+    // "Show diff" for Changed and Returned; empty for ChangedLarge, whose file is over the 10 MiB
+    // that the diff window compares, so the banner has no third button.
+    std::string diff;
 };
 
-// Both labels empty for None.
+// Every label empty for None.
 BannerButtons banner_buttons(BannerKind kind);
 
 // The extra line in the quit question of an edited tab whose file also changed on disk:

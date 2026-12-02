@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The main window's part of the start-up question about recovery copies: it gives the prompt its
-// Host and nothing else; the walk and its rules are in recovery_prompt.cpp.
+// The main window's part of the start-up question about recovery copies: the prompt's Host, and
+// its Compare shown in the diff window; the walk and its rules are in recovery_prompt.cpp.
 
 #include <cstdint>
 #include <functional>
@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/diff_job.h"
 #include "core/recovery_blank.h"
 #include "core/recovery_store.h"
 #include "ui/close_dialog.h"
@@ -36,6 +37,9 @@ void MainWindow::offer_recovery() {
         return recovery_.adopt(id, recovery_id, file_mtime_us);
     };
     host.message = [this](const std::string& message) { status_.show_message(message); };
+    host.compare = [this](RecoveryPrompt::Comparison comparison) {
+        compare_recovered(std::move(comparison));
+    };
     prompt_ = std::make_unique<RecoveryPrompt>(
         RecoveryStore(default_recovery_root(), RecoveryProgram::Light), std::move(host));
     prompt_->start();
@@ -66,6 +70,24 @@ RecoveryPrompt::Added MainWindow::add_recovered_document(RecoveryPrompt::Documen
     DocumentId id = tabs_.add_recovered(std::move(recovered));
     const DocumentRecord* record = list_.find(id); // borrowed
     return RecoveryPrompt::Added{id, record != nullptr && !record->path.empty()};
+}
+
+// Every comparison (the first and each Refresh) asks for both sides with the long-line limit that
+// Settings has then. The diff window is transient for this window and destroyed with it, so the
+// launcher lets go of the request, and drops the return, before this object is gone.
+void MainWindow::compare_recovered(RecoveryPrompt::Comparison comparison) {
+    DiffLauncher::Request request;
+    request.parent = window_;
+    request.left_label = std::move(comparison.left_label);
+    request.right_label = std::move(comparison.right_label);
+    request.take = [this, sides = std::move(comparison.sides)]() -> std::optional<DiffRequest> {
+        if (!sides) {
+            return std::nullopt;
+        }
+        return sides(long_line_limit_);
+    };
+    request.closed = std::move(comparison.closed);
+    diff_.compare(std::move(request));
 }
 
 } // namespace vermilion::ui

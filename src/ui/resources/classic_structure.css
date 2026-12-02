@@ -339,3 +339,10 @@ window.vm-goto .vm-find-problem {
 window.vm-ask .vm-ask-message {
     font-weight: bold;
 }
+
+/* The diff window (M2.6): it also has the class vm-main, so its buttons, wells, status line and
+   chassis come from the rules above; the bar of buttons at the top has a little padding, as in
+   Help. */
+window.vm-diff .vm-diff-bar {
+    padding: 4px;
+}
