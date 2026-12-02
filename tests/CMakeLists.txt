@@ -591,6 +591,33 @@ target_link_libraries(vermilion_diff_window_tests PRIVATE
     PkgConfig::GTKSOURCEVIEW5)
 gtest_discover_tests(vermilion_diff_window_tests)
 
+# Find in the diff window on a real display (the tests skip without one): the pane it searches,
+# the search following the focus and the panes' new texts, and its window; and the selection rule
+# of the Find window, which needs no display.
+add_executable(vermilion_diff_find_tests diff_find_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_find.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/find_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/search_controller.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/search_session.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/source_language.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_view_folds.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_scroll.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_pane.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_pane_folds.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_folds.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_colours.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_text_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/editor_scheme.cpp)
+target_link_libraries(vermilion_diff_find_tests PRIVATE
+    GTest::gtest_main
+    vermilion_core
+    vermilion_gtkx
+    vermilion_resources
+    vermilion_warnings
+    PkgConfig::GTKSOURCEVIEW5)
+gtest_discover_tests(vermilion_diff_find_tests)
+
 # The diff launcher on a real display (the tests skip without one): the one diff window and the
 # comparisons shown in it, run on a worker thread.
 add_executable(vermilion_diff_launcher_tests diff_launcher_test.cpp

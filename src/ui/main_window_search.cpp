@@ -15,16 +15,8 @@
 #include "core/search_messages.h"
 #include "ui/editor_page.h"
 #include "ui/gtkx/signal.h"
-#include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
-
-namespace {
-
-// A selection longer than this is never copied as the search text.
-constexpr int kMaxSelectionChars = 256;
-
-} // namespace
 
 void MainWindow::sync_search_buffer() {
     EditorPage* editor = tabs_.active_editor(); // borrowed
@@ -36,19 +28,7 @@ std::optional<std::string> MainWindow::selected_search_text() const {
     if (editor == nullptr) {
         return std::nullopt;
     }
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(editor->buffer());
-    GtkTextIter start;
-    GtkTextIter end;
-    if (gtk_text_buffer_get_selection_bounds(buffer, &start, &end) == FALSE) {
-        return std::nullopt;
-    }
-    if (gtk_text_iter_get_line(&start) != gtk_text_iter_get_line(&end)) {
-        return std::nullopt;
-    }
-    if (gtk_text_iter_get_offset(&end) - gtk_text_iter_get_offset(&start) > kMaxSelectionChars) {
-        return std::nullopt;
-    }
-    return gtkx::take_string(gtk_text_buffer_get_text(buffer, &start, &end, FALSE));
+    return selected_find_text(GTK_TEXT_BUFFER(editor->buffer()));
 }
 
 void MainWindow::focus_active_view() {

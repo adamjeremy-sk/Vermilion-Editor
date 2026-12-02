@@ -16,6 +16,15 @@
 
 namespace vermilion::ui {
 
+// The longest selection, in characters, that becomes the Find window's text.
+inline constexpr int kMaxFindSelectionChars = 256;
+
+// The text that the selection of `buffer` (borrowed) gives the Find window when it opens: the
+// selected characters (hidden ones left out) when the selection lies on one line and has at most
+// kMaxFindSelectionChars characters; nothing without a selection, for a selection over two lines
+// or more, or for a longer one. The main window and the diff window both open Find with it.
+std::optional<std::string> selected_find_text(GtkTextBuffer* buffer);
+
 // A small non-modal window over the main window (ARCHITECTURE.md 7.10; Adam's design talk of
 // 2026-11-13). It holds no search state of its own: the text, the three checkboxes and the status
 // line live in the SearchController that the main window owns and that the Replace window will
