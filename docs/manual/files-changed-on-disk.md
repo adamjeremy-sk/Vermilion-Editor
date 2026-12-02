@@ -9,9 +9,11 @@ another editor. Vermilion looks at the file of the tab you are working in and te
   because the new text is the new starting point.
 - **A document with unsaved changes** gets a bar above the text: "“name” changed on disk." **Reload** replaces your
   text with the file's. **Keep mine** keeps your text; the bar goes away and does not come back until the file changes
-  again.
+  again. **Show diff** shows your text against the file in the Compare window (see
+  [Comparing with the file on disk](comparing-with-disk.md)) and leaves the bar as it is.
 - **A file over 10 MB** is never reloaded behind your back, even when the document has no changes. The bar says that
-  it is large and was not reloaded; **Reload** reloads it and **Ignore** keeps the text as it is.
+  it is large and was not reloaded; **Reload** reloads it and **Ignore** keeps the text as it is. This bar has no Show
+  diff, because the Compare window does not compare files over 10 MB.
 - When the reloaded file looks binary or has a very long line, Vermilion asks "Reload Anyway" or "Cancel" first, as
   when opening a file. If the encoding found is not the one the document had, the status bar says so, unless you chose
   the encoding yourself.
@@ -27,7 +29,7 @@ the time and the size of the file, then its contents, and acts only when the tex
   recovery](crash-recovery.md)).
 - If the file comes back, a document without changes is reloaded by itself; otherwise the bar says "“name” is back on
   disk after it was deleted or moved." **Reload** takes the file's text; **Keep mine** keeps yours, marked as changed
-  so that Save writes it.
+  so that Save writes it; **Show diff** compares the two.
 - Save works as usual: it writes the file again.
 
 ## Which tabs are watched
@@ -49,6 +51,9 @@ Reloads the active document from its file by hand, also when the file did not ch
   With the box ticked, Reload goes ahead and later large files reload without the question.
 - The command is greyed out for an untitled document, while the document loads or saves, and during a Replace All.
 - Cancel, Escape and the window's close button leave everything as it was.
+
+To see what differs before you reload, use Tools → Compare with Disk (Ctrl+D); see
+[Comparing with the file on disk](comparing-with-disk.md).
 
 ## The setting
 The "Do not ask again" box is stored in the settings file, `~/.config/vermilion/settings.ini` (or under

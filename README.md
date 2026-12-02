@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>Progress</strong>: <code>█████░░░░░░░░░░░░░░░</code> 25% (weighted: M0 and M1 done; M2 12 of 16) (<a href="docs/roadmap.md">roadmap</a>)
+  <strong>Progress</strong>: <code>█████░░░░░░░░░░░░░░░</code> 26% (weighted: M0 and M1 done; M2 13 of 16) (<a href="docs/roadmap.md">roadmap</a>)
 </p>
 
 <p align="center">
@@ -20,13 +20,14 @@
 
 > **Status: pre-alpha.** It opens, edits and saves files, finds and replaces text, recovers documents after a crash,
 > reloads files that change on disk, opens files given on the command line, has a Settings window with Light, Dark and
-> Follow system colours, and a Help window with contents and search.
+> Follow system colours, a Help window with contents and search, and a Compare window that shows a document beside its
+> file on disk (or two files, with `vermilion --diff`).
 > It is not ready for daily use, and everything marked "Planned" is a plan. See [Status](#status).
-> Next: the diff view (M2.6). 1517 tests.
+> Next: window size and start state (M2.7). 1888 tests.
 
 <p align="center">
-  <img src="res/github/vermilion-m2.5b-finished.png" width="800" alt="Vermilion Editor: the Help window with its Contents tree open on the topic Using the manual, the main window editing help_search.cpp with C++ highlighting, and the About dialog">
-  <br><em>The build at M2.5b: the Help window with the Contents tree and the topic "Using the manual"; the editor with a C++ file; the About dialog.</em>
+  <img src="res/github/vermilion-m2.6-finished.png" width="800" alt="Vermilion Editor: the Compare window showing diff_folds.cpp on disk beside the editor's text, with two added lines in green (a comment and a blank line) and its Find window open on the comment; the Help window with its Contents tree open on the topic Command-line options; the main window editing diff_folds.cpp with C++ highlighting; and the About dialog">
+  <br><em>The build at M2.6: the Compare window with two added lines and its Find window; the Help window on "Command-line options"; the editor with the same C++ file; the About dialog.</em>
 </p>
 
 ---
@@ -81,7 +82,7 @@ column is plans: the version in brackets is the release meant to bring each one,
 | AI agent | Planned (0.3.0) | Yes | Yes |
 | Local models | Planned (0.3.0), llama.cpp | Yes | Yes, Ollama and llama.cpp |
 | Outside agents | Planned (post 1.0.0), through MCP | Yes, through ACP | Yes, through MCP |
-| Diff view | In progress | Yes | Yes |
+| Diff view | Built: side by side, with folds and Find | Yes | Yes |
 | Git | Planned (post 1.0.0) | Yes | Yes |
 | Terminal | Planned (0.4.0) | Yes | Yes |
 | Debugger | Planned (0.5.0) | Yes | — |
@@ -98,9 +99,10 @@ A dash (—) means the feature is not offered, or the project's own documentatio
 ---
 
 ## Status
-M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 12 of 16 gates. The latest, M2.5b,
-rebuilt the Help window with a Contents tree, a Search tab, Back, Forward and Hide. 1517 tests, all passing at the last
-commit. Next: M2.6 (diff). Everything after M2 is designed, not started. There are no releases yet.
+M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 13 of 16 gates. The latest, M2.6,
+added the Compare window: a document against its file on disk, a recovery copy against its file, or two files with
+`vermilion --diff`, side by side with folds and Find. 1888 tests, all passing at the last commit. Next: M2.7 (window size
+and start state). Everything after M2 is designed, not started. There are no releases yet.
 
 ### Built so far
 Each row is one finished gate; the test count is the total after that gate.
@@ -121,6 +123,7 @@ Each row is one finished gate; the test count is the total after that gate.
 | M2.4b, command line | `vermilion file1 file2 ...` opens every file in its own tab, also in a running window; a missing file is asked about on the terminal and created on a yes; folders are refused; `--help` | 1016 |
 | M2.5, settings | Tools → Settings… (Ctrl+Comma): colour mode Light, Dark or Follow system (the whole window and the editor colours follow it, also when the desktop changes), highlight the current line, editor font, tab width 4 or 8, the large-file questions; OK, Cancel and Apply; saved in `settings.ini` | 1235 |
 | M2.5b, Help window | The manual in a window with a Contents tree and a Search tab (match case, whole word, regex; highlights on every page; F3), Back, Forward and Hide; the page follows the window width in the system monospace font; the manual is read in the background after start | 1517 |
+| M2.6, diff | The Compare window: Tools → Compare with Disk (Ctrl+D), the banner's Show diff, the recovery question's Compare and `vermilion --diff`; whole lines coloured, F3 between changes, both sides scroll together, unchanged lines folded, Refresh and Find; the comparison runs on a worker thread (anchors, then Myers between them). The editor now also colours files such as `CMakeLists.txt` and `Makefile` | 1888 |
 
 ---
 
@@ -147,8 +150,8 @@ One window, one opened folder. The right-hand stack has the directory sidebar (*
 (which also exists as a standalone program). The bottom panel has build output, problems, terminals and the debugger
 views. There is no toolbar: every command is a menu item that shows its shortcut.
 
-Today (after M2.5b) the window has the menu bar, tabs, the editor, the status bar, the search windows, the Settings
-window and the Help window. The right-hand stack arrives with M3, the bottom panel with M4, the Agent tab with M5 and
+Today (after M2.6) the window has the menu bar, tabs, the editor, the status bar, the search windows, the Settings
+window, the Help window and the Compare window. The right-hand stack arrives with M3, the bottom panel with M4, the Agent tab with M5 and
 the ctxmon tab with M6.
 
 ---
@@ -162,18 +165,18 @@ Rows marked Built exist today; everything else is a plan.
 | Tabs, open and save | Built (M2.2) | Line endings are detected and kept (LF for new files); the Line Ending button converts |
 | Encodings | Built (M2.2) | UTF-8, else UTF-16 (with its mark), Windows-1252 or Latin-1; the Encoding button offers "Reopen as…" and "Save as…" |
 | Safe saving | Built (M2.2) | Written beside the original, flushed, then swapped in, so a crash or a full disk never leaves half a file. Closing or quitting with edited documents asks Save, Close Without Saving or Cancel |
-| Crash recovery | Built (M2.2c) | Edited documents are copied to recovery files; the next start offers Recover, Discard or Decide Later, with the time of the copy and whether the file changed |
-| Syntax highlighting | Built (M2.2, M2.5) | GtkSourceView; the language is guessed from the file name; the classic scheme in light mode and a dark scheme in dark mode. Choosing the language by hand is not built |
+| Crash recovery | Built (M2.2c) | Edited documents are copied to recovery files; the next start offers Recover, Compare (M2.6), Discard or Decide Later, with the time of the copy and whether the file changed |
+| Syntax highlighting | Built (M2.2, M2.5, M2.6) | GtkSourceView; the language is guessed from the file's name, whole names such as `CMakeLists.txt` and `Makefile` included; the classic scheme in light mode and a dark scheme in dark mode. Choosing the language by hand is not built |
 | Classic Windows 2000 look | Built (M2.1, M2.5) | One stylesheet over the GTK theme, system fonts, square bevelled controls, in a light and a dark palette; the colour mode is a setting (Light, Dark, Follow system) |
 | Keyboard first | Built (M2.1 to M2.3) | Gedit-style status bar, no toolbar, every command a menu item with its shortcut. Build and debug keys come with their features |
 | Fixed-width tabs | Built (M2.1) | Close button at the right edge, an unsaved marker, drag to reorder; a tab is never closed on its own |
 | Large files | Built (M2.2) | Loaded in the background, highlighting switched on afterwards: a 50 MB C++ file opens in about 4 s instead of 87. A binary file or a line over 350,000 characters asks "Open anyway / Cancel" |
 | Manual inside the program | Built (M2.2b, M2.5b) | Help → Index (F1): the topics of `docs/manual` in a read-only Help window, with links |
 | Search, replace, go to line | Built (M2.3) | Find (Ctrl+F), Replace (Ctrl+H), Go to Line (Ctrl+G, `line` or `line:column`); match case, whole word, regular expressions; match count; F3 and Shift+F3; Replace All is one Undo step |
-| External changes | Built (M2.4) | A clean tab reloads by itself when its file changes (up to 10 MB); an edited or large tab shows a bar with Reload and Keep mine. A deleted file keeps its tab and text. File → Reload from Disk (Ctrl+R); "Do not ask again" is kept in `settings.ini` |
+| External changes | Built (M2.4) | A clean tab reloads by itself when its file changes (up to 10 MB); an edited or large tab shows a bar with Reload and Keep mine (and Show diff since M2.6, but not for a large file). A deleted file keeps its tab and text. File → Reload from Disk (Ctrl+R); "Do not ask again" is kept in `settings.ini` |
 | Settings | Built (M2.5) | Tools → Settings… or Ctrl+Comma: colour mode (Light, Dark, Follow system), the current-line band, the editor font (the system monospace font unless you pick one), tab width 4 or 8, the large-file questions; OK, Cancel and Apply; the change shows at once, with no restart |
 | Help window | Built (M2.5b) | A side pane with a Contents tree and a Search tab, Back, Forward and Hide, a status line for the search. The page uses the system monospace font and the program's own colours, wraps to the window width and zooms |
-| Diff view | Planned (M2.6) | Side by side with folding; opened from the external-change banner and the crash-recovery question |
+| Diff view | Built (M2.6) | The Compare window: a document against its file on disk (Tools → Compare with Disk, Ctrl+D, or the bar's Show diff), a recovery copy against its file, or `vermilion --diff FILE1 FILE2`. Side by side with coloured lines, F3 between changes, folded unchanged lines, Refresh and Find |
 | Open Recent | Planned (M2.7c) | File → Open Recent, with a way to clear the list |
 | The light program | Planned (M2.7b) | `vermilion` as a plain editor for quick edits, a replacement for gedit or Mousepad; both programs are built from the same editor code |
 
@@ -272,7 +275,7 @@ gates that create them.
 | Per-project settings | `<folder>/.vermilion/project.json`, `<folder>/PROJECT.md` |
 | Chat archive | `~/.local/share/vermilion/chats/` |
 | Revert snapshots | `~/.cache/vermilion/snapshots/` |
-| Editor colour scheme (a copy written on first use) | `~/.cache/vermilion/styles/` |
+| Editor colour schemes, light and dark, which also hold the Compare window's colours (copies written on first use) | `~/.cache/vermilion/styles/` |
 | Crash recovery copies | `~/.local/state/vermilion/recovery/` |
 | Request log | `~/.local/state/vermilion/requests.log` |
 | API keys | not stored: `agent.json` names an environment variable |
@@ -299,6 +302,9 @@ ctest --test-dir build --output-on-failure
 
 - The test run includes two repository checks: `SourceCheck.Repo` (licence header, purpose comment and size of every source
   file) and `Format.Check` (`clang-format --dry-run --Werror`; skipped, not failed, when clang-format is missing).
+- Tests that need a display (the windows, the Compare window's panes, the Help window) skip themselves when there is
+  none. GitHub Actions runs them under a virtual X server (`xvfb-run`) with a session bus of their own
+  (`dbus-run-session`), and fails the run if one skipped for lack of a display.
 - GitHub Actions runs the same steps on a clean Ubuntu 24.04 for every push to `main` and to the `gate/**` branches, and for every pull request to `main`, with the tests 4 at a time. A gate branch reuses the compiled files of its last run (ccache), and a push that changes only documents runs nothing; `main` builds from nothing.
 - `librsvg2-bin` provides `rsvg-convert`, which the build uses to render the application icons from `res/vedt/`. CMake stops
   at configure with the package name if it is missing.
@@ -315,11 +321,11 @@ ctest --test-dir build --output-on-failure
 
 | Path | Contents |
 |---|---|
-| `src/core/` | UI-free logic: the document list, text scanner and encodings, the manual's parser, page text, outline, search and result rows and page history, search options, replacement rules, Go to Line, message texts, the external-change policy and file hashing, the settings file and its keys, the command-line open queue, crash-recovery logic, logging, the `Result` type. Planned: diff and permission engines, build presets, the debug client, slash commands, cost, archive. No GTK headers |
+| `src/core/` | UI-free logic: the document list, text scanner and encodings, the manual's parser, page text, outline, search and result rows and page history, search options, replacement rules, Go to Line, message texts, the external-change policy and file hashing, the settings file and its keys, the command-line open queue, crash-recovery logic, the diff engine with its rows, sides, messages and the `--diff` arguments, logging, the `Result` type. Planned: the permission engine, build presets, the debug client, slash commands, cost, archive. No GTK headers |
 | `src/ctxmon/core/` | ctxmon logic, UI-free: log lines, server responses, server state and warnings, graph geometry, VRAM readers. No GTK headers |
 | `src/ctxmon/ui/` | *(M6)* The ctxmon cards, graphs and terminal, shared by the ctxmon tab and the standalone `ctxmon` |
 | `src/agent/` | The provider adapter, the agent loop, the tool registry. No GTK headers |
-| `src/ui/` | The GTK application: main window and actions, tabs and editor pages, the open and save flow, the search windows and Replace All job, the Settings window, the external-change controller and banner, crash-recovery prompts, the status bar, the Help window (page view, Contents and Search tabs), the background loading of the manual, and the compiled-in resources. `gtkx/` is a small helper layer (reference pointer, signal connection by lambda, string conversion, a guard for asynchronous callbacks) |
+| `src/ui/` | The GTK application: main window and actions, tabs and editor pages, the open and save flow, the search windows and Replace All job, the Settings window, the external-change controller and banner, crash-recovery prompts, the status bar, the Help window (page view, Contents and Search tabs), the background loading of the manual, the Compare window (its panes, linked scrolling, folds, Find and the launcher that runs the comparisons), and the compiled-in resources. `gtkx/` is a small helper layer (reference pointer, signal connection by lambda, string conversion, a guard for asynchronous callbacks) |
 | `tests/` | GoogleTest tests; `tests/ctxmon/` has sample llama.cpp logs and responses and fake GPU sysfs trees in `fixtures/` |
 | `tools/` | Repository checks run by `ctest` (`check_sources.sh`, `check_format.sh`) and `ctxmon_oracle.py` (until M6.6) |
 | `.github/workflows/` | `ci.yml`: configure, build and the full test run on GitHub Actions |

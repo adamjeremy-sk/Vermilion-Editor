@@ -3,7 +3,9 @@
 ## The window
 From top to bottom: the menu bar (File, Edit, Search, View, Tools, Help), the document tabs with the editor, and the status
 bar. There is no toolbar: every command is in a menu, and the menu shows its shortcut. Hold Alt to see the underlined
-access letters in the menu bar. Tools → Settings… (Ctrl+Comma) opens the Settings window (see [Settings](settings.md)). Help → Index (F1) opens this manual; Help → About shows the program's icon, version
+access letters in the menu bar. Tools → Compare with Disk (Ctrl+D) shows the active document against its file (see
+[Comparing with the file on disk](comparing-with-disk.md)). Tools → Settings… (Ctrl+Comma) opens the Settings window (see
+[Settings](settings.md)). Help → Index (F1) opens this manual; Help → About shows the program's icon, version
 and licence.
 
 ## Documents and tabs

@@ -21,6 +21,11 @@ not cost you your text.
   shown. The question names the document, says "(2 of 3)" when more than one is waiting, shows when the copy was made and,
   for a document that belongs to a file, which file and whether the file has changed since.
 - **Recover** opens the text in a new tab, marked as changed.
+- **Compare** shows the copy against its file in the Compare window (see
+  [Comparing with the file on disk](comparing-with-disk.md)). The question waits while the window is open and comes back,
+  about the same copy, when you close it; if the file has gone by then, it comes back without Compare. Compare is offered
+  only for a copy of a file that still exists: not for an untitled document, and not for a damaged copy. If you quit while
+  the window is open, the copies you have not answered for are kept and asked about at the next start.
 - **Discard** asks "Delete this copy?" first. Delete removes the copy for good; Cancel goes back to the first question.
 - **Decide Later** (also Escape) keeps the copy and asks again at the next start.
 - **Recover All** appears when two or more copies are waiting. It recovers every copy that can be read, in order, without

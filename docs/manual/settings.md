@@ -19,6 +19,8 @@ restart. The window reads the settings file again every time it opens.
 - **Use the system monospace font** is on by default: the editor uses the desktop's monospace font. The font button is
   greyed out while the box is on, and shows Monospace 12, the system's generic monospace font. Turn the box off
   and that is the font you get first; choose another with the font button. Only fixed-width fonts are offered.
+- The Compare window follows the colour mode and the editor font too, and uses the tab width of the Editor tab (see
+  [Comparing with the file on disk](comparing-with-disk.md)).
 
 ## Editor
 - **Tab width** is 4 or 8. The Tab key inserts that many spaces. The status bar shows the width as "Tab Width".
@@ -28,7 +30,7 @@ restart. The window reads the settings file again every time it opens.
   question that File → Reload from Disk asks for a large file; see [Files changed on disk](files-changed-on-disk.md).
 - **Ask before opening a file with a line longer than … characters** sets when Vermilion asks "Open Anyway" or "Cancel"
   before it opens a file; see [Opening and saving files](open-and-save.md). The number is from 10,000 to 5,000,000. The
-  default is 350,000.
+  default is 350,000. The Compare window uses the same number: it does not compare a side with a longer line.
 
 ## The settings file
 The settings are kept in `~/.config/vermilion/settings.ini` (or under `$XDG_CONFIG_HOME`). Vermilion writes only the
