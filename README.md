@@ -82,7 +82,7 @@ column is plans: the version in brackets is the release meant to bring each one,
 | AI agent | Planned (0.3.0) | Yes | Yes |
 | Local models | Planned (0.3.0), llama.cpp | Yes | Yes, Ollama and llama.cpp |
 | Outside agents | Planned (post 1.0.0), through MCP | Yes, through ACP | Yes, through MCP |
-| Diff view | Built: side by side, with folds and Find | Yes | Yes |
+| Diff view | Yes, side by side; `vermilion --diff` | Yes, split or unified; `zed --diff` | Yes, side by side, word-level highlights |
 | Git | Planned (post 1.0.0) | Yes | Yes |
 | Terminal | Planned (0.4.0) | Yes | Yes |
 | Debugger | Planned (0.5.0) | Yes | — |
@@ -93,7 +93,8 @@ column is plans: the version in brackets is the release meant to bring each one,
 | Made by | One developer | Zed Industries | One developer |
 
 A dash (—) means the feature is not offered, or the project's own documentation does not mention it. Compiled on
-2026-11-29 from [zed.dev](https://zed.dev), [Zed's repository](https://github.com/zed-industries/zed) and
+2026-11-29 (the diff row checked again on 2026-12-01) from [zed.dev](https://zed.dev),
+[Zed's repository](https://github.com/zed-industries/zed) and
 [Notepatra's repository](https://github.com/singhpratech/notepatra).
 
 ---
