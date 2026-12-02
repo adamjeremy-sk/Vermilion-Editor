@@ -88,9 +88,11 @@ jobs:
 
       # The display tests need a display and a session bus: a virtual X server (Xvfb) and a bus of
       # their own. Without a display they skip themselves, so the next step checks that none did.
+      # -noreset: Xvfb otherwise resets when its last client leaves, and a test that connects then
+      # finds no display (three of 1888 skipped so in the first run).
       - name: Test
         run: |
-          xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- \
+          xvfb-run -a -s "-screen 0 1600x1000x24 -noreset" dbus-run-session -- \
             ctest --test-dir build --output-on-failure --timeout 120 --parallel "$(nproc)"
 
       - name: Check that the display tests ran
