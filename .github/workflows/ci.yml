@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-# Continuous integration: configures, builds and runs every test on Ubuntu 24.04. A gate branch
-# reuses the compiled files of its last run (ccache); main builds from nothing.
+# Continuous integration: configures, builds and runs every test on Ubuntu 24.04, the display tests
+# under a virtual X server. A gate branch reuses the compiled files of its last run (ccache); main
+# builds from nothing.
 name: CI
 
 on:
@@ -37,7 +38,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config \
             libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev libsoup-3.0-dev \
-            libvte-2.91-gtk4-dev libgtest-dev librsvg2-bin clang-format ccache
+            libvte-2.91-gtk4-dev libgtest-dev librsvg2-bin clang-format ccache \
+            xvfb dbus-daemon libgl1-mesa-dri
 
       - name: Set the compiler cache folder
         run: echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
@@ -84,5 +86,17 @@ jobs:
           path: ~/.ccache
           key: ccache-${{ github.ref_name }}-${{ github.sha }}
 
+      # The display tests need a display and a session bus: a virtual X server (Xvfb) and a bus of
+      # their own. Without a display they skip themselves, so the next step checks that none did.
       - name: Test
-        run: ctest --test-dir build --output-on-failure --timeout 120 --parallel "$(nproc)"
+        run: |
+          xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- \
+            ctest --test-dir build --output-on-failure --timeout 120 --parallel "$(nproc)"
+
+      - name: Check that the display tests ran
+        run: |
+          if grep -q "no display" build/Testing/Temporary/LastTest.log; then
+            echo "Display tests were skipped: the virtual X server did not work."
+            exit 1
+          fi
+          echo "CRITICAL lines in the log: $(grep -c CRITICAL build/Testing/Temporary/LastTest.log)"
