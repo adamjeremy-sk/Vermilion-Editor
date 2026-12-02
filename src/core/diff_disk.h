@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// A document against its file on disk (File > Compare with Disk, the banner's Show diff): the pane
+// A document against its file on disk (Tools > Compare with Disk, the banner's Show diff): the pane
 // labels, when the menu item is on, and the request of the comparison.
 
 #pragma once
@@ -24,7 +24,7 @@ std::string disk_label(std::string_view title);
 // "In the editor: TITLE": the label of the right pane.
 std::string editor_label(std::string_view title);
 
-// True when File > Compare with Disk is on for `record`: it has a file (it is not untitled) and
+// True when Tools > Compare with Disk is on for `record`: it has a file (it is not untitled) and
 // its file is not marked deleted_on_disk. A read-only or an edited document counts like any other.
 bool can_compare_with_disk(const DocumentRecord& record);
 

@@ -55,7 +55,7 @@ std::string diff_title(std::string_view label, std::string_view time);
 // one in progress: its result is never shown. Main loop only.
 class DiffLauncher {
 public:
-    // One request for a comparison: the banner's Show diff, File > Compare with Disk, the recovery
+    // One request for a comparison: the banner's Show diff, Tools > Compare with Disk, the recovery
     // question's Compare, or `vermilion --diff`.
     struct Request {
         // The main window (borrowed; may be null). The window opens transient for it and is

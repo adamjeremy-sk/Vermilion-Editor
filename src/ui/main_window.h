@@ -72,7 +72,7 @@ public:
     void save();
     void save_as();
     void reload_from_disk(); // File > Reload from Disk (Ctrl+R); may ask first (M2.4)
-    // File > Compare with Disk (Ctrl+D): the active document against its file, in the diff window.
+    // Tools > Compare with Disk (Ctrl+D): the active document against its file, in the diff window.
     // The code is in main_window_diff.cpp.
     void compare_with_disk();
     void close_active();
