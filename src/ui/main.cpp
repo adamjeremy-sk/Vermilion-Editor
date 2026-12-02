@@ -33,7 +33,7 @@ namespace {
 constexpr char kUsage[] =
     "Usage:\n  vermilion [FILE...]\n  vermilion --diff FILE1 FILE2\n\nOpens the files in tabs. A "
     "name that does not exist is created after a question.\nWith --diff, shows FILE1 against "
-    "FILE2 in the diff window instead.\n";
+    "FILE2 in the Compare window instead.\n";
 
 struct AppState {
     // Set once the look of the program is installed (prepare_look).
