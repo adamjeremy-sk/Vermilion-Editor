@@ -5,7 +5,10 @@
 #include "ui/diff_window.h"
 
 #include <initializer_list>
+#include <memory>
 #include <utility>
+
+#include "ui/glib_timer.h"
 
 namespace vermilion::ui {
 namespace {
@@ -30,6 +33,10 @@ void on_toggle_folds(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->toggle_folds();
 }
 
+void on_find(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->find().open();
+}
+
 void on_close(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->close();
 }
@@ -45,6 +52,7 @@ const DiffKey kKeys[] = {
     {"win.next-change", {"F3", nullptr}},
     {"win.refresh", {"F5", nullptr}},
     {"win.toggle-folds", {"F4", nullptr}},
+    {"win.find", {"<Control>f", nullptr}},
     {"win.close", {"Escape", nullptr}},
 };
 
@@ -66,7 +74,8 @@ int natural(GtkWidget* widget, GtkOrientation orientation) {
 } // namespace
 
 DiffWindow::DiffWindow(GtkApplication* app, GtkWindow* parent, Host host)
-    : window_(GTK_WINDOW(gtk_application_window_new(app))), host_(std::move(host)) {
+    : window_(GTK_WINDOW(gtk_application_window_new(app))), host_(std::move(host)),
+      find_(window_, view_, std::make_unique<GlibTimer>()) {
     gtk_application_window_set_show_menubar(GTK_APPLICATION_WINDOW(window_), FALSE);
     gtk_window_set_title(window_, "Vermilion Editor Compare");
     if (parent != nullptr) {
@@ -79,7 +88,10 @@ DiffWindow::DiffWindow(GtkApplication* app, GtkWindow* parent, Host host)
     assemble();
     set_opening_size();
     view_.set_changes_listener([this] { update_changes(); });
-    view_.set_folds_listener([this] { update_folds(); });
+    view_.set_folds_listener([this] {
+        find_.folds_changed();
+        update_folds();
+    });
     update_changes();
     update_folds();
 }
@@ -108,6 +120,7 @@ void DiffWindow::add_actions(GtkApplication* app) {
         {"next-change", on_next_change, nullptr, nullptr, nullptr, {0, 0, 0}},
         {"refresh", on_refresh, nullptr, nullptr, nullptr, {0, 0, 0}},
         {"toggle-folds", on_toggle_folds, nullptr, nullptr, nullptr, {0, 0, 0}},
+        {"find", on_find, nullptr, nullptr, nullptr, {0, 0, 0}},
         {"close", on_close, nullptr, nullptr, nullptr, {0, 0, 0}},
     };
     g_action_map_add_action_entries(G_ACTION_MAP(window_), entries, G_N_ELEMENTS(entries), this);
@@ -125,6 +138,7 @@ void DiffWindow::assemble() {
     gtk_box_append(GTK_BOX(bar), bar_button("Refresh", "win.refresh", "Compare again (F5)"));
     fold_button_ = bar_button("Show All", "win.toggle-folds", "Show the unchanged lines (F4)");
     gtk_box_append(GTK_BOX(bar), fold_button_);
+    gtk_box_append(GTK_BOX(bar), bar_button("Find", "win.find", "Find text in a pane (Ctrl+F)"));
     GtkWidget* root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_box_append(GTK_BOX(root), bar);
     gtk_box_append(GTK_BOX(root), view_.widget());

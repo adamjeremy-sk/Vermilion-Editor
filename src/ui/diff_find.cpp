@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Find in the diff window: which pane it searches, and its Find window.
+// Find in the diff window: which pane it searches, the folds shown for it, and its Find window.
 
 #include "ui/diff_find.h"
 
@@ -31,7 +31,8 @@ DiffFind::~DiffFind() {
 }
 
 void DiffFind::open() {
-    follow();
+    show_all();
+    restart();
     if (find_ == nullptr) {
         FindWindow::Host host;
         host.active_view = [this] { return searched_; };
@@ -45,6 +46,22 @@ void DiffFind::open() {
 
 bool DiffFind::is_open() const {
     return find_ != nullptr && find_->is_open();
+}
+
+void DiffFind::folds_changed() {
+    if (showing_) {
+        return;
+    }
+    const std::size_t count = view_.fold_count();
+    const bool arrived = folds_ == 0 && count != 0;
+    folds_ = count;
+    if (!is_open()) {
+        return;
+    }
+    if (arrived) {
+        show_all();
+    }
+    restart();
 }
 
 void DiffFind::focus_moved() {
@@ -68,6 +85,22 @@ void DiffFind::follow() {
     // The pane views only ever show GtkSourceBuffers: an empty one while they fill, then the
     // filled one, so the cast is safe.
     controller_.set_buffer(GTK_SOURCE_BUFFER(gtk_text_view_get_buffer(searched_)));
+}
+
+void DiffFind::restart() {
+    // The search library does not notice text being hidden or shown, and a new session counts the
+    // text in view (amendment A8).
+    controller_.set_buffer(nullptr);
+    follow();
+}
+
+void DiffFind::show_all() {
+    if (view_.fold_count() == 0 || view_.folds_shown()) {
+        return;
+    }
+    showing_ = true;
+    view_.show_all_folds(true);
+    showing_ = false;
 }
 
 void DiffFind::closed() {

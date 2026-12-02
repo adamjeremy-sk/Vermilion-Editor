@@ -6,6 +6,7 @@
 
 #include <gtk/gtk.h>
 
+#include <cstddef>
 #include <memory>
 
 #include "ui/debounce_timer.h"
@@ -20,6 +21,12 @@ namespace vermilion::ui {
 // window (FindWindow) with a SearchController of its own, so its text and options are not the
 // editor's; no Replace. It searches the pane whose view last had the keyboard focus of the diff
 // window, before either had it the right pane (A17), and moves with the focus while it is open.
+//
+// The folds are hidden text, and the search library does not search hidden text (amendment A8):
+// - open() shows all folds;
+// - while the Find window is open, a new report shows all folds as soon as both panes have it
+//   (A17), and every change of the folds starts the search again, so the count is that of the
+//   text in view.
 // The controller searches only while the Find window is open: closing it takes the search and its
 // highlights off the pane (A17), and open() brings back the same text. Main loop only.
 class DiffFind {
@@ -36,8 +43,10 @@ public:
     DiffFind(const DiffFind&) = delete;
     DiffFind& operator=(const DiffFind&) = delete;
 
-    // Ctrl+F: makes the controller search the buffer of searched_view(), then opens the Find
-    // window (FindWindow::open), made at the first call, transient for `window`, with
+    // Ctrl+F: shows all folds when the view has folds and not all of them are shown
+    // (DiffView::show_all_folds(true)), makes the controller search the buffer of searched_view()
+    // afresh (a new session, so the count is that of the text in view), then opens the Find window
+    // (FindWindow::open), made at the first call, transient for `window`, with
     // selected_find_text() of that buffer.
     void open();
 
@@ -47,6 +56,12 @@ public:
     // The text view of the pane that Find searches: the pane view that last had the focus of
     // `window`, or the right pane's view before either had it.
     GtkTextView* searched_view() const { return searched_; }
+
+    // What the diff window calls from the view's folds listener, every time the folds change.
+    // While the Find window is open: when the view's fold_count() has just changed from 0 to more
+    // (a new report is in both panes), shows all folds; then, either way, starts the search again
+    // on the same buffer. While it is closed it only notes the fold count.
+    void folds_changed();
 
     // The search, for the tests: it has a buffer exactly while the Find window is open.
     SearchController& controller() { return controller_; }
@@ -64,6 +79,11 @@ private:
     // Makes the controller search the buffer that searched_view() shows; the same buffer again
     // changes nothing.
     void follow();
+    // Drops the controller's session and makes a new one on the buffer that searched_view() shows.
+    void restart();
+    // Shows all folds when the view has folds and not all are shown; folds_changed() ignores the
+    // call of the folds listener that this makes.
+    void show_all();
     // The Find window was closed: the controller lets go of the buffer, and the diff window and
     // the searched pane get the focus back.
     void closed();
@@ -74,6 +94,8 @@ private:
     SearchController controller_;
     // Declared after the controller, which the Find window borrows, so it goes first.
     std::unique_ptr<FindWindow> find_;
+    std::size_t folds_ = 0; // the view's fold_count() when folds_changed() last ran
+    bool showing_ = false;  // show_all() is changing the folds
     gtkx::SignalConnection find_destroy_;
     gtkx::SignalConnection focus_signal_;
     gtkx::SignalConnection left_buffer_signal_;

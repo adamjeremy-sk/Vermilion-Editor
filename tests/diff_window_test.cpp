@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of the diff window on a real display (the tests skip without one): what kind of window it
 // is, its bar, Previous Change and Next Change with their keys, Refresh and F5, the fold button and
-// F4, Escape and closing, and its opening size.
+// F4, Find and Ctrl+F, Escape and closing, and its opening size.
 
 #include "ui/diff_window.h"
 
@@ -24,6 +24,8 @@
 #include "test_app.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
+#include "ui/search_controller.h"
+#include "ui/search_session.h"
 
 namespace {
 
@@ -112,7 +114,8 @@ protected:
     // The bar: the first row of the window.
     GtkWidget* bar() { return gtk_widget_get_first_child(gtk_window_get_child(diff_->window())); }
 
-    // Button `index` of the bar, from 0: Previous Change, Next Change, Refresh, the fold button.
+    // Button `index` of the bar, from 0: Previous Change, Next Change, Refresh, the fold button,
+    // Find.
     GtkWidget* bar_button(int index) {
         GtkWidget* button = gtk_widget_get_first_child(bar());
         for (int i = 0; i < index && button != nullptr; ++i) {
@@ -200,9 +203,10 @@ const BarButton kBarButtons[] = {
     {"Next Change", "win.next-change", "Next change (F3)"},
     {"Refresh", "win.refresh", "Compare again (F5)"},
     {"Show All", "win.toggle-folds", "Show the unchanged lines (F4)"},
+    {"Find", "win.find", "Find text in a pane (Ctrl+F)"},
 };
 
-TEST_F(DiffWindowTest, ItsChildIsTheBarWithItsFourButtonsThenTheDiffView) {
+TEST_F(DiffWindowTest, ItsChildIsTheBarWithItsFiveButtonsThenTheDiffView) {
     open(parent_);
     GtkWidget* root = gtk_window_get_child(diff_->window());
     ASSERT_TRUE(GTK_IS_BOX(root));
@@ -358,6 +362,60 @@ TEST_F(DiffWindowTest, TheFoldButtonIsGreyedWhileTheViewHasNoFolds) {
     expect_fold_button(false, false, "a new report, at once");
     diff_->toggle_folds(); // without folds: nothing
     EXPECT_FALSE(diff_->view().folds_shown());
+}
+
+// The match count of the window's Find once its scan has ended; -2 without a buffer.
+int find_count(DiffWindow& diff) {
+    vermilion::ui::SearchController& search = diff.find().controller();
+    spin_until([&search] { return search.session() == nullptr || search.session()->count() >= 0; });
+    return search.session() != nullptr ? search.session()->count() : -2;
+}
+
+TEST_F(DiffWindowTest, FindIsControlFAndTheFindButton) {
+    open(parent_);
+    EXPECT_EQ(keys_of(app_, "win.find"), std::vector<std::string>{"<Control>f"});
+    show_all(three_folds());
+    EXPECT_FALSE(diff_->find().is_open());
+    activate("win.find");
+    ASSERT_TRUE(diff_->find().is_open());
+    EXPECT_EQ(gtk_window_get_transient_for(diff_->find().find_window()->window()), diff_->window());
+    diff_->find().find_window()->close();
+    EXPECT_FALSE(diff_->find().is_open());
+    g_signal_emit_by_name(bar_button(4), "clicked");
+    EXPECT_TRUE(diff_->find().is_open());
+    EXPECT_EQ(refreshes_, 0);
+}
+
+TEST_F(DiffWindowTest, EveryChangeOfTheFoldsReachesFindAndTheFoldButton) {
+    open(parent_);
+    show_all(three_folds());
+    activate("win.find");
+    EXPECT_TRUE(diff_->view().folds_shown());
+    expect_fold_button(true, true, "Find showed every fold");
+    vermilion::ui::SearchController& search = diff_->find().controller();
+    search.set_text("line 1"); // lines 1 and 10 to 19 of the right side; 17 to 19 stay in view
+    search.apply();
+    EXPECT_EQ(find_count(*diff_), 11);
+    activate("win.toggle-folds");
+    expect_fold_button(true, false, "folded again");
+    EXPECT_EQ(find_count(*diff_), 3);
+    show_all(three_folds()); // a new comparison while Find is open
+    EXPECT_TRUE(diff_->view().folds_shown());
+    expect_fold_button(true, true, "a new report with Find open");
+    EXPECT_EQ(find_count(*diff_), 11);
+}
+
+TEST_F(DiffWindowTest, TheFindWindowGoesWithTheDiffWindow) {
+    open(parent_);
+    show_all(three_folds());
+    activate("win.find");
+    ASSERT_NE(diff_->find().find_window(), nullptr);
+    GtkWidget* find_window = GTK_WIDGET(diff_->find().find_window()->window());
+    g_object_add_weak_pointer(G_OBJECT(find_window), reinterpret_cast<gpointer*>(&find_window));
+    activate("win.close");
+    EXPECT_TRUE(destroyed_);
+    close_diff();
+    EXPECT_EQ(find_window, nullptr);
 }
 
 TEST_F(DiffWindowTest, WithoutAParentOrAHostItStandsAlone) {

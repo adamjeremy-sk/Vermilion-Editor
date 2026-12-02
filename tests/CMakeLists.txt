@@ -568,11 +568,16 @@ target_link_libraries(vermilion_diff_view_tests PRIVATE
 gtest_discover_tests(vermilion_diff_view_tests)
 
 # The diff window on a real display (the tests skip without one): its kind, its bar, Previous and
-# Next Change with their keys, Refresh and F5, the fold button and F4, Escape and closing, and its
-# opening size.
+# Next Change with their keys, Refresh and F5, the fold button and F4, Find and Ctrl+F, Escape and
+# closing, and its opening size.
 add_executable(vermilion_diff_window_tests diff_window_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/source_language.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_find.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/find_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/search_controller.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/search_session.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/glib_timer.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view_folds.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_scroll.cpp
@@ -592,8 +597,9 @@ target_link_libraries(vermilion_diff_window_tests PRIVATE
 gtest_discover_tests(vermilion_diff_window_tests)
 
 # Find in the diff window on a real display (the tests skip without one): the pane it searches,
-# the search following the focus and the panes' new texts, and its window; and the selection rule
-# of the Find window, which needs no display.
+# the search following the focus and the panes' new texts, the folds it shows, the search started
+# again when the folds change, and its window; and the selection rule of the Find window, which
+# needs no display.
 add_executable(vermilion_diff_find_tests diff_find_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_find.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/find_window.cpp
@@ -625,6 +631,11 @@ add_executable(vermilion_diff_launcher_tests diff_launcher_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_launcher.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/background_task.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_find.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/find_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/search_controller.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/search_session.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/glib_timer.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view_folds.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_scroll.cpp
@@ -657,6 +668,10 @@ add_executable(vermilion_diff_appearance_tests diff_appearance_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_launcher.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/background_task.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/diff_find.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/find_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/search_controller.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/search_session.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_view_folds.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/diff_scroll.cpp

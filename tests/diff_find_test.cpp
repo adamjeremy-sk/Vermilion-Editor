@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of Find in the diff window on a real display (the tests skip without one): the pane it
-// searches, the search following the focus and the panes' new texts, and its window; and the
-// selection rule that the main window shares (no display needed).
+// searches, the search following the focus and the panes' new texts, the folds it shows, the
+// search started again when the folds change, and its window; and the selection rule that the
+// main window shares (no display needed).
 
 #include "ui/diff_find.h"
 
@@ -59,6 +60,29 @@ vermilion::DiffReport needles() {
     return report_of(left, right);
 }
 
+// 60 lines on each side; the right side has line 20 changed ("new 20") and line 40 changed
+// ("needle 40"). "needle" stands on lines 5, 22 and 30 of both sides: 5 lies in the first fold
+// and 30 in the second, 22 stays in view next to the change at 20. So the left pane holds 3
+// needles, 1 of them in view while folded; the right pane 4, 2 of them in view.
+vermilion::DiffReport folded_needles() {
+    std::string left;
+    std::string right;
+    for (int n = 0; n < 60; ++n) {
+        const std::string number = std::to_string(n);
+        const std::string line =
+            (n == 5 || n == 22 || n == 30 ? "needle " : "row ") + number + "\n";
+        left += line;
+        if (n == 20) {
+            right += "new " + number + "\n";
+        } else if (n == 40) {
+            right += "needle " + number + "\n";
+        } else {
+            right += line;
+        }
+    }
+    return report_of(left, right);
+}
+
 class DiffFindTest : public ::testing::Test {
 protected:
     static void SetUpTestSuite() {
@@ -82,6 +106,8 @@ protected:
         gtk_box_append(GTK_BOX(box), view_->widget());
         gtk_window_set_child(window_, box);
         find_ = std::make_unique<DiffFind>(window_, *view_, std::make_unique<NeverTimer>());
+        // What the diff window does with the view's folds listener.
+        view_->set_folds_listener([this] { find_->folds_changed(); });
         gtk_window_set_focus(window_, button_); // the bar has the focus when the window opens
         gtk_window_present(window_);
         ASSERT_TRUE(diff_pixels::wait_drawn(view_->widget()));
@@ -288,6 +314,61 @@ TEST_F(DiffFindTest, TheFindWindowGoesWithTheObjectAndTheObjectNoticesItGo) {
     g_object_add_weak_pointer(G_OBJECT(again), reinterpret_cast<gpointer*>(&again));
     find_.reset();
     EXPECT_EQ(again, nullptr); // destroyed with the object
+}
+
+TEST_F(DiffFindTest, OpeningShowsAllFoldsSoTheirTextIsFound) {
+    show(folded_needles());
+    ASSERT_EQ(view_->fold_count(), 3U);
+    EXPECT_FALSE(view_->folds_shown());
+    find_->open();
+    EXPECT_TRUE(view_->folds_shown());
+    search_for("needle");
+    EXPECT_EQ(count(), 4);
+}
+
+TEST_F(DiffFindTest, EveryChangeOfTheFoldsStartsTheSearchAgain) {
+    show(folded_needles());
+    find_->open();
+    search_for("needle");
+    EXPECT_EQ(count(), 4);
+    view_->show_all_folds(false); // the fold button folds again
+    EXPECT_FALSE(view_->folds_shown());
+    EXPECT_EQ(count(), 2);
+    view_->open_fold(1); // a click on a marker: the fold that holds line 30
+    EXPECT_EQ(count(), 3);
+    view_->show_all_folds(true);
+    EXPECT_EQ(count(), 4);
+    // Ctrl+F again shows all folds after they were folded by hand.
+    view_->show_all_folds(false);
+    EXPECT_EQ(count(), 2);
+    find_->open();
+    EXPECT_TRUE(view_->folds_shown());
+    EXPECT_EQ(count(), 4);
+}
+
+TEST_F(DiffFindTest, ANewReportWhileFindIsOpenShowsAllFolds) {
+    show(folded_needles());
+    find_->open();
+    search_for("needle");
+    EXPECT_EQ(count(), 4);
+    // Held, so the new buffer cannot be made at the same address.
+    auto before = ObjectPtr<GtkSourceBuffer>::ref(buffer_of(right()));
+    show(folded_needles()); // Refresh
+    EXPECT_NE(buffer_of(right()), before.get());
+    EXPECT_EQ(view_->fold_count(), 3U);
+    EXPECT_TRUE(view_->folds_shown());
+    EXPECT_EQ(search().buffer(), buffer_of(right()));
+    EXPECT_EQ(count(), 4);
+}
+
+TEST_F(DiffFindTest, ANewReportWhileFindIsClosedStaysFolded) {
+    show(folded_needles());
+    find_->open();
+    find_->find_window()->close();
+    show(folded_needles());
+    EXPECT_EQ(view_->fold_count(), 3U);
+    EXPECT_FALSE(view_->folds_shown());
+    EXPECT_FALSE(search().has_buffer());
 }
 
 // The selection rule of selected_find_text(), on a buffer of its own (no display needed).

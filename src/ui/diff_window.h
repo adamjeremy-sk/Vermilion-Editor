@@ -8,6 +8,7 @@
 
 #include <functional>
 
+#include "ui/diff_find.h"
 #include "ui/diff_view.h"
 
 namespace vermilion::ui {
@@ -20,8 +21,8 @@ inline constexpr int kDiffOpenLines = 36;
 // The separate, non-modal, read-only window that shows a diff (M2.6, design item 1), titled
 // "Vermilion Editor Compare", with the classes "vm-main" (the classic look) and "vm-diff". Its
 // child is a vertical box: the bar (a box of the class "vm-diff-bar" holding the buttons Previous
-// Change, Next Change, Refresh and the fold button, in that order), then the diff view. Main loop
-// only.
+// Change, Next Change, Refresh, the fold button and Find, in that order), then the diff view. Main
+// loop only.
 class DiffWindow {
 public:
     // What the window needs from its owner.
@@ -43,12 +44,13 @@ public:
     // enabled only while the view's fold_count() is not 0 (the window is the view's folds
     // listener). The fold button names what it does next (amendment A13): "Show All" with the
     // tooltip "Show the unchanged lines (F4)", or "Fold Unchanged" with the tooltip "Fold the
-    // unchanged lines (F4)" while the view's folds_shown(). "win.close" (Escape) calls close().
-    // Their keys are set on `app` here; the main window's Find Next and Find Previous have the same
-    // keys as Next Change and Previous Change, and each window runs its own action. The window
-    // opens with the text area of each pane exactly
-    // text_width(kDiffOpenColumns) wide and text_height(kDiffOpenLines) high, and can be made
-    // smaller afterwards.
+    // unchanged lines (F4)" while the view's folds_shown(); every change of the folds goes to
+    // find().folds_changed() first. "win.find" (Ctrl+F and the Find button, tooltip "Find text in
+    // a pane (Ctrl+F)"; amendment A17) calls find().open(). "win.close" (Escape) calls close().
+    // Their keys are set on `app` here; the main window's Find, Find Next and Find Previous have
+    // the same keys as Find, Next Change and Previous Change, and each window runs its own action.
+    // The window opens with the text area of each pane exactly text_width(kDiffOpenColumns) wide
+    // and text_height(kDiffOpenLines) high, and can be made smaller afterwards.
     DiffWindow(GtkApplication* app, GtkWindow* parent, Host host);
 
     DiffWindow(const DiffWindow&) = delete;
@@ -56,6 +58,8 @@ public:
 
     GtkWindow* window() const { return window_; }
     DiffView& view() { return view_; }
+    // Find in the window's panes, with a timer on the main loop (GlibTimer).
+    DiffFind& find() { return find_; }
 
     // Shows the window, or brings it forward.
     void present();
@@ -84,6 +88,8 @@ private:
     GtkWidget* fold_button_ = nullptr; // borrowed; the bar owns it
     Host host_;
     DiffView view_;
+    // Declared after the view, which it borrows, so it goes first.
+    DiffFind find_;
 };
 
 } // namespace vermilion::ui
