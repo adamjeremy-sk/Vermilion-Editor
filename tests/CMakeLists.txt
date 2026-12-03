@@ -399,7 +399,7 @@ target_link_libraries(vermilion_settings_page_editor_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_settings_page_editor_tests)
 
-add_executable(vermilion_settings_page_files_tests settings_page_files_test.cpp
+add_executable(vermilion_settings_page_files_tests settings_page_files_test.cpp settings_page_files_start_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/settings_page_files.cpp)
 target_link_libraries(vermilion_settings_page_files_tests PRIVATE
     GTest::gtest_main
