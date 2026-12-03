@@ -21,7 +21,8 @@
 | Lines changed, about | under 300 | 300 to 1,000 | 1,000 to 2,500 | 2,500 to 5,000 | 5,000 to 8,000 | 8,000 to 12,000 | over 12,000 |
 
 - **Formula.** Progress is the points of the gates ticked ☑ divided by the points of all gates. A milestone's share is the sum of its gates' points; M9 counts as one gate. The bar has 20 cells of 5% each; the bar and the percentage are rounded down.
-- **Upkeep.** A gate keeps its size once it is set, so the bar never goes back. At each milestone review the gates just finished are measured again and the sizes still to come may be revised; sizes change only when Adam decides. A gate added to the roadmap gets its size then.
+- **Upkeep.** A gate keeps its size once it is set; sizes change only when Adam decides, at a milestone review, where the gates just finished are measured again and the sizes still to come may be revised. A gate added to the roadmap gets its size then.
+- **When the bar goes back.** Only when the work to 1.0 grows (a gate is added, or a size still to come is raised) or a finished gate measures smaller than its size at its review. The Now line says when and why; the first time was 2026-12-02, when M2.8 to M2.10 were added.
 - **The bar** is updated with the Done column at every gate commit, and the same line is in README.md.
 - **Shares** (374 points): M0 15 (4%) · M1 19 (5%) · M2 98 (26%) · M3 29 (8%) · M4 20 (5%) · M5 93 (25%) · M6 40 (11%) · M7 31 (8%) · M8 19 (5%) · M9 10 (3%).
 - **Now**: 111 of 374 points (M0 15, M1 19, M2 77 of 98), 29.7%, shown as 29% (30% until M2.8 to M2.10 were added on 2026-12-02).
@@ -202,7 +203,7 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 ## M9: Release (v0.9.0, then 1.0.0)
 **Status**: ☐ · Size: Huge (10 points, one gate), 3% of the work
 
-- Three programs (`vermilion`, `vermilion-ide`, `ctxmon`) are released as `.deb` packages, and as one release zip holding all three prebuilt programs with a custom `install.sh`. The script installs, uninstalls and lets the user choose light, IDE, ctxmon or all three, after checking the system's GTK 4, GtkSourceView 5 and glibc (Depends and Suggests as in ARCHITECTURE.md 7.12).
+- Three programs (`vermilion`, `vermilion-ide`, `ctxmon`) are released as `.deb` packages, and as one release zip holding all three prebuilt programs with a custom `install.sh`. The script installs, uninstalls and lets the user choose light, IDE, ctxmon or all three, after checking the system's GTK 4, GtkSourceView 5, libspelling and glibc (Depends and Suggests as in ARCHITECTURE.md 7.12).
 - No AppImage. The `.rpm` packages and the Fedora VM are parked in `docs/ideas.md` (2026-11-13).
 - README and a NOTICE of third-party material (xxHash 0.8.3, BSD-2-Clause, vendored in M2.4, is the first entry).
 - **REUSE certification**: every older file gets its header, or a `REUSE.toml` annotation for fixtures, images and other files that cannot hold a comment. `reuse lint` passes and is added to CI. Files made after 2026-11-17 are compliant already.

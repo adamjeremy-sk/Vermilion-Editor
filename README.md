@@ -413,5 +413,5 @@ Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 Every source file carries an SPDX licence header. REUSE certification (https://reuse.software) is an objective: files
 created from 2026-11-17 on carry their licence information, and older files are brought into line at M9. The model monitor
 began as a port of ctxmon from [llm-suite-test](https://github.com/adamjeremy-sk/llm-suite-test), also by the author. The
-libraries used (GTK, GtkSourceView, GLib, json-glib, libsoup, VTE) are LGPL-licensed; GoogleTest is BSD-licensed. A full
-third-party notice file will be added before the first release.
+libraries used (GTK, GtkSourceView, GLib, json-glib, libsoup, VTE, and libspelling from M2.9) are LGPL-licensed;
+GoogleTest is BSD-licensed. A full third-party notice file will be added before the first release (v0.1.0).

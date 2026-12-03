@@ -108,11 +108,13 @@ The detail behind the gates of `docs/roadmap.md`. The roadmap keeps one short ro
   - libspelling, the GTK 4 spell-check library behind GNOME Text Editor (LGPL-2.1-or-later; Ubuntu 24.04 has 0.2.0, `libspelling-1-dev`). A new dependency: the light editor's package needs it too.
   - Misspelt words are underlined; the right-click menu offers suggestions and "Add to dictionary". In code only comments and strings are checked.
   - A setting switches it on and off. The design talk that opens the gate decides the default, how the language is chosen and where the setting goes.
+  - What it pulls in: Enchant 2, Hunspell, Aspell and a dictionary such as `hunspell-en-us` (about 4 MB together on Ubuntu 24.04, often installed already); its other need, ICU, comes with GtkSourceView 5. The gate adds `libspelling-1-dev` to README's package list and to CI; the package's Depends and every `install.sh` check gain libspelling.
 - **M2.10** printing (Adam, 2026-12-02: back from the list of dropped features).
   - File → Print through GtkSourceView's print compositor and GTK's print dialog; no new dependency.
   - The design talk that opens the gate decides the shortcut, the header and footer (file name, page numbers), and whether syntax colours, line numbers and wrapping are printed.
 - **M2.7b** the light program.
   - **The first release (Adam, 2026-12-02).** M2 ends with the release of the light editor alone as v0.1.0; the IDE follows in v0.2.0 (M3 and M4).
+  - The talk also settles which of M9's release work v0.1.0 needs: at least the notice of third-party material that README promises before the first release, and the `install.sh` check of GTK 4, GtkSourceView 5, libspelling and glibc.
   - **Distribution talk first (Adam, 2026-11-29).** `vermilion` is the first program we can ship, so the gate opens with a discussion with Adam of how to package and distribute it. The talk starts from what ARCHITECTURE.md 7.12 and the roadmap's M9 section decided for the release: `.deb` packages and a release zip with `install.sh`.
   - The M2 code moves into a static library and `vermilion` becomes a thin `main` over it (no `--feather` flag).
   - `vermilion [file...]`: files from the command line (done in M2.4b) and from "Open with", its own application ID, a desktop entry for text files, the single-instance rule, quits when the last document closes. It shows only File, Edit, Search, View and Help, treats the "blank window" start state as untitled, and uses recovery folder `light`.
