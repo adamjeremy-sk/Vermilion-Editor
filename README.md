@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 31% of the work to 1.0 · M0 and M1 done · M2 (Editor) 85% done, 5 gates to go (<a href="docs/roadmap.md">roadmap</a>)
+  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 32% of the work to 1.0 · M0 and M1 done · M2 (Editor) 86% done, 4 gates to go (<a href="docs/roadmap.md">roadmap</a>)
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@
 > can reopen the tabs of the last quit; File → Open Recent lists the last six files opened.
 > It is not ready for daily use, and everything marked "Planned" is a plan. See [Status](#status).
 > The first release, v0.1.0, will be the light editor `vermilion` alone, at the end of M2.
-> Next: our own file hash in place of the vendored xxHash (M2.7d). 2053 tests.
+> Next: auto-indent and bracket matching (M2.8). 2058 tests.
 
 <p align="center">
   <img src="res/github/vermilion-m2.6-finished.png" width="800" alt="Vermilion Editor: the Compare window showing diff_folds.cpp on disk beside the editor's text, with two added lines in green (a comment and a blank line) and its Find window open on the comment; the Help window with its Contents tree open on the topic Command-line options; the main window editing diff_folds.cpp with C++ highlighting; and the About dialog">
@@ -102,10 +102,10 @@ A dash (—) means the feature is not offered, or the project's own documentatio
 ---
 
 ## Status
-M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 15 of 20 gates. The latest,
-M2.7c, added File → Open Recent: the last six files opened, newest first, with Clear Recent; a file that is gone is
-named on the status bar and leaves the list. 2053 tests, all passing at the last commit. Next: M2.7d, our own file
-hash in place of the vendored xxHash. Everything after M2 is designed, not started. There are no
+M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 16 of 20 gates. The latest,
+M2.7d, replaced the vendored xxHash with `vh64`, a file hash of Vermilion's own, behind the same functions: nothing
+changes for the user, and no third-party code is vendored any more. 2058 tests, all passing at the last commit. Next:
+M2.8, auto-indent and bracket matching. Everything after M2 is designed, not started. There are no
 releases yet; the first, v0.1.0, will be the light editor alone, at the end of M2.
 
 ### Where the work is
@@ -116,7 +116,7 @@ Each milestone's share of all the work to 1.0, from the size of its gates (sizes
 |---|---|---|
 | M0 Foundation | 4% | ✔ |
 | M1 Model monitor logic | 5% | ✔ |
-| M2 Editor | 26% | 85% |
+| M2 Editor | 26% | 86% |
 | M3 Directory sidebar | 8% | – |
 | M4 Build and run | 5% | – |
 | M5 Agent | 25% | – |
@@ -147,6 +147,7 @@ Each row is one finished gate; the test count is the total after that gate.
 | M2.6, diff | The Compare window: Tools → Compare with Disk (Ctrl+D), the banner's Show diff, the recovery question's Compare and `vermilion --diff`; whole lines coloured, F3 between changes, both sides scroll together, unchanged lines folded, Refresh and Find; the comparison runs on a worker thread (anchors, then Myers between them). The editor now also colours files such as `CMakeLists.txt` and `Makefile` | 1888 |
 | M2.7, start of the window | The main window opens at the size set in Settings (Starting window size, with Use current size), made smaller to fit the screen, or maximized (Start maximized); When Vermilion starts: a blank page, or the file tabs of the last quit in their order with the same tab active, skipped files named on the status bar; the last tab closed leaves the window open | 1987 |
 | M2.7c, Open Recent | File → Open Recent: the last six files opened (by File → Open, the command line, Open Recent, or a new name given by Save As), newest first, kept in `state.ini`; a file that is gone is named and leaves the list; Clear Recent | 2053 |
+| M2.7d, our own file hash | `vh64`, a 64-bit hash of Vermilion's own, in place of the vendored xxHash (XXH3) behind the same functions, with pinned values and mixing checks; `third_party/` and the BSD-2-Clause text deleted | 2058 |
 
 ---
 
@@ -361,8 +362,7 @@ ctest --test-dir build --output-on-failure
 | `tools/` | Repository checks run by `ctest` (`check_sources.sh`, `check_format.sh`) and `ctxmon_oracle.py` (until M6.1) |
 | `.github/workflows/` | `ci.yml`: configure, build and the full test run on GitHub Actions |
 | `res/vedt/`, `res/github/` | Vermilion's artwork as SVG masters (the build renders the icons to PNG); images used by this README |
-| `third_party/` | Vendored code, kept byte-exact and never edited: xxHash v0.8.3 (BSD-2-Clause; used from M2.4 for file-change detection), with its licence, `.license` sidecars and a README |
-| `LICENSES/` | The full texts of the licences in use (GPL-3.0-or-later, BSD-2-Clause), for REUSE |
+| `LICENSES/` | The full text of the licence in use (GPL-3.0-or-later), for REUSE |
 | `reference/ctxmon/` | The Python original of ctxmon (frozen; test oracle until M6.1) and its logo. Not built |
 | `reference/pcmon/` | The C code of Adam's PC monitor pcmon (sensor library, root helper, window and tests), parked untouched until M6 brings the PC readings into ctxmon. Not built or checked |
 | `docs/` | `ARCHITECTURE.md` (the decided architecture), `AI_ONBOARDING.md` and `HANDOFF.md` (how the development process works and where it stands), `manual/` (the user manual, one topic per file, [index](docs/manual/index.md)), `roadmap.md`, `gate-details.md`, `milestones/` (reviews), `requirements/` (behaviour specifications) |
