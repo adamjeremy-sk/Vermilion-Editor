@@ -9,6 +9,13 @@
       <section>
         <item><attribute name="label">_New File</attribute><attribute name="action">win.new-file</attribute></item>
         <item><attribute name="label">_Open&#x2026;</attribute><attribute name="action">win.open</attribute></item>
+        <submenu>
+          <attribute name="label">Open Recent</attribute>
+          <section id="recent-files"/>
+          <section>
+            <item><attribute name="label">_Clear Recent</attribute><attribute name="action">win.clear-recent</attribute></item>
+          </section>
+        </submenu>
       </section>
       <section>
         <item><attribute name="label">_Save</attribute><attribute name="action">win.save</attribute></item>

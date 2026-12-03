@@ -10,7 +10,7 @@
 - **Milestone reviews.** Every milestone ends with a review with Adam before the next one starts (AI_ONBOARDING.md section 2, item 7). Its conclusions go to `docs/milestones/M<n>-review.md`.
 - **Δ** after a gate's name: `docs/gate-details.md` has more about that gate (Adam, 2026-12-02).
 - **Numbers not used.** M2.7b is not used: it was the light program's number until 2026-12-02, when the light program became M2.11 so that the gates of M2 read in order (Adam). Older records (the handoff archive, the milestone reviews, git history) still call it M2.7b.
-- **The Done column.** ☐ means not done. ☑ means done, followed by the date (YYYY/MM/DD). A note mark (\*, †, ‡, ¶, §, ‖, \#, then doubled: \*\*, ††, ...) points to the notes of that milestone in `docs/gate-details.md`; the marks start again in each milestone. Each milestone also has a Status line.
+- **The Done column.** ☐ means not done. ☑ means done, followed by the date (YYYY/MM/DD). A note mark (\*, †, ‡, ¶, §, ‖, \#, then doubled: \*\*, ††, ..., then tripled: \*\*\*, †††, ...) points to the notes of that milestone in `docs/gate-details.md`; the marks start again in each milestone. Each milestone also has a Status line.
 - **Standing objective: REUSE certification.** The repository is to pass `reuse lint` (https://reuse.software), with the licence texts in `LICENSES/`. Everything created from 2026-11-17 on is compliant when it is made (AGENTS.md rule 5); older files are brought into line at M9. Already done: the vendored xxHash (`third_party/xxhash/`, with a `.license` sidecar) and `LICENSES/`.
 
 ## Progress
@@ -26,10 +26,10 @@
 - **Upkeep.** A gate keeps its size once it is set; sizes change only when Adam decides, at a milestone review, where the gates just finished are measured again and the sizes still to come may be revised. A gate added to the roadmap gets its size then.
 - **When the bar goes back.** Only when the work to 1.0 grows (a gate is added, or a size still to come is raised) or a finished gate measures smaller than its size at its review. The Now line says when and why; the first time was 2026-12-02, when M2.8 to M2.10 were added.
 - **The bar** is updated with the Done column at every gate commit, and the same line is in README.md.
-- **Shares** (374 points): M0 15 (4%) · M1 19 (5%) · M2 98 (26%) · M3 29 (8%) · M4 20 (5%) · M5 93 (25%) · M6 40 (11%) · M7 31 (8%) · M8 19 (5%) · M9 10 (3%).
-- **Now**: 116 of 374 points (M0 15, M1 19, M2 82 of 98), 31.0%, shown as 31% (M2.7 done 2026-12-03; the bar went back from 30% to 29% when M2.8 to M2.10 were added on 2026-12-02).
+- **Shares** (375 points): M0 15 (4%) · M1 19 (5%) · M2 99 (26%) · M3 29 (8%) · M4 20 (5%) · M5 93 (25%) · M6 40 (11%) · M7 31 (8%) · M8 19 (5%) · M9 10 (3%).
+- **Now**: 119 of 375 points (M0 15, M1 19, M2 85 of 99), 31.7%, shown as 31% (M2.7c done 2026-12-03, when M2.7d was added with 1 point; the bar went back from 30% to 29% when M2.8 to M2.10 were added on 2026-12-02).
 
-**Progress**: `██████░░░░░░░░░░░░░░` 31% of the work to 1.0 · M0 and M1 done · M2 (Editor) 83% done, 5 gates to go
+**Progress**: `██████░░░░░░░░░░░░░░` 31% of the work to 1.0 · M0 and M1 done · M2 (Editor) 85% done, 5 gates to go
 
 ## Versions
 | Version | Contents | Milestones |
@@ -91,7 +91,7 @@ Revised at the M0 review (2026-11-07): pure logic only, in `src/ctxmon/core` (no
 | M1.7c | `vram` `read_file` reads only ordinary files of at most 64 bytes, found by reading (sysfs reports 4096 for every file); anything else counts as missing; four `vram` tests on a temporary tree; two `log_tokens` and two `timing` tests (1 MB lines, huge numbers) | 117 tests passing | Qwen | Tiny | ☑ 2026/11/10 ¶ |
 
 ## M2: Editor (v0.1.0, the first release: the light editor)
-**Status**: ☐ · Size: 98 points, 26% of the work; 82 points done (83%)
+**Status**: ☐ · Size: 99 points, 26% of the work; 85 points done (85%)
 
 **Before any UI gate:** the first gate that builds UI (M2.1, and again before the ctxmon window M6.5) is preceded by a talk with Adam about his UI specifications; no UI prompt is written before that.
 The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md section 7.10 and the HANDOFF.md decision log. The right-hand stack and sidebar (M3) and the ctxmon window (M6.5) get their own talks.
@@ -113,7 +113,8 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 | M2.6 Δ | Diff engine and the Compare window: Compare with Disk (Ctrl+D), Show diff, the recovery Compare, `--diff`, folds, Find | Tests incl. edge cases (applying a diff to A gives B); manual check of the view, the banner button and the Compare button | Orchestrator plans, Qwen codes | Giant | ☑ 2026/12/01 ‖‖ |
 | M2.7 Δ | The start of the window and its tabs: the start size from Settings, fitted to the screens, or maximized; reopening the file tabs of the last quit; the last tab closed leaves the window open | Starts as Settings says; the tabs come back | Orchestrator plans, Qwen codes | Large | ☑ 2026/12/03 \#\# |
 | M2.7b | *Not used*: the light program's number until 2026-12-02; it is M2.11 since, so that the gates of M2 read in order (Adam) | | | | |
-| M2.7c Δ | File → Open Recent | Opens a recent file; a missing file is handled as the talk decides | Plan first (rule 10) | Medium | ☐ |
+| M2.7c Δ | File → Open Recent: the last six files opened, newest first, kept in `state.ini`; Clear Recent | Opens a recent file; Save As puts the new name on top; a gone file is named and leaves the list | Orchestrator plans, Qwen codes | Medium | ☑ 2026/12/03 \*\*\* |
+| M2.7d Δ | Our own 64-bit file hash in place of the vendored xxHash, behind the same functions; `third_party/` and its licence text deleted | Pinned values; any one-byte change changes the hash; any block split gives the one-call hash; `reuse lint` passes | Orchestrator plans, Qwen codes | Tiny | ☐ |
 | M2.8 Δ | Auto-indent and bracket matching: two check boxes on the Editor tab of Settings, auto-indent on and bracket matching off by default | A new line keeps the indentation of the line above; brackets are shaded only when the box is ticked | Orchestrator plans, Qwen codes | Small | ☐ |
 | M2.9 Δ | Spell checking with libspelling, switched on and off in Settings; design talk first | Misspelt words are underlined, with suggestions on right-click; switched off, nothing is underlined | Design talk, then plan first | Medium | ☐ |
 | M2.10 Δ | Printing: File → Print through GtkSourceView and GTK's print dialog; design talk first | A document prints as the talk decides | Design talk, then plan first | Medium | ☐ |
@@ -216,4 +217,4 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 
 ## Backlog (not scheduled)
 Agent shell confinement (Bubblewrap); multi-cursor; theme system; SSH; session restore (beyond the file tabs that M2.7 reopens); indexed search. All were considered and dropped from the first scope on 2026-11-05.
-Planned for after 1.0.0-stable (Adam, 2026-11-29), waiting in `docs/ideas.md`: git integration and a plugin system (both dropped from the first scope on 2026-11-05), and an MCP server that lets outside agents use Vermilion's tools. New ideas go to `docs/ideas.md`; the roadmap does not grow before 1.0.0-stable, except by Adam's decision (2026-12-02: M2.8 to M2.10, for the first release).
+Planned for after 1.0.0-stable (Adam, 2026-11-29), waiting in `docs/ideas.md`: git integration and a plugin system (both dropped from the first scope on 2026-11-05), and an MCP server that lets outside agents use Vermilion's tools. New ideas go to `docs/ideas.md`; the roadmap does not grow before 1.0.0-stable, except by Adam's decision (2026-12-02: M2.8 to M2.10; 2026-12-03: M2.7d).

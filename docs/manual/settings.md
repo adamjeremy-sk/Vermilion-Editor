@@ -66,5 +66,11 @@ settings" and the program goes on with the new values until it is closed.
 ## What Vermilion remembers
 The tabs of the last quit are not a setting. They are kept in `~/.local/state/vermilion/state.ini` (or under
 `$XDG_STATE_HOME`), written at every quit whatever When Vermilion starts says, so choosing Reopen the tabs from last
-time later brings back the tabs of the last quit. A state file that cannot be read reopens nothing, and it is kept as
-`state.ini.bad` at the next quit. The window's size and place and the cursor's line are not remembered.
+time later brings back the tabs of the last quit.
+
+The list of File → Open Recent is kept in the same file, saved every time it changes (see
+[Opening and saving files](open-and-save.md)). If it cannot be saved, the status bar says "Could not keep the recent
+files" and the reason, once while Vermilion runs; the menu still shows the list until Vermilion closes.
+
+A state file that cannot be read reopens nothing and gives an empty recent list, and it is kept as `state.ini.bad`
+the next time Vermilion writes the file. The window's size and place and the cursor's line are not remembered.

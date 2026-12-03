@@ -22,6 +22,8 @@ struct DocumentTabs::Page {
 
     DocumentId id;
     EditorPage editor;
+    // Set by add_file() until the first load ends: only that load tells Callbacks::opened.
+    bool first_load = false;
 };
 
 // Floating box and notebook from _new; adopt_floating sinks them, so this object keeps them alive
@@ -63,19 +65,22 @@ void DocumentTabs::add_untitled() {
     callbacks_.changed();
 }
 
-void DocumentTabs::add_file(const std::string& path, const std::string& title,
-                            const ScanResult& scan) {
+std::optional<DocumentId> DocumentTabs::add_file(const std::string& path, const std::string& title,
+                                                 const ScanResult& scan) {
     const DocumentRecord* open = list_.find_by_path(path);
     if (open != nullptr) {
         select(open->id);
-        return;
+        return std::nullopt;
     }
     DocumentId id = list_.add_file(path, title, scan.format, scan.mixed_line_endings);
     if (scan.binary) {
         list_.set_read_only(id, true);
     }
-    create_page(id).editor.load(path, scan.format.encoding);
+    Page& page = create_page(id);
+    page.first_load = true;
+    page.editor.load(path, scan.format.encoding);
     callbacks_.changed();
+    return id;
 }
 
 // The text goes in with one insert, which is timed in the log: the cost on a big document is what
@@ -284,6 +289,8 @@ void DocumentTabs::on_loaded(DocumentId id, DocumentLoader::Outcome outcome,
     if (page == nullptr || record == nullptr) {
         return;
     }
+    const bool first_load = page->first_load;
+    page->first_load = false;
     if (outcome == DocumentLoader::Outcome::Failed) {
         std::string title = record->title;
         close(id);
@@ -310,6 +317,9 @@ void DocumentTabs::on_loaded(DocumentId id, DocumentLoader::Outcome outcome,
         reloads_.erase(pending);
     }
     callbacks_.message(line);
+    if (first_load && callbacks_.opened) {
+        callbacks_.opened(id);
+    }
     callbacks_.changed();
 }
 

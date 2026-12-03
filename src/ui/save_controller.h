@@ -32,6 +32,10 @@ public:
         // A read-only look at the document's file (ExternalChangeController::look): calls done
         // once with what it found, or never when the window is going away.
         std::function<void(DocumentId, std::function<void(FileLook)>)> look;
+        // A save gave a document a new file (Save As to another name, the first save of an
+        // untitled document, also from the question at a close or a quit): the new path, after the
+        // "Saved" line. Not for a save to the document's own file. May be empty.
+        std::function<void(const std::string&)> named;
     };
 
     // parent, list and tabs are borrowed and must outlive this object.

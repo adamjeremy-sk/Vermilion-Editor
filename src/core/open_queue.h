@@ -16,8 +16,10 @@ namespace vermilion {
 // finished() when that file is done (opened, refused, cancelled or failed).
 class OpenQueue {
 public:
-    // Appends the paths in order. Nothing starts.
-    void push(const std::vector<std::string>& paths);
+    // Appends the paths in order, each marked with `remember`: whether the file goes on the list
+    // of recent files when it opens (core/recent_files.h; the tabs reopened at a start do not).
+    // Nothing starts.
+    void push(const std::vector<std::string>& paths, bool remember = true);
 
     // The next path, which marks the queue busy; nothing while it is busy or empty.
     std::optional<std::string> next();
@@ -31,12 +33,22 @@ public:
 
     bool busy() const { return busy_; }
 
+    // The mark that the running file (the one next() returned last) was pushed with; false when
+    // the queue is not busy.
+    bool remember() const { return busy_ && remember_; }
+
     // How many paths wait (the running one is not counted).
     std::size_t pending() const { return pending_.size(); }
 
 private:
-    std::deque<std::string> pending_;
+    struct Waiting {
+        std::string path;
+        bool remember = true;
+    };
+
+    std::deque<Waiting> pending_;
     bool busy_ = false;
+    bool remember_ = false; // the mark of the running file
 };
 
 } // namespace vermilion

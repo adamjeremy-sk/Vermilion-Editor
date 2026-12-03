@@ -11,7 +11,7 @@
 namespace vermilion::ui {
 
 void MainWindow::open_command_line(const std::vector<std::string>& paths,
-                                   const std::vector<std::string>& messages) {
+                                   const std::vector<std::string>& messages, bool remember) {
     std::string text;
     for (const std::string& message : messages) {
         if (!text.empty()) {
@@ -34,7 +34,7 @@ void MainWindow::open_command_line(const std::vector<std::string>& paths,
         pending_messages_ += text;
     }
     close_blank_on_open_ = true;
-    opener_.open_paths(paths);
+    opener_.open_paths(paths, remember);
 }
 
 // The first file that opens replaces the blank document of the start, if it is still untouched.

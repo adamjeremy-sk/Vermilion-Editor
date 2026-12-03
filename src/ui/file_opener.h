@@ -28,8 +28,10 @@ public:
         std::function<void(const std::string&, const std::string&)> error;
         // Selects the file's tab if it is already open; true when it was.
         std::function<bool(const std::string&)> select_if_open;
-        // Opens the checked file (path, title, scan) in a new tab.
-        std::function<void(const std::string&, const std::string&, const ScanResult&)> open;
+        // Opens the checked file (path, title, scan) in a new tab. The last argument is the
+        // queue's mark for the file (core/open_queue.h): whether it goes on the recent list when
+        // it has opened.
+        std::function<void(const std::string&, const std::string&, const ScanResult&, bool)> open;
         // The queue is empty again: every file asked for is opened, refused or cancelled.
         std::function<void()> idle;
     };
@@ -46,8 +48,9 @@ public:
 
     // Checks the files at paths (absolute), one after the other in this order, and opens them,
     // asking first when one looks binary or has a very long line. Files asked for while one is
-    // being checked wait their turn.
-    void open_paths(const std::vector<std::string>& paths);
+    // being checked wait their turn. `remember` is handed to Callbacks::open for each of them (the
+    // tabs reopened at a start pass false: they do not go on the recent list).
+    void open_paths(const std::vector<std::string>& paths, bool remember = true);
 
     // The same for one file.
     void open_path(const std::string& path);

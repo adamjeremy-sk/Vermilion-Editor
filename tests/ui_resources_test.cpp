@@ -365,4 +365,53 @@ TEST(UiResources, HelpPageViewIsDrawnInTheFieldColours) {
     EXPECT_NE(selection_rule.find("color: @vm_select_text;"), std::string::npos);
 }
 
+// File > Open Recent (M2.7c): a submenu right under Open..., labelled with no access letter, that
+// holds the section of the entries and then Clear Recent in a section of its own.
+TEST(UiResources, FileMenuHasOpenRecentUnderOpen) {
+    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    const char* order[] = {"label\">_File</attribute>",
+                           "win.open</attribute>",
+                           "<submenu>",
+                           "label\">Open Recent</attribute>",
+                           "<section id=\"recent-files\"/>",
+                           "<section>",
+                           "label\">_Clear Recent</attribute>",
+                           "win.clear-recent</attribute>",
+                           "</section>",
+                           "</submenu>",
+                           "</section>",
+                           "win.save</attribute>"};
+    std::size_t from = 0;
+    for (const char* text : order) {
+        SCOPED_TRACE(text);
+        std::size_t at = ui.find(text, from);
+        ASSERT_NE(at, std::string::npos);
+        from = at + std::string(text).size();
+    }
+}
+
+TEST(UiResources, OpenRecentComesRightAfterOpen) {
+    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    const std::size_t open = ui.find("win.open</attribute>");
+    const std::size_t recent = ui.find("label\">Open Recent</attribute>");
+    ASSERT_NE(open, std::string::npos);
+    ASSERT_NE(recent, std::string::npos);
+    ASSERT_LT(open, recent);
+    const std::string between = ui.substr(open, recent - open);
+    EXPECT_EQ(between.find("<item>"), std::string::npos);
+    EXPECT_EQ(between.find("<section"), std::string::npos);
+}
+
+// The window fills the section (ui/recent_menu.h): the file leaves it empty and names neither the
+// entries' action nor the empty line's.
+TEST(UiResources, OpenRecentEntriesComeFromTheWindow) {
+    std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
+    const std::size_t section = ui.find("recent-files");
+    ASSERT_NE(section, std::string::npos);
+    EXPECT_EQ(ui.find("recent-files", section + 1), std::string::npos);
+    EXPECT_NE(ui.find("<section id=\"recent-files\"/>"), std::string::npos);
+    EXPECT_EQ(ui.find("win.open-recent"), std::string::npos);
+    EXPECT_EQ(ui.find("win.no-recent-files"), std::string::npos);
+}
+
 } // namespace

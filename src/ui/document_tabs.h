@@ -45,6 +45,10 @@ public:
         // save ended without a new baseline: the page may be quiet now, and a look at its file may
         // have been waiting for that. Runs from the main loop.
         std::function<void(DocumentId)> settled;
+        // The first load of a file that add_file() opened has ended well (after its "Opened" line
+        // on the status bar), also read-only: not after a failed load, Reopen as or a reload from
+        // disk. May be empty. Runs from the main loop.
+        std::function<void(DocumentId)> opened;
     };
 
     // list must outlive this object.
@@ -64,9 +68,11 @@ public:
     void add_untitled();
 
     // Opens the file at path (absolute) in a new tab, titled title, and loads it with the scanned
-    // format; the tab cannot be edited until the load ends. A binary file opens read-only. If the
-    // path is already open, its tab is selected instead.
-    void add_file(const std::string& path, const std::string& title, const ScanResult& scan);
+    // format; the tab cannot be edited until the load ends. A binary file opens read-only. Returns
+    // the new document's id. If the path is already open, its tab is selected instead and nothing
+    // is returned.
+    std::optional<DocumentId> add_file(const std::string& path, const std::string& title,
+                                       const ScanResult& scan);
 
     // A document rebuilt from a recovery copy (M2.2c STEP 5).
     struct Recovered {

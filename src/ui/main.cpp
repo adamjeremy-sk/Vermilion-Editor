@@ -105,9 +105,12 @@ vermilion::ui::MainWindow& show_window(GtkApplication* app, AppState& state, boo
     prepare_look(app, state);
     // From here on the main window gives the diff window its look.
     state.diff_look.reset();
-    vermilion::ui::MainWindow::install_menus_and_shortcuts(app);
-    state.window = std::make_unique<vermilion::ui::MainWindow>(
-        app, state.style.get(), state.font_style.get(), state.manual, *state.diff);
+    // The window shows File > Open Recent in the section of the menu bar just installed.
+    vermilion::gtkx::ObjectPtr<GMenu> recent_section =
+        vermilion::ui::MainWindow::install_menus_and_shortcuts(app);
+    state.window = std::make_unique<vermilion::ui::MainWindow>(app, state.style.get(),
+                                                               state.font_style.get(), state.manual,
+                                                               *state.diff, recent_section.get());
     // The C++ side of the window goes when GTK destroys the window. An open diff window that is
     // not transient for it (one that `vermilion --diff` opened alone) stays, and the program with
     // it, so it takes its own look again.

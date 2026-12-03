@@ -46,7 +46,7 @@ constexpr const char* kWriteActions[] = {"save", "save-as", "save-encoding", "li
 
 } // namespace
 
-void MainWindow::install_menus_and_shortcuts(GtkApplication* app) {
+gtkx::ObjectPtr<GMenu> MainWindow::install_menus_and_shortcuts(GtkApplication* app) {
     // The builder owns the menu model; the application takes its own reference.
     auto builder = gtkx::ObjectPtr<GtkBuilder>::adopt(gtk_builder_new_from_resource(kMenuResource));
     GObject* menubar = gtk_builder_get_object(builder.get(), "menubar"); // borrowed
@@ -54,12 +54,18 @@ void MainWindow::install_menus_and_shortcuts(GtkApplication* app) {
         gtk_application_set_menubar(app, G_MENU_MODEL(menubar));
     }
     set_shortcuts(app);
+    // The section lives in the menu bar; the caller gets a reference of its own.
+    GObject* recent = gtk_builder_get_object(builder.get(), kRecentSectionId); // borrowed
+    if (recent == nullptr || !G_IS_MENU(recent)) {
+        return {};
+    }
+    return gtkx::ObjectPtr<GMenu>::ref(G_MENU(recent));
 }
 
 // The window from _new is owned by GTK (its toplevel list and the application), so it is
 // borrowed here, not adopted.
 MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
-                       ManualLibrary& manual, DiffLauncher& diff)
+                       ManualLibrary& manual, DiffLauncher& diff, GMenu* recent_section)
     : window_(GTK_WINDOW(gtk_application_window_new(app))), manual_(manual), diff_(diff),
       search_(std::make_unique<GlibTimer>()), replace_(search_, std::make_unique<GlibTimer>()),
       tabs_(list_, DocumentTabs::Callbacks{
@@ -74,26 +80,25 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                            if (external_) {
                                external_->settled(id);
                            }
-                       }}),
-      opener_(window_, FileOpener::Callbacks{
-                           [this](const std::string& message) { status_.show_message(message); },
-                           [this](const std::string& message, const std::string& detail) {
-                               show_error(message, detail);
-                           },
-                           [this](const std::string& path) {
-                               const DocumentRecord* open = list_.find_by_path(path);
-                               if (open == nullptr) {
-                                   return false;
-                               }
-                               tabs_.select(open->id);
-                               return true;
-                           },
-                           [this](const std::string& path, const std::string& title,
-                                  const ScanResult& scan) {
-                               before_file_opens();
-                               tabs_.add_file(path, title, scan);
-                           },
-                           [this] { on_open_queue_idle(); }}),
+                       },
+                       [this](DocumentId id) { file_opened(id); }}),
+      opener_(window_,
+              FileOpener::Callbacks{
+                  [this](const std::string& message) { status_.show_message(message); },
+                  [this](const std::string& message, const std::string& detail) {
+                      show_error(message, detail);
+                  },
+                  [this](const std::string& path) {
+                      const DocumentRecord* open = list_.find_by_path(path);
+                      if (open == nullptr) {
+                          return false;
+                      }
+                      tabs_.select(open->id);
+                      return true;
+                  },
+                  [this](const std::string& path, const std::string& title, const ScanResult& scan,
+                         bool remember) { open_checked_file(path, title, scan, remember); },
+                  [this] { on_open_queue_idle(); }}),
       saves_(window_, list_, tabs_,
              SaveController::Callbacks{
                  [this] { refresh(); },
@@ -107,7 +112,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                      } else {
                          done(FileLook::Unknown);
                      }
-                 }}),
+                 },
+                 [this](const std::string& path) { add_recent(path); }}),
       formats_(window_, list_, tabs_,
                FormatCommands::Callbacks{
                    [this] { refresh(); },
@@ -124,10 +130,12 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                         }
                         return page->text();
                     },
-                    [this](const std::string& message) { status_.show_message(message); }}) {
+                    [this](const std::string& message) { status_.show_message(message); }}),
+      recent_menu_(recent_section) {
     gtk_widget_add_css_class(GTK_WIDGET(window_), "vm-main");
     gtk_window_set_title(window_, "Vermilion Editor");
     add_window_actions(G_ACTION_MAP(window_), this);
+    set_enabled("no-recent-files", false);
     gtk_application_window_set_show_menubar(GTK_APPLICATION_WINDOW(window_), TRUE);
     // Floating box from _new; the window sinks it. The window box adds its own reference to
     // the notebook and the status bar, which tabs_ and status_ also keep.
@@ -152,6 +160,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
     start_appearance(style, font_style);
     tabs_.add_untitled();
     blank_id_ = list_.active();
+    start_recent();
     refresh();
     // A settings file that cannot be used: the defaults apply, and the status line says so.
     if (settings_state == SettingsLoad::Damaged || settings_state == SettingsLoad::Unreadable) {
