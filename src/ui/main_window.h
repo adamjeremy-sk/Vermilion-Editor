@@ -123,9 +123,10 @@ public:
     // Opens the files named on the command line and shows what was refused (the messages, joined
     // with "; ") on the status bar once the files are done. The files are opened one after the
     // other; the first that opens replaces the blank document of the start while it is still
-    // untouched. The code is in main_window_command_line.cpp.
+    // untouched. With `remember` they go on the recent list as they open (the tabs reopened at a
+    // start pass false). The code is in main_window_command_line.cpp.
     void open_command_line(const std::vector<std::string>& paths,
-                           const std::vector<std::string>& messages);
+                           const std::vector<std::string>& messages, bool remember = true);
 
 private:
     bool on_close_request(); // true stops the window from closing
@@ -189,6 +190,17 @@ private:
     // for a failed write the first time a write fails in this window's life, else an empty text
     // (every failure is logged).
     std::string keep_recent();
+    // Puts `path` at the top of the list (a file that opened, or a save's new name); a list that
+    // does not change is neither shown again nor written. A failed write's first status line is
+    // shown.
+    void add_recent(const std::string& path);
+    // The FileOpener's checked file: its tab opens (the blank page of a command-line start goes
+    // first, before_file_opens()); with `remember` its new document waits in recent_waiting_ for
+    // its first load to end.
+    void open_checked_file(const std::string& path, const std::string& title,
+                           const ScanResult& scan, bool remember);
+    // DocumentTabs::Callbacks::opened: a waiting document's file goes on the list.
+    void file_opened(DocumentId id);
     // The search follows the active document (main_window_search.cpp).
     void sync_search_buffer();
     // The selected text when it is on one line and short enough to be a search text.
@@ -235,6 +247,8 @@ private:
     // Set while show_recent() waits for the focus to leave the menus.
     bool recent_due_ = false;
     gtkx::SignalConnection recent_focus_;
+    // Documents whose first load goes on the list when it ends well (open_checked_file()).
+    std::vector<DocumentId> recent_waiting_;
     // The blank document the window made at start; none once it was closed by the recovery.
     std::optional<DocumentId> blank_id_;
     // Set by open_command_line(), cleared by the first file that opens or when the queue is empty.

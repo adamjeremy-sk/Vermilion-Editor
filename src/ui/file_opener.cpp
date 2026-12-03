@@ -55,8 +55,8 @@ void FileOpener::on_chosen(GObject* source, GAsyncResult* result, gpointer ticke
     self->open_path(path);
 }
 
-void FileOpener::open_paths(const std::vector<std::string>& paths) {
-    queue_.push(paths);
+void FileOpener::open_paths(const std::vector<std::string>& paths, bool remember) {
+    queue_.push(paths, remember);
     pump();
 }
 
@@ -115,16 +115,17 @@ void FileOpener::on_checked(const std::string& path, const std::string& title,
     }
     OpenWarning warning = open_warning(checked.scan, long_line_limit_);
     if (warning == OpenWarning::None) {
-        callbacks_.open(file_path, file_title, checked.scan);
+        callbacks_.open(file_path, file_title, checked.scan, queue_.remember());
         file_done();
         return;
     }
     OpenQuestion question = open_question(file_title, warning, checked.scan.longest_line);
     callbacks_.message(question.message);
     ask(parent_, question.message, question.detail, {"Open Anyway", "Cancel"},
-        [this, file_path, file_title, scan = checked.scan](int answer) {
+        [this, file_path, file_title, scan = checked.scan,
+         remember = queue_.remember()](int answer) {
             if (answer == 0) {
-                callbacks_.open(file_path, file_title, scan);
+                callbacks_.open(file_path, file_title, scan, remember);
             }
             file_done();
         });

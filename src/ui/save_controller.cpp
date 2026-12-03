@@ -296,7 +296,8 @@ void SaveController::finish(DocumentId id, DocumentSaver::Outcome outcome,
         report(pending.done, false);
         return;
     }
-    if (pending.path != record->path) {
+    bool new_file = pending.path != record->path;
+    if (new_file) {
         list_.set_path(id, pending.path,
                        gtkx::take_string(g_filename_display_basename(pending.path.c_str())));
         tabs_.editor(id)->guess_language(pending.path);
@@ -305,6 +306,9 @@ void SaveController::finish(DocumentId id, DocumentSaver::Outcome outcome,
     list_.set_modified(id, false);
     tabs_.refresh_tab(id);
     callbacks_.message(saved_message(list_.find(id)->title));
+    if (new_file && callbacks_.named) {
+        callbacks_.named(pending.path);
+    }
     callbacks_.changed();
     report(pending.done, true);
 }

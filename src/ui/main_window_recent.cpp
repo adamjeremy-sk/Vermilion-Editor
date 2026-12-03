@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // The main window's File > Open Recent: the list read from state.ini, its entries and Clear Recent.
 
+#include <algorithm>
 #include <optional>
 #include <string>
 
@@ -70,6 +71,38 @@ std::string MainWindow::keep_recent() {
     }
     recent_write_failed_ = true;
     return recent_write_failed_message(saved.error().message);
+}
+
+void MainWindow::add_recent(const std::string& path) {
+    if (!recent_.add(path)) {
+        return;
+    }
+    const std::string failed = keep_recent();
+    if (!failed.empty()) {
+        status_.show_message(failed);
+    }
+}
+
+void MainWindow::open_checked_file(const std::string& path, const std::string& title,
+                                   const ScanResult& scan, bool remember) {
+    before_file_opens();
+    std::optional<DocumentId> id = tabs_.add_file(path, title, scan);
+    if (remember && id) {
+        recent_waiting_.push_back(*id);
+    }
+}
+
+void MainWindow::file_opened(DocumentId id) {
+    auto it = std::find(recent_waiting_.begin(), recent_waiting_.end(), id);
+    if (it == recent_waiting_.end()) {
+        return;
+    }
+    recent_waiting_.erase(it);
+    const DocumentRecord* record = list_.find(id);
+    if (record == nullptr || record->path.empty()) {
+        return;
+    }
+    add_recent(record->path);
 }
 
 // An open tab is looked for before the disk, as File > Open does, so the tab of a file that is

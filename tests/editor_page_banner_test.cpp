@@ -208,7 +208,7 @@ TEST_F(PageBannerTest, TheTabsTellTheWindowThatAFileIsBack) {
                   [&changes] { ++changes; }, [](DocumentId) {}, [](const std::string&) {},
                   [](const std::string&, const std::string&) {},
                   [](DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
-                  [](DocumentId) {}});
+                  [](DocumentId) {}, [](DocumentId) {}});
     tabs.add_untitled();
     const std::optional<DocumentId> id = list.active();
     ASSERT_TRUE(id.has_value());

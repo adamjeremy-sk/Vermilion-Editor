@@ -55,7 +55,7 @@ void MainWindow::reopen_last_tabs() {
     if (!text.empty()) {
         messages.push_back(text);
     }
-    open_command_line(plan.paths, messages);
+    open_command_line(plan.paths, messages, false);
 }
 
 std::vector<DocumentId> MainWindow::tab_order() const {

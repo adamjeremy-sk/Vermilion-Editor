@@ -305,7 +305,7 @@ gtest_discover_tests(vermilion_font_style_tests)
 # The look and the change banner of the editor pages on a real display (the tests skip without
 # one): EditorPage and DocumentTabs with the sources they need.
 add_executable(vermilion_page_look_tests editor_page_look_test.cpp editor_page_banner_test.cpp
-    document_tabs_order_test.cpp
+    document_tabs_order_test.cpp document_tabs_opened_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/source_language.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/editor_page.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/editor_page_look.cpp

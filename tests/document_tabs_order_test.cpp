@@ -65,7 +65,7 @@ protected:
                       [] {}, [](DocumentId) {}, [](const std::string&) {},
                       [](const std::string&, const std::string&) {},
                       [](DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
-                      [](DocumentId) {}});
+                      [](DocumentId) {}, [](DocumentId) {}});
     }
 
     // The notebook is the only child of the tabs' box (borrowed).

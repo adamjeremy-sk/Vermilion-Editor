@@ -80,26 +80,25 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                            if (external_) {
                                external_->settled(id);
                            }
-                       }}),
-      opener_(window_, FileOpener::Callbacks{
-                           [this](const std::string& message) { status_.show_message(message); },
-                           [this](const std::string& message, const std::string& detail) {
-                               show_error(message, detail);
-                           },
-                           [this](const std::string& path) {
-                               const DocumentRecord* open = list_.find_by_path(path);
-                               if (open == nullptr) {
-                                   return false;
-                               }
-                               tabs_.select(open->id);
-                               return true;
-                           },
-                           [this](const std::string& path, const std::string& title,
-                                  const ScanResult& scan) {
-                               before_file_opens();
-                               tabs_.add_file(path, title, scan);
-                           },
-                           [this] { on_open_queue_idle(); }}),
+                       },
+                       [this](DocumentId id) { file_opened(id); }}),
+      opener_(window_,
+              FileOpener::Callbacks{
+                  [this](const std::string& message) { status_.show_message(message); },
+                  [this](const std::string& message, const std::string& detail) {
+                      show_error(message, detail);
+                  },
+                  [this](const std::string& path) {
+                      const DocumentRecord* open = list_.find_by_path(path);
+                      if (open == nullptr) {
+                          return false;
+                      }
+                      tabs_.select(open->id);
+                      return true;
+                  },
+                  [this](const std::string& path, const std::string& title, const ScanResult& scan,
+                         bool remember) { open_checked_file(path, title, scan, remember); },
+                  [this] { on_open_queue_idle(); }}),
       saves_(window_, list_, tabs_,
              SaveController::Callbacks{
                  [this] { refresh(); },
@@ -113,7 +112,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                      } else {
                          done(FileLook::Unknown);
                      }
-                 }}),
+                 },
+                 [this](const std::string& path) { add_recent(path); }}),
       formats_(window_, list_, tabs_,
                FormatCommands::Callbacks{
                    [this] { refresh(); },

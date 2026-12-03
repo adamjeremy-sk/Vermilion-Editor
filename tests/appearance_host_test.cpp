@@ -102,6 +102,7 @@ protected:
             [](const std::string&) {},
             [](const std::string&, const std::string&) {},
             [](vermilion::DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+            [](vermilion::DocumentId) {},
             [](vermilion::DocumentId) {}};
     }
 
