@@ -367,7 +367,7 @@ gtest_discover_tests(vermilion_system_theme_tests)
 
 # The Settings window shell on a real display (the tests skip without one): a fake page stands for
 # the real ones.
-add_executable(vermilion_settings_window_tests settings_window_test.cpp
+add_executable(vermilion_settings_window_tests settings_window_test.cpp settings_window_size_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/settings_window.cpp)
 target_link_libraries(vermilion_settings_window_tests PRIVATE
     GTest::gtest_main
@@ -378,7 +378,7 @@ target_link_libraries(vermilion_settings_window_tests PRIVATE
 gtest_discover_tests(vermilion_settings_window_tests)
 
 # The Appearance tab on a real display (the tests skip without one).
-add_executable(vermilion_settings_page_appearance_tests settings_page_appearance_test.cpp
+add_executable(vermilion_settings_page_appearance_tests settings_page_appearance_test.cpp settings_page_appearance_start_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/settings_page_appearance.cpp)
 target_link_libraries(vermilion_settings_page_appearance_tests PRIVATE
     GTest::gtest_main

@@ -6,11 +6,15 @@
 
 #include <pango/pango.h>
 
+#include "core/settings_keys.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/settings_page_layout.h"
 
 namespace vermilion::ui {
 namespace {
+
+constexpr double kSizeStep = 10.0;
+constexpr double kSizePageStep = 100.0;
 
 // The text of `raw` (an empty string for null), then `g_free(raw)`. Used for the result of
 // pango_font_description_to_string, which the caller owns.
@@ -23,6 +27,15 @@ std::string take_text(char* raw) {
 // The function of a GtkCustomFilter (GtkCustomFilterFunc): keep the item only when it is monospace.
 gboolean accept_font_item(gpointer item, gpointer) {
     return AppearancePage::is_monospace_item(item) ? TRUE : FALSE;
+}
+
+// A floating number box for whole pixels, running from `lowest` to `highest`.
+GtkWidget* size_spin(int lowest, int highest) {
+    GtkWidget* spin = gtk_spin_button_new_with_range(lowest, highest,
+                                                     kSizeStep); // floating; the row takes it over
+    gtk_spin_button_set_increments(GTK_SPIN_BUTTON(spin), kSizeStep, kSizePageStep);
+    gtk_spin_button_set_numeric(GTK_SPIN_BUTTON(spin), TRUE);
+    return spin;
 }
 
 } // namespace
@@ -81,6 +94,9 @@ AppearancePage::AppearancePage() {
     gtk_box_append(GTK_BOX(column_), system_font_);
     font_button_ = build_font_button(); // floating; the row takes it over
     gtk_box_append(GTK_BOX(column_), settings_row("_Font:", font_button_));
+    maximized_ = gtk_check_button_new_with_mnemonic("Start ma_ximized"); // floating
+    gtk_box_append(GTK_BOX(column_), maximized_);
+    gtk_box_append(GTK_BOX(column_), build_size_row()); // floating; the column takes it over
 
     signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
         colour_, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
@@ -93,6 +109,14 @@ AppearancePage::AppearancePage() {
         }));
     signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
         font_button_, "notify::font-desc", [this](GObject*, GParamSpec*) { notify_changed(); }));
+    signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
+        maximized_, "toggled", [this](GtkCheckButton*) { notify_changed(); }));
+    signals_.push_back(gtkx::connect<void(GtkSpinButton*)>(
+        width_, "value-changed", [this](GtkSpinButton*) { notify_changed(); }));
+    signals_.push_back(gtkx::connect<void(GtkSpinButton*)>(
+        height_, "value-changed", [this](GtkSpinButton*) { notify_changed(); }));
+    signals_.push_back(gtkx::connect<void(GtkButton*)>(use_size_, "clicked",
+                                                       [this](GtkButton*) { use_current_size(); }));
 }
 
 GtkWidget* AppearancePage::build_font_button() {
@@ -107,6 +131,21 @@ GtkWidget* AppearancePage::build_font_button() {
     GtkWidget* button = gtk_font_dialog_button_new(nullptr); // floating; the row takes it over
     gtk_font_dialog_button_set_dialog(GTK_FONT_DIALOG_BUTTON(button), dialog.get());
     return button;
+}
+
+GtkWidget* AppearancePage::build_size_row() {
+    width_ = size_spin(settings::kWindowWidthMin, settings::kWindowWidthMax);
+    height_ = size_spin(settings::kWindowHeightMin, settings::kWindowHeightMax);
+    use_size_ =
+        gtk_button_new_with_mnemonic("Use c_urrent size"); // floating; the row takes it over
+    gtk_widget_set_sensitive(use_size_, FALSE);
+    GtkWidget* row =
+        settings_row("Starting window si_ze:", width_); // floating; the column takes it
+    gtk_box_append(GTK_BOX(row), gtk_label_new("x"));
+    gtk_box_append(GTK_BOX(row), height_);
+    gtk_box_append(GTK_BOX(row), gtk_label_new("pixels"));
+    gtk_box_append(GTK_BOX(row), use_size_);
+    return row;
 }
 
 void AppearancePage::show_font(const std::string& text) {
@@ -130,9 +169,25 @@ void AppearancePage::update_font_sensitivity() {
     gtk_widget_set_sensitive(font_button_, system ? FALSE : TRUE);
 }
 
+void AppearancePage::show_window_size(const std::optional<WindowSize>& size) {
+    size_ = size;
+    gtk_widget_set_sensitive(use_size_, size_.has_value());
+}
+
+void AppearancePage::use_current_size() {
+    if (!size_.has_value()) {
+        return;
+    }
+    gtk_spin_button_set_value(GTK_SPIN_BUTTON(width_), size_->width);
+    gtk_spin_button_set_value(GTK_SPIN_BUTTON(height_), size_->height);
+}
+
 void AppearancePage::show_settings(const EditorSettings& settings) {
     gtk_drop_down_set_selected(GTK_DROP_DOWN(colour_), colour_mode_index(settings.colour_mode));
     gtk_check_button_set_active(GTK_CHECK_BUTTON(highlight_), settings.highlight_current_line);
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(maximized_), settings.start_maximized);
+    gtk_spin_button_set_value(GTK_SPIN_BUTTON(width_), settings.window_width);
+    gtk_spin_button_set_value(GTK_SPIN_BUTTON(height_), settings.window_height);
     const bool system = settings.font.empty();
     gtk_check_button_set_active(GTK_CHECK_BUTTON(system_font_), system);
     shown_text_ = system ? std::string() : settings.font;
@@ -145,6 +200,9 @@ void AppearancePage::store(EditorSettings& settings) const {
     settings.colour_mode = colour_mode_at(gtk_drop_down_get_selected(GTK_DROP_DOWN(colour_)));
     settings.highlight_current_line =
         gtk_check_button_get_active(GTK_CHECK_BUTTON(highlight_)) != FALSE;
+    settings.start_maximized = gtk_check_button_get_active(GTK_CHECK_BUTTON(maximized_)) != FALSE;
+    settings.window_width = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(width_));
+    settings.window_height = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(height_));
     if (gtk_check_button_get_active(GTK_CHECK_BUTTON(system_font_)) != FALSE) {
         settings.font.clear();
         return;
