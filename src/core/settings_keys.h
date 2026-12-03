@@ -33,6 +33,14 @@ inline constexpr const char* kFontFirstChoice = "Monospace 12";
 inline constexpr const char* kTabWidth = "tab_width";
 inline constexpr int kTabWidthDefault = 4;
 
+// A new line starts with the indentation of the line above (GtkSourceView's auto-indent). Boolean.
+inline constexpr const char* kAutoIndent = "auto_indent";
+inline constexpr bool kAutoIndentDefault = true;
+
+// With the cursor beside a bracket, it and its partner are shaded. Boolean.
+inline constexpr const char* kHighlightMatchingBrackets = "highlight_matching_brackets";
+inline constexpr bool kHighlightMatchingBracketsDefault = false;
+
 // [files]
 inline constexpr const char* kFilesGroup = "files";
 

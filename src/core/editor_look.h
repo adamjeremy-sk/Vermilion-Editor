@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// What the editor text looks like apart from the stylesheet: scheme, current line, tab, font.
+// What the editor pages take from the settings apart from the stylesheet: scheme, current line,
+// tab, font, auto-indent and bracket shading.
 
 #pragma once
 
@@ -10,7 +11,7 @@
 
 namespace vermilion {
 
-// The part of the settings that every editor page shows. The colour mode is not in it: it has
+// The part of the settings that every editor page takes. The colour mode is not in it: it has
 // been turned into `dark` (see resolve_dark in core/colour_mode.h).
 struct EditorLook {
     // Which editor scheme: the dark one or the light one.
@@ -21,11 +22,16 @@ struct EditorLook {
     int tab_width = settings::kTabWidthDefault;
     // A Pango font description; empty text means the system monospace font.
     std::string font = settings::kFontDefault;
+    // Enter starts the new line with the indentation of the line above.
+    bool auto_indent = settings::kAutoIndentDefault;
+    // The bracket beside the cursor and its partner are shaded.
+    bool highlight_matching_brackets = settings::kHighlightMatchingBracketsDefault;
 };
 
 inline bool operator==(const EditorLook& a, const EditorLook& b) {
     return a.dark == b.dark && a.highlight_current_line == b.highlight_current_line &&
-           a.tab_width == b.tab_width && a.font == b.font;
+           a.tab_width == b.tab_width && a.font == b.font && a.auto_indent == b.auto_indent &&
+           a.highlight_matching_brackets == b.highlight_matching_brackets;
 }
 
 inline bool operator!=(const EditorLook& a, const EditorLook& b) {
@@ -42,6 +48,8 @@ inline EditorLook make_look(const EditorSettings& values, bool dark) {
     look.highlight_current_line = clean.highlight_current_line;
     look.tab_width = clean.tab_width;
     look.font = clean.font;
+    look.auto_indent = clean.auto_indent;
+    look.highlight_matching_brackets = clean.highlight_matching_brackets;
     return look;
 }
 

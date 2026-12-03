@@ -104,6 +104,8 @@ protected:
         look.dark = true;
         look.highlight_current_line = false;
         look.tab_width = 8;
+        look.auto_indent = false;
+        look.highlight_matching_brackets = true;
         return look;
     }
 };
@@ -205,6 +207,53 @@ TEST_F(LookTest, SetLookTellsTheWindow) {
     changes = 0;
     tabs.set_look(dark_look());
     EXPECT_EQ(changes, 1);
+}
+
+TEST_F(LookTest, ANewPageIndentsAndLeavesBracketsUnshaded) {
+    EditorPage page(quiet_callbacks());
+    EXPECT_TRUE(gtk_source_view_get_auto_indent(source_view(page)));
+    EXPECT_FALSE(gtk_source_buffer_get_highlight_matching_brackets(page.buffer()));
+}
+
+TEST_F(LookTest, TheLookSwitchesIndentAndBracketsBothWays) {
+    EditorPage page(quiet_callbacks());
+    page.apply_look(dark_look());
+    EXPECT_FALSE(gtk_source_view_get_auto_indent(source_view(page)));
+    EXPECT_TRUE(gtk_source_buffer_get_highlight_matching_brackets(page.buffer()));
+    page.apply_look(EditorLook{});
+    EXPECT_TRUE(gtk_source_view_get_auto_indent(source_view(page)));
+    EXPECT_FALSE(gtk_source_buffer_get_highlight_matching_brackets(page.buffer()));
+}
+
+TEST_F(LookTest, EachEditingSwitchActsAlone) {
+    EditorPage page(quiet_callbacks());
+    EditorLook look;
+    look.auto_indent = false;
+    page.apply_look(look);
+    EXPECT_FALSE(gtk_source_view_get_auto_indent(source_view(page)));
+    EXPECT_FALSE(gtk_source_buffer_get_highlight_matching_brackets(page.buffer()));
+    look = EditorLook{};
+    look.highlight_matching_brackets = true;
+    page.apply_look(look);
+    EXPECT_TRUE(gtk_source_view_get_auto_indent(source_view(page)));
+    EXPECT_TRUE(gtk_source_buffer_get_highlight_matching_brackets(page.buffer()));
+}
+
+TEST_F(LookTest, SetLookGivesTheEditingSwitchesToEveryPage) {
+    DocumentList list;
+    int changes = 0;
+    DocumentTabs tabs(list, tabs_callbacks(&changes));
+    tabs.add_untitled();
+    tabs.add_untitled();
+    tabs.set_look(dark_look());
+    tabs.add_untitled();
+    ASSERT_EQ(list.records().size(), std::size_t{3});
+    for (const vermilion::DocumentRecord& record : list.records()) {
+        EditorPage* page = tabs.editor(record.id); // borrowed
+        ASSERT_NE(page, nullptr);
+        EXPECT_FALSE(gtk_source_view_get_auto_indent(source_view(*page)));
+        EXPECT_TRUE(gtk_source_buffer_get_highlight_matching_brackets(page->buffer()));
+    }
 }
 
 TEST_F(LookTest, SetLookWithoutPagesIsFine) {

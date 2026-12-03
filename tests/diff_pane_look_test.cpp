@@ -133,6 +133,22 @@ TEST_F(DiffPaneLookTest, TheLookGivesTheTabWidthButNeverTheCurrentLineBand) {
     EXPECT_EQ(gtk_source_view_get_tab_width(GTK_SOURCE_VIEW(pane.view())), 4U);
 }
 
+TEST_F(DiffPaneLookTest, TheLookNeverGivesAutoIndentOrBracketShading) {
+    DiffPane pane(PaneSide::Left);
+    EditorLook look = look_of(false);
+    look.auto_indent = true;
+    look.highlight_matching_brackets = true;
+    pane.apply_look(look);
+    EXPECT_FALSE(gtk_source_view_get_auto_indent(GTK_SOURCE_VIEW(pane.view())));
+    EXPECT_FALSE(
+        gtk_source_buffer_get_highlight_matching_brackets(GTK_SOURCE_BUFFER(buffer_of(pane))));
+    bool done = false;
+    pane.show("f(x) {\n  [y];\n}", DiffLayout{}, [&done] { done = true; });
+    run_until(done);
+    EXPECT_FALSE(
+        gtk_source_buffer_get_highlight_matching_brackets(GTK_SOURCE_BUFFER(buffer_of(pane))));
+}
+
 TEST_F(DiffPaneLookTest, ThePaintHasTheColoursOfTheLook) {
     DiffPane pane(PaneSide::Left);
     const DiffPaint* paint = diff_text_view_paint(pane.view());
