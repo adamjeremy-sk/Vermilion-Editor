@@ -44,7 +44,7 @@ void MainWindow::on_recovery_ended() {
 }
 
 // The files open through the command line's way in: the blank page, a file already open, the line
-// about the skipped files.
+// about the skipped files. They do not go on the recent list: they were open, not opened now.
 void MainWindow::reopen_last_tabs() {
     SettingsFile state(default_state_path());
     state.load();

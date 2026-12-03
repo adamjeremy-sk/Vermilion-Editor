@@ -296,7 +296,7 @@ void SaveController::finish(DocumentId id, DocumentSaver::Outcome outcome,
         report(pending.done, false);
         return;
     }
-    bool new_file = pending.path != record->path;
+    const bool new_file = pending.path != record->path;
     if (new_file) {
         list_.set_path(id, pending.path,
                        gtkx::take_string(g_filename_display_basename(pending.path.c_str())));

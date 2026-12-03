@@ -289,6 +289,8 @@ void DocumentTabs::on_loaded(DocumentId id, DocumentLoader::Outcome outcome,
     if (page == nullptr || record == nullptr) {
         return;
     }
+    const bool first_load = page->first_load;
+    page->first_load = false;
     if (outcome == DocumentLoader::Outcome::Failed) {
         std::string title = record->title;
         close(id);
@@ -315,13 +317,10 @@ void DocumentTabs::on_loaded(DocumentId id, DocumentLoader::Outcome outcome,
         reloads_.erase(pending);
     }
     callbacks_.message(line);
-    callbacks_.changed();
-    if (page->first_load) {
-        page->first_load = false;
-        if (callbacks_.opened) {
-            callbacks_.opened(id);
-        }
+    if (first_load && callbacks_.opened) {
+        callbacks_.opened(id);
     }
+    callbacks_.changed();
 }
 
 void DocumentTabs::on_save_progress(DocumentId id, int percent) {

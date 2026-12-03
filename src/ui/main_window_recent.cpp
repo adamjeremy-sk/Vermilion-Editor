@@ -73,38 +73,6 @@ std::string MainWindow::keep_recent() {
     return recent_write_failed_message(saved.error().message);
 }
 
-void MainWindow::add_recent(const std::string& path) {
-    if (!recent_.add(path)) {
-        return;
-    }
-    const std::string failed = keep_recent();
-    if (!failed.empty()) {
-        status_.show_message(failed);
-    }
-}
-
-void MainWindow::open_checked_file(const std::string& path, const std::string& title,
-                                   const ScanResult& scan, bool remember) {
-    before_file_opens();
-    std::optional<DocumentId> id = tabs_.add_file(path, title, scan);
-    if (remember && id) {
-        recent_waiting_.push_back(*id);
-    }
-}
-
-void MainWindow::file_opened(DocumentId id) {
-    auto it = std::find(recent_waiting_.begin(), recent_waiting_.end(), id);
-    if (it == recent_waiting_.end()) {
-        return;
-    }
-    recent_waiting_.erase(it);
-    const DocumentRecord* record = list_.find(id);
-    if (record == nullptr || record->path.empty()) {
-        return;
-    }
-    add_recent(record->path);
-}
-
 // An open tab is looked for before the disk, as File > Open does, so the tab of a file that is
 // gone is still selected and its entry stays.
 void MainWindow::open_recent(const std::string& uri) {
@@ -130,6 +98,37 @@ void MainWindow::open_recent(const std::string& uri) {
         }
     }
     status_.show_message(message);
+}
+
+void MainWindow::add_recent(const std::string& path) {
+    if (!recent_.add(path)) {
+        return;
+    }
+    const std::string failed = keep_recent();
+    if (!failed.empty()) {
+        status_.show_message(failed);
+    }
+}
+
+void MainWindow::open_checked_file(const std::string& path, const std::string& title,
+                                   const ScanResult& scan, bool remember) {
+    before_file_opens();
+    const std::optional<DocumentId> id = tabs_.add_file(path, title, scan);
+    if (id && remember) {
+        recent_waiting_.push_back(*id);
+    }
+}
+
+void MainWindow::file_opened(DocumentId id) {
+    auto waiting = std::find(recent_waiting_.begin(), recent_waiting_.end(), id);
+    if (waiting == recent_waiting_.end()) {
+        return;
+    }
+    recent_waiting_.erase(waiting);
+    const DocumentRecord* record = list_.find(id); // borrowed
+    if (record != nullptr && !record->path.empty()) {
+        add_recent(record->path);
+    }
 }
 
 void MainWindow::clear_recent() {
