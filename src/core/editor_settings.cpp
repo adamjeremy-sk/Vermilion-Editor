@@ -39,6 +39,10 @@ EditorSettings normalise_settings(EditorSettings settings) {
     const std::uint64_t lowest = static_cast<std::uint64_t>(settings::kLongLineLimitMin);
     const std::uint64_t highest = static_cast<std::uint64_t>(settings::kLongLineLimitMax);
     settings.long_line_limit = std::min(std::max(settings.long_line_limit, lowest), highest);
+    settings.window_width =
+        std::clamp(settings.window_width, settings::kWindowWidthMin, settings::kWindowWidthMax);
+    settings.window_height =
+        std::clamp(settings.window_height, settings::kWindowHeightMin, settings::kWindowHeightMax);
     settings.font = trim_blanks(settings.font);
     return settings;
 }
@@ -58,6 +62,14 @@ EditorSettings load_settings(const SettingsFile& file) {
     const int limit = file.get_int(settings::kFilesGroup, settings::kLongLineLimit,
                                    settings::kLongLineLimitDefault);
     result.long_line_limit = limit < 0 ? 0u : static_cast<std::uint64_t>(limit);
+    result.start_choice = parse_start_choice(
+        file.get_string(settings::kFilesGroup, settings::kOnStart, settings::kOnStartDefault));
+    result.start_maximized = file.get_bool(settings::kWindowGroup, settings::kStartMaximized,
+                                           settings::kStartMaximizedDefault);
+    result.window_width =
+        file.get_int(settings::kWindowGroup, settings::kWindowWidth, settings::kWindowWidthDefault);
+    result.window_height = file.get_int(settings::kWindowGroup, settings::kWindowHeight,
+                                        settings::kWindowHeightDefault);
     return normalise_settings(result);
 }
 
@@ -85,6 +97,19 @@ void store_settings(const EditorSettings& settings, SettingsFile& file) {
     if (next.long_line_limit != now.long_line_limit) {
         file.set_int(settings::kFilesGroup, settings::kLongLineLimit,
                      static_cast<int>(next.long_line_limit));
+    }
+    if (next.start_choice != now.start_choice) {
+        file.set_string(settings::kFilesGroup, settings::kOnStart,
+                        start_choice_id(next.start_choice));
+    }
+    if (next.start_maximized != now.start_maximized) {
+        file.set_bool(settings::kWindowGroup, settings::kStartMaximized, next.start_maximized);
+    }
+    if (next.window_width != now.window_width) {
+        file.set_int(settings::kWindowGroup, settings::kWindowWidth, next.window_width);
+    }
+    if (next.window_height != now.window_height) {
+        file.set_int(settings::kWindowGroup, settings::kWindowHeight, next.window_height);
     }
 }
 

@@ -11,6 +11,7 @@
 #include "core/colour_mode.h"
 #include "core/settings_file.h"
 #include "core/settings_keys.h"
+#include "core/start_choice.h"
 
 namespace vermilion {
 
@@ -24,13 +25,22 @@ struct EditorSettings {
     bool confirm_large_reload = settings::kConfirmLargeReloadDefault;
     // Characters on one line above which opening a file asks first.
     std::uint64_t long_line_limit = settings::kLongLineLimitDefault;
+    // What the main window shows at a start.
+    StartChoice start_choice = StartChoice::BlankPage;
+    // The main window opens maximized.
+    bool start_maximized = settings::kStartMaximizedDefault;
+    // The size in pixels the main window opens at, each side kept between its bounds.
+    int window_width = settings::kWindowWidthDefault;
+    int window_height = settings::kWindowHeightDefault;
 };
 
 inline bool operator==(const EditorSettings& a, const EditorSettings& b) {
     return a.colour_mode == b.colour_mode && a.highlight_current_line == b.highlight_current_line &&
            a.font == b.font && a.tab_width == b.tab_width &&
            a.confirm_large_reload == b.confirm_large_reload &&
-           a.long_line_limit == b.long_line_limit;
+           a.long_line_limit == b.long_line_limit && a.start_choice == b.start_choice &&
+           a.start_maximized == b.start_maximized && a.window_width == b.window_width &&
+           a.window_height == b.window_height;
 }
 
 inline bool operator!=(const EditorSettings& a, const EditorSettings& b) {
@@ -41,15 +51,18 @@ inline bool operator!=(const EditorSettings& a, const EditorSettings& b) {
 EditorSettings default_settings();
 
 // Brings every field into its allowed range: a tab width other than 4 or 8 becomes 4; the
-// long-line limit is kept between settings::kLongLineLimitMin and settings::kLongLineLimitMax;
-// blanks (space, tab) around the font are cut. Nothing else changes. Applying it twice gives the
-// same result as applying it once.
+// long-line limit is kept between settings::kLongLineLimitMin and settings::kLongLineLimitMax, the
+// window width between settings::kWindowWidthMin and settings::kWindowWidthMax and the window
+// height between settings::kWindowHeightMin and settings::kWindowHeightMax; blanks (space, tab)
+// around the font are cut. Nothing else changes. Applying it twice gives the same result as
+// applying it once.
 EditorSettings normalise_settings(EditorSettings settings);
 
 // Reads every setting from `file` (already load()ed). A missing key, a value of the wrong type or
 // a number too large for an int gives the key's default; a colour mode that is not "light",
-// "dark" or "system" gives System; a tab width other than 4 or 8 gives 4; a long-line limit
-// outside its bounds is moved to the nearest bound. The result is always normalised.
+// "dark" or "system" gives System; a start choice that is not "blank_page" or "reopen_tabs" gives
+// BlankPage; a tab width other than 4 or 8 gives 4; a long-line limit, window width or window
+// height outside its bounds is moved to the nearest bound. The result is always normalised.
 EditorSettings load_settings(const SettingsFile& file);
 
 // Remembers in `file` (set_bool, set_int, set_string; the caller calls save()) the settings that

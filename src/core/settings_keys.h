@@ -47,4 +47,26 @@ inline constexpr int kLongLineLimitDefault = 350000;
 inline constexpr int kLongLineLimitMin = 10000;
 inline constexpr int kLongLineLimitMax = 5000000;
 
+// What the main window shows at a start: "blank_page" or "reopen_tabs" (start_choice.h).
+inline constexpr const char* kOnStart = "on_start";
+inline constexpr const char* kOnStartDefault = "blank_page";
+
+// [window]
+inline constexpr const char* kWindowGroup = "window";
+
+// Open the main window maximized. Boolean.
+inline constexpr const char* kStartMaximized = "start_maximized";
+inline constexpr bool kStartMaximizedDefault = false;
+
+// The size in pixels the main window opens at, and returns to when it is un-maximized. Integers,
+// each kept between its two bounds.
+inline constexpr const char* kWindowWidth = "width";
+inline constexpr int kWindowWidthDefault = 1100;
+inline constexpr int kWindowWidthMin = 640;
+inline constexpr int kWindowWidthMax = 7680;
+inline constexpr const char* kWindowHeight = "height";
+inline constexpr int kWindowHeightDefault = 700;
+inline constexpr int kWindowHeightMin = 400;
+inline constexpr int kWindowHeightMax = 4320;
+
 } // namespace vermilion::settings
