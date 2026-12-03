@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 30% of the work to 1.0 · M0 and M1 done · M2 (Editor) 85% done, 3 gates to go (<a href="docs/roadmap.md">roadmap</a>)
+  <strong>Progress</strong>: <code>█████░░░░░░░░░░░░░░░</code> 29% of the work to 1.0 · M0 and M1 done · M2 (Editor) 78% done, 6 gates to go (<a href="docs/roadmap.md">roadmap</a>)
 </p>
 
 <p align="center">
@@ -23,6 +23,7 @@
 > Follow system colours, a Help window with contents and search, and a Compare window that shows a document beside its
 > file on disk (or two files, with `vermilion --diff`).
 > It is not ready for daily use, and everything marked "Planned" is a plan. See [Status](#status).
+> The first release, v0.1.0, will be the light editor `vermilion` alone, at the end of M2.
 > Next: window size and start state (M2.7). 1888 tests.
 
 <p align="center">
@@ -100,20 +101,21 @@ A dash (—) means the feature is not offered, or the project's own documentatio
 ---
 
 ## Status
-M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 13 of 16 gates. The latest, M2.6,
+M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 13 of 19 gates. The latest, M2.6,
 added the Compare window: a document against its file on disk, a recovery copy against its file, or two files with
 `vermilion --diff`, side by side with folds and Find. 1888 tests, all passing at the last commit. Next: M2.7 (window size
-and start state). Everything after M2 is designed, not started. There are no releases yet.
+and start state). Everything after M2 is designed, not started. There are no releases yet;
+the first, v0.1.0, will be the light editor alone, at the end of M2.
 
 ### Where the work is
 Each milestone's share of all the work to 1.0, from the size of its gates (sizes and how they are counted:
-[`docs/roadmap.md`](docs/roadmap.md#progress)). The shares are rounded, so they add up to 99.
+[`docs/roadmap.md`](docs/roadmap.md#progress)). The shares are rounded.
 
 | Milestone | Share of all the work | Done |
 |---|---|---|
 | M0 Foundation | 4% | ✔ |
 | M1 Model monitor logic | 5% | ✔ |
-| M2 Editor | 25% | 85% |
+| M2 Editor | 26% | 78% |
 | M3 Directory sidebar | 8% | – |
 | M4 Build and run | 5% | – |
 | M5 Agent | 25% | – |
@@ -196,7 +198,10 @@ Rows marked Built exist today; everything else is a plan.
 | Help window | Built (M2.5b) | A side pane with a Contents tree and a Search tab, Back, Forward and Hide, a status line for the search. The page uses the system monospace font and the program's own colours, wraps to the window width and zooms |
 | Diff view | Built (M2.6) | The Compare window: a document against its file on disk (Tools → Compare with Disk, Ctrl+D, or the bar's Show diff), a recovery copy against its file, or `vermilion --diff FILE1 FILE2`. Side by side with coloured lines, F3 between changes, folded unchanged lines, Refresh and Find |
 | Open Recent | Planned (M2.7c) | File → Open Recent, with a way to clear the list |
-| The light program | Planned (M2.7b) | `vermilion` as a plain editor for quick edits, a replacement for gedit or Mousepad; both programs are built from the same editor code |
+| Auto-indent and bracket matching | Planned (M2.8) | A new line keeps the indentation of the line above (on by default); the bracket beside the cursor and its partner are shaded (always on today; from M2.8 a check box, off by default) |
+| Spell checking | Planned (M2.9) | Misspelt words are underlined, with suggestions on right-click (libspelling); in code only comments and strings are checked; it can be switched off |
+| Printing | Planned (M2.10) | File → Print through GTK's print dialog |
+| The light program | Planned (M2.7b) | `vermilion` as a plain editor for quick edits, a replacement for gedit or Mousepad, and the first release (v0.1.0, at the end of M2); both programs are built from the same editor code |
 
 Known limits of search: Undo of a huge Replace All takes longer than the run, one enormous line with many matches can
 slow the window, and there is no search history.
@@ -204,7 +209,7 @@ slow the window, and there is no search history.
 ### Other parts
 | Part | Version | What it will do |
 |---|---|---|
-| Directory sidebar | v0.1.0 | A right-hand tree (folders first, lazy loading), filter, hidden-files toggle, Sync, rename, delete to trash, copy, move, drag and drop, automatic refresh. Specified in [`docs/requirements/directory-sidebar.md`](docs/requirements/directory-sidebar.md) |
+| Directory sidebar | v0.2.0 | A right-hand tree (folders first, lazy loading), filter, hidden-files toggle, Sync, rename, delete to trash, copy, move, drag and drop, automatic refresh. Specified in [`docs/requirements/directory-sidebar.md`](docs/requirements/directory-sidebar.md) |
 | Build, Output and Problems | v0.2.0 | Per-folder build and run commands in `.vermilion/project.json`, with presets for CMake, Make, Ninja, Cargo, Gradle and Bazel. Errors from gcc, clang, rustc and javac become a Problems list with clickable links |
 | Terminal | v0.4.0 | A VTE terminal, built first inside ctxmon (M6.5). Terminal tabs in the editor's bottom panel are still open |
 | Debugger | v0.5.0 | Debug Adapter Protocol, gdb's adapter first (C, C++, Rust): gutter breakpoints, continue and step, call stack, locals, watches. Not planned at first: attach, core dumps, remote debugging |
@@ -383,8 +388,8 @@ The plan is in [`docs/roadmap.md`](docs/roadmap.md); the longer description of e
 
 | Version | Contents |
 |---|---|
-| 0.1.0 | The light editor `vermilion` and the IDE `vermilion-ide`: editor, search, settings, crash recovery, a diff view and the right-hand directory sidebar (M0 to M3) |
-| 0.2.0 | Build and run, Output pane, Problems (M4) |
+| 0.1.0 | The first release: the light editor `vermilion` alone, with the editor, search, settings, crash recovery, a diff view, Open Recent, auto-indent, bracket matching, spell checking and printing (M0 to M2) |
+| 0.2.0 | The IDE `vermilion-ide` with the right-hand directory sidebar; build and run, Output pane, Problems (M3 and M4) |
 | 0.3.0 | Agent core, local first: tools, permission presets, setup dialog, chat, archive, staged edits, whole-turn and per-hunk revert (M5) |
 | 0.4.0 | ctxmon with the PC readings: cards, graphs, CPU, GPUs, fans, memory and swap, the terminal, the standalone `ctxmon` and the ctxmon tab (M6) |
 | 0.5.0 | Debugger (M7) |

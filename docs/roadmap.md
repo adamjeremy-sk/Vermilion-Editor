@@ -23,16 +23,16 @@
 - **Formula.** Progress is the points of the gates ticked ☑ divided by the points of all gates. A milestone's share is the sum of its gates' points; M9 counts as one gate. The bar has 20 cells of 5% each; the bar and the percentage are rounded down.
 - **Upkeep.** A gate keeps its size once it is set, so the bar never goes back. At each milestone review the gates just finished are measured again and the sizes still to come may be revised; sizes change only when Adam decides. A gate added to the roadmap gets its size then.
 - **The bar** is updated with the Done column at every gate commit, and the same line is in README.md.
-- **Shares** (366 points): M0 15 (4%) · M1 19 (5%) · M2 90 (25%) · M3 29 (8%) · M4 20 (5%) · M5 93 (25%) · M6 40 (11%) · M7 31 (8%) · M8 19 (5%) · M9 10 (3%).
-- **Now**: 111 of 366 points (M0 15, M1 19, M2 77 of 90), 30.3%, shown as 30%.
+- **Shares** (374 points): M0 15 (4%) · M1 19 (5%) · M2 98 (26%) · M3 29 (8%) · M4 20 (5%) · M5 93 (25%) · M6 40 (11%) · M7 31 (8%) · M8 19 (5%) · M9 10 (3%).
+- **Now**: 111 of 374 points (M0 15, M1 19, M2 77 of 98), 29.7%, shown as 29% (30% until M2.8 to M2.10 were added on 2026-12-02).
 
-**Progress**: `██████░░░░░░░░░░░░░░` 30% of the work to 1.0 · M0 and M1 done · M2 (Editor) 85% done, 3 gates to go
+**Progress**: `█████░░░░░░░░░░░░░░░` 29% of the work to 1.0 · M0 and M1 done · M2 (Editor) 78% done, 6 gates to go
 
 ## Versions
 | Version | Contents | Milestones |
 |---|---|---|
-| 0.1.0 | The light editor `vermilion` and the IDE `vermilion-ide` with the editor, search, settings, crash recovery, the diff view and the right-hand directory sidebar; the ctxmon logic is built and tested (no window yet) | M0 to M3 |
-| 0.2.0 | Build and run, the Output pane, Problems; Vermilion builds itself (DOGFOOD 2 and 3) | M4 |
+| 0.1.0 | The first release: the light editor `vermilion` alone, at the end of M2. The editor, search, settings, crash recovery, the diff view, the start settings, Open Recent, auto-indent, bracket matching, spell checking and printing; the ctxmon logic is built and tested (no window yet) | M0 to M2 |
+| 0.2.0 | The IDE `vermilion-ide` with the right-hand directory sidebar; build and run, the Output pane, Problems; Vermilion builds itself (DOGFOOD 2 and 3) | M3 and M4 |
 | 0.3.0 | Agent core, local first (llama.cpp through the OpenAI-compatible API): provider, permission engine, tools, agent loop, change sets with whole-turn and per-hunk revert, staged edits, chat, setup dialog, archive and history, request log, privacy indicator (the diff engine and view are in 0.1.0) | M5 |
 | 0.4.0 | ctxmon with the PC readings: the servers' cards and graphs, CPU, GPUs, fans, memory and swap, the terminal, the standalone `ctxmon` and the ctxmon tab; all Python removed | M6 |
 | 0.5.0 | Debugger (DAP) | M7 |
@@ -41,6 +41,7 @@
 | 1.0.0 | After 0.9.0, `1.0.0-beta.N` builds run as a beta for 8 weeks, then `1.0.0-stable` is released; from then on there are `-stable` and `-beta` branches and extra features are considered (`docs/ideas.md`) | after M9 |
 
 - **Tags.** A version is tagged when the last milestone of its row is closed, at that milestone's review (AI_ONBOARDING.md section 2, item 7). The program's version string (`CMakeLists.txt` and `src/core/version.cpp`, still 0.0.1) is raised at each tag.
+- **The first release (Adam, 2026-12-02).** v0.1.0 is the light editor `vermilion` alone, released when M2 closes. How it is packaged and distributed is decided at the start of M2.7b (ARCHITECTURE.md 7.12). The IDE follows in v0.2.0 (M3 and M4).
 - **Dogfooding markers (◆)** are the gates where Adam starts building Vermilion with Vermilion:
   - DOGFOOD 1 at M2.7b: the light editor `vermilion` replaces gedit and Mousepad on Adam's system (set 2026-11-11).
   - DOGFOOD 2 at M4.3: self-build (set 2026-11-05).
@@ -86,8 +87,8 @@ Revised at the M0 review (2026-11-07): pure logic only, in `src/ctxmon/core` (no
 | M1.7b | Split again (gate size). `server_api`: bodies over 1 MiB and nesting deeper than 32 levels count as not JSON (json-glib 1.8.0 crashes on 100,000 levels); negative `n_ctx` or `n_decoded` count as missing; six hand tests | 109 tests passing | Qwen | Tiny | ☑ 2026/11/10 ‡ |
 | M1.7c | `vram` `read_file` reads only ordinary files of at most 64 bytes, found by reading (sysfs reports 4096 for every file); anything else counts as missing; four `vram` tests on a temporary tree; two `log_tokens` and two `timing` tests (1 MB lines, huge numbers) | 117 tests passing | Qwen | Tiny | ☑ 2026/11/10 ¶ |
 
-## M2: Editor
-**Status**: ☐ · Size: 90 points, 25% of the work; 77 points done (85%)
+## M2: Editor (v0.1.0, the first release: the light editor)
+**Status**: ☐ · Size: 98 points, 26% of the work; 77 points done (78%)
 
 **Before any UI gate:** the first gate that builds UI (M2.1, and again before the ctxmon window M6.5) is preceded by a talk with Adam about his UI specifications; no UI prompt is written before that.
 The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md section 7.10 and the HANDOFF.md decision log. The right-hand stack and sidebar (M3) and the ctxmon window (M6.5) get their own talks.
@@ -109,9 +110,12 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 | M2.6 | Diff engine and the Compare window: Compare with Disk (Ctrl+D), Show diff, the recovery Compare, `--diff`, folds, Find (see gate-details) | Tests incl. edge cases (applying a diff to A gives B); manual check of the view, the banner button and the Compare button | Orchestrator plans, Qwen codes | Giant | ☑ 2026/12/01 ‖‖ |
 | M2.7 | The start of the window and its tabs: the start size from Settings, fitted to the screens, or maximized; reopening the file tabs of the last quit; the last tab closed leaves the window open (see gate-details) | Starts as Settings says; the tabs come back | Orchestrator plans, Qwen codes | Large | ☐ |
 | M2.7c | File → Open Recent (proposed at the end of M2.3; design talk first, see gate-details) | Opens a recent file; a missing file is handled as the talk decides | Plan first (rule 10) | Medium | ☐ |
-| M2.7b | The light program `vermilion` (ARCHITECTURE.md 7.12; see gate-details). It is the first shippable product, so the gate opens with a discussion of how to distribute it | Opens text files from the file manager; the link check passes; Adam measures startup with and without the warm-ups (ARCHITECTURE.md 5). **◆ DOGFOOD 1: `vermilion` replaces gedit and Mousepad on Adam's system** | Orchestrator plans, Qwen codes | Large | ☐ |
+| M2.8 | Auto-indent and bracket matching: two check boxes on the Editor tab of Settings, auto-indent on and bracket matching off by default (see gate-details) | A new line keeps the indentation of the line above; brackets are shaded only when the box is ticked | Orchestrator plans, Qwen codes | Small | ☐ |
+| M2.9 | Spell checking with libspelling, switched on and off in Settings; design talk first (see gate-details) | Misspelt words are underlined, with suggestions on right-click; switched off, nothing is underlined | Design talk, then plan first | Medium | ☐ |
+| M2.10 | Printing: File → Print through GtkSourceView and GTK's print dialog; design talk first (see gate-details) | A document prints as the talk decides | Design talk, then plan first | Medium | ☐ |
+| M2.7b | The light program `vermilion` (ARCHITECTURE.md 7.12; see gate-details). It is the first release, v0.1.0, so the gate opens with a discussion of how to distribute it, and M2 ends with the release | Opens text files from the file manager; the link check passes; Adam measures startup with and without the warm-ups (ARCHITECTURE.md 5). **◆ DOGFOOD 1: `vermilion` replaces gedit and Mousepad on Adam's system** | Orchestrator plans, Qwen codes | Large | ☐ |
 
-## M3: Directory sidebar (right-hand side) (v0.1.0 with M1 and M2)
+## M3: Directory sidebar (right-hand side) (v0.2.0 with M4)
 **Status**: ☐ · Size: 29 points, 8% of the work
 
 | Gate | Work | Done when | Who | Size | Done |
@@ -123,7 +127,7 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 | M3.4 | Context menus, rename, delete (trash), copy, move, drag and drop | Same | Qwen | Very large | ☐ |
 | M3.5 | Folder monitor | Tree follows external changes | Qwen | Large | ☐ |
 
-## M4: Build, Output, Problems (v0.2.0)
+## M4: Build, Output, Problems (v0.2.0 with M3)
 **Status**: ☐ · Size: 20 points, 5% of the work
 
 | Gate | Work | Done when | Who | Size | Done |
@@ -208,4 +212,4 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 
 ## Backlog (not scheduled)
 Agent shell confinement (Bubblewrap); multi-cursor; theme system; SSH; session restore; indexed search. All were considered and dropped from the first scope on 2026-11-05.
-Planned for after 1.0.0-stable (Adam, 2026-11-29), waiting in `docs/ideas.md`: git integration and a plugin system (both dropped from the first scope on 2026-11-05), and an MCP server that lets outside agents use Vermilion's tools. New ideas go to `docs/ideas.md`; the roadmap does not grow before 1.0.0-stable.
+Planned for after 1.0.0-stable (Adam, 2026-11-29), waiting in `docs/ideas.md`: git integration and a plugin system (both dropped from the first scope on 2026-11-05), and an MCP server that lets outside agents use Vermilion's tools. New ideas go to `docs/ideas.md`; the roadmap does not grow before 1.0.0-stable, except by Adam's decision (2026-12-02: M2.8 to M2.10, for the first release).

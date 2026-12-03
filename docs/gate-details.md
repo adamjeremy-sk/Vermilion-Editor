@@ -100,7 +100,19 @@ The detail behind the gates of `docs/roadmap.md`. The roadmap keeps one short ro
   - **On the way**: the editor guesses a file's language from its base name and the content type of that name, so `CMakeLists.txt`, `Makefile` and `.bashrc` are coloured (A16); `.clang-format` puts braces around every body (`InsertBraces`, step 4b0); CI reuses compiled files on gate branches and, since step 14b, runs the display tests under `xvfb`.
   - The agent's Review and the per-hunk controls (M5.6b, M5.11b) use it later.
 - **M2.7c** Open Recent: a menu of the files opened last, with a way to clear it. A design talk with Adam comes first: how many entries, where the list is kept, what happens to a file that no longer exists, and whether it follows the start state of M2.7.
+- **M2.8** auto-indent and bracket matching (Adam, 2026-12-02).
+  - Auto-indent: a new line starts with the indentation of the line above (GtkSourceView's own, off by default there). A check box on the Editor tab, on by default.
+  - Bracket matching: with the cursor beside a bracket, it and its partner are shaded. GtkSourceView does it by default, so the editor shows it today. It becomes a check box on the Editor tab, off by default.
+  - The gate's plan proposes the `settings.ini` keys.
+- **M2.9** spell checking (Adam, 2026-12-02).
+  - libspelling, the GTK 4 spell-check library behind GNOME Text Editor (LGPL-2.1-or-later; Ubuntu 24.04 has 0.2.0, `libspelling-1-dev`). A new dependency: the light editor's package needs it too.
+  - Misspelt words are underlined; the right-click menu offers suggestions and "Add to dictionary". In code only comments and strings are checked.
+  - A setting switches it on and off. The design talk that opens the gate decides the default, how the language is chosen and where the setting goes.
+- **M2.10** printing (Adam, 2026-12-02: back from the list of dropped features).
+  - File → Print through GtkSourceView's print compositor and GTK's print dialog; no new dependency.
+  - The design talk that opens the gate decides the shortcut, the header and footer (file name, page numbers), and whether syntax colours, line numbers and wrapping are printed.
 - **M2.7b** the light program.
+  - **The first release (Adam, 2026-12-02).** M2 ends with the release of the light editor alone as v0.1.0; the IDE follows in v0.2.0 (M3 and M4).
   - **Distribution talk first (Adam, 2026-11-29).** `vermilion` is the first program we can ship, so the gate opens with a discussion with Adam of how to package and distribute it. The talk starts from what ARCHITECTURE.md 7.12 and the roadmap's M9 section decided for the release: `.deb` packages and a release zip with `install.sh`.
   - The M2 code moves into a static library and `vermilion` becomes a thin `main` over it (no `--feather` flag).
   - `vermilion [file...]`: files from the command line (done in M2.4b) and from "Open with", its own application ID, a desktop entry for text files, the single-instance rule, quits when the last document closes. It shows only File, Edit, Search, View and Help, treats the "blank window" start state as untitled, and uses recovery folder `light`.
