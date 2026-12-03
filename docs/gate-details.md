@@ -108,7 +108,18 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - Rejected: reopening at the cursor line (not parked). "A blank window" waits for the IDE (M3.0).
   - Built differently from the plan: no `DocumentTabs::order()` (the document list follows a dragged tab), and the command line's pending status line now waits until no page is loading (a load's "Opened" line had hidden it since M2.4b).
 - **M2.7b** *(not used)*: the light program's number until 2026-12-02; it is M2.11 since, so that the gates of M2 read in order (Adam). Older records call it M2.7b.
-- **M2.7c** Open Recent: a menu of the files opened last, with a way to clear it. A design talk with Adam comes first: how many entries, where the list is kept, what happens to a file that no longer exists, and whether it follows the start state of M2.7.
+- **M2.7c** File → Open Recent (Adam, 2026-12-03; the design and the plan are `claude/M2.7c_design.md` and `claude/M2.7c_plan.md` in the claude.ai Project; as built: ARCHITECTURE.md 7.10, "Open Recent as built", and the manual topics "Opening and saving files" and "Settings").
+  - A submenu under File → Open…: at most six files, the newest on top, by name only (two files of the same name look the same); Clear Recent under a separator; an empty list shows a greyed "No recent files". No access letter: Alt+F and the arrow keys reach it.
+  - A file goes to the top when a tab opens it (File → Open, the command line, "Open with", Open Recent, a file the command line created) or when a save gives it a new name. Not for a file already open, reopened tabs, recovered documents, Compare-only files, reloads, or a save to its own name.
+  - A file that is gone is named by its full path on the status bar and leaves the list; any other failure keeps it. The entries are not checked when the menu opens.
+  - Vermilion's own list in `state.ini` (the key `recent`, one group per program), written at every change. It does not follow the start choice of M2.7, which gained no new choice.
+  - Rejected: GTK's shared list of recent files, numbers or folders in the menu, a question before Clear Recent, greying or keeping entries whose file is gone.
+- **M2.7d** our own file hash (Adam, 2026-12-03; the name proposed).
+  - Debian Policy wants a Debian package to use the system copy of a library that Debian has. Adam chose a hash of our own, a drop-in for the vendored xxHash, over the system `libxxhash`.
+  - A portable 64-bit hash in `src/core/file_hash.cpp` behind the same functions (`StreamHasher`, `hash_bytes`, `hash_file_blocking`), so no caller changes. Safe because no hash is written to disk: recovery copies and `state.ini` hold none.
+  - `third_party/` (only xxHash) is deleted, and `LICENSES/BSD-2-Clause.txt` with it, so `reuse lint` finds no unused licence. No dependency is added.
+  - Tests: pinned values of our own; any one-byte change, and any change of length, gives another hash; one flipped input bit flips about half the output bits; any block split gives the one-call hash. One SMHasher run in the cloud for the record.
+  - Its own gate right after M2.7c, before M2.8 (Adam, option 1 of 3). Its plan is written when M2.7c closes.
 - **M2.8** auto-indent and bracket matching (Adam, 2026-12-02).
   - Auto-indent: a new line starts with the indentation of the line above (GtkSourceView's own, off by default there). A check box on the Editor tab, on by default.
   - Bracket matching: with the cursor beside a bracket, it and its partner are shaded. GtkSourceView does it by default, so the editor shows it today. It becomes a check box on the Editor tab, off by default.
@@ -185,6 +196,14 @@ About 2,600 lines added or changed in `src` and `tests` (2,610 added, 36 removed
 Adam's hands-on lists passed after steps 3 to 5: the new Settings rows and Use current size, the start maximized and windowed, a size larger than the screen, three tabs reopened with the second active, a deleted file named.
 Also a quit from the empty window, a file from the command line, a killed editor's recovery question before the tabs, and a folder refused on the command line, named once the files have loaded.
 On the way: Adam's PC monitor pcmon was parked in `reference/pcmon/` for M6 (`2e16a43`), and M2 gained M2.8 to M2.10, with the light program renumbered M2.11 (2026-12-02).
+
+\*\*\* 2053 tests (ARCHITECTURE.md 7.10, "Open Recent as built"). Four steps and one fix, each one prompt and one commit: 1a the list in core, 1b the open queue's mark, 2 the menu, 3 putting files on the list.
+Fix 1 of step 3 (the order of one callback and three small points) is a commit of its own, because step 3 had been committed with its notes open.
+Qwen wrote the `.cpp` files from specifications; headers and tests were dictated, built and run in the cloud first and checked with mutants. A probe on GTK 4.14 came first (the plan, section 2).
+Steps 2 and 3 were also run as the real program under Xvfb and Openbox. That run found a GTK 4.14 trap: an entry taken out of the menu while the keyboard focus is still on it leaves the menu bar unable to open Open Recent from the keyboard, so the menu waits until the focus has left it.
+About 1,660 lines added or changed in `src` and `tests` (1,595 added, 65 removed): Medium, as estimated.
+Adam's hands-on lists passed after steps 2 and 3.
+On the way: the orchestration documents moved into `docs/` (`a11494d`), and M2.7d, our own file hash, was added (Adam, 2026-12-03).
 
 ## M5: Agent core (v0.3.0)
 

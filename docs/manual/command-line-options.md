@@ -4,7 +4,8 @@
 `vermilion file1 file2 ...` starts the editor and opens each file in its own tab, in the order given. A relative name
 is taken from the folder the command was typed in. A file that is already open just becomes the active tab. `vermilion`
 without a name starts as Settings say: with a blank page, or with the tabs of the last quit (see
-[The window and tabs](window-and-tabs.md)). Files named on the command line open instead of those tabs.
+[The window and tabs](window-and-tabs.md)). Files named on the command line open instead of those tabs. Each file
+that opens goes to the top of File → Open Recent (see [Opening and saving files](open-and-save.md)).
 
 If the editor is already running, the files open as new tabs in that window and the window comes forward. A blank
 document that has not been touched is replaced by the first file that opens; text you have typed is never replaced.
