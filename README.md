@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>Progress</strong>: <code>█████░░░░░░░░░░░░░░░</code> 26% (weighted: M0 and M1 done; M2 13 of 16) (<a href="docs/roadmap.md">roadmap</a>)
+  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 30% of the work to 1.0 · M0 and M1 done · M2 (Editor) 85% done, 3 gates to go (<a href="docs/roadmap.md">roadmap</a>)
 </p>
 
 <p align="center">
@@ -105,6 +105,23 @@ added the Compare window: a document against its file on disk, a recovery copy a
 `vermilion --diff`, side by side with folds and Find. 1888 tests, all passing at the last commit. Next: M2.7 (window size
 and start state). Everything after M2 is designed, not started. There are no releases yet.
 
+### Where the work is
+Each milestone's share of all the work to 1.0, from the size of its gates (sizes and how they are counted:
+[`docs/roadmap.md`](docs/roadmap.md#progress)). The shares are rounded, so they add up to 99.
+
+| Milestone | Share of all the work | Done |
+|---|---|---|
+| M0 Foundation | 4% | ✔ |
+| M1 Model monitor logic | 5% | ✔ |
+| M2 Editor | 25% | 85% |
+| M3 Directory sidebar | 8% | – |
+| M4 Build and run | 5% | – |
+| M5 Agent | 25% | – |
+| M6 ctxmon with the PC readings | 11% | – |
+| M7 Debugger | 8% | – |
+| M8 Costs, project file, gates | 5% | – |
+| M9 Release | 3% | – |
+
 ### Built so far
 Each row is one finished gate; the test count is the total after that gate.
 
@@ -189,7 +206,7 @@ slow the window, and there is no search history.
 |---|---|---|
 | Directory sidebar | v0.1.0 | A right-hand tree (folders first, lazy loading), filter, hidden-files toggle, Sync, rename, delete to trash, copy, move, drag and drop, automatic refresh. Specified in [`docs/requirements/directory-sidebar.md`](docs/requirements/directory-sidebar.md) |
 | Build, Output and Problems | v0.2.0 | Per-folder build and run commands in `.vermilion/project.json`, with presets for CMake, Make, Ninja, Cargo, Gradle and Bazel. Errors from gcc, clang, rustc and javac become a Problems list with clickable links |
-| Terminal | v0.4.0 | A VTE terminal, built first inside ctxmon (M6.3). Terminal tabs in the editor's bottom panel are still open |
+| Terminal | v0.4.0 | A VTE terminal, built first inside ctxmon (M6.5). Terminal tabs in the editor's bottom panel are still open |
 | Debugger | v0.5.0 | Debug Adapter Protocol, gdb's adapter first (C, C++, Rust): gutter breakpoints, continue and step, call stack, locals, watches. Not planned at first: attach, core dumps, remote debugging |
 
 ---
@@ -234,7 +251,7 @@ unless you turn that on).
 ctxmon is a live monitor for a running llama.cpp server, a native C++ port of Adam's `ctxmon`. Its logic is in
 `src/ctxmon/core` (no GTK) and its window in `src/ctxmon/ui`. The Python original in
 [`reference/ctxmon/`](reference/ctxmon/) is frozen: it supplies the expected values for the tests and is removed at gate
-M6.6, after which the repository holds no Python.
+M6.1, after which the repository holds no Python.
 
 It comes in two forms that share the same logic and cards:
 - **Built in.** The **ctxmon** tab of `vermilion-ide`, next to Files and Agent.
@@ -247,8 +264,11 @@ One card per server, several servers side by side:
 - **Graphs.** Context and speed over time.
 - **Recent requests.** The newest finished requests: prompt and generated tokens, speeds, and the context size afterwards.
 - **Warnings.** At 80% and 95% of the context, as a banner in the card and a desktop notification.
-- **GPU memory.** VRAM used and total (AMD through sysfs, or `nvidia-smi`).
 - **Terminal.** Shell tabs (VTE), so a server can be restarted without leaving the window.
+
+Beside the server cards, one section shows this PC: CPU load and temperature, every GPU (load, temperatures, memory,
+fan), the fans, RAM and swap, with "Move swap to RAM" and the swappiness setting (through a small helper that asks for
+your password). It replaces the GPU memory line of the original.
 
 It polls each server's `/slots` and `/props` endpoints and reads the server log (start the server with `--log-file`). It
 talks only to your own servers and shows zeros when nothing is listening. Unlike the Python original it has no tray icon
@@ -310,7 +330,7 @@ ctest --test-dir build --output-on-failure
 - `librsvg2-bin` provides `rsvg-convert`, which the build uses to render the application icons from `res/vedt/`. CMake stops
   at configure with the package name if it is missing.
 - Optional: `python3 tools/ctxmon_oracle.py` regenerates the ctxmon tests' expected values from the Python original. The
-  build does not need Python, and the script goes away at M6.6.
+  build does not need Python, and the script goes away at M6.1.
 - The project is developed in CLion. `build/`, `cmake-build-*/`, `.idea/` and `evidence/` are ignored by git. There is
   nothing to install and no release yet.
 - Vermilion logs through GLib under the domain `vermilion`, with secrets masked. Run with `G_MESSAGES_DEBUG=vermilion` (or
@@ -328,12 +348,12 @@ ctest --test-dir build --output-on-failure
 | `src/agent/` | The provider adapter, the agent loop, the tool registry. No GTK headers |
 | `src/ui/` | The GTK application: main window and actions, tabs and editor pages, the open and save flow, the search windows and Replace All job, the Settings window, the external-change controller and banner, crash-recovery prompts, the status bar, the Help window (page view, Contents and Search tabs), the background loading of the manual, the Compare window (its panes, linked scrolling, folds, Find and the launcher that runs the comparisons), and the compiled-in resources. `gtkx/` is a small helper layer (reference pointer, signal connection by lambda, string conversion, a guard for asynchronous callbacks) |
 | `tests/` | GoogleTest tests; `tests/ctxmon/` has sample llama.cpp logs and responses and fake GPU sysfs trees in `fixtures/` |
-| `tools/` | Repository checks run by `ctest` (`check_sources.sh`, `check_format.sh`) and `ctxmon_oracle.py` (until M6.6) |
+| `tools/` | Repository checks run by `ctest` (`check_sources.sh`, `check_format.sh`) and `ctxmon_oracle.py` (until M6.1) |
 | `.github/workflows/` | `ci.yml`: configure, build and the full test run on GitHub Actions |
 | `res/vedt/`, `res/github/` | Vermilion's artwork as SVG masters (the build renders the icons to PNG); images used by this README |
 | `third_party/` | Vendored code, kept byte-exact and never edited: xxHash v0.8.3 (BSD-2-Clause; used from M2.4 for file-change detection), with its licence, `.license` sidecars and a README |
 | `LICENSES/` | The full texts of the licences in use (GPL-3.0-or-later, BSD-2-Clause), for REUSE |
-| `reference/ctxmon/` | The Python original of ctxmon (frozen; test oracle until M6.6) and its logo. Not built |
+| `reference/ctxmon/` | The Python original of ctxmon (frozen; test oracle until M6.1) and its logo. Not built |
 | `docs/` | `manual/` (the user manual, one topic per file, [index](docs/manual/index.md)), `roadmap.md`, `gate-details.md`, `milestones/` (reviews), `requirements/` (behaviour specifications) |
 | `ARCHITECTURE.md` | The decided architecture |
 | `AGENTS.md`, `AI_ONBOARDING.md`, `HANDOFF.md` | The development process: rules for the coding agent, how the process works, and where it stands |
@@ -366,7 +386,7 @@ The plan is in [`docs/roadmap.md`](docs/roadmap.md); the longer description of e
 | 0.1.0 | The light editor `vermilion` and the IDE `vermilion-ide`: editor, search, settings, crash recovery, a diff view and the right-hand directory sidebar (M0 to M3) |
 | 0.2.0 | Build and run, Output pane, Problems (M4) |
 | 0.3.0 | Agent core, local first: tools, permission presets, setup dialog, chat, archive, staged edits, whole-turn and per-hunk revert (M5) |
-| 0.4.0 | ctxmon: cards, graphs, the terminal, the standalone `ctxmon` and the ctxmon tab (M6) |
+| 0.4.0 | ctxmon with the PC readings: cards, graphs, CPU, GPUs, fans, memory and swap, the terminal, the standalone `ctxmon` and the ctxmon tab (M6) |
 | 0.5.0 | Debugger (M7) |
 | 0.6.0 | Cost display, project file, gate framework (M8) |
 | 0.9.0 | Packaging and release (M9); then an 8-week beta and 1.0.0 |

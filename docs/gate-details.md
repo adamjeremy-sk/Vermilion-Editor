@@ -164,6 +164,7 @@ Found on the way: GTK paints no paragraph background on an empty line (the panes
   - A spike inside the gate: does llama.cpp send `usage` on the last stream chunk, and does tool calling work with Qwen when the server runs with `--jinja`.
 - **M5.2** permission engine.
   - Presets Restricted, Balanced, Unrestricted and Custom; rules (a glob per tool, the last match wins); hard guards (the agent cannot change its own preset or read keys); the never-send list.
+  - A further hard guard in every preset (Adam, 2026-12-02): the agent's tools never run `pkexec`, `sudo`, `su` or `doas`. It also covers ctxmon's root helper (M6.3).
   - A per-preset "ask before saving" setting: on in Restricted, off in Balanced and Unrestricted. `run_command` is an always-ask tool that is off in Balanced.
   - It comes before the tools because they call it (the order was left to the Orchestrator).
 - **M5.3a** the original eight tools became thirteen, in three gates.
@@ -196,8 +197,31 @@ Found on the way: GTK paints no paragraph background on an empty line (the panes
   - **◆ DOGFOOD 4:** the first try of the built-in agent against local llama.cpp on small tasks, with staged edits. CLion/OpenCode remains the primary agent until Adam judges it good enough (set 2026-11-13).
 - **M5.8** setup dialog.
   - Provider type (OpenAI-compatible), base URL, the name of the environment variable that holds the key (Vermilion stores no key), model, connection test, permission preset.
-  - It reads `/props` when llama.cpp answers on `127.0.0.1:8080`; the offer of the ctxmon tab joins when that tab exists (M6.5).
+  - It reads `/props` when llama.cpp answers on `127.0.0.1:8080`; the offer of the ctxmon tab joins when that tab exists (M6.7).
   - The key resolver knows `env:`; a `keyring:` reference gets "not supported in this version".
 - **M5.12** request log and privacy indicator.
   - The status bar shows the endpoint as local (loopback), network (a private IP address) or remote (anything else). A hostname other than `localhost` counts as remote, because resolving it would block the main loop.
   - An append-only `requests.log` in the XDG state folder: endpoint, time, sizes, token counts, tool names; no prompt text by default, never a key.
+
+## M6: ctxmon with the PC readings (v0.4.0)
+
+### Gate details
+Decided by Adam on 2026-12-02 (fifty-sixth chat, 20:51 to 21:44); the Orchestrator's full record is `claude/pcmon_absorption_design.md` in the claude.ai Project.
+- **What comes in.** Adam's pcmon, a GTK 4 PC monitor written in C, merges into ctxmon: one monitor program for the llama.cpp servers and this PC.
+  - Its code was copied without its history into `reference/pcmon/` (`2e16a43`: `src/`, `tests/` with three captured test machines, the top-level `CMakeLists.txt` and the polkit policy) and stays untouched until M6.2; nothing builds or checks `reference/`.
+  - Its window is not ported: it is the behaviour reference for M6.5, and `reference/pcmon/` goes once its last part has moved.
+- **One project.** pcmon, ctxmon and Vermilion read as one project developed together: Vermilion's names, format, checks and tests, and no doc calls ctxmon a port. History records (the handoff archive, git) stay as they are.
+- **M6.1** Python out. The Python original stays readable in git history as a behaviour reference for M6.5. The icon `reference/ctxmon/ctxmon.svg` stays until its place is decided (ARCHITECTURE.md 7.12).
+- **M6.2** the sensor library.
+  - C is allowed for exactly two parts, an exception to rail 2: the sensor library (`src/ctxmon/sensors/`, GLib only) and the root helper (the C library only). Names start with `ctxmon_`, `Ctxmon` or `CTXMON_`; one `.clang-format`; `SourceCheck.Repo` and `Format.Check` cover `.c` files; AGENTS.md gains a short section for the C code.
+  - The Orchestrator audits every C line that comes in, with a sanitizer run and mutants; fixes are steps of their own.
+  - One GPU reader. pcmon's (every GPU: load, temperatures, fans, VRAM, integrated graphics, names from `lspci`, NVIDIA per PCI slot) is expected to be the stronger, confirmed by running both on the captures; it takes ctxmon's file rule from M1.7c (only ordinary files of at most 64 bytes), and ctxmon's `vram.*` goes.
+  - Every test is converted to GoogleTest, together with its module. A sanitizer run in CI covers the sensor library.
+- **M6.3** captures and the root helper.
+  - `ctxmon --sensors` prints what was found, as JSON; `--capture FILE` writes the sensor files of a machine as one text file, and `--load FILE DIR` makes a folder of it again, so another person's machine becomes a test machine. Captures start `ctxmon-capture 1`.
+  - `ctxmon-swap-helper`, installed in `libexec/ctxmon`, does "Move swap to RAM" and the swappiness through `pkexec`, with the polkit action `io.github.adamjeremy_sk.Ctxmon.manage-swap`. As code that runs as root it is reviewed by a subagent. The agent never runs it (M5.2).
+- **M6.4** settings and feeds. One `settings.ini` for all three programs, each in its own groups (fan names, the shared-memory line, warning levels, notifications, the sections shown). No opacity and no always-on-top (the manual names the window manager's own "Always on Top"; xfwm4: Alt+Space), no theme (ctxmon follows the colour mode). pcmon's own `~/.config/pcmon/settings.ini` is not read.
+- **M6.5** the window's content.
+  - A design talk comes first: the layout of the server cards and the PC sections, what hides or collapses, where the options live, the key names and the command line.
+  - The two graphs are a second narrow exception to "no custom drawing code" (ARCHITECTURE.md 7.10): lines and warning bands in the palette's colours, nothing else drawn.
+  - The terminal stays, collapsed by default. The IDE tab shows the same content, the swap controls included.
