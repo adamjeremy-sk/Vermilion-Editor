@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "core/document_list.h"
+#include "core/recent_files.h"
 #include "core/settings_file.h"
 #include "core/text_scan.h"
 #include "ui/appearance_controller.h"
@@ -25,9 +26,11 @@
 #include "ui/format_commands.h"
 #include "ui/glib_timer.h"
 #include "ui/goto_line_window.h"
+#include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
 #include "ui/help_window.h"
 #include "ui/manual_library.h"
+#include "ui/recent_menu.h"
 #include "ui/recovery_controller.h"
 #include "ui/recovery_prompt.h"
 #include "ui/replace_controller.h"
@@ -44,8 +47,9 @@ namespace vermilion::ui {
 class MainWindow {
 public:
     // Loads the menu bar from the resources and sets the shortcuts of ARCHITECTURE.md 7.10 on
-    // app. Call once, before the first window is created.
-    static void install_menus_and_shortcuts(GtkApplication* app);
+    // app. Call it before each main window is created, and give that window the section it
+    // returns: File > Open Recent's section (kRecentSectionId), or null when the menu has none.
+    static gtkx::ObjectPtr<GMenu> install_menus_and_shortcuts(GtkApplication* app);
 
     // Creates the window with one untitled document. GTK owns the window; this object must be
     // destroyed when the window emits "destroy". `style` and `font_style` are borrowed, may be null
@@ -53,8 +57,10 @@ public:
     // them the palette and the editor font (start_appearance, M2.5). `manual` is borrowed and must
     // outlive the window: the help window reads its pages there. `diff` is borrowed and must
     // outlive the window: Compare with Disk shows its comparisons in the program's one diff window.
+    // `recent_section` is the section install_menus_and_shortcuts() returned, or null (then the
+    // menu shows no recent file); the window takes a reference of its own.
     MainWindow(GtkApplication* app, Style* style, FontStyle* font_style, ManualLibrary& manual,
-               DiffLauncher& diff);
+               DiffLauncher& diff, GMenu* recent_section);
 
     // Detaches the recovery controller from the document tabs first (see the .cpp).
     ~MainWindow();
@@ -70,6 +76,13 @@ public:
     // active document and does nothing in the blank window.
     void new_file();
     void open_file();
+    // File > Open Recent (main_window_recent.cpp). An entry: the file of `uri` gets its tab
+    // selected when one shows it; otherwise a file that is gone (missing, a folder, not a regular
+    // file) is named on the status bar and leaves the list, and a regular file opens as File > Open
+    // opens it. A URI that names no local file does nothing.
+    void open_recent(const std::string& uri);
+    // Clear Recent: empties the list.
+    void clear_recent();
     void save();
     void save_as();
     void reload_from_disk(); // File > Reload from Disk (Ctrl+R); may ask first (M2.4)
@@ -164,6 +177,18 @@ private:
     // document is made, so the first page already has its look. The code is in
     // main_window_appearance.cpp.
     void start_appearance(Style* style, FontStyle* font_style);
+    // File > Open Recent (main_window_recent.cpp). Reads the list from state.ini, shows it, and
+    // lets show_recent() follow the keyboard focus; the constructor calls it once.
+    void start_recent();
+    // Shows the list in the menu and enables Clear Recent while the list has an entry. While the
+    // keyboard focus is in a menu (a popover) this waits until the focus leaves it: GTK 4.14 keeps
+    // the focus on the entry just picked for a moment after the menus have closed, and taking that
+    // entry out of the menu then leaves the menu bar unable to open Open Recent from the keyboard.
+    void show_recent();
+    // After a change of the list: shows it and writes it to state.ini. Returns the status line
+    // for a failed write the first time a write fails in this window's life, else an empty text
+    // (every failure is logged).
+    std::string keep_recent();
     // The search follows the active document (main_window_search.cpp).
     void sync_search_buffer();
     // The selected text when it is on one line and short enough to be a search text.
@@ -202,6 +227,14 @@ private:
     // After tabs_ and status_, which its callbacks use, so it is destroyed before them; its
     // destructor deletes the recovery copies of the documents that are still open.
     RecoveryController recovery_;
+    // File > Open Recent: the section's entries and the list they show, newest first.
+    RecentMenu recent_menu_;
+    RecentFiles recent_;
+    // Set by the first failed write of the list: later failures are only logged.
+    bool recent_write_failed_ = false;
+    // Set while show_recent() waits for the focus to leave the menus.
+    bool recent_due_ = false;
+    gtkx::SignalConnection recent_focus_;
     // The blank document the window made at start; none once it was closed by the recovery.
     std::optional<DocumentId> blank_id_;
     // Set by open_command_line(), cleared by the first file that opens or when the queue is empty.

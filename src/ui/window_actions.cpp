@@ -25,6 +25,13 @@ void on_new_file(GSimpleAction*, GVariant*, gpointer data) {
 void on_open(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->open_file();
 }
+// The target of an entry of File > Open Recent is the file's URI.
+void on_open_recent(GSimpleAction*, GVariant* parameter, gpointer data) {
+    self(data)->open_recent(text_of(parameter));
+}
+void on_clear_recent(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->clear_recent();
+}
 void on_save(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->save();
 }
@@ -110,6 +117,10 @@ void on_settings(GSimpleAction*, GVariant*, gpointer data) {
 const GActionEntry kActions[] = {
     {"new-file", on_new_file, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"open", on_open, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"open-recent", on_open_recent, "s", nullptr, nullptr, {0, 0, 0}},
+    // The line of an empty Open Recent list: never enabled, it does nothing.
+    {"no-recent-files", nullptr, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"clear-recent", on_clear_recent, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"save", on_save, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"save-as", on_save_as, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"reload-from-disk", on_reload_from_disk, nullptr, nullptr, nullptr, {0, 0, 0}},

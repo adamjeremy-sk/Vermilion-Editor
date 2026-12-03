@@ -432,6 +432,16 @@ target_link_libraries(vermilion_window_shortcuts_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_window_shortcuts_tests)
 
+# File > Open Recent's entries in the menu's section (GIO only, no display needed).
+add_executable(vermilion_recent_menu_tests recent_menu_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/recent_menu.cpp)
+target_link_libraries(vermilion_recent_menu_tests PRIVATE
+    GTest::gtest_main
+    vermilion_gtkx
+    vermilion_warnings
+    PkgConfig::GTK4)
+gtest_discover_tests(vermilion_recent_menu_tests)
+
 add_executable(vermilion_ui_tests ui_resources_test.cpp manual_resources_test.cpp)
 target_link_libraries(vermilion_ui_tests PRIVATE
     GTest::gtest_main
