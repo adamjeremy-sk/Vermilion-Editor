@@ -2,12 +2,14 @@
 
 **Status**: rewritten 2026-11-05 for the greenfield plan. This is the live roadmap (the old claude.ai Roadmap Doc is obsolete). Architecture: ARCHITECTURE.md. Process: AI_ONBOARDING.md and AGENTS.md.
 
-**Line rule**: no line of this file has more than 60 words (one exception, Adam 2026-11-29: the M2.7b row, which carries the DOGFOOD 1 note). A gate's table row stays short. Longer detail and the notes go in `docs/gate-details.md`; a row that says "see gate-details" has more there. Check: `awk 'NF > 60' docs/roadmap.md` prints only the M2.7b row.
+**Line rule**: no line of this file has more than 60 words (one exception, Adam 2026-11-29: the M2.11 row, which carries the DOGFOOD 1 note). A gate's table row stays short. Longer detail and the notes go in `docs/gate-details.md`. Check: `awk 'NF > 60' docs/roadmap.md` prints only the M2.11 row.
 
 ## How this plan works
 
 - **Gates and steps.** A gate is one row of this roadmap, worked on its own branch `gate/<name>`. A step is one prompt, one audit verdict and one commit. A gate that adds code also adds its tests. Adam builds, tests, commits and pushes after every audited step, and merges the branch into `main` (`--no-ff`) when the gate ends.
 - **Milestone reviews.** Every milestone ends with a review with Adam before the next one starts (AI_ONBOARDING.md section 2, item 7). Its conclusions go to `docs/milestones/M<n>-review.md`.
+- **Δ** after a gate's name: `docs/gate-details.md` has more about that gate (Adam, 2026-12-02).
+- **Numbers not used.** M2.7b is not used: it was the light program's number until 2026-12-02, when the light program became M2.11 so that the gates of M2 read in order (Adam). Older records (the handoff archive, the milestone reviews, git history) still call it M2.7b.
 - **The Done column.** ☐ means not done. ☑ means done, followed by the date (YYYY/MM/DD). A note mark (\*, †, ‡, ¶, §, ‖, \#, then doubled: \*\*, ††, ...) points to the notes of that milestone in `docs/gate-details.md`; the marks start again in each milestone. Each milestone also has a Status line.
 - **Standing objective: REUSE certification.** The repository is to pass `reuse lint` (https://reuse.software), with the licence texts in `LICENSES/`. Everything created from 2026-11-17 on is compliant when it is made (AGENTS.md rule 5); older files are brought into line at M9. Already done: the vendored xxHash (`third_party/xxhash/`, with a `.license` sidecar) and `LICENSES/`.
 
@@ -42,9 +44,9 @@
 | 1.0.0 | After 0.9.0, `1.0.0-beta.N` builds run as a beta for 8 weeks, then `1.0.0-stable` is released; from then on there are `-stable` and `-beta` branches and extra features are considered (`docs/ideas.md`) | after M9 |
 
 - **Tags.** A version is tagged when the last milestone of its row is closed, at that milestone's review (AI_ONBOARDING.md section 2, item 7). The program's version string (`CMakeLists.txt` and `src/core/version.cpp`, still 0.0.1) is raised at each tag.
-- **The first release (Adam, 2026-12-02).** v0.1.0 is the light editor `vermilion` alone, released when M2 closes. How it is packaged and distributed is decided at the start of M2.7b (ARCHITECTURE.md 7.12). The IDE follows in v0.2.0 (M3 and M4).
+- **The first release (Adam, 2026-12-02).** v0.1.0 is the light editor `vermilion` alone, released when M2 closes. How it is packaged and distributed is decided at the start of M2.11 (ARCHITECTURE.md 7.12). The IDE follows in v0.2.0 (M3 and M4).
 - **Dogfooding markers (◆)** are the gates where Adam starts building Vermilion with Vermilion:
-  - DOGFOOD 1 at M2.7b: the light editor `vermilion` replaces gedit and Mousepad on Adam's system (set 2026-11-11).
+  - DOGFOOD 1 at M2.11: the light editor `vermilion` replaces gedit and Mousepad on Adam's system (set 2026-11-11).
   - DOGFOOD 2 at M4.3: self-build (set 2026-11-05).
   - DOGFOOD 3 at M4.5: Vermilion is the primary editor for this repo.
   - DOGFOOD 4 at M5.7b: the built-in agent is tried against local llama.cpp (set 2026-11-13). It has the permission engine, tools with staged edits, loop, diff engine, whole-turn revert, chat UI and pending-changes bar to work with. CLion/OpenCode stays the primary agent until Adam judges the built-in one good enough.
@@ -96,25 +98,26 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 
 | Gate | Work | Done when | Who | Size | Done |
 |---|---|---|---|---|---|
-| M2.0 | Two spikes: a 50 MB file in GtkSourceView, and the look (see gate-details) | Numbers recorded in HANDOFF.md; Adam judges the look by eye before M2.1 starts | Orchestrator plans, Qwen codes, Adam measures and looks | Medium | ☑ 2026/11/10 \* |
-| M2.1 | Main window: menu bar, tabs, status bar, shared `GAction`s (see gate-details) | Opens and closes tabs; Adam checks the look (see gate-details) | Qwen (split as needed: window and actions, then tabs) | Medium | ☑ 2026/11/11 † |
-| M2.1c | Application icons: both SVGs rendered to PNG at every build (see gate-details) | Icon above the name in About; small icon in the title bar | Qwen | Tiny | ☑ 2026/11/11 ‡ |
-| M2.1d | Continuous integration on GitHub Actions (see gate-details) | The first run on GitHub is green | Qwen | Tiny | ☑ 2026/11/11 ¶ |
-| M2.2 | Open and save, encodings, line endings (see gate-details) | Core tests for the scanner, formats, document list and messages; Adam's 18-point run of open and save | Qwen | Large | ☑ 2026/11/11 § |
-| M2.2b | Help → Index: the manual in a read-only window (see gate-details) | Every topic opens and reads correctly; renderer, history and manual tests | Qwen writes the renderer, the page history and the window from specs; headers, tests and wiring dictated | Medium | ☑ 2026/11/11 ‖ |
-| M2.2c | Crash recovery (see gate-details) | A killed editor offers the unsaved text at the next start; core tests | Qwen | Very large | ☑ 2026/11/12 \# |
+| M2.0 Δ | Two spikes: a 50 MB file in GtkSourceView, and the look | Numbers recorded in HANDOFF.md; Adam judges the look by eye before M2.1 starts | Orchestrator plans, Qwen codes, Adam measures and looks | Medium | ☑ 2026/11/10 \* |
+| M2.1 Δ | Main window: menu bar, tabs, status bar, shared `GAction`s | Opens and closes tabs; Adam checks the look | Qwen (split as needed: window and actions, then tabs) | Medium | ☑ 2026/11/11 † |
+| M2.1c Δ | Application icons: both SVGs rendered to PNG at every build | Icon above the name in About; small icon in the title bar | Qwen | Tiny | ☑ 2026/11/11 ‡ |
+| M2.1d Δ | Continuous integration on GitHub Actions | The first run on GitHub is green | Qwen | Tiny | ☑ 2026/11/11 ¶ |
+| M2.2 Δ | Open and save, encodings, line endings | Core tests for the scanner, formats, document list and messages; Adam's 18-point run of open and save | Qwen | Large | ☑ 2026/11/11 § |
+| M2.2b Δ | Help → Index: the manual in a read-only window | Every topic opens and reads correctly; renderer, history and manual tests | Qwen writes the renderer, the page history and the window from specs; headers, tests and wiring dictated | Medium | ☑ 2026/11/11 ‖ |
+| M2.2c Δ | Crash recovery | A killed editor offers the unsaved text at the next start; core tests | Qwen | Very large | ☑ 2026/11/12 \# |
 | M2.3 | Search, replace (regex), go to line; the Search menu | Manual check plus core tests for the search options and the replacement rules | Qwen | Huge | ☑ 2026/11/17 \*\* |
-| M2.4 | File monitor and the external-change policy (the banner's Show diff button joined with the diff view, M2.6) | Edit on disk reloads a clean buffer; dirty buffer shows the banner | Orchestrator plans, Qwen codes | Very large | ☑ 2026/11/18 †† |
-| M2.4b | Files from the command line: `vermilion file1 file2 ...`, a terminal question for missing files, the open queue, the manual topic Command-line options (see gate-details) | Core tests for the argument sorting, the queue and the question machine; Adam's hands-on run from a terminal | Orchestrator plans, Qwen codes | Medium | ☑ 2026/11/19 ‡‡ |
-| M2.5 | Settings window and key file: colour mode, schemes, editor font, tab width; the Tools menu (see gate-details) | Settings persist; Adam checks light and dark | Orchestrator plans, Qwen codes | Very large | ☑ 2026/11/21 ¶¶ |
-| M2.5b | Help window with a contents tree and a search tab (see gate-details) | Manual check: tree, search with each option, Back, Forward, Hide; core tests for the page search and the history | Design talk with Adam, then plan first (rule 10) | Huge | ☑ 2026/11/25 §§ |
-| M2.6 | Diff engine and the Compare window: Compare with Disk (Ctrl+D), Show diff, the recovery Compare, `--diff`, folds, Find (see gate-details) | Tests incl. edge cases (applying a diff to A gives B); manual check of the view, the banner button and the Compare button | Orchestrator plans, Qwen codes | Giant | ☑ 2026/12/01 ‖‖ |
-| M2.7 | The start of the window and its tabs: the start size from Settings, fitted to the screens, or maximized; reopening the file tabs of the last quit; the last tab closed leaves the window open (see gate-details) | Starts as Settings says; the tabs come back | Orchestrator plans, Qwen codes | Large | ☐ |
-| M2.7c | File → Open Recent (proposed at the end of M2.3; design talk first, see gate-details) | Opens a recent file; a missing file is handled as the talk decides | Plan first (rule 10) | Medium | ☐ |
-| M2.8 | Auto-indent and bracket matching: two check boxes on the Editor tab of Settings, auto-indent on and bracket matching off by default (see gate-details) | A new line keeps the indentation of the line above; brackets are shaded only when the box is ticked | Orchestrator plans, Qwen codes | Small | ☐ |
-| M2.9 | Spell checking with libspelling, switched on and off in Settings; design talk first (see gate-details) | Misspelt words are underlined, with suggestions on right-click; switched off, nothing is underlined | Design talk, then plan first | Medium | ☐ |
-| M2.10 | Printing: File → Print through GtkSourceView and GTK's print dialog; design talk first (see gate-details) | A document prints as the talk decides | Design talk, then plan first | Medium | ☐ |
-| M2.7b | The light program `vermilion` (ARCHITECTURE.md 7.12; see gate-details). It is the first release, v0.1.0, so the gate opens with a discussion of how to distribute it, and M2 ends with the release | Opens text files from the file manager; the link check passes; Adam measures startup with and without the warm-ups (ARCHITECTURE.md 5). **◆ DOGFOOD 1: `vermilion` replaces gedit and Mousepad on Adam's system** | Orchestrator plans, Qwen codes | Large | ☐ |
+| M2.4 Δ | File monitor and the external-change policy (the banner's Show diff button joined with the diff view, M2.6) | Edit on disk reloads a clean buffer; dirty buffer shows the banner | Orchestrator plans, Qwen codes | Very large | ☑ 2026/11/18 †† |
+| M2.4b Δ | Files from the command line: `vermilion file1 file2 ...`, a terminal question for missing files, the open queue, the manual topic Command-line options | Core tests for the argument sorting, the queue and the question machine; Adam's hands-on run from a terminal | Orchestrator plans, Qwen codes | Medium | ☑ 2026/11/19 ‡‡ |
+| M2.5 Δ | Settings window and key file: colour mode, schemes, editor font, tab width; the Tools menu | Settings persist; Adam checks light and dark | Orchestrator plans, Qwen codes | Very large | ☑ 2026/11/21 ¶¶ |
+| M2.5b Δ | Help window with a contents tree and a search tab | Manual check: tree, search with each option, Back, Forward, Hide; core tests for the page search and the history | Design talk with Adam, then plan first (rule 10) | Huge | ☑ 2026/11/25 §§ |
+| M2.6 Δ | Diff engine and the Compare window: Compare with Disk (Ctrl+D), Show diff, the recovery Compare, `--diff`, folds, Find | Tests incl. edge cases (applying a diff to A gives B); manual check of the view, the banner button and the Compare button | Orchestrator plans, Qwen codes | Giant | ☑ 2026/12/01 ‖‖ |
+| M2.7 Δ | The start of the window and its tabs: the start size from Settings, fitted to the screens, or maximized; reopening the file tabs of the last quit; the last tab closed leaves the window open | Starts as Settings says; the tabs come back | Orchestrator plans, Qwen codes | Large | ☐ |
+| M2.7b | *Not used*: the light program's number until 2026-12-02; it is M2.11 since, so that the gates of M2 read in order (Adam) | | | | |
+| M2.7c Δ | File → Open Recent | Opens a recent file; a missing file is handled as the talk decides | Plan first (rule 10) | Medium | ☐ |
+| M2.8 Δ | Auto-indent and bracket matching: two check boxes on the Editor tab of Settings, auto-indent on and bracket matching off by default | A new line keeps the indentation of the line above; brackets are shaded only when the box is ticked | Orchestrator plans, Qwen codes | Small | ☐ |
+| M2.9 Δ | Spell checking with libspelling, switched on and off in Settings; design talk first | Misspelt words are underlined, with suggestions on right-click; switched off, nothing is underlined | Design talk, then plan first | Medium | ☐ |
+| M2.10 Δ | Printing: File → Print through GtkSourceView and GTK's print dialog; design talk first | A document prints as the talk decides | Design talk, then plan first | Medium | ☐ |
+| M2.11 Δ | The light program `vermilion` (ARCHITECTURE.md 7.12). It is the first release, v0.1.0, so the gate opens with a discussion of how to distribute it, and M2 ends with the release | Opens text files from the file manager; the link check passes; Adam measures startup with and without the warm-ups (ARCHITECTURE.md 5). **◆ DOGFOOD 1: `vermilion` replaces gedit and Mousepad on Adam's system** | Orchestrator plans, Qwen codes | Large | ☐ |
 
 ## M3: Directory sidebar (right-hand side) (v0.2.0 with M4)
 **Status**: ☐ · Size: 29 points, 8% of the work
@@ -146,21 +149,21 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 
 | Gate | Work | Done when | Who | Size | Done |
 |---|---|---|---|---|---|
-| M5.1 | Provider interface and one OpenAI-compatible adapter for llama.cpp (Chat Completions, streaming, tool calls) behind a fake transport; fixes the `agent.json` schema (see gate-details) | Tests on recorded streams; real llama.cpp check by Adam | Plan first | Very large | ☐ |
-| M5.2 | Permission engine in core: presets, rules, hard guards, among them that the agent's tools never run `pkexec`, `sudo`, `su` or `doas` (see gate-details) | Rule-matching tests incl. guards | Plan first | Very large | ☐ |
-| M5.3a | Tool registry and the read-side tools (see gate-details) | Tests per tool | Qwen | Very large | ☐ |
-| M5.3b | Edit-side tools and staged edits (see gate-details) | Tests per tool; an agent edit leaves the buffer unsaved and undoable | Plan first | Huge | ☐ |
-| M5.3c | Build-side tools (see gate-details) | Tests per tool, including the warning cases | Qwen | Large | ☐ |
+| M5.1 Δ | Provider interface and one OpenAI-compatible adapter for llama.cpp (Chat Completions, streaming, tool calls) behind a fake transport; fixes the `agent.json` schema | Tests on recorded streams; real llama.cpp check by Adam | Plan first | Very large | ☐ |
+| M5.2 Δ | Permission engine in core: presets, rules, hard guards, among them that the agent's tools never run `pkexec`, `sudo`, `su` or `doas` | Rule-matching tests incl. guards | Plan first | Very large | ☐ |
+| M5.3a Δ | Tool registry and the read-side tools | Tests per tool | Qwen | Very large | ☐ |
+| M5.3b Δ | Edit-side tools and staged edits | Tests per tool; an agent edit leaves the buffer unsaved and undoable | Plan first | Huge | ☐ |
+| M5.3c Δ | Build-side tools | Tests per tool, including the warning cases | Qwen | Large | ☐ |
 | M5.4 | Agent loop with limits (50 turns, a token cap). When the server reports that the context is exceeded, it stops with "context full, use /clear" instead of failing or looping | Tests with a scripted provider | Qwen | Large | ☐ |
-| M5.6 | Change sets, lean: turn snapshots and whole-turn revert (see gate-details) | Revert a turn restores files | Plan first | Very large | ☐ |
-| M5.6b | Reverse hunks in core (see gate-details) | Tests on all the edge cases; reverting every hunk of a file gives the snapshot | Plan first | Large | ☐ |
+| M5.6 Δ | Change sets, lean: turn snapshots and whole-turn revert | Revert a turn restores files | Plan first | Very large | ☐ |
+| M5.6b Δ | Reverse hunks in core | Tests on all the edge cases; reverting every hunk of a file gives the snapshot | Plan first | Large | ☐ |
 | M5.7 | Chat UI in the Agent tab: Stop, approvals that show the proposed edit as a plain diff, the `ask_user` question card (one multiple-choice question; the agent waits), Copy buttons; status "Processing" while the agent works; the model's reasoning collapsed, expandable to the full text | Manual check | Qwen | Huge | ☐ |
-| M5.7b | Pending-changes bar in the Agent tab (see gate-details) | Manual check. **◆ DOGFOOD 4: first try of the built-in agent against local llama.cpp on small tasks, with staged edits (see gate-details)** | Qwen | Large | ☐ |
-| M5.8 | Setup dialog: provider type, base URL, key variable name, model, connection test, preset (see gate-details) | Endpoint configured without editing files | Plan first | Large | ☐ |
+| M5.7b Δ | Pending-changes bar in the Agent tab | Manual check. **◆ DOGFOOD 4: first try of the built-in agent against local llama.cpp on small tasks, with staged edits** | Qwen | Large | ☐ |
+| M5.8 Δ | Setup dialog: provider type, base URL, key variable name, model, connection test, preset | Endpoint configured without editing files | Plan first | Large | ☐ |
 | M5.9 | Chat archive, `/clear` and `/copy`: the transcript model, the archive writer and reader (JSON plus a Markdown copy under `$XDG_DATA_HOME/vermilion/chats/<folder>/`, hardened like the recovery file) and a minimal command parser in the chat entry | Archive round trip tests | Qwen | Large | ☐ |
 | M5.10 | `/history`: lists archived chats and opens one read-only | Manual check | Qwen | Medium | ☐ |
 | M5.11b | Per-hunk Accept and Revert in the DiffView of M2.6: controls beside each changed block, using the reverse-hunk core of M5.6b; a refused revert shows its plain message; a revert is one undo step in the buffer | Manual check | Orchestrator plans, Qwen codes | Large | ☐ |
-| M5.12 | Request log and privacy indicator (see gate-details) | Log written; indicator shows the right state | Qwen | Medium | ☐ |
+| M5.12 Δ | Request log and privacy indicator | Log written; indicator shows the right state | Qwen | Medium | ☐ |
 
 ## M6: ctxmon with the PC readings (v0.4.0)
 **Status**: ☐ · Size: 40 points, 11% of the work
@@ -169,11 +172,11 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 
 | Gate | Work | Done when | Who | Size | Done |
 |---|---|---|---|---|---|
-| M6.1 | Remove all Python: inline C++ case tables replace the oracle's JSON in the ctxmon tests; delete `ctxmon_gtk.py`, `tools/ctxmon_oracle.py` and the fixtures' `expected/`; `SourceCheck.Repo` fails on any tracked `.py` file (see gate-details) | No `.py` file in `git ls-files`; same test count, all passing | Qwen | Medium | ☐ |
-| M6.2 | The sensor library (C) into `src/ctxmon/sensors/`: renamed, in Vermilion's format and checks, the import audited; the stronger GPU reader kept (`vram.*` goes); its tests in GoogleTest (see gate-details) | Tests pass on the fake machines and the captures; the checks cover `.c` files | Orchestrator plans, Qwen codes | Very large | ☐ |
-| M6.3 | Captures and `ctxmon --sensors`, `--capture`, `--load`; the root helper `ctxmon-swap-helper` with its polkit policy and install rules (see gate-details) | Tests incl. the helper's argument checks; a subagent has reviewed the helper | Orchestrator plans, Qwen codes | Large | ☐ |
-| M6.4 | Settings in `settings.ini` and the feeds: log tail with `GFile` async reads, `/slots` and `/props` with libsoup async, a poll timer per server, the sensors on a worker thread | Tests with a fake transport, a temp log and a fake machine; names fixed | Plan first (rule 10) | Large | ☐ |
-| M6.5 | The window's content in `src/ctxmon/ui` (design talk with Adam first): server cards and graphs, the PC sections with "Move swap to RAM" and swappiness, `GNotification` warnings, the terminal (VTE; first built here) | Behaves as recorded in gate-details (Adam checks) | Qwen (split as needed) | Huge | ☐ |
+| M6.1 Δ | Remove all Python: inline C++ case tables replace the oracle's JSON in the ctxmon tests; delete `ctxmon_gtk.py`, `tools/ctxmon_oracle.py` and the fixtures' `expected/`; `SourceCheck.Repo` fails on any tracked `.py` file | No `.py` file in `git ls-files`; same test count, all passing | Qwen | Medium | ☐ |
+| M6.2 Δ | The sensor library (C) into `src/ctxmon/sensors/`: renamed, in Vermilion's format and checks, the import audited; the stronger GPU reader kept (`vram.*` goes); its tests in GoogleTest | Tests pass on the fake machines and the captures; the checks cover `.c` files | Orchestrator plans, Qwen codes | Very large | ☐ |
+| M6.3 Δ | Captures and `ctxmon --sensors`, `--capture`, `--load`; the root helper `ctxmon-swap-helper` with its polkit policy and install rules | Tests incl. the helper's argument checks; a subagent has reviewed the helper | Orchestrator plans, Qwen codes | Large | ☐ |
+| M6.4 Δ | Settings in `settings.ini` and the feeds: log tail with `GFile` async reads, `/slots` and `/props` with libsoup async, a poll timer per server, the sensors on a worker thread | Tests with a fake transport, a temp log and a fake machine; names fixed | Plan first (rule 10) | Large | ☐ |
+| M6.5 Δ | The window's content in `src/ctxmon/ui` (design talk with Adam first): server cards and graphs, the PC sections with "Move swap to RAM" and swappiness, `GNotification` warnings, the terminal (VTE; first built here) | Behaves as recorded in gate-details (Adam checks) | Qwen (split as needed) | Huge | ☐ |
 | M6.6 | Standalone `ctxmon` executable (application ID `io.github.adamjeremy_sk.Ctxmon`; own window, the same content, no editor; one command line for the servers and the sensors) | Runs without the editor; watches a real llama.cpp server and this PC | Qwen | Medium | ☐ |
 | M6.7 | ctxmon tab in the right-hand stack of `vermilion-ide`, hosting the M6.5 content; also adds the offer of this tab to the agent's setup dialog (M5.8) | Tab shows the same content as the standalone program | Qwen | Small | ☐ |
 | M6.8 | Terminal tabs in the editor's bottom panel, reusing the terminal built in M6.5 (not urgent). Built only if that terminal proves burdensome to use | Shell in the opened folder | Qwen | Medium | ☐ |

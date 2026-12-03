@@ -1,6 +1,6 @@
 # Gate details and notes: Vermilion Editor
 
-The detail behind the gates of `docs/roadmap.md`. The roadmap keeps one short row per gate. Here are the longer descriptions of a gate, and the notes that the marks in the Done column point to. The line rule of the roadmap applies here too: no line has more than 60 words.
+The detail behind the gates of `docs/roadmap.md`, which keeps one short row per gate and marks with Δ each gate that has an entry here. Here are the longer descriptions, and the notes the marks in the Done column point to. The line rule of the roadmap applies here too: no line has more than 60 words.
 
 ## M0: Reset and foundation
 
@@ -73,12 +73,12 @@ The detail behind the gates of `docs/roadmap.md`. The roadmap keeps one short ro
   - Our own saves, `touch` and a rewrite of identical text show nothing: time and size first, then an xxHash of the bytes (vendored in `third_party/xxhash`).
   - Only the active tab is watched (300 ms debounce); a background tab is checked when selected, every tab at quit, and a tab when its close button is pressed.
   - File → Reload from Disk (Ctrl+R) reloads even an unchanged file. An edited tab asks first; a clean file over 10 MiB asks with "Do not ask again", which is saved as `[files] confirm_large_reload` in `settings.ini`. The Settings window offers it from M2.5.
-- **M2.4b** files from the command line (split off from M2.7b; the program takes files before it is the light program).
+- **M2.4b** files from the command line (split off from the light program's gate, now M2.11; the program takes files before it is the light program).
   - `vermilion file1 file2 ...` opens every file, in order, one after the other (a queue in `FileOpener`); a second launch while the editor runs opens its files in the running window. Relative names are taken from the launching folder. The program has `G_APPLICATION_HANDLES_COMMAND_LINE`; a launch without files is an activation; `--help` and `-h` are answered by the program.
   - A name that does not exist is asked about on the launching terminal, `'name' does not exist. Create it? (Y/n)`, and an empty file is created on a yes (a terminal question, not a dialog; Adam, 2026-11-19). The lines are read asynchronously, so the editor stays usable while a question waits.
     Without a terminal nothing is asked or created and the status bar says "does not exist".
   - Folders and other entries that are not files are refused on the terminal and in the status bar. The same name twice opens once. An untouched blank start document is replaced by the first file that opens.
-  - New manual topic "Command-line options"; M2.7b keeps the rest (the single-instance rule, desktop entry, application ID).
+  - New manual topic "Command-line options"; M2.11 keeps the rest (the single-instance rule, desktop entry, application ID).
 - **M2.5** settings (built; ARCHITECTURE.md 7.1 "Settings as built").
   - A modal Settings window (OK, Cancel, Apply) with the tabs Appearance, Editor and Files, opened from Tools → Settings… and Ctrl+Comma, and the key file `settings.ini`.
   - Settings: colour mode Light, Dark or Follow system (two classic palettes; the schemes `vermilion-classic` and `vermilion-classic-dark`), the current-line band, the editor font (default: the system monospace), tab width 4 or 8 (the Tab key inserts spaces), the large-reload question and the long-line limit.
@@ -99,6 +99,10 @@ The detail behind the gates of `docs/roadmap.md`. The roadmap keeps one short ro
   - **Ways in**: Tools → Compare with Disk (Ctrl+D), the Show diff button of the external-change banner (M2.4), the Compare button of the crash-recovery question (M2.2c), and `vermilion --diff FILE1 FILE2` (alone, with its own look, when the editor is not running).
   - **On the way**: the editor guesses a file's language from its base name and the content type of that name, so `CMakeLists.txt`, `Makefile` and `.bashrc` are coloured (A16); `.clang-format` puts braces around every body (`InsertBraces`, step 4b0); CI reuses compiled files on gate branches and, since step 14b, runs the display tests under `xvfb`.
   - The agent's Review and the per-hunk controls (M5.6b, M5.11b) use it later.
+- **M2.7** the start of the window and its tabs (Adam, 2026-12-02; the design and the plan are `claude/M2.7_design.md` and `claude/M2.7_plan.md` in the claude.ai Project, written into the manual and ARCHITECTURE.md 7.10 at the gate's docs sweep).
+  - The main window opens at the size of Settings (1100 x 700, with "Use current size"), shrunk to fit the largest screen, or maximized ("Start maximized"). No size or position is remembered.
+  - "When Vermilion starts": Open a blank page, or Reopen the tabs from last time (the file tabs of the last quit, kept in `$XDG_STATE_HOME/vermilion/state.ini`; skipped files are named on the status bar). Files from the command line open instead.
+- **M2.7b** *(not used)*: the light program's number until 2026-12-02; it is M2.11 since, so that the gates of M2 read in order (Adam). Older records call it M2.7b.
 - **M2.7c** Open Recent: a menu of the files opened last, with a way to clear it. A design talk with Adam comes first: how many entries, where the list is kept, what happens to a file that no longer exists, and whether it follows the start state of M2.7.
 - **M2.8** auto-indent and bracket matching (Adam, 2026-12-02).
   - Auto-indent: a new line starts with the indentation of the line above (GtkSourceView's own, off by default there). A check box on the Editor tab, on by default.
@@ -112,7 +116,7 @@ The detail behind the gates of `docs/roadmap.md`. The roadmap keeps one short ro
 - **M2.10** printing (Adam, 2026-12-02: back from the list of dropped features).
   - File → Print through GtkSourceView's print compositor and GTK's print dialog; no new dependency.
   - The design talk that opens the gate decides the shortcut, the header and footer (file name, page numbers), and whether syntax colours, line numbers and wrapping are printed.
-- **M2.7b** the light program.
+- **M2.11** the light program (numbered M2.7b until 2026-12-02).
   - **The first release (Adam, 2026-12-02).** M2 ends with the release of the light editor alone as v0.1.0; the IDE follows in v0.2.0 (M3 and M4).
   - The talk also settles which of M9's release work v0.1.0 needs: at least the notice of third-party material that README promises before the first release, and the `install.sh` check of GTK 4, GtkSourceView 5, libspelling and glibc.
   - **Distribution talk first (Adam, 2026-11-29).** `vermilion` is the first program we can ship, so the gate opens with a discussion with Adam of how to package and distribute it. The talk starts from what ARCHITECTURE.md 7.12 and the roadmap's M9 section decided for the release: `.deb` packages and a release zip with `install.sh`.

@@ -1917,3 +1917,10 @@ Next action (4), its last clause replaced by the M2.7b talk:
 - Section 2, pcmon paragraph:
 
 **Design talk in progress: pcmon into ctxmon, ctxmon into Vermilion (Adam, 2026-12-02 from 20:51; every decision with its time is in `claude/pcmon_absorption_design.md`).** pcmon's C code is parked untouched in `reference/pcmon/` (`2e16a43`) until M6; its docs are in `Claude outputs/pcmon_docs/`. M6 re-analysed at 21:32 to 21:38 (nine gates, the graphs exception, the terminal, Python out first, the M5.2 guard against `pkexec`, `sudo`, `su`, `doas`); all gates to be weighted by points (proposed 21:39; readable sizes asked 21:41). The roadmap is changed in one docs commit once Adam approves.
+
+## Part 75 — rotated out of HANDOFF.md on 2026-12-03 (fifty-seventh chat, M2.7 steps 3a to 4 PASS, step 5 issued, the light program renumbered M2.11, handoff)
+
+### 2026-12-01 (fifty-fourth chat) - step 14: the M2.6 docs sweep and its audit; steps 14a to 14c; the clean-up; M2.6 merged
+- The docs sweep (record `claude/M2.6_docs_sweep.md`), audited by a subagent (13 findings, all fixed but the old M2.5b screenshot, left to Adam); 14a the stale comments, 14b the display tests in CI (fix 1: Xvfb's `-noreset`), 14c the `--help` wording: all PASS. Adam's decisions: docs audits by a subagent at every milestone end; the manual index in three groups.
+- The clean-up on Adam's computer (`evidence/` from 193 MB to 56 MB). `gate/m2.6` merged into `main` as `099d976`, full CI green (1888 passed); then the README comparison fixed (`207826b`). M2.6 closed. The full entry: archive, Part 74.
+- Lessons: check `git status` of `res/github/` before committing a screenshot; CI's display tests need a check step and Xvfb's `-noreset`; an auditor without the Project needs the records copied in and every line rule named; compare the Project with `Claude outputs/` both ways at a gate end; run a prompt's grep expectations exactly as written (14c).

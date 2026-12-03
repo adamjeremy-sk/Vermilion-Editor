@@ -201,7 +201,7 @@ Rows marked Built exist today; everything else is a plan.
 | Auto-indent and bracket matching | Planned (M2.8) | A new line keeps the indentation of the line above (on by default); the bracket beside the cursor and its partner are shaded (always on today; from M2.8 a check box, off by default) |
 | Spell checking | Planned (M2.9) | Misspelt words are underlined, with suggestions on right-click (libspelling); in code only comments and strings are checked; it can be switched off |
 | Printing | Planned (M2.10) | File → Print through GTK's print dialog |
-| The light program | Planned (M2.7b) | `vermilion` as a plain editor for quick edits, a replacement for gedit or Mousepad, and the first release (v0.1.0, at the end of M2); both programs are built from the same editor code |
+| The light program | Planned (M2.11) | `vermilion` as a plain editor for quick edits, a replacement for gedit or Mousepad, and the first release (v0.1.0, at the end of M2); both programs are built from the same editor code |
 
 Known limits of search: Undo of a huge Replace All takes longer than the run, one enormous line with many matches can
 slow the window, and there is no search history.
