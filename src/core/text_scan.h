@@ -26,7 +26,7 @@ struct ScanResult {
     // A NUL character, or a UTF-16 file with an odd number of bytes: the file looks binary.
     bool binary = false;
     std::uint64_t size = 0; // bytes fed, byte-order mark included
-    // XXH3 (file_hash.h) of every byte fed, byte-order mark included: the file's content hash, from
+    // vh64 (file_hash.h) of every byte fed, byte-order mark included: the file's content hash, from
     // the same pass that decided the format. It does not depend on where the blocks are split.
     std::uint64_t hash = 0;
 };

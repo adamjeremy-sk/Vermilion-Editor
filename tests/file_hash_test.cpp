@@ -22,11 +22,11 @@ using vermilion::hash_file_blocking;
 using vermilion::Result;
 using vermilion::StreamHasher;
 
-// XXH3 64-bit, seed 0, of the empty input and of "abc" (the published reference values).
-constexpr std::uint64_t kEmptyHash = 0x2D06800538D394C2ULL;
-constexpr std::uint64_t kAbcHash = 0x78AF5F94892F3950ULL;
+// vh64 of the empty input and of "abc", pinned (vh64 is our own: no published values exist).
+constexpr std::uint64_t kEmptyHash = 0x1E6FA24F2CCC275AULL;
+constexpr std::uint64_t kAbcHash = 0x750B3DA70B731150ULL;
 
-// A sample that is not periodic and is longer than one XXH3 stripe set (5000 bytes).
+// A sample that is not periodic: byte i is (i * 7 + i / 13) % 251.
 std::string sample_bytes(std::size_t length) {
     std::string bytes;
     for (std::size_t i = 0; i < length; ++i) {
@@ -57,13 +57,13 @@ protected:
     std::string folder_;
 };
 
-TEST(StreamHasher, EmptyInputHasTheReferenceValue) {
+TEST(StreamHasher, EmptyInputHasThePinnedValue) {
     StreamHasher hasher;
     EXPECT_EQ(hasher.digest(), kEmptyHash);
     EXPECT_EQ(hash_bytes("", 0), kEmptyHash);
 }
 
-TEST(StreamHasher, AbcHasTheReferenceValue) {
+TEST(StreamHasher, AbcHasThePinnedValue) {
     StreamHasher hasher;
     hasher.update("abc", 3);
     EXPECT_EQ(hasher.digest(), kAbcHash);

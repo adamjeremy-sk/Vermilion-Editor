@@ -70,7 +70,7 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
 - **M2.4** file monitor and the external-change policy (design talks decided with Adam; ARCHITECTURE.md 7.1 "External changes as built").
   - A clean tab whose file changes reloads by itself (10 MiB or less): undo cleared, cursor and scroll kept, the status bar says so. An edited tab, or a clean tab over 10 MiB, gets a banner: Reload, Keep mine (Reload, Ignore when large). Show diff joined at M2.6 (not on the large-file banner).
   - A deleted or moved file keeps its tab and text, is marked as needing a save and keeps its recovery copy; its return reloads a clean tab or shows the banner.
-  - Our own saves, `touch` and a rewrite of identical text show nothing: time and size first, then an xxHash of the bytes (vendored in `third_party/xxhash`).
+  - Our own saves, `touch` and a rewrite of identical text show nothing: time and size first, then a hash of the bytes (xxHash, vendored in `third_party/xxhash`, until M2.7d replaced it with `vh64`).
   - Only the active tab is watched (300 ms debounce); a background tab is checked when selected, every tab at quit, and a tab when its close button is pressed.
   - File → Reload from Disk (Ctrl+R) reloads even an unchanged file. An edited tab asks first; a clean file over 10 MiB asks with "Do not ask again", which is saved as `[files] confirm_large_reload` in `settings.ini`. The Settings window offers it from M2.5.
 - **M2.4b** files from the command line (split off from the light program's gate, now M2.11; the program takes files before it is the light program).
@@ -114,12 +114,14 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - A file that is gone is named by its full path on the status bar and leaves the list; any other failure keeps it. The entries are not checked when the menu opens.
   - Vermilion's own list in `state.ini` (the key `recent`, one group per program), written at every change. It does not follow the start choice of M2.7, which gained no new choice.
   - Rejected: GTK's shared list of recent files, numbers or folders in the menu, a question before Clear Recent, greying or keeping entries whose file is gone.
-- **M2.7d** our own file hash (Adam, 2026-12-03; the name proposed).
+- **M2.7d** our own file hash, `vh64` (Adam, 2026-12-03; the plan and its probe are `claude/M2.7d_plan.md` and `claude/M2.7d_probe.md` in the claude.ai Project; as built: ARCHITECTURE.md 7.1, "File hash as built").
   - Debian Policy wants a Debian package to use the system copy of a library that Debian has. Adam chose a hash of our own, a drop-in for the vendored xxHash, over the system `libxxhash`.
-  - A portable 64-bit hash in `src/core/file_hash.cpp` behind the same functions (`StreamHasher`, `hash_bytes`, `hash_file_blocking`), so no caller changes. Safe because no hash is written to disk: recovery copies and `state.ini` hold none.
-  - `third_party/` (only xxHash) is deleted, and `LICENSES/BSD-2-Clause.txt` with it, so `reuse lint` finds no unused licence. No dependency is added.
-  - Tests: pinned values of our own; any one-byte change, and any change of length, gives another hash; one flipped input bit flips about half the output bits; any block split gives the one-call hash. One SMHasher run in the cloud for the record.
-  - Its own gate right after M2.7c, before M2.8 (Adam, option 1 of 3). Its plan is written when M2.7c closes.
+  - `vh64` in `src/core/file_hash.cpp` behind the same functions (`StreamHasher`, `hash_bytes`, `hash_file_blocking`), so no caller changes. Safe because no hash is written to disk: recovery copies and `state.ini` hold none.
+  - The design, of three options (our own; XXH64 written from its description; FNV-1a 64): our own. Four lanes of multiply and rotate, the length, SplitMix64's final scramble; constants from square roots and the golden ratio; bytes read in a fixed order, so every machine gives the same hash.
+  - Tests: pinned values on every path; any block split gives the one-call hash; mixing checks (every input bit reaches every output bit; zero runs of every length differ; any one-byte change changes the hash; any memory offset gives the same hash). One SMHasher run in the cloud for the record.
+  - A deliberate change of the algorithm or its constants repeats the SMHasher run before it is committed.
+  - `third_party/` (only xxHash) is deleted, and `LICENSES/BSD-2-Clause.txt` with it: `reuse lint` lists GPL-3.0-or-later as the only licence in use. No dependency is added.
+  - Its own gate right after M2.7c, before M2.8 (Adam, option 1 of 3).
 - **M2.8** auto-indent and bracket matching (Adam, 2026-12-02).
   - Auto-indent: a new line starts with the indentation of the line above (GtkSourceView's own, off by default there). A check box on the Editor tab, on by default.
   - Bracket matching: with the cursor beside a bracket, it and its partner are shaded. GtkSourceView does it by default, so the editor shows it today. It becomes a check box on the Editor tab, off by default.
@@ -204,6 +206,13 @@ Steps 2 and 3 were also run as the real program under Xvfb and Openbox. That run
 About 1,660 lines added or changed in `src` and `tests` (1,595 added, 65 removed): Medium, as estimated.
 Adam's hands-on lists passed after steps 2 and 3.
 On the way: the orchestration documents moved into `docs/` (`a11494d`), and M2.7d, our own file hash, was added (Adam, 2026-12-03).
+
+††† 2058 tests (ARCHITECTURE.md 7.1, "File hash as built"). Three steps: 1 `vh64` and its tests, 2 the deletion of `third_party/` and `LICENSES/BSD-2-Clause.txt`, 3 this sweep.
+The design was put to Adam as options in four topics (the hash, its constants and name, the byte order, the tests). The plan's probe found the first avalanche check too weak (seven weakened versions passed it), and a stricter one replaced it.
+Qwen wrote `file_hash.cpp` from a specification; the header and tests were dictated, built and run in the cloud first and checked with 17 mutants. Qwen fixed one fault of its own in step 1, which the split tests caught.
+Step 2 needed a one-step exception to the "Do not touch" list (AGENTS.md rule 5, ARCHITECTURE.md 9), written before its prompt and removed by this sweep. `reuse` is not on Adam's machine, so the Orchestrator ran it in the cloud on his working tree.
+About 290 lines added or changed in `src` and `tests` (253 added, 40 removed), and the 268 KB vendored header deleted: Tiny, as estimated.
+Adam's hands-on passed after step 2: a `touch` and a copy back show nothing, a change from another editor reloads, and an edited tab gets the banner.
 
 ## M5: Agent core (v0.3.0)
 
