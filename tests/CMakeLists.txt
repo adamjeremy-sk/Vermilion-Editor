@@ -409,6 +409,17 @@ target_link_libraries(vermilion_settings_page_files_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_settings_page_files_tests)
 
+# The main window's start size on a real display (the tests skip without one).
+add_executable(vermilion_start_size_tests start_size_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/start_size.cpp)
+target_link_libraries(vermilion_start_size_tests PRIVATE
+    GTest::gtest_main
+    vermilion_core
+    vermilion_gtkx
+    vermilion_warnings
+    PkgConfig::GTK4)
+gtest_discover_tests(vermilion_start_size_tests)
+
 # The shortcut table of the main window (no display needed).
 add_executable(vermilion_window_shortcuts_tests window_shortcuts_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/window_shortcuts.cpp)

@@ -12,12 +12,14 @@
 #include <utility>
 
 #include "core/diff_disk.h"
+#include "core/editor_settings.h"
 #include "core/log.h"
 #include "core/recovery_store.h"
 #include "core/version.h"
 #include "ui/editor_page.h"
 #include "ui/glib_timer.h"
 #include "ui/gtkx/object_ptr.h"
+#include "ui/start_size.h"
 #include "ui/window_actions.h"
 #include "ui/window_shortcuts.h"
 
@@ -125,7 +127,6 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                     [this](const std::string& message) { status_.show_message(message); }}) {
     gtk_widget_add_css_class(GTK_WIDGET(window_), "vm-main");
     gtk_window_set_title(window_, "Vermilion Editor");
-    gtk_window_set_default_size(window_, 1100, 700);
     add_window_actions(G_ACTION_MAP(window_), this);
     gtk_application_window_set_show_menubar(GTK_APPLICATION_WINDOW(window_), TRUE);
     // Floating box from _new; the window sinks it. The window box adds its own reference to
@@ -139,6 +140,9 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
         [this](GtkWindow*) -> gboolean { return on_close_request() ? TRUE : FALSE; });
     tabs_.set_observer(&recovery_);
     const SettingsLoad settings_state = settings_.load();
+    // The size of Settings, made to fit the screens, or maximized; set before the window is shown.
+    apply_start_size(window_, load_settings(settings_),
+                     screen_sizes(gtk_widget_get_display(GTK_WIDGET(window_))));
     external_host_ = std::make_unique<TabsExternalHost>(
         window_, tabs_, settings_,
         [this](const std::string& message) { status_.show_message(message); },
