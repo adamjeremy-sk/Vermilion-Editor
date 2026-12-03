@@ -230,7 +230,7 @@ GSettings is not used (it needs installed schemas). Nothing is written next to t
 - `opencode.json` and `~/.jetbrains/` (the coding agent's harness).
 - `res/vedt/` (Vermilion's own artwork: icon, small icon, logo), except when Adam replaces an asset.
 - `LICENSE` (GPL-3 text) and the copyright headers.
-- `third_party/` (vendored code, byte-exact; Qwen never edits it).
+- `third_party/` (vendored code, byte-exact; Qwen never edits it). Exception: gate M2.7d step 2 deletes it whole, with `LICENSES/BSD-2-Clause.txt` (Adam, 2026-12-03); the docs sweep of step 3 then drops this line.
 - `.idea/` and `cmake-build-*/` are per-user and never committed.
 
 ## 10. Open items
