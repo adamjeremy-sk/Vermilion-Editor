@@ -27,9 +27,9 @@ using vermilion::Result;
 using vermilion::ScanResult;
 using vermilion::TextScanner;
 
-// XXH3 64-bit of the empty input and of "abc" (the published reference values).
-constexpr std::uint64_t kEmptyHash = 0x2D06800538D394C2ULL;
-constexpr std::uint64_t kAbcHash = 0x78AF5F94892F3950ULL;
+// vh64 of the empty input and of "abc", pinned as in file_hash_test.cpp.
+constexpr std::uint64_t kEmptyHash = 0x1E6FA24F2CCC275AULL;
+constexpr std::uint64_t kAbcHash = 0x750B3DA70B731150ULL;
 
 ScanResult scan(const std::string& bytes) {
     TextScanner scanner;
@@ -79,7 +79,7 @@ TEST(TextScanHash, EmptyInput) {
     EXPECT_EQ(result.size, 0u);
 }
 
-TEST(TextScanHash, AbcHasTheReferenceValue) {
+TEST(TextScanHash, AbcHasThePinnedValue) {
     ScanResult result = scan("abc");
     EXPECT_EQ(result.hash, kAbcHash);
     EXPECT_EQ(result.size, 3u);
