@@ -27,9 +27,9 @@
 - **When the bar goes back.** Only when the work to 1.0 grows (a gate is added, or a size still to come is raised) or a finished gate measures smaller than its size at its review. The Now line says when and why; the first time was 2026-12-02, when M2.8 to M2.10 were added.
 - **The bar** is updated with the Done column at every gate commit, and the same line is in README.md.
 - **Shares** (374 points): M0 15 (4%) · M1 19 (5%) · M2 98 (26%) · M3 29 (8%) · M4 20 (5%) · M5 93 (25%) · M6 40 (11%) · M7 31 (8%) · M8 19 (5%) · M9 10 (3%).
-- **Now**: 111 of 374 points (M0 15, M1 19, M2 77 of 98), 29.7%, shown as 29% (30% until M2.8 to M2.10 were added on 2026-12-02).
+- **Now**: 116 of 374 points (M0 15, M1 19, M2 82 of 98), 31.0%, shown as 31% (M2.7 done 2026-12-03; the bar went back from 30% to 29% when M2.8 to M2.10 were added on 2026-12-02).
 
-**Progress**: `█████░░░░░░░░░░░░░░░` 29% of the work to 1.0 · M0 and M1 done · M2 (Editor) 78% done, 6 gates to go
+**Progress**: `██████░░░░░░░░░░░░░░` 31% of the work to 1.0 · M0 and M1 done · M2 (Editor) 83% done, 5 gates to go
 
 ## Versions
 | Version | Contents | Milestones |
@@ -91,7 +91,7 @@ Revised at the M0 review (2026-11-07): pure logic only, in `src/ctxmon/core` (no
 | M1.7c | `vram` `read_file` reads only ordinary files of at most 64 bytes, found by reading (sysfs reports 4096 for every file); anything else counts as missing; four `vram` tests on a temporary tree; two `log_tokens` and two `timing` tests (1 MB lines, huge numbers) | 117 tests passing | Qwen | Tiny | ☑ 2026/11/10 ¶ |
 
 ## M2: Editor (v0.1.0, the first release: the light editor)
-**Status**: ☐ · Size: 98 points, 26% of the work; 77 points done (78%)
+**Status**: ☐ · Size: 98 points, 26% of the work; 82 points done (83%)
 
 **Before any UI gate:** the first gate that builds UI (M2.1, and again before the ctxmon window M6.5) is preceded by a talk with Adam about his UI specifications; no UI prompt is written before that.
 The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md section 7.10 and the HANDOFF.md decision log. The right-hand stack and sidebar (M3) and the ctxmon window (M6.5) get their own talks.
@@ -111,7 +111,7 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 | M2.5 Δ | Settings window and key file: colour mode, schemes, editor font, tab width; the Tools menu | Settings persist; Adam checks light and dark | Orchestrator plans, Qwen codes | Very large | ☑ 2026/11/21 ¶¶ |
 | M2.5b Δ | Help window with a contents tree and a search tab | Manual check: tree, search with each option, Back, Forward, Hide; core tests for the page search and the history | Design talk with Adam, then plan first (rule 10) | Huge | ☑ 2026/11/25 §§ |
 | M2.6 Δ | Diff engine and the Compare window: Compare with Disk (Ctrl+D), Show diff, the recovery Compare, `--diff`, folds, Find | Tests incl. edge cases (applying a diff to A gives B); manual check of the view, the banner button and the Compare button | Orchestrator plans, Qwen codes | Giant | ☑ 2026/12/01 ‖‖ |
-| M2.7 Δ | The start of the window and its tabs: the start size from Settings, fitted to the screens, or maximized; reopening the file tabs of the last quit; the last tab closed leaves the window open | Starts as Settings says; the tabs come back | Orchestrator plans, Qwen codes | Large | ☐ |
+| M2.7 Δ | The start of the window and its tabs: the start size from Settings, fitted to the screens, or maximized; reopening the file tabs of the last quit; the last tab closed leaves the window open | Starts as Settings says; the tabs come back | Orchestrator plans, Qwen codes | Large | ☑ 2026/12/03 \#\# |
 | M2.7b | *Not used*: the light program's number until 2026-12-02; it is M2.11 since, so that the gates of M2 read in order (Adam) | | | | |
 | M2.7c Δ | File → Open Recent | Opens a recent file; a missing file is handled as the talk decides | Plan first (rule 10) | Medium | ☐ |
 | M2.8 Δ | Auto-indent and bracket matching: two check boxes on the Editor tab of Settings, auto-indent on and bracket matching off by default | A new line keeps the indentation of the line above; brackets are shaded only when the box is ticked | Orchestrator plans, Qwen codes | Small | ☐ |
@@ -215,5 +215,5 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 - Then `1.0.0-beta.N` builds run for 8 weeks. The SECURITY.md work (pinned 2026-11-08) happens before the beta starts. `1.0.0-stable` follows, with `-stable` and `-beta` branches.
 
 ## Backlog (not scheduled)
-Agent shell confinement (Bubblewrap); multi-cursor; theme system; SSH; session restore; indexed search. All were considered and dropped from the first scope on 2026-11-05.
+Agent shell confinement (Bubblewrap); multi-cursor; theme system; SSH; session restore (beyond the file tabs that M2.7 reopens); indexed search. All were considered and dropped from the first scope on 2026-11-05.
 Planned for after 1.0.0-stable (Adam, 2026-11-29), waiting in `docs/ideas.md`: git integration and a plugin system (both dropped from the first scope on 2026-11-05), and an MCP server that lets outside agents use Vermilion's tools. New ideas go to `docs/ideas.md`; the roadmap does not grow before 1.0.0-stable, except by Adam's decision (2026-12-02: M2.8 to M2.10, for the first release).

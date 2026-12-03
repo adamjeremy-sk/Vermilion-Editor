@@ -99,9 +99,14 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - **Ways in**: Tools → Compare with Disk (Ctrl+D), the Show diff button of the external-change banner (M2.4), the Compare button of the crash-recovery question (M2.2c), and `vermilion --diff FILE1 FILE2` (alone, with its own look, when the editor is not running).
   - **On the way**: the editor guesses a file's language from its base name and the content type of that name, so `CMakeLists.txt`, `Makefile` and `.bashrc` are coloured (A16); `.clang-format` puts braces around every body (`InsertBraces`, step 4b0); CI reuses compiled files on gate branches and, since step 14b, runs the display tests under `xvfb`.
   - The agent's Review and the per-hunk controls (M5.6b, M5.11b) use it later.
-- **M2.7** the start of the window and its tabs (Adam, 2026-12-02; the design and the plan are `claude/M2.7_design.md` and `claude/M2.7_plan.md` in the claude.ai Project, written into the manual and ARCHITECTURE.md 7.10 at the gate's docs sweep).
-  - The main window opens at the size of Settings (1100 x 700, with "Use current size"), shrunk to fit the largest screen, or maximized ("Start maximized"). No size or position is remembered.
-  - "When Vermilion starts": Open a blank page, or Reopen the tabs from last time (the file tabs of the last quit, kept in `$XDG_STATE_HOME/vermilion/state.ini`; skipped files are named on the status bar). Files from the command line open instead.
+- **M2.7** the start of the window and its tabs (Adam, 2026-12-02; the design and the plan are `claude/M2.7_design.md` and `claude/M2.7_plan.md` in the claude.ai Project; as built: ARCHITECTURE.md 7.10, "Start state and closing", "Start size" and "Start as built", and the manual topics "The window and tabs" and "Settings").
+  - The main window opens at the size of Settings → Appearance (1100 x 700, from 640 x 400 to 7680 x 4320, with "Use current size"), shrunk to fit the largest screen, or maximized ("Start maximized", off).
+  - No size or position is remembered: GTK 4 cannot place a window, so the desktop places it (the reasons are in ARCHITECTURE.md 7.10; the manual has the line for xfwm4's centring).
+  - Settings → Files, "When Vermilion starts": Open a blank page (the default), or Reopen the tabs from last time. Files from the command line open instead.
+  - The file tabs open at every quit are kept in `$XDG_STATE_HOME/vermilion/state.ini` (group `[light]`) and come back at a plain start in their order, the same tab active, after the recovery question; skipped files are named by full path after "Not reopened:" on the status bar.
+  - The last tab closed leaves the window open and empty, in the light editor too. The start settings act at the next start. Settings stays tabs only, with at most one row of nested tabs (Adam's rule for later).
+  - Rejected: reopening at the cursor line (not parked). "A blank window" waits for the IDE (M3.0).
+  - Built differently from the plan: no `DocumentTabs::order()` (the document list follows a dragged tab), and the command line's pending status line now waits until no page is loading (a load's "Opened" line had hidden it since M2.4b).
 - **M2.7b** *(not used)*: the light program's number until 2026-12-02; it is M2.11 since, so that the gates of M2 read in order (Adam). Older records call it M2.7b.
 - **M2.7c** Open Recent: a menu of the files opened last, with a way to clear it. A design talk with Adam comes first: how many entries, where the list is kept, what happens to a file that no longer exists, and whether it follows the start state of M2.7.
 - **M2.8** auto-indent and bracket matching (Adam, 2026-12-02).
@@ -121,7 +126,8 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - The talk also settles which of M9's release work v0.1.0 needs: at least the notice of third-party material that README promises before the first release, and the `install.sh` check of GTK 4, GtkSourceView 5, libspelling and glibc.
   - **Distribution talk first (Adam, 2026-11-29).** `vermilion` is the first program we can ship, so the gate opens with a discussion with Adam of how to package and distribute it. The talk starts from what ARCHITECTURE.md 7.12 and the roadmap's M9 section decided for the release: `.deb` packages and a release zip with `install.sh`.
   - The M2 code moves into a static library and `vermilion` becomes a thin `main` over it (no `--feather` flag).
-  - `vermilion [file...]`: files from the command line (done in M2.4b) and from "Open with", its own application ID, a desktop entry for text files, the single-instance rule, quits when the last document closes. It shows only File, Edit, Search, View and Help, treats the "blank window" start state as untitled, and uses recovery folder `light`.
+  - `vermilion [file...]`: files from the command line (done in M2.4b) and from "Open with", its own application ID, a desktop entry for text files, the single-instance rule; it stays open and empty when the last tab closes (M2.7).
+  - It shows only File, Edit, Search, View and Help, offers the start choices of M2.7 (a blank page or the tabs from last time), and uses recovery folder `light` and the group `[light]` of `state.ini`.
   - A ctest checks that the executable links no VTE, libsoup, libsecret, agent or ctxmon code. Startup time is measured.
   - Later command-line options go into the manual topic Command-line options (created in M2.4b).
 
@@ -171,6 +177,14 @@ Steps 14a to 14c came from the docs sweep and its audit: four comments that stil
 The first CI run with a display still skipped 3 tests: Xvfb resets when its last client leaves, so 14b fix 1 gave it `-noreset`.
 Qwen wrote the `.cpp` files from specifications; headers and tests were dictated, built and run in the cloud first and checked with mutants. Before step 9 nothing opened the window, so Adam judged cloud screenshots; from step 9 on, his hands-on lists passed after every step that changed the program, up to Find in step 13b.
 Found on the way: GTK paints no paragraph background on an empty line (the panes paint their rows, A11), rows can be higher in one pane (scrolling by row, A12), and the editor's language guess missed whole-name files (A16). The manual gained the topic "Comparing with the file on disk", and its index was put in three groups (Adam, 2026-12-01).
+
+\#\# 1987 tests (ARCHITECTURE.md 7.10, "Start as built"). Eight steps, each one prompt and one commit, with no fix round: 1a and 1b the start settings in core, 2a and 2b the state file and the reopen plan, 3a and 3b the Settings pages, 4 the start size, 5 reopening the tabs.
+Qwen wrote the `.cpp` files from specifications; headers and tests were dictated, built and run in the cloud first and checked with mutants. A probe on GTK 4.14 came first (the plan, section 2).
+Steps 4 and 5 were also run as the real program under Xvfb and Openbox, and that script's output judged the mutants of UI code no test reaches.
+About 2,600 lines added or changed in `src` and `tests` (2,610 added, 36 removed): Large, as estimated.
+Adam's hands-on lists passed after steps 3 to 5: the new Settings rows and Use current size, the start maximized and windowed, a size larger than the screen, three tabs reopened with the second active, a deleted file named.
+Also a quit from the empty window, a file from the command line, a killed editor's recovery question before the tabs, and a folder refused on the command line, named once the files have loaded.
+On the way: Adam's PC monitor pcmon was parked in `reference/pcmon/` for M6 (`2e16a43`), and M2 gained M2.8 to M2.10, with the light program renumbered M2.11 (2026-12-02).
 
 ## M5: Agent core (v0.3.0)
 

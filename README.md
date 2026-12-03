@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>Progress</strong>: <code>█████░░░░░░░░░░░░░░░</code> 29% of the work to 1.0 · M0 and M1 done · M2 (Editor) 78% done, 6 gates to go (<a href="docs/roadmap.md">roadmap</a>)
+  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 31% of the work to 1.0 · M0 and M1 done · M2 (Editor) 83% done, 5 gates to go (<a href="docs/roadmap.md">roadmap</a>)
 </p>
 
 <p align="center">
@@ -21,10 +21,11 @@
 > **Status: pre-alpha.** It opens, edits and saves files, finds and replaces text, recovers documents after a crash,
 > reloads files that change on disk, opens files given on the command line, has a Settings window with Light, Dark and
 > Follow system colours, a Help window with contents and search, and a Compare window that shows a document beside its
-> file on disk (or two files, with `vermilion --diff`).
+> file on disk (or two files, with `vermilion --diff`). The window opens at the size set in Settings, or maximized, and
+> can reopen the tabs of the last quit.
 > It is not ready for daily use, and everything marked "Planned" is a plan. See [Status](#status).
 > The first release, v0.1.0, will be the light editor `vermilion` alone, at the end of M2.
-> Next: window size and start state (M2.7). 1888 tests.
+> Next: File → Open Recent (M2.7c), after a design talk. 1987 tests.
 
 <p align="center">
   <img src="res/github/vermilion-m2.6-finished.png" width="800" alt="Vermilion Editor: the Compare window showing diff_folds.cpp on disk beside the editor's text, with two added lines in green (a comment and a blank line) and its Find window open on the comment; the Help window with its Contents tree open on the topic Command-line options; the main window editing diff_folds.cpp with C++ highlighting; and the About dialog">
@@ -101,11 +102,11 @@ A dash (—) means the feature is not offered, or the project's own documentatio
 ---
 
 ## Status
-M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 13 of 19 gates. The latest, M2.6,
-added the Compare window: a document against its file on disk, a recovery copy against its file, or two files with
-`vermilion --diff`, side by side with folds and Find. 1888 tests, all passing at the last commit. Next: M2.7 (window size
-and start state). Everything after M2 is designed, not started. There are no releases yet;
-the first, v0.1.0, will be the light editor alone, at the end of M2.
+M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 14 of 19 gates. The latest, M2.7,
+set the start of the window: it opens at the size set in Settings or maximized, and Settings can have it reopen the
+file tabs of the last quit; the last tab closed leaves the window open. 1987 tests, all passing at the last commit.
+Next: M2.7c (File → Open Recent), after a design talk. Everything after M2 is designed, not started. There are no
+releases yet; the first, v0.1.0, will be the light editor alone, at the end of M2.
 
 ### Where the work is
 Each milestone's share of all the work to 1.0, from the size of its gates (sizes and how they are counted:
@@ -115,7 +116,7 @@ Each milestone's share of all the work to 1.0, from the size of its gates (sizes
 |---|---|---|
 | M0 Foundation | 4% | ✔ |
 | M1 Model monitor logic | 5% | ✔ |
-| M2 Editor | 26% | 78% |
+| M2 Editor | 26% | 83% |
 | M3 Directory sidebar | 8% | – |
 | M4 Build and run | 5% | – |
 | M5 Agent | 25% | – |
@@ -144,6 +145,7 @@ Each row is one finished gate; the test count is the total after that gate.
 | M2.5, settings | Tools → Settings… (Ctrl+Comma): colour mode Light, Dark or Follow system (the whole window and the editor colours follow it, also when the desktop changes), highlight the current line, editor font, tab width 4 or 8, the large-file questions; OK, Cancel and Apply; saved in `settings.ini` | 1235 |
 | M2.5b, Help window | The manual in a window with a Contents tree and a Search tab (match case, whole word, regex; highlights on every page; F3), Back, Forward and Hide; the page follows the window width in the system monospace font; the manual is read in the background after start | 1517 |
 | M2.6, diff | The Compare window: Tools → Compare with Disk (Ctrl+D), the banner's Show diff, the recovery question's Compare and `vermilion --diff`; whole lines coloured, F3 between changes, both sides scroll together, unchanged lines folded, Refresh and Find; the comparison runs on a worker thread (anchors, then Myers between them). The editor now also colours files such as `CMakeLists.txt` and `Makefile` | 1888 |
+| M2.7, start of the window | The main window opens at the size set in Settings (Starting window size, with Use current size), made smaller to fit the screen, or maximized (Start maximized); When Vermilion starts: a blank page, or the file tabs of the last quit in their order with the same tab active, skipped files named on the status bar; the last tab closed leaves the window open | 1987 |
 
 ---
 
@@ -170,7 +172,7 @@ One window, one opened folder. The right-hand stack has the directory sidebar (*
 (which also exists as a standalone program). The bottom panel has build output, problems, terminals and the debugger
 views. There is no toolbar: every command is a menu item that shows its shortcut.
 
-Today (after M2.6) the window has the menu bar, tabs, the editor, the status bar, the search windows, the Settings
+Today (after M2.7) the window has the menu bar, tabs, the editor, the status bar, the search windows, the Settings
 window, the Help window and the Compare window. The right-hand stack arrives with M3, the bottom panel with M4, the Agent tab with M5 and
 the ctxmon tab with M6.
 
@@ -194,9 +196,10 @@ Rows marked Built exist today; everything else is a plan.
 | Manual inside the program | Built (M2.2b, M2.5b) | Help → Index (F1): the topics of `docs/manual` in a read-only Help window, with links |
 | Search, replace, go to line | Built (M2.3) | Find (Ctrl+F), Replace (Ctrl+H), Go to Line (Ctrl+G, `line` or `line:column`); match case, whole word, regular expressions; match count; F3 and Shift+F3; Replace All is one Undo step |
 | External changes | Built (M2.4) | A clean tab reloads by itself when its file changes (up to 10 MB); an edited or large tab shows a bar with Reload and Keep mine (and Show diff since M2.6, but not for a large file). A deleted file keeps its tab and text. File → Reload from Disk (Ctrl+R); "Do not ask again" is kept in `settings.ini` |
-| Settings | Built (M2.5) | Tools → Settings… or Ctrl+Comma: colour mode (Light, Dark, Follow system), the current-line band, the editor font (the system monospace font unless you pick one), tab width 4 or 8, the large-file questions; OK, Cancel and Apply; the change shows at once, with no restart |
+| Settings | Built (M2.5, M2.7) | Tools → Settings… or Ctrl+Comma: colour mode (Light, Dark, Follow system), the current-line band, the editor font (the system monospace font unless you pick one), tab width 4 or 8, the large-file questions, and from M2.7 the start settings; OK, Cancel and Apply; the change shows at once, with no restart (the start settings at the next start) |
 | Help window | Built (M2.5b) | A side pane with a Contents tree and a Search tab, Back, Forward and Hide, a status line for the search. The page uses the system monospace font and the program's own colours, wraps to the window width and zooms |
 | Diff view | Built (M2.6) | The Compare window: a document against its file on disk (Tools → Compare with Disk, Ctrl+D, or the bar's Show diff), a recovery copy against its file, or `vermilion --diff FILE1 FILE2`. Side by side with coloured lines, F3 between changes, folded unchanged lines, Refresh and Find |
+| Start of the window | Built (M2.7) | The window opens at the size set in Settings, made smaller to fit the screen, or maximized; no size or position is remembered (the desktop places the window). Settings can have it reopen the file tabs of the last quit, after any recovery question; files from the command line open instead |
 | Open Recent | Planned (M2.7c) | File → Open Recent, with a way to clear the list |
 | Auto-indent and bracket matching | Planned (M2.8) | A new line keeps the indentation of the line above (on by default); the bracket beside the cursor and its partner are shaded (always on today; from M2.8 a check box, off by default) |
 | Spell checking | Planned (M2.9) | Misspelt words are underlined, with suggestions on right-click (libspelling); in code only comments and strings are checked; it can be switched off |
@@ -303,6 +306,7 @@ gates that create them.
 | Revert snapshots | `~/.cache/vermilion/snapshots/` |
 | Editor colour schemes, light and dark, which also hold the Compare window's colours (copies written on first use) | `~/.cache/vermilion/styles/` |
 | Crash recovery copies | `~/.local/state/vermilion/recovery/` |
+| The file tabs of the last quit | `~/.local/state/vermilion/state.ini` |
 | Request log | `~/.local/state/vermilion/requests.log` |
 | API keys | not stored: `agent.json` names an environment variable |
 
@@ -359,6 +363,7 @@ ctest --test-dir build --output-on-failure
 | `third_party/` | Vendored code, kept byte-exact and never edited: xxHash v0.8.3 (BSD-2-Clause; used from M2.4 for file-change detection), with its licence, `.license` sidecars and a README |
 | `LICENSES/` | The full texts of the licences in use (GPL-3.0-or-later, BSD-2-Clause), for REUSE |
 | `reference/ctxmon/` | The Python original of ctxmon (frozen; test oracle until M6.1) and its logo. Not built |
+| `reference/pcmon/` | The C code of Adam's PC monitor pcmon (sensor library, root helper, window and tests), parked untouched until M6 brings the PC readings into ctxmon. Not built or checked |
 | `docs/` | `manual/` (the user manual, one topic per file, [index](docs/manual/index.md)), `roadmap.md`, `gate-details.md`, `milestones/` (reviews), `requirements/` (behaviour specifications) |
 | `ARCHITECTURE.md` | The decided architecture |
 | `AGENTS.md`, `AI_ONBOARDING.md`, `HANDOFF.md` | The development process: rules for the coding agent, how the process works, and where it stands |
