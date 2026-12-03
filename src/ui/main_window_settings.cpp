@@ -3,12 +3,14 @@
 // MainWindow::open_settings: the Settings window, and what Apply does to the program.
 
 #include <memory>
+#include <optional>
 #include <utility>
 
 #include "core/editor_settings.h"
 #include "core/external_messages.h"
 #include "core/result.h"
 #include "core/settings_io.h"
+#include "core/window_size.h"
 #include "ui/gtkx/signal.h"
 #include "ui/main_window.h"
 #include "ui/settings_page_appearance.h"
@@ -23,6 +25,20 @@ void MainWindow::open_settings() {
         SettingsWindow::Host host;
         // Read settings.ini again at every open, so a change made by another program shows.
         host.current = [this] { return reread_settings(settings_); };
+        // The size the window would have un-maximized (GTK keeps the default size up to date when
+        // the person resizes the window), or nothing while it is maximized.
+        host.window_size = [this]() -> std::optional<WindowSize> {
+            if (gtk_window_is_maximized(window_) != FALSE) {
+                return std::nullopt;
+            }
+            int width = 0;
+            int height = 0;
+            gtk_window_get_default_size(window_, &width, &height);
+            if (width <= 0 || height <= 0) {
+                return std::nullopt;
+            }
+            return WindowSize{width, height};
+        };
         // The file first, then the look.
         host.apply = [this](const EditorSettings& chosen) {
             const Status saved = save_settings(chosen, settings_);

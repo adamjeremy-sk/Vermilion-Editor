@@ -23,6 +23,7 @@
 #include "ui/file_opener.h"
 #include "ui/find_window.h"
 #include "ui/format_commands.h"
+#include "ui/glib_timer.h"
 #include "ui/goto_line_window.h"
 #include "ui/gtkx/signal.h"
 #include "ui/help_window.h"
@@ -99,9 +100,12 @@ public:
     // (hidden) after it closes. What Apply does is in main_window_settings.cpp.
     void open_settings();
 
-    // Starts the start-up question about the recovery copies an earlier run left. Call once, after
-    // present(); a second call does nothing. The code is in main_window_recovery.cpp.
-    void offer_recovery();
+    // The start of the window. Call once, after present(); a second call does nothing. First the
+    // question about the recovery copies an earlier run left; when it has ended, and only when
+    // `plain` (a start without files) and Settings say "Reopen the tabs from last time", the file
+    // tabs of the last quit (state.ini) open as the command line's files do, and the active one of
+    // them is selected. The code is in main_window_start.cpp.
+    void start(bool plain);
 
     // Opens the files named on the command line and shows what was refused (the messages, joined
     // with "; ") on the status bar once the files are done. The files are opened one after the
@@ -128,12 +132,30 @@ private:
     void end_replace_job();
     void set_enabled(const char* action, bool enabled);
     void show_error(const std::string& message, const std::string& detail);
+    // Starts the start-up question about the recovery copies (main_window_recovery.cpp); its
+    // Host::ended calls on_recovery_ended().
+    void offer_recovery();
+    // The walk of the recovery question has ended: the tabs of the last quit open, when start()
+    // asked for them (main_window_start.cpp).
+    void on_recovery_ended();
+    // Opens the files of the tabs kept in state.ini and names the skipped ones on the status bar
+    // (main_window_start.cpp).
+    void reopen_last_tabs();
+    // The ids of the documents in the order of their tabs: the document list follows a dragged tab
+    // (main_window_start.cpp).
+    std::vector<DocumentId> tab_order() const;
+    // Keeps the tabs in state.ini at a quit (main_window_start.cpp): `order` and `active` as they
+    // were when the quit started, the files as the document list has them now.
+    void remember_tabs(const std::vector<DocumentId>& order, std::optional<DocumentId> active);
     // The window's parts of the recovery prompt's Host (main_window_recovery.cpp).
     void close_blank_document();
     // The FileOpener's callbacks for the command line: a file is about to open; the queue is empty.
     // The code is in main_window_command_line.cpp.
     void before_file_opens();
     void on_open_queue_idle();
+    // Shows what the command line refused (and the tabs not reopened) once the queue is empty and
+    // no page is loading (main_window_command_line.cpp).
+    void show_pending_messages();
     RecoveryPrompt::Added add_recovered_document(RecoveryPrompt::Document document);
     // The recovery prompt's Compare: shows a copy against its file in the diff window, which
     // calls the comparison's `closed` when it closes (main_window_recovery.cpp).
@@ -184,8 +206,19 @@ private:
     std::optional<DocumentId> blank_id_;
     // Set by open_command_line(), cleared by the first file that opens or when the queue is empty.
     bool close_blank_on_open_ = false;
-    // What the command line refused, shown when the queue is empty.
+    // What the command line refused, shown when the queue is empty and no page is loading.
     std::string pending_messages_;
+    // Set when the queue is empty, cleared when the pending messages are shown.
+    bool messages_due_ = false;
+    // Shows the pending messages from the main loop (show_pending_messages). After status_, which
+    // it uses, so it is destroyed first.
+    GlibTimer messages_timer_;
+    // Set by start(); a second start does nothing.
+    bool started_ = false;
+    // Set by start() when the tabs of the last quit are to open once the recovery walk has ended.
+    bool reopen_on_start_ = false;
+    // The file of the active tab of the last quit, selected when the reopened files are open.
+    std::optional<std::string> reopen_active_;
     // The document that a running Replace All job has locked; none without a job.
     std::optional<DocumentId> job_document_;
     // After recovery_ and tabs_, which its Host uses, so it is destroyed before them: a question

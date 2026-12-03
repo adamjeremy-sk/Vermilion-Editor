@@ -95,8 +95,9 @@ void follow_look_alone(AppState& state) {
     }
 }
 
-// Brings the window forward; the first call creates it.
-vermilion::ui::MainWindow& show_window(GtkApplication* app, AppState& state) {
+// Brings the window forward; the first call creates it and starts it. `plain` is a start without
+// files (an activation): only then may the tabs of the last quit reopen (MainWindow::start).
+vermilion::ui::MainWindow& show_window(GtkApplication* app, AppState& state, bool plain) {
     if (state.window) {
         state.window->present();
         return *state.window;
@@ -120,15 +121,16 @@ vermilion::ui::MainWindow& show_window(GtkApplication* app, AppState& state) {
             }
         });
     state.window->present();
-    // The question about the recovery copies of an earlier run comes once the window is shown.
-    state.window->offer_recovery();
+    // The question about the recovery copies of an earlier run comes once the window is shown,
+    // then the tabs of the last quit when Settings ask for them.
+    state.window->start(plain);
     // Everything the window does not need to draw is prepared when the main loop is idle.
     state.manual.prepare_when_idle();
     return *state.window;
 }
 
 void on_activate(GtkApplication* app, AppState& state) {
-    show_window(app, state);
+    show_window(app, state, true);
 }
 
 // An accepted `vermilion --diff FILE1 FILE2` (amendment A2): the diff window shows the two files,
@@ -196,7 +198,7 @@ int main(int argc, char** argv) {
     state.command_line = std::make_unique<vermilion::ui::CommandLineHandler>(
         G_APPLICATION(application),
         [application, &state](const vermilion::ui::CommandLineHandler::Result& result) {
-            show_window(application, state).open_command_line(result.paths, result.messages);
+            show_window(application, state, false).open_command_line(result.paths, result.messages);
         },
         [application, &state](const vermilion::DiffFiles& files, std::function<void()> read) {
             compare_files(application, state, files, std::move(read));

@@ -9,7 +9,9 @@ and three buttons:
 - **Cancel** closes the window and throws the changes away. Esc and the window's close button do the same.
 
 Nothing changes in the program until you press Apply or OK. After that the change shows within a moment, with no
-restart. The window reads the settings file again every time it opens.
+restart. The three start settings (Start maximized, Starting window size and When Vermilion starts) are saved the same
+way but act at the next start: the open window keeps its size. The window reads the settings file again every time it
+opens.
 
 ## Appearance
 - **Colour mode** is Light, Dark or Follow system. Follow system, the default, uses the desktop's own light or dark
@@ -21,6 +23,11 @@ restart. The window reads the settings file again every time it opens.
   and that is the font you get first; choose another with the font button. Only fixed-width fonts are offered.
 - The Compare window follows the colour mode and the editor font too, and uses the tab width of the Editor tab (see
   [Comparing with the file on disk](comparing-with-disk.md)).
+- **Start maximized** opens the window maximized at the next start. It is off by default.
+- **Starting window size** is the width and height in pixels that the window opens at, and returns to when you
+  un-maximize it: 1100 x 700 by default, from 640 x 400 to 7680 x 4320. A size larger than the screen is made smaller to
+  fit it. **Use current size** puts the window's present size in the two boxes; it is greyed out while the window is
+  maximized. See [The window and tabs](window-and-tabs.md).
 
 ## Editor
 - **Tab width** is 4 or 8. The Tab key inserts that many spaces. The status bar shows the width as "Tab Width".
@@ -31,6 +38,8 @@ restart. The window reads the settings file again every time it opens.
 - **Ask before opening a file with a line longer than … characters** sets when Vermilion asks "Open Anyway" or "Cancel"
   before it opens a file; see [Opening and saving files](open-and-save.md). The number is from 10,000 to 5,000,000. The
   default is 350,000. The Compare window uses the same number: it does not compare a side with a longer line.
+- **When Vermilion starts** is Open a blank page, the default (a new "Untitled 1"), or Reopen the tabs from last time
+  (the files that were open in tabs when you last quit). See [The window and tabs](window-and-tabs.md).
 
 ## The settings file
 The settings are kept in `~/.config/vermilion/settings.ini` (or under `$XDG_CONFIG_HOME`). Vermilion writes only the
@@ -44,8 +53,18 @@ keys that differ from the defaults, and keeps the keys and groups it does not kn
 | `[editor]` | `tab_width` | `4`, `8` | `4` |
 | `[files]` | `confirm_large_reload` | `true`, `false` | `true` |
 | `[files]` | `long_line_limit` | 10000 to 5000000 | 350000 |
+| `[files]` | `on_start` | `blank_page`, `reopen_tabs` | `blank_page` |
+| `[window]` | `start_maximized` | `true`, `false` | `false` |
+| `[window]` | `width` | 640 to 7680 | 1100 |
+| `[window]` | `height` | 400 to 4320 | 700 |
 
 A value that is not allowed is replaced by the default (a number outside its range is moved to the nearest end). A
 settings file that cannot be read is ignored for that run and replaced by a new one the next time you apply a change
 (the old one is kept as `settings.ini.bad`). If the file cannot be written, the status bar says "Could not save the
 settings" and the program goes on with the new values until it is closed.
+
+## What Vermilion remembers
+The tabs of the last quit are not a setting. They are kept in `~/.local/state/vermilion/state.ini` (or under
+`$XDG_STATE_HOME`), written at every quit whatever When Vermilion starts says, so choosing Reopen the tabs from last
+time later brings back the tabs of the last quit. A state file that cannot be read reopens nothing, and it is kept as
+`state.ini.bad` at the next quit. The window's size and place and the cursor's line are not remembered.

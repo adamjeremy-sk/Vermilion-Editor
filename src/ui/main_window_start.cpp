@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+// The main window's start and its tabs of the last quit: reopened at a plain start, kept at a quit.
+
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "core/editor_settings.h"
+#include "core/last_tabs.h"
+#include "core/log.h"
+#include "core/open_arguments.h"
+#include "core/recovery_store.h"
+#include "core/reopen_plan.h"
+#include "core/start_choice.h"
+#include "ui/main_window.h"
+
+namespace vermilion::ui {
+
+namespace {
+
+// The group of state.ini that holds the tabs: the name of the program's recovery folder.
+const char* tabs_group() {
+    return recovery_program_name(RecoveryProgram::Light);
+}
+
+} // namespace
+
+void MainWindow::start(bool plain) {
+    if (started_) {
+        return;
+    }
+    started_ = true;
+    reopen_on_start_ = plain && load_settings(settings_).start_choice == StartChoice::ReopenTabs;
+    offer_recovery();
+}
+
+void MainWindow::on_recovery_ended() {
+    if (!reopen_on_start_) {
+        return;
+    }
+    reopen_on_start_ = false;
+    reopen_last_tabs();
+}
+
+// The files open through the command line's way in: the blank page, a file already open, the line
+// about the skipped files.
+void MainWindow::reopen_last_tabs() {
+    SettingsFile state(default_state_path());
+    state.load();
+    const ReopenPlan plan = plan_reopen(load_last_tabs(state, tabs_group()), classify_path);
+    reopen_active_ = plan.active;
+    std::vector<std::string> messages;
+    const std::string text = reopen_message(plan);
+    if (!text.empty()) {
+        messages.push_back(text);
+    }
+    open_command_line(plan.paths, messages);
+}
+
+std::vector<DocumentId> MainWindow::tab_order() const {
+    std::vector<DocumentId> order;
+    for (const DocumentRecord& record : list_.records()) {
+        order.push_back(record.id);
+    }
+    return order;
+}
+
+// A failed write is only logged because the window is closing.
+void MainWindow::remember_tabs(const std::vector<DocumentId>& order,
+                               std::optional<DocumentId> active) {
+    SettingsFile state(default_state_path());
+    state.load();
+    store_last_tabs(collect_last_tabs(order, active, list_), state, tabs_group());
+    const Status saved = state.save();
+    if (!saved.is_ok()) {
+        logging::warning("state: the tabs were not kept: " + saved.error().message);
+    }
+}
+
+} // namespace vermilion::ui

@@ -1,6 +1,6 @@
 # Gate details and notes: Vermilion Editor
 
-The detail behind the gates of `docs/roadmap.md`. The roadmap keeps one short row per gate. Here are the longer descriptions of a gate, and the notes that the marks in the Done column point to. The line rule of the roadmap applies here too: no line has more than 60 words.
+The detail behind the gates of `docs/roadmap.md`, which keeps one short row per gate and marks with Δ each gate that has an entry here. Here are the longer descriptions, and the notes the marks in the Done column point to. The line rule of the roadmap applies here too: no line has more than 60 words.
 
 ## M0: Reset and foundation
 
@@ -73,12 +73,12 @@ The detail behind the gates of `docs/roadmap.md`. The roadmap keeps one short ro
   - Our own saves, `touch` and a rewrite of identical text show nothing: time and size first, then an xxHash of the bytes (vendored in `third_party/xxhash`).
   - Only the active tab is watched (300 ms debounce); a background tab is checked when selected, every tab at quit, and a tab when its close button is pressed.
   - File → Reload from Disk (Ctrl+R) reloads even an unchanged file. An edited tab asks first; a clean file over 10 MiB asks with "Do not ask again", which is saved as `[files] confirm_large_reload` in `settings.ini`. The Settings window offers it from M2.5.
-- **M2.4b** files from the command line (split off from M2.7b; the program takes files before it is the light program).
+- **M2.4b** files from the command line (split off from the light program's gate, now M2.11; the program takes files before it is the light program).
   - `vermilion file1 file2 ...` opens every file, in order, one after the other (a queue in `FileOpener`); a second launch while the editor runs opens its files in the running window. Relative names are taken from the launching folder. The program has `G_APPLICATION_HANDLES_COMMAND_LINE`; a launch without files is an activation; `--help` and `-h` are answered by the program.
   - A name that does not exist is asked about on the launching terminal, `'name' does not exist. Create it? (Y/n)`, and an empty file is created on a yes (a terminal question, not a dialog; Adam, 2026-11-19). The lines are read asynchronously, so the editor stays usable while a question waits.
     Without a terminal nothing is asked or created and the status bar says "does not exist".
   - Folders and other entries that are not files are refused on the terminal and in the status bar. The same name twice opens once. An untouched blank start document is replaced by the first file that opens.
-  - New manual topic "Command-line options"; M2.7b keeps the rest (the single-instance rule, desktop entry, application ID).
+  - New manual topic "Command-line options"; M2.11 keeps the rest (the single-instance rule, desktop entry, application ID).
 - **M2.5** settings (built; ARCHITECTURE.md 7.1 "Settings as built").
   - A modal Settings window (OK, Cancel, Apply) with the tabs Appearance, Editor and Files, opened from Tools → Settings… and Ctrl+Comma, and the key file `settings.ini`.
   - Settings: colour mode Light, Dark or Follow system (two classic palettes; the schemes `vermilion-classic` and `vermilion-classic-dark`), the current-line band, the editor font (default: the system monospace), tab width 4 or 8 (the Tab key inserts spaces), the large-reload question and the long-line limit.
@@ -99,11 +99,35 @@ The detail behind the gates of `docs/roadmap.md`. The roadmap keeps one short ro
   - **Ways in**: Tools → Compare with Disk (Ctrl+D), the Show diff button of the external-change banner (M2.4), the Compare button of the crash-recovery question (M2.2c), and `vermilion --diff FILE1 FILE2` (alone, with its own look, when the editor is not running).
   - **On the way**: the editor guesses a file's language from its base name and the content type of that name, so `CMakeLists.txt`, `Makefile` and `.bashrc` are coloured (A16); `.clang-format` puts braces around every body (`InsertBraces`, step 4b0); CI reuses compiled files on gate branches and, since step 14b, runs the display tests under `xvfb`.
   - The agent's Review and the per-hunk controls (M5.6b, M5.11b) use it later.
+- **M2.7** the start of the window and its tabs (Adam, 2026-12-02; the design and the plan are `claude/M2.7_design.md` and `claude/M2.7_plan.md` in the claude.ai Project; as built: ARCHITECTURE.md 7.10, "Start state and closing", "Start size" and "Start as built", and the manual topics "The window and tabs" and "Settings").
+  - The main window opens at the size of Settings → Appearance (1100 x 700, from 640 x 400 to 7680 x 4320, with "Use current size"), shrunk to fit the largest screen, or maximized ("Start maximized", off).
+  - No size or position is remembered: GTK 4 cannot place a window, so the desktop places it (the reasons are in ARCHITECTURE.md 7.10; the manual has the line for xfwm4's centring).
+  - Settings → Files, "When Vermilion starts": Open a blank page (the default), or Reopen the tabs from last time. Files from the command line open instead.
+  - The file tabs open at every quit are kept in `$XDG_STATE_HOME/vermilion/state.ini` (group `[light]`) and come back at a plain start in their order, the same tab active, after the recovery question; skipped files are named by full path after "Not reopened:" on the status bar.
+  - The last tab closed leaves the window open and empty, in the light editor too. The start settings act at the next start. Settings stays tabs only, with at most one row of nested tabs (Adam's rule for later).
+  - Rejected: reopening at the cursor line (not parked). "A blank window" waits for the IDE (M3.0).
+  - Built differently from the plan: no `DocumentTabs::order()` (the document list follows a dragged tab), and the command line's pending status line now waits until no page is loading (a load's "Opened" line had hidden it since M2.4b).
+- **M2.7b** *(not used)*: the light program's number until 2026-12-02; it is M2.11 since, so that the gates of M2 read in order (Adam). Older records call it M2.7b.
 - **M2.7c** Open Recent: a menu of the files opened last, with a way to clear it. A design talk with Adam comes first: how many entries, where the list is kept, what happens to a file that no longer exists, and whether it follows the start state of M2.7.
-- **M2.7b** the light program.
+- **M2.8** auto-indent and bracket matching (Adam, 2026-12-02).
+  - Auto-indent: a new line starts with the indentation of the line above (GtkSourceView's own, off by default there). A check box on the Editor tab, on by default.
+  - Bracket matching: with the cursor beside a bracket, it and its partner are shaded. GtkSourceView does it by default, so the editor shows it today. It becomes a check box on the Editor tab, off by default.
+  - The gate's plan proposes the `settings.ini` keys.
+- **M2.9** spell checking (Adam, 2026-12-02).
+  - libspelling, the GTK 4 spell-check library behind GNOME Text Editor (LGPL-2.1-or-later; Ubuntu 24.04 has 0.2.0, `libspelling-1-dev`). A new dependency: the light editor's package needs it too.
+  - Misspelt words are underlined; the right-click menu offers suggestions and "Add to dictionary". In code only comments and strings are checked.
+  - A setting switches it on and off. The design talk that opens the gate decides the default, how the language is chosen and where the setting goes.
+  - What it pulls in: Enchant 2, Hunspell, Aspell and a dictionary such as `hunspell-en-us` (about 4 MB together on Ubuntu 24.04, often installed already); its other need, ICU, comes with GtkSourceView 5. The gate adds `libspelling-1-dev` to README's package list and to CI; the package's Depends and every `install.sh` check gain libspelling.
+- **M2.10** printing (Adam, 2026-12-02: back from the list of dropped features).
+  - File → Print through GtkSourceView's print compositor and GTK's print dialog; no new dependency.
+  - The design talk that opens the gate decides the shortcut, the header and footer (file name, page numbers), and whether syntax colours, line numbers and wrapping are printed.
+- **M2.11** the light program (numbered M2.7b until 2026-12-02).
+  - **The first release (Adam, 2026-12-02).** M2 ends with the release of the light editor alone as v0.1.0; the IDE follows in v0.2.0 (M3 and M4).
+  - The talk also settles which of M9's release work v0.1.0 needs: at least the notice of third-party material that README promises before the first release, and the `install.sh` check of GTK 4, GtkSourceView 5, libspelling and glibc.
   - **Distribution talk first (Adam, 2026-11-29).** `vermilion` is the first program we can ship, so the gate opens with a discussion with Adam of how to package and distribute it. The talk starts from what ARCHITECTURE.md 7.12 and the roadmap's M9 section decided for the release: `.deb` packages and a release zip with `install.sh`.
   - The M2 code moves into a static library and `vermilion` becomes a thin `main` over it (no `--feather` flag).
-  - `vermilion [file...]`: files from the command line (done in M2.4b) and from "Open with", its own application ID, a desktop entry for text files, the single-instance rule, quits when the last document closes. It shows only File, Edit, Search, View and Help, treats the "blank window" start state as untitled, and uses recovery folder `light`.
+  - `vermilion [file...]`: files from the command line (done in M2.4b) and from "Open with", its own application ID, a desktop entry for text files, the single-instance rule; it stays open and empty when the last tab closes (M2.7).
+  - It shows only File, Edit, Search, View and Help, offers the start choices of M2.7 (a blank page or the tabs from last time), and uses recovery folder `light` and the group `[light]` of `state.ini`.
   - A ctest checks that the executable links no VTE, libsoup, libsecret, agent or ctxmon code. Startup time is measured.
   - Later command-line options go into the manual topic Command-line options (created in M2.4b).
 
@@ -154,6 +178,14 @@ The first CI run with a display still skipped 3 tests: Xvfb resets when its last
 Qwen wrote the `.cpp` files from specifications; headers and tests were dictated, built and run in the cloud first and checked with mutants. Before step 9 nothing opened the window, so Adam judged cloud screenshots; from step 9 on, his hands-on lists passed after every step that changed the program, up to Find in step 13b.
 Found on the way: GTK paints no paragraph background on an empty line (the panes paint their rows, A11), rows can be higher in one pane (scrolling by row, A12), and the editor's language guess missed whole-name files (A16). The manual gained the topic "Comparing with the file on disk", and its index was put in three groups (Adam, 2026-12-01).
 
+\#\# 1987 tests (ARCHITECTURE.md 7.10, "Start as built"). Eight steps, each one prompt and one commit, with no fix round: 1a and 1b the start settings in core, 2a and 2b the state file and the reopen plan, 3a and 3b the Settings pages, 4 the start size, 5 reopening the tabs.
+Qwen wrote the `.cpp` files from specifications; headers and tests were dictated, built and run in the cloud first and checked with mutants. A probe on GTK 4.14 came first (the plan, section 2).
+Steps 4 and 5 were also run as the real program under Xvfb and Openbox, and that script's output judged the mutants of UI code no test reaches.
+About 2,600 lines added or changed in `src` and `tests` (2,610 added, 36 removed): Large, as estimated.
+Adam's hands-on lists passed after steps 3 to 5: the new Settings rows and Use current size, the start maximized and windowed, a size larger than the screen, three tabs reopened with the second active, a deleted file named.
+Also a quit from the empty window, a file from the command line, a killed editor's recovery question before the tabs, and a folder refused on the command line, named once the files have loaded.
+On the way: Adam's PC monitor pcmon was parked in `reference/pcmon/` for M6 (`2e16a43`), and M2 gained M2.8 to M2.10, with the light program renumbered M2.11 (2026-12-02).
+
 ## M5: Agent core (v0.3.0)
 
 
@@ -164,6 +196,7 @@ Found on the way: GTK paints no paragraph background on an empty line (the panes
   - A spike inside the gate: does llama.cpp send `usage` on the last stream chunk, and does tool calling work with Qwen when the server runs with `--jinja`.
 - **M5.2** permission engine.
   - Presets Restricted, Balanced, Unrestricted and Custom; rules (a glob per tool, the last match wins); hard guards (the agent cannot change its own preset or read keys); the never-send list.
+  - A further hard guard in every preset (Adam, 2026-12-02): the agent's tools never run `pkexec`, `sudo`, `su` or `doas`. It also covers ctxmon's root helper (M6.3).
   - A per-preset "ask before saving" setting: on in Restricted, off in Balanced and Unrestricted. `run_command` is an always-ask tool that is off in Balanced.
   - It comes before the tools because they call it (the order was left to the Orchestrator).
 - **M5.3a** the original eight tools became thirteen, in three gates.
@@ -196,8 +229,31 @@ Found on the way: GTK paints no paragraph background on an empty line (the panes
   - **◆ DOGFOOD 4:** the first try of the built-in agent against local llama.cpp on small tasks, with staged edits. CLion/OpenCode remains the primary agent until Adam judges it good enough (set 2026-11-13).
 - **M5.8** setup dialog.
   - Provider type (OpenAI-compatible), base URL, the name of the environment variable that holds the key (Vermilion stores no key), model, connection test, permission preset.
-  - It reads `/props` when llama.cpp answers on `127.0.0.1:8080`; the offer of the ctxmon tab joins when that tab exists (M6.5).
+  - It reads `/props` when llama.cpp answers on `127.0.0.1:8080`; the offer of the ctxmon tab joins when that tab exists (M6.7).
   - The key resolver knows `env:`; a `keyring:` reference gets "not supported in this version".
 - **M5.12** request log and privacy indicator.
   - The status bar shows the endpoint as local (loopback), network (a private IP address) or remote (anything else). A hostname other than `localhost` counts as remote, because resolving it would block the main loop.
   - An append-only `requests.log` in the XDG state folder: endpoint, time, sizes, token counts, tool names; no prompt text by default, never a key.
+
+## M6: ctxmon with the PC readings (v0.4.0)
+
+### Gate details
+Decided by Adam on 2026-12-02 (fifty-sixth chat, 20:51 to 21:44); the Orchestrator's full record is `claude/pcmon_absorption_design.md` in the claude.ai Project.
+- **What comes in.** Adam's pcmon, a GTK 4 PC monitor written in C, merges into ctxmon: one monitor program for the llama.cpp servers and this PC.
+  - Its code was copied without its history into `reference/pcmon/` (`2e16a43`: `src/`, `tests/` with three captured test machines, the top-level `CMakeLists.txt` and the polkit policy) and stays untouched until M6.2; nothing builds or checks `reference/`.
+  - Its window is not ported: it is the behaviour reference for M6.5, and `reference/pcmon/` goes once its last part has moved.
+- **One project.** pcmon, ctxmon and Vermilion read as one project developed together: Vermilion's names, format, checks and tests, and no doc calls ctxmon a port. History records (the handoff archive, git) stay as they are.
+- **M6.1** Python out. The Python original stays readable in git history as a behaviour reference for M6.5. The icon `reference/ctxmon/ctxmon.svg` stays until its place is decided (ARCHITECTURE.md 7.12).
+- **M6.2** the sensor library.
+  - C is allowed for exactly two parts, an exception to rail 2: the sensor library (`src/ctxmon/sensors/`, GLib only) and the root helper (the C library only). Names start with `ctxmon_`, `Ctxmon` or `CTXMON_`; one `.clang-format`; `SourceCheck.Repo` and `Format.Check` cover `.c` files; AGENTS.md gains a short section for the C code.
+  - The Orchestrator audits every C line that comes in, with a sanitizer run and mutants; fixes are steps of their own.
+  - One GPU reader. pcmon's (every GPU: load, temperatures, fans, VRAM, integrated graphics, names from `lspci`, NVIDIA per PCI slot) is expected to be the stronger, confirmed by running both on the captures; it takes ctxmon's file rule from M1.7c (only ordinary files of at most 64 bytes), and ctxmon's `vram.*` goes.
+  - Every test is converted to GoogleTest, together with its module. A sanitizer run in CI covers the sensor library.
+- **M6.3** captures and the root helper.
+  - `ctxmon --sensors` prints what was found, as JSON; `--capture FILE` writes the sensor files of a machine as one text file, and `--load FILE DIR` makes a folder of it again, so another person's machine becomes a test machine. Captures start `ctxmon-capture 1`.
+  - `ctxmon-swap-helper`, installed in `libexec/ctxmon`, does "Move swap to RAM" and the swappiness through `pkexec`, with the polkit action `io.github.adamjeremy_sk.Ctxmon.manage-swap`. As code that runs as root it is reviewed by a subagent. The agent never runs it (M5.2).
+- **M6.4** settings and feeds. One `settings.ini` for all three programs, each in its own groups (fan names, the shared-memory line, warning levels, notifications, the sections shown). No opacity and no always-on-top (the manual names the window manager's own "Always on Top"; xfwm4: Alt+Space), no theme (ctxmon follows the colour mode). pcmon's own `~/.config/pcmon/settings.ini` is not read.
+- **M6.5** the window's content.
+  - A design talk comes first: the layout of the server cards and the PC sections, what hides or collapses, where the options live, the key names and the command line.
+  - The two graphs are a second narrow exception to "no custom drawing code" (ARCHITECTURE.md 7.10): lines and warning bands in the palette's colours, nothing else drawn.
+  - The terminal stays, collapsed by default. The IDE tab shows the same content, the swap controls included.

@@ -6,6 +6,7 @@
 
 #include <gtk/gtk.h>
 
+#include <optional>
 #include <utility>
 
 namespace vermilion::ui {
@@ -113,6 +114,10 @@ void SettingsWindow::open() {
     working_ = applied_;
     for (auto& page : pages_) {
         page->load(applied_);
+    }
+    const std::optional<WindowSize> size = host_.window_size ? host_.window_size() : std::nullopt;
+    for (auto& page : pages_) {
+        page->show_window_size(size);
     }
     gtk_widget_set_sensitive(apply_, FALSE);
     gtk_window_present(window_);

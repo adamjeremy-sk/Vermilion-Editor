@@ -7,9 +7,11 @@
 #include <gtk/gtk.h>
 
 #include <functional>
+#include <optional>
 #include <utility>
 
 #include "core/editor_settings.h"
+#include "core/window_size.h"
 
 namespace vermilion::ui {
 
@@ -41,6 +43,11 @@ public:
 
     // The function to call when the person changes a control. Given by the window.
     void set_changed(std::function<void()> changed) { changed_ = std::move(changed); }
+
+    // The main window's size now, or nothing while it is maximized: given by the Settings window
+    // at every open, after load(). Not a change by the person. A page that shows no size ignores it
+    // (this default does).
+    virtual void show_window_size(const std::optional<WindowSize>& /*size*/) {}
 
 protected:
     SettingsPage() = default;

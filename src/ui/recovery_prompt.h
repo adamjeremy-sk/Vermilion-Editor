@@ -88,6 +88,10 @@ public:
         // Shows the comparison in the diff window and calls its `closed` when the window closes
         // (DiffLauncher::compare). Called only for Compare, after the question has been answered.
         std::function<void(Comparison)> compare;
+        // Called once when the walk ends, after its closing message (if any): from start() itself
+        // when there is no copy, otherwise after the last answer. Never called when the prompt is
+        // destroyed before the walk ends (the window quit during it). May be left empty.
+        std::function<void()> ended;
     };
 
     RecoveryPrompt(RecoveryStore store, Host host);

@@ -32,6 +32,8 @@ not cost you your text.
   more questions.
 - A copy that cannot be read is called damaged. For it you can only Discard or Decide Later.
 - When the last question is answered and some copies were kept, the status bar says how many.
+- When Settings say "Reopen the tabs from last time", the tabs of the last quit open after the last question (see
+  [The window and tabs](window-and-tabs.md)). A file you have just recovered is not opened a second time.
 
 ## A recovered document
 - It opens with its own name when it had one. If that file is already open in another tab, the text opens as an untitled

@@ -271,12 +271,15 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
         return adopted;
     }
 
-    // The end of the walk: the closing message, when any copy was kept.
+    // The end of the walk: the closing message, when any copy was kept, then Host::ended.
     void finish() {
         finished_ = true;
         std::string message = recovery_kept_message(offer.kept() + skipped);
         if (!message.empty()) {
             host.message(message);
+        }
+        if (host.ended) {
+            host.ended();
         }
     }
 

@@ -8,10 +8,12 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include "core/editor_settings.h"
+#include "core/window_size.h"
 #include "ui/gtkx/signal.h"
 #include "ui/settings_page.h"
 
@@ -28,6 +30,9 @@ public:
     struct Host {
         // The settings as the file holds them now; read at every open().
         std::function<EditorSettings()> current;
+        // The main window's size now, or nothing while it is maximized. Asked at every open() that
+        // shows the window; a missing function counts as nothing.
+        std::function<std::optional<WindowSize>()> window_size;
         // The person applied these settings (Apply, or OK): the host saves them and brings the
         // program up to date. Called only when they differ from what was applied last.
         std::function<void(const EditorSettings&)> apply;
@@ -57,8 +62,9 @@ public:
 
     // Shows the window. When it was hidden: reads Host::current, normalises it
     // (normalise_settings), makes it the applied settings and the working copy, gives it to every
-    // page (SettingsPage::load) and disables Apply. When it is shown already: only brings it
-    // forward, so the changes in it stay.
+    // page (SettingsPage::load), asks Host::window_size once and gives its answer to every page
+    // (SettingsPage::show_window_size), and disables Apply. When it is shown already: only brings
+    // it forward, so the changes in it stay.
     void open();
 
     // What the buttons do. Each is also a public function so that the tests can call it.
