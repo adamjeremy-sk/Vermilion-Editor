@@ -64,6 +64,7 @@ gtest_discover_tests(vermilion_recovery_io_tests)
 # The start-up question's walk, with a fake window, the real store and a real main loop. GTK4 is
 # linked for the GIO headers (recovery_io.cpp) only; no widget is created.
 add_executable(vermilion_recovery_prompt_tests recovery_prompt_test.cpp
+    recovery_prompt_ended_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/recovery_prompt.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/recovery_io.cpp)
 target_link_libraries(vermilion_recovery_prompt_tests PRIVATE
@@ -304,6 +305,7 @@ gtest_discover_tests(vermilion_font_style_tests)
 # The look and the change banner of the editor pages on a real display (the tests skip without
 # one): EditorPage and DocumentTabs with the sources they need.
 add_executable(vermilion_page_look_tests editor_page_look_test.cpp editor_page_banner_test.cpp
+    document_tabs_order_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/source_language.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/editor_page.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/editor_page_look.cpp

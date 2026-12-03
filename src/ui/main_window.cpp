@@ -312,24 +312,33 @@ void MainWindow::show_help() {
 
 // The file of every document is looked at first; then the documents that need a save (unsaved
 // changes, or a file gone from disk) are asked about one by one (SaveController); when all are
-// answered, the window closes for real. A window with no document closes at once.
+// answered, the window closes for real. A window with no document closes at once. The tabs are
+// kept in state.ini when the quit is confirmed, in their order and with the active tab of the
+// moment the quit started (each question selects its document); a cancelled quit keeps nothing.
 bool MainWindow::on_close_request() {
     end_replace_job();
-    if (quit_confirmed_ || list_.empty()) {
+    if (quit_confirmed_) {
         return false;
     }
-    saves_.ask_before_quit([this] {
+    if (list_.empty()) {
+        remember_tabs({}, std::nullopt);
+        return false;
+    }
+    saves_.ask_before_quit([this, order = tab_order(), active = list_.active()] {
+        remember_tabs(order, active);
         quit_confirmed_ = true;
         gtk_window_close(window_);
     });
     return true;
 }
 
+// While the window is destroyed (external_ is gone first) only the search and the state follow.
 void MainWindow::refresh() {
     sync_search_buffer();
     update_state();
     if (external_) {
         external_->follow_active();
+        show_pending_messages();
     }
 }
 

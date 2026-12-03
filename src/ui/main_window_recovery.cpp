@@ -40,6 +40,7 @@ void MainWindow::offer_recovery() {
     host.compare = [this](RecoveryPrompt::Comparison comparison) {
         compare_recovered(std::move(comparison));
     };
+    host.ended = [this] { on_recovery_ended(); };
     prompt_ = std::make_unique<RecoveryPrompt>(
         RecoveryStore(default_recovery_root(), RecoveryProgram::Light), std::move(host));
     prompt_->start();
