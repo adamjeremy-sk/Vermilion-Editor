@@ -8,15 +8,18 @@
 
 namespace vermilion {
 
-void OpenQueue::push(const std::vector<std::string>& paths) {
-    pending_.insert(pending_.end(), paths.begin(), paths.end());
+void OpenQueue::push(const std::vector<std::string>& paths, bool remember) {
+    for (const std::string& path : paths) {
+        pending_.push_back(Waiting{path, remember});
+    }
 }
 
 std::optional<std::string> OpenQueue::next() {
     if (busy_ || pending_.empty()) {
         return std::nullopt;
     }
-    std::string path = std::move(pending_.front());
+    std::string path = std::move(pending_.front().path);
+    remember_ = pending_.front().remember;
     pending_.pop_front();
     busy_ = true;
     return path;
