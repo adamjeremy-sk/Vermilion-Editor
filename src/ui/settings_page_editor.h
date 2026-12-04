@@ -16,8 +16,8 @@ namespace vermilion::ui {
 
 // The fields tab_width, auto_indent and highlight_matching_brackets of EditorSettings, in two
 // columns (M2.8): the row "Tab width:" with a drop-down of "4 spaces" and "8 spaces" (the Tab key
-// inserts that many spaces, M2.5 design), then the check boxes "Auto-indent new lines" and
-// "Highlight matching brackets", each alone on its row. No notes: the manual says what they do.
+// inserts that many spaces, M2.5 design), then the check boxes "Auto-indent" and "Matching
+// brackets", each alone on its row. No notes and short labels: the manual says what they do.
 class EditorSettingsPage : public SettingsPage {
 public:
     EditorSettingsPage();

@@ -21,11 +21,11 @@ EditorSettingsPage::EditorSettingsPage() {
     const char* const widths[] = {"4 spaces", "8 spaces", nullptr};
     dropdown_ = gtk_drop_down_new_from_strings(widths); // floating; the grid takes it over
     add_row(GTK_GRID(grid_), settings_label("_Tab width:", dropdown_), dropdown_);
-    auto_indent_ = gtk_check_button_new_with_mnemonic(
-        "Auto-_indent new lines"); // floating; the grid takes it over
+    auto_indent_ =
+        gtk_check_button_new_with_mnemonic("Auto-_indent"); // floating; the grid takes it over
     settings_grid_wide_row(GTK_GRID(grid_), auto_indent_);
     brackets_ = gtk_check_button_new_with_mnemonic(
-        "Highlight _matching brackets"); // floating; the grid takes it over
+        "_Matching brackets"); // floating; the grid takes it over
     settings_grid_wide_row(GTK_GRID(grid_), brackets_);
 
     signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(

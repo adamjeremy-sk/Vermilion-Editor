@@ -92,11 +92,10 @@ TEST_F(EditingPageTest, TheTabHasNoNotes) {
 }
 
 TEST_F(EditingPageTest, TheBoxesHaveTheirLabelsAndAccessLetters) {
-    EXPECT_EQ(std::string(gtk_check_button_get_label(indent())),
-              std::string("Auto-_indent new lines"));
+    EXPECT_EQ(std::string(gtk_check_button_get_label(indent())), std::string("Auto-_indent"));
     EXPECT_TRUE(gtk_check_button_get_use_underline(indent()));
     EXPECT_EQ(std::string(gtk_check_button_get_label(brackets())),
-              std::string("Highlight _matching brackets"));
+              std::string("_Matching brackets"));
     EXPECT_TRUE(gtk_check_button_get_use_underline(brackets()));
 }
 

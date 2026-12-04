@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The Appearance tab: builds its controls and maps them to the settings.
+// The Appearance tab: lays out its controls in two columns and maps them to the settings.
 
 #include "ui/settings_page_appearance.h"
 
@@ -83,20 +83,18 @@ const char* AppearancePage::default_font_text() {
 }
 
 AppearancePage::AppearancePage() {
-    column_ = settings_column(); // floating; the notebook takes it over
+    grid_ = settings_grid(); // floating; the window's notebook takes it over
 
     const char* const modes[] = {"Light", "Dark", "Follow system", nullptr};
-    colour_ = gtk_drop_down_new_from_strings(modes); // floating; the row takes it over
-    gtk_box_append(GTK_BOX(column_), settings_row("Colour _mode:", colour_));
-    highlight_ = gtk_check_button_new_with_mnemonic("_Highlight the current line"); // floating
-    gtk_box_append(GTK_BOX(column_), highlight_);
-    system_font_ = gtk_check_button_new_with_mnemonic("Use the _system monospace font"); // floating
-    gtk_box_append(GTK_BOX(column_), system_font_);
-    font_button_ = build_font_button(); // floating; the row takes it over
-    gtk_box_append(GTK_BOX(column_), settings_row("_Font:", font_button_));
+    colour_ = gtk_drop_down_new_from_strings(modes); // floating; the grid takes it over
+    add_row(GTK_GRID(grid_), settings_label("Colour _mode:", colour_), colour_);
+    highlight_ = gtk_check_button_new_with_mnemonic("_Highlight current line"); // floating
+    settings_grid_wide_row(GTK_GRID(grid_), highlight_);
+    system_font_ = gtk_check_button_new_with_mnemonic("Use _system font"); // floating
+    font_button_ = build_font_button(); // floating; the grid takes it over
+    add_row(GTK_GRID(grid_), system_font_, font_button_);
     maximized_ = gtk_check_button_new_with_mnemonic("Start ma_ximized"); // floating
-    gtk_box_append(GTK_BOX(column_), maximized_);
-    gtk_box_append(GTK_BOX(column_), build_size_row()); // floating; the column takes it over
+    add_row(GTK_GRID(grid_), maximized_, build_size_row());
 
     signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
         colour_, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
@@ -139,8 +137,8 @@ GtkWidget* AppearancePage::build_size_row() {
     use_size_ =
         gtk_button_new_with_mnemonic("Use c_urrent size"); // floating; the row takes it over
     gtk_widget_set_sensitive(use_size_, FALSE);
-    GtkWidget* row =
-        settings_row("Starting window si_ze:", width_); // floating; the column takes it
+    GtkWidget* row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kSettingsSpacing); // floating
+    gtk_box_append(GTK_BOX(row), width_);
     gtk_box_append(GTK_BOX(row), gtk_label_new("x"));
     gtk_box_append(GTK_BOX(row), height_);
     gtk_box_append(GTK_BOX(row), gtk_label_new("pixels"));
