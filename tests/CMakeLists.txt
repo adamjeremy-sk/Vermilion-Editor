@@ -391,7 +391,7 @@ target_link_libraries(vermilion_settings_page_appearance_tests PRIVATE
 gtest_discover_tests(vermilion_settings_page_appearance_tests)
 
 # The Editor and Files tabs on a real display (the tests skip without one).
-add_executable(vermilion_settings_page_editor_tests settings_page_editor_test.cpp
+add_executable(vermilion_settings_page_editor_tests settings_page_editor_test.cpp settings_page_editing_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/settings_page_editor.cpp)
 target_link_libraries(vermilion_settings_page_editor_tests PRIVATE
     GTest::gtest_main
