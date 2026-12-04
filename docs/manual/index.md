@@ -1,6 +1,6 @@
 # Vermilion Editor manual
-This manual describes what Vermilion Editor does today, one short topic per page. It opens inside the program from
-Help → Index, or with F1.
+This manual describes exactly what Vermilion Editor currently does, one concise topic per page, and opens inside the
+application from Help → Index or with F1.
 
 ## Everyday editing
 - [The window and tabs](window-and-tabs.md)

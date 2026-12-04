@@ -1,44 +1,53 @@
 # Using the manual
-The manual opens from Help → Index, or with F1. It has one short page for each topic. It opens on the list of topics,
-with the Contents tab of the side pane in front.
+The manual opens from Help → Index or with F1, presents one concise page for every topic, and initially displays the
+list of topics, with the Contents tab of the side pane in front.
 
 ## The window
-The manual has its own window, and there is only one: choosing Help → Index again brings the open window forward. The
-editor stays usable while the manual is open. Close the manual with its close button; it also closes when the editor
-closes.
+The manual occupies a window of its own, and only one exists: choosing Help → Index again brings the open window
+forward immediately, and the editor remains usable meanwhile. The manual closes with its close button, and
+automatically whenever the editor closes.
 
-At the top are the buttons **Hide**, **Back** and **Forward**. Below them the side pane is on the left and the page on
-the right; drag the divider between them to change their widths. A status line at the bottom shows the search counts and
-messages. If you open the manual just after the editor starts, the page may say "Loading..." for a moment.
+The buttons **Hide**, **Back** and **Forward** occupy the top; beneath them the side pane sits on the left and the
+page on the right, and dragging the divider between them adjusts their relative widths. A status line at the bottom
+displays the search counts and every message, and immediately after the editor starts, the page may briefly display
+"Loading..." before the manual is available.
 
-The page uses the system monospace font and the editor's colours, light or dark. Text and tables follow the width of
-the window; a table that cannot get any narrower scrolls sideways.
+The page uses the system monospace font and the editor's colours, light or dark, whichever the editor currently
+displays; text and tables follow the window's width, and a table that cannot become any narrower scrolls horizontally.
 
 ## Moving around
-- Click a link to open another page. Links are not underlined; the pointer becomes a hand over them.
-- **Back**, or Alt+Left, returns to the page you came from. It is greyed out on the first page.
-- **Forward**, or Alt+Right, goes to the page that Back left. It is greyed out when there is none.
-- Scroll with the mouse wheel or the scroll bar. A page opened by a link starts at the top.
-- Ctrl+= makes the text larger, Ctrl+- smaller, and Ctrl+0 returns it to its normal size. The +, - and 0 keys of the
-  number pad work too, with Ctrl.
+- Clicking a link opens another page; links are not underlined, but the pointer becomes a hand whenever it is
+  positioned above one.
+- **Back**, or Alt+Left, returns to the previous page, and is unavailable (greyed out) on the first page.
+- **Forward**, or Alt+Right, revisits the page that Back left, and is unavailable whenever there is none.
+- The mouse wheel and the scroll bar scroll the page vertically, and a page opened by a link always starts at the top.
+- Ctrl+= enlarges the text, Ctrl+- reduces it, and Ctrl+0 restores its original size; the +, - and 0 keys of the
+  numeric keypad work identically together with Ctrl.
 
 ## Contents
-The first row of the Contents tab is the list of topics; then come the topics in the same order, each with its headings
-below it. The topic of the page you are reading is open and its row is marked. Click a row to open its page; click a
-heading to go straight to it. A topic you open or close by hand stays as you left it.
+The first row of the Contents tab represents the list of topics, and the topics follow in the identical order, each
+with its headings beneath it. The topic of the page currently displayed is expanded and its row is marked; clicking a
+row opens its page, clicking a heading scrolls directly to it, and a topic that you expand or collapse manually stays
+exactly as you left it.
 
 ## Search
-- Ctrl+F shows the side pane, switches to the Search tab and puts the cursor in the search box. Type and press Enter.
-- Match case, Whole word and Regex work like Match case, Match whole word only and Regular expression in the Find
-  window ([Find, Replace and Go to Line](search-and-replace.md)). A pattern that is not valid gives a message on the
-  status line.
-- The results list has one row for each page that matches, with the number of matches and a short piece of its text.
-  The status line shows how many matches were found on how many pages. Click a row to open that page at its first match.
-- Every page you open shows the matches of the last search. The current match has the selection colours.
-- F3 or **Next** goes to the next match on the page, Shift+F3 or **Previous** to the one before. The status line says
-  which match you are on, for example "2 of 7 matches", and says when the search wraps around the page.
-- To remove the highlights, clear the box and press Enter. Changing the box without pressing Enter changes nothing.
+- Ctrl+F reveals the side pane, activates the Search tab and places the cursor in the search box; type the text and
+  press Enter to search every page.
+- Match case, Whole word and Regex behave identically to Match case, Match whole word only and Regular expression in
+  the Find window ([Find, Replace and Go to Line](search-and-replace.md)), and an invalid pattern produces a message
+  on the status line.
+- The results list contains one row for every page that matches, with its number of matches and a brief excerpt of its
+  text; the status line indicates how many matches appear on how many pages, and clicking a row opens that page at its
+  first match.
+- Every page that you subsequently open displays the matches of the most recent search, and the current match carries
+  the selection colours.
+- F3 or **Next** advances to the following match on the page, Shift+F3 or **Previous** to the preceding one; the
+  status line identifies the current match, for example "2 of 7 matches", and indicates whenever the search wraps
+  around the page.
+- Clearing the box and pressing Enter removes every highlight, whereas modifying the box without pressing Enter has no
+  effect.
 
 ## Hide and Show
-**Hide** hides the side pane and the page takes its space; the button then reads **Show** and gives the pane back. The
-window keeps its size. Ctrl+F shows a hidden pane again. Every new window opens with the pane shown.
+**Hide** conceals the side pane and gives its space to the page, and the button then reads **Show** and restores the
+pane; the window retains its dimensions throughout. Ctrl+F also reveals a hidden pane, and every newly opened window
+displays the pane.
