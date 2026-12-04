@@ -115,7 +115,7 @@ public:
 
     // The start of the window. Call once, after present(); a second call does nothing. First the
     // question about the recovery copies an earlier run left; when it has ended, and only when
-    // `plain` (a start without files) and Settings say "Reopen the tabs from last time", the file
+    // `plain` (a start without files) and Settings say "Reopen last tabs", the file
     // tabs of the last quit (state.ini) open as the command line's files do, and the active one of
     // them is selected. The code is in main_window_start.cpp.
     void start(bool plain);

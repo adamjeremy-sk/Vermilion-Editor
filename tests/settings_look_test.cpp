@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of the Settings window with the program's stylesheet on a real display (the tests skip
 // without one): every drop-down, number box and button on its tabs is as tall as the Colour mode
-// drop-down (M2.8).
+// drop-down, and every control in the second column starts at the same x on every tab (M2.8).
 
 #include <glib.h>
 #include <gtest/gtest.h>
@@ -188,6 +188,32 @@ TEST_F(SettingsLookTest, EveryControlOnEveryTabIsAsTallAsTheColourModeDropDown) 
             SCOPED_TRACE(std::string(G_OBJECT_TYPE_NAME(control)));
             EXPECT_FLOAT_EQ(height_of(control), tall);
         }
+    }
+}
+
+TEST_F(SettingsLookTest, EveryControlStartsAtTheSameXOnEveryTab) {
+    std::vector<float> xs;
+    for (SettingsPage* page : std::vector<SettingsPage*>{appearance_, editor_, files_}) {
+        ASSERT_TRUE(show(page, {page->widget()}));
+        GtkGrid* grid = GTK_GRID(page->widget());
+        ASSERT_FALSE(page->left_cells().empty());
+        for (GtkWidget* left : page->left_cells()) {
+            int column = -1;
+            int row = -1;
+            int width = 0;
+            int height = 0;
+            gtk_grid_query_child(grid, left, &column, &row, &width, &height);
+            GtkWidget* control = gtk_grid_get_child_at(grid, 1, row); // borrowed
+            ASSERT_NE(control, nullptr);
+            const graphene_point_t origin = GRAPHENE_POINT_INIT(0.0F, 0.0F);
+            graphene_point_t at;
+            ASSERT_TRUE(gtk_widget_compute_point(control, page->widget(), &origin, &at));
+            xs.push_back(at.x);
+        }
+    }
+    ASSERT_EQ(xs.size(), 6u);
+    for (float x : xs) {
+        EXPECT_FLOAT_EQ(x, xs.front());
     }
 }
 

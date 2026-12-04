@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of the Files tab's start choice on a real display (the tests skip without one): the
-// drop-down "When Vermilion starts", what it shows and stores, and when it is a change.
+// drop-down "On start", what it shows and stores, and when it is a change.
 
 #include <glib.h>
 #include <gtest/gtest.h>
@@ -62,8 +62,7 @@ TEST_F(FilesPageStartTest, TheDropDownIsOnThePageWithItsLabel) {
     EXPECT_TRUE(gtk_widget_is_ancestor(page_->start_dropdown(), page_->widget()));
     GList* labels = gtk_widget_list_mnemonic_labels(page_->start_dropdown()); // ours to free
     ASSERT_EQ(g_list_length(labels), 1u);
-    EXPECT_EQ(std::string(gtk_label_get_label(GTK_LABEL(labels->data))),
-              std::string("_When Vermilion starts:"));
+    EXPECT_EQ(std::string(gtk_label_get_label(GTK_LABEL(labels->data))), std::string("On _start:"));
     g_list_free(labels);
 }
 
@@ -72,9 +71,9 @@ TEST_F(FilesPageStartTest, TheDropDownOffersTheTwoChoicesInOrder) {
     ASSERT_TRUE(GTK_IS_STRING_LIST(model));
     ASSERT_EQ(g_list_model_get_n_items(model), 2u);
     EXPECT_EQ(std::string(gtk_string_list_get_string(GTK_STRING_LIST(model), 0)),
-              std::string("Open a blank page"));
+              std::string("Blank page"));
     EXPECT_EQ(std::string(gtk_string_list_get_string(GTK_STRING_LIST(model), 1)),
-              std::string("Reopen the tabs from last time"));
+              std::string("Reopen last tabs"));
 }
 
 TEST_F(FilesPageStartTest, EachChoiceHasItsPlace) {

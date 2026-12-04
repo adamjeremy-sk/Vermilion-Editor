@@ -8,7 +8,7 @@
 
 namespace vermilion {
 
-// The choice "When Vermilion starts" of Settings. BlankPage: a new untitled document. ReopenTabs:
+// The choice "On start" of Settings. BlankPage: a new untitled document. ReopenTabs:
 // the files that were open in tabs when the program was last quit.
 enum class StartChoice { BlankPage, ReopenTabs };
 
