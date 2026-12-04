@@ -125,7 +125,8 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
 - **M2.8** auto-indent and bracket matching (Adam, 2026-12-02).
   - Auto-indent: a new line starts with the indentation of the line above (GtkSourceView's own, off by default there). A check box on the Editor tab, on by default.
   - Bracket matching: with the cursor beside a bracket, it and its partner are shaded. GtkSourceView does it by default, so the editor shows it today. It becomes a check box on the Editor tab, off by default.
-  - The gate's plan proposes the `settings.ini` keys.
+  - The gate's plan proposes the `settings.ini` keys. Decided (Adam, 2026-12-03, 17:31; `claude/M2.8_plan.md`, section 2): `[editor] auto_indent` (true) and `[editor] highlight_matching_brackets` (false); both carried by `EditorLook`, so Apply reaches every open tab at once; the Compare panes keep both off; GtkSourceView's own indenter, unchanged (Shift+Enter does not indent).
+  - **Amendment 1, the Settings layout** (Adam, 2026-12-03, 18:13 to 18:34; plan section 6; mockup A of two): the Settings window's tabs in two columns, words first, then the check boxes in one column; every control at one x on all tabs and as tall as the Colour mode drop-down (the rule from then on); the Editor tab's two notes go to the manual (tooltips later, `docs/ideas.md`); "Font:" and "Starting window size:" go, "Long line limit:" replaces the Files sentence. Steps 3 to 5, then the sweep.
 - **M2.9** spell checking (Adam, 2026-12-02).
   - libspelling, the GTK 4 spell-check library behind GNOME Text Editor (LGPL-2.1-or-later; Ubuntu 24.04 has 0.2.0, `libspelling-1-dev`). A new dependency: the light editor's package needs it too.
   - Misspelt words are underlined; the right-click menu offers suggestions and "Add to dictionary". In code only comments and strings are checked.

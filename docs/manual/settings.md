@@ -31,6 +31,10 @@ opens.
 
 ## Editor
 - **Tab width** is 4 or 8. The Tab key inserts that many spaces. The status bar shows the width as "Tab Width".
+- **Auto-indent new lines** is on by default: Enter starts the new line with the spaces and tabs that begin the line
+  above. Shift+Enter starts a new line at the left edge. See [Edit commands](edit-commands.md).
+- **Highlight matching brackets** is off by default. When it is on, the bracket beside the cursor and its partner are
+  shaded. The Compare window never shades them.
 
 ## Files
 - **Ask before reloading a large file (over 10 MB) from disk** is the same setting as "Do not ask again" in the

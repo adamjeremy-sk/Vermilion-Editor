@@ -25,7 +25,8 @@
 > can reopen the tabs of the last quit; File → Open Recent lists the last six files opened.
 > It is not ready for daily use, and everything marked "Planned" is a plan. See [Status](#status).
 > The first release, v0.1.0, will be the light editor `vermilion` alone, at the end of M2.
-> Next: auto-indent and bracket matching (M2.8). 2058 tests.
+> Under way: M2.8, auto-indent and bracket matching (both built, with check boxes in Settings; the Settings window's new
+> layout comes next). 2088 tests.
 
 <p align="center">
   <img src="res/github/vermilion-m2.6-finished.png" width="800" alt="Vermilion Editor: the Compare window showing diff_folds.cpp on disk beside the editor's text, with two added lines in green (a comment and a blank line) and its Find window open on the comment; the Help window with its Contents tree open on the topic Command-line options; the main window editing diff_folds.cpp with C++ highlighting; and the About dialog">
@@ -104,8 +105,9 @@ A dash (—) means the feature is not offered, or the project's own documentatio
 ## Status
 M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 16 of 20 gates. The latest,
 M2.7d, replaced the vendored xxHash with `vh64`, a file hash of Vermilion's own, behind the same functions: nothing
-changes for the user, and no third-party code is vendored any more. 2058 tests, all passing at the last commit. Next:
-M2.8, auto-indent and bracket matching. Everything after M2 is designed, not started. There are no
+changes for the user, and no third-party code is vendored any more. M2.8, auto-indent and bracket matching, is under
+way: both are built, with two check boxes on the Settings window's Editor tab, and the window's new two-column layout
+comes next. 2088 tests, all passing at the last commit. Everything after M2 is designed, not started. There are no
 releases yet; the first, v0.1.0, will be the light editor alone, at the end of M2.
 
 ### Where the work is
@@ -203,7 +205,7 @@ Rows marked Built exist today; everything else is a plan.
 | Diff view | Built (M2.6) | The Compare window: a document against its file on disk (Tools → Compare with Disk, Ctrl+D, or the bar's Show diff), a recovery copy against its file, or `vermilion --diff FILE1 FILE2`. Side by side with coloured lines, F3 between changes, folded unchanged lines, Refresh and Find |
 | Start of the window | Built (M2.7) | The window opens at the size set in Settings, made smaller to fit the screen, or maximized; no size or position is remembered (the desktop places the window). Settings can have it reopen the file tabs of the last quit, after any recovery question; files from the command line open instead |
 | Open Recent | Built (M2.7c) | File → Open Recent, under Open…: the last six files opened, newest first, by name; a file that is gone is named on the status bar and leaves the list; Clear Recent. Vermilion's own list, kept in `state.ini` |
-| Auto-indent and bracket matching | Planned (M2.8) | A new line keeps the indentation of the line above (on by default); the bracket beside the cursor and its partner are shaded (always on today; from M2.8 a check box, off by default) |
+| Auto-indent and bracket matching | Built (M2.8, under way) | A new line keeps the indentation of the line above (on by default; Shift+Enter starts at the left edge); the bracket beside the cursor and its partner are shaded when Settings → Editor says so (off by default) |
 | Spell checking | Planned (M2.9) | Misspelt words are underlined, with suggestions on right-click (libspelling); in code only comments and strings are checked; it can be switched off |
 | Printing | Planned (M2.10) | File → Print through GTK's print dialog |
 | The light program | Planned (M2.11) | `vermilion` as a plain editor for quick edits, a replacement for gedit or Mousepad, and the first release (v0.1.0, at the end of M2); both programs are built from the same editor code |

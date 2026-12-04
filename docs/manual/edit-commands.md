@@ -12,4 +12,10 @@ The Edit menu works on the active document, also while the menu is open.
 
 Undoing back to the last unchanged state removes the `*` from the tab.
 
+## New lines
+With **Auto-indent new lines** on (Settings → Editor; on by default), Enter starts the new line with the spaces and tabs
+that begin the line above. Shift+Enter starts a new line at the left edge. Ctrl+Z right after Enter first takes back
+the indentation, then the line break. Text that you paste, or that a file brings when it opens, is never indented. See
+[Settings](settings.md).
+
 Find, Replace and Go to Line are in the Search menu; see [Find, Replace and Go to Line](search-and-replace.md).
