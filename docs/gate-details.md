@@ -125,7 +125,9 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
 - **M2.8** auto-indent and bracket matching (Adam, 2026-12-02).
   - Auto-indent: a new line starts with the indentation of the line above (GtkSourceView's own, off by default there). A check box on the Editor tab, on by default.
   - Bracket matching: with the cursor beside a bracket, it and its partner are shaded. GtkSourceView does it by default, so the editor shows it today. It becomes a check box on the Editor tab, off by default.
-  - The gate's plan proposes the `settings.ini` keys.
+  - The gate's plan proposes the `settings.ini` keys. Decided (Adam, 2026-12-03, 17:31; `claude/M2.8_plan.md`, section 2): `[editor] auto_indent` (true) and `[editor] highlight_matching_brackets` (false); both carried by `EditorLook`, so Apply reaches every open tab at once; the Compare panes keep both off; GtkSourceView's own indenter, unchanged (Shift+Enter does not indent).
+  - **Amendment 1, the Settings layout** (Adam, 2026-12-03, 18:13 to 18:34; plan section 6; mockup A of two): the Settings window's tabs in two columns, words first, then the check boxes in one column; every control at one x on all tabs and as tall as the Colour mode drop-down (the rule from then on); the Editor tab's two notes go to the manual (tooltips later, `docs/ideas.md`); "Font:" and "Starting window size:" go, "Long line limit:" replaces the Files sentence. Steps 3 to 5, then the sweep.
+  - **Amendment 2, short labels** (Adam, 2026-12-03, 22:11 to 22:24; plan 6.5): Highlight current line, Use system font, Auto-indent, Matching brackets, On start (Blank page, Reopen last tabs), Long line limit, Ask before reloading files over 10 MB (its letter moves from A, Apply's, to R). The rule from then on: every label in the program, menus and Settings alike, is a short phrase, never a sentence; the details are in the manual. Step 5b deletes the old column helpers in a step of its own; the sweep rewrites all 13 manual topics, shorter and denser.
 - **M2.9** spell checking (Adam, 2026-12-02).
   - libspelling, the GTK 4 spell-check library behind GNOME Text Editor (LGPL-2.1-or-later; Ubuntu 24.04 has 0.2.0, `libspelling-1-dev`). A new dependency: the light editor's package needs it too.
   - Misspelt words are underlined; the right-click menu offers suggestions and "Add to dictionary". In code only comments and strings are checked.
@@ -213,6 +215,12 @@ Qwen wrote `file_hash.cpp` from a specification; the header and tests were dicta
 Step 2 needed a one-step exception to the "Do not touch" list (AGENTS.md rule 5, ARCHITECTURE.md 9), written before its prompt and removed by this sweep. `reuse` is not on Adam's machine, so the Orchestrator ran it in the cloud on his working tree.
 About 290 lines added or changed in `src` and `tests` (253 added, 40 removed), and the 268 KB vendored header deleted: Tiny, as estimated.
 Adam's hands-on passed after step 2: a `touch` and a copy back show nothing, a change from another editor reloads, and an edited tab gets the banner.
+
+‡‡‡ 2109 tests (ARCHITECTURE.md 7.1, "Settings as built", and 7.10, "Settings window"). Seven steps, each one prompt and one commit, with no fix round: 1 the two settings in core and on the pages, 2 the Editor tab's check boxes, 3 the Settings grid, its size group and the number box heights, 4 the Appearance tab, 5a the Files tab, 5b the deletion of the old layout helpers, 6 this sweep.
+Qwen wrote the `.cpp` files from specifications; headers and tests were dictated, built and run in the cloud first and checked with mutants. GtkSourceView 5.12 was probed with real keys first (the plan, section 3), and every layout step went out with pictures of the real program from its cloud reference.
+Two amendments grew the gate after step 2 (Adam, 2026-12-03): the two-column layout, every control at one x and as tall as the Colour mode drop-down (mockup A of two, rendered in the real program), and the short labels.
+About 1,580 lines added or changed in `src` and `tests` (1,459 added, 116 removed): Medium, against Small as estimated before the amendments; the size stays Small until the M2 review (Upkeep).
+Adam's hands-on lists passed after the UI steps: indentation, Shift+Enter, Undo after Enter and the bracket box; the three tabs lined up, their heights and access letters.
 
 ## M5: Agent core (v0.3.0)
 

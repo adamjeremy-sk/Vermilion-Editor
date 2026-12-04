@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 32% of the work to 1.0 · M0 and M1 done · M2 (Editor) 86% done, 4 gates to go (<a href="docs/roadmap.md">roadmap</a>)
+  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 32% of the work to 1.0 · M0 and M1 done · M2 (Editor) 88% done, 3 gates to go (<a href="docs/roadmap.md">roadmap</a>)
 </p>
 
 <p align="center">
@@ -25,7 +25,8 @@
 > can reopen the tabs of the last quit; File → Open Recent lists the last six files opened.
 > It is not ready for daily use, and everything marked "Planned" is a plan. See [Status](#status).
 > The first release, v0.1.0, will be the light editor `vermilion` alone, at the end of M2.
-> Next: auto-indent and bracket matching (M2.8). 2058 tests.
+> Latest: M2.8, auto-indent and bracket matching, and the Settings window in two columns with short labels. Next: M2.9,
+> spell checking. 2109 tests.
 
 <p align="center">
   <img src="res/github/vermilion-m2.6-finished.png" width="800" alt="Vermilion Editor: the Compare window showing diff_folds.cpp on disk beside the editor's text, with two added lines in green (a comment and a blank line) and its Find window open on the comment; the Help window with its Contents tree open on the topic Command-line options; the main window editing diff_folds.cpp with C++ highlighting; and the About dialog">
@@ -102,11 +103,12 @@ A dash (—) means the feature is not offered, or the project's own documentatio
 ---
 
 ## Status
-M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 16 of 20 gates. The latest,
-M2.7d, replaced the vendored xxHash with `vh64`, a file hash of Vermilion's own, behind the same functions: nothing
-changes for the user, and no third-party code is vendored any more. 2058 tests, all passing at the last commit. Next:
-M2.8, auto-indent and bracket matching. Everything after M2 is designed, not started. There are no
-releases yet; the first, v0.1.0, will be the light editor alone, at the end of M2.
+M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 17 of 20 gates. The latest,
+M2.8, added auto-indent (on by default) and bracket matching (off by default), two check boxes on the Settings
+window's Editor tab, and laid the window's three tabs out in two columns with short labels, every control at one
+height. 2109 tests, all passing at the last commit. Everything after M2 is designed, not started. There are no
+releases yet; the first, v0.1.0, will be the light editor alone, at the end of M2. Next: M2.9, spell checking, which
+opens with a design talk.
 
 ### Where the work is
 Each milestone's share of all the work to 1.0, from the size of its gates (sizes and how they are counted:
@@ -116,7 +118,7 @@ Each milestone's share of all the work to 1.0, from the size of its gates (sizes
 |---|---|---|
 | M0 Foundation | 4% | ✔ |
 | M1 Model monitor logic | 5% | ✔ |
-| M2 Editor | 26% | 86% |
+| M2 Editor | 26% | 88% |
 | M3 Directory sidebar | 8% | – |
 | M4 Build and run | 5% | – |
 | M5 Agent | 25% | – |
@@ -148,6 +150,7 @@ Each row is one finished gate; the test count is the total after that gate.
 | M2.7, start of the window | The main window opens at the size set in Settings (Starting window size, with Use current size), made smaller to fit the screen, or maximized (Start maximized); When Vermilion starts: a blank page, or the file tabs of the last quit in their order with the same tab active, skipped files named on the status bar; the last tab closed leaves the window open | 1987 |
 | M2.7c, Open Recent | File → Open Recent: the last six files opened (by File → Open, the command line, Open Recent, or a new name given by Save As), newest first, kept in `state.ini`; a file that is gone is named and leaves the list; Clear Recent | 2053 |
 | M2.7d, our own file hash | `vh64`, a 64-bit hash of Vermilion's own, in place of the vendored xxHash (XXH3) behind the same functions, with pinned values and mixing checks; `third_party/` and the BSD-2-Clause text deleted | 2058 |
+| M2.8, auto-indent and the Settings layout | Auto-indent (on by default; Shift+Enter starts at the left edge) and bracket matching (off by default), two check boxes on the Editor tab; the three Settings tabs in two columns, every control at one x and as tall as a drop-down, with short labels | 2109 |
 
 ---
 
@@ -198,12 +201,12 @@ Rows marked Built exist today; everything else is a plan.
 | Manual inside the program | Built (M2.2b, M2.5b) | Help → Index (F1): the topics of `docs/manual` in a read-only Help window, with links |
 | Search, replace, go to line | Built (M2.3) | Find (Ctrl+F), Replace (Ctrl+H), Go to Line (Ctrl+G, `line` or `line:column`); match case, whole word, regular expressions; match count; F3 and Shift+F3; Replace All is one Undo step |
 | External changes | Built (M2.4) | A clean tab reloads by itself when its file changes (up to 10 MB); an edited or large tab shows a bar with Reload and Keep mine (and Show diff since M2.6, but not for a large file). A deleted file keeps its tab and text. File → Reload from Disk (Ctrl+R); "Do not ask again" is kept in `settings.ini` |
-| Settings | Built (M2.5, M2.7) | Tools → Settings… or Ctrl+Comma: colour mode (Light, Dark, Follow system), the current-line band, the editor font (the system monospace font unless you pick one), tab width 4 or 8, the large-file questions, and from M2.7 the start settings; OK, Cancel and Apply; the change shows at once, with no restart (the start settings at the next start) |
+| Settings | Built (M2.5, M2.7, M2.8) | Tools → Settings… or Ctrl+Comma: colour mode (Light, Dark, Follow system), the current-line band, the editor font (the system monospace font unless you pick one), tab width 4 or 8, the large-file questions, from M2.7 the start settings and from M2.8 auto-indent and bracket matching; three tabs in two columns with short labels; OK, Cancel and Apply; the change shows at once, with no restart (the start settings at the next start) |
 | Help window | Built (M2.5b) | A side pane with a Contents tree and a Search tab, Back, Forward and Hide, a status line for the search. The page uses the system monospace font and the program's own colours, wraps to the window width and zooms |
 | Diff view | Built (M2.6) | The Compare window: a document against its file on disk (Tools → Compare with Disk, Ctrl+D, or the bar's Show diff), a recovery copy against its file, or `vermilion --diff FILE1 FILE2`. Side by side with coloured lines, F3 between changes, folded unchanged lines, Refresh and Find |
 | Start of the window | Built (M2.7) | The window opens at the size set in Settings, made smaller to fit the screen, or maximized; no size or position is remembered (the desktop places the window). Settings can have it reopen the file tabs of the last quit, after any recovery question; files from the command line open instead |
 | Open Recent | Built (M2.7c) | File → Open Recent, under Open…: the last six files opened, newest first, by name; a file that is gone is named on the status bar and leaves the list; Clear Recent. Vermilion's own list, kept in `state.ini` |
-| Auto-indent and bracket matching | Planned (M2.8) | A new line keeps the indentation of the line above (on by default); the bracket beside the cursor and its partner are shaded (always on today; from M2.8 a check box, off by default) |
+| Auto-indent and bracket matching | Built (M2.8) | A new line keeps the indentation of the line above (on by default; Shift+Enter starts at the left edge); the bracket beside the cursor and its partner are shaded when Settings → Editor says so (off by default) |
 | Spell checking | Planned (M2.9) | Misspelt words are underlined, with suggestions on right-click (libspelling); in code only comments and strings are checked; it can be switched off |
 | Printing | Planned (M2.10) | File → Print through GTK's print dialog |
 | The light program | Planned (M2.11) | `vermilion` as a plain editor for quick edits, a replacement for gedit or Mousepad, and the first release (v0.1.0, at the end of M2); both programs are built from the same editor code |

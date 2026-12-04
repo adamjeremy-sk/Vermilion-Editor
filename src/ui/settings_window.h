@@ -14,6 +14,7 @@
 
 #include "core/editor_settings.h"
 #include "core/window_size.h"
+#include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
 #include "ui/settings_page.h"
 
@@ -54,7 +55,9 @@ public:
     bool is_open() const;
 
     // Adds a tab after the ones that are there; the window owns the page and gives it its
-    // set_changed function. Call it before the first open().
+    // set_changed function. The page's left_cells() join the window's one horizontal size group,
+    // so that the second column starts at the same x on every tab (M2.8). Call it before the
+    // first open().
     void add_page(const std::string& title, std::unique_ptr<SettingsPage> page);
 
     // The number of tabs.
@@ -100,6 +103,8 @@ private:
     GtkWidget* ok_ = nullptr;
     GtkWidget* cancel_ = nullptr;
     GtkWidget* apply_ = nullptr;
+    // The left cells of every page's rows: full reference; each widget in it holds its own.
+    gtkx::ObjectPtr<GtkSizeGroup> left_column_;
     std::vector<std::unique_ptr<SettingsPage>> pages_;
     EditorSettings applied_;
     EditorSettings working_;

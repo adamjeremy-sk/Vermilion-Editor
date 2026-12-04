@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// EditorPage::apply_look: the scheme, the current line, the tab and the font class of the view.
+// EditorPage::apply_look: the scheme, the current line, the tab, the font class, auto-indent and
+// the bracket shading of the view.
 
 #include "ui/editor_page.h"
 
@@ -17,6 +18,9 @@ void EditorPage::apply_look(const EditorLook& look) {
     gtk_source_view_set_highlight_current_line(view_, look.highlight_current_line ? TRUE : FALSE);
     gtk_source_view_set_tab_width(view_, static_cast<guint>(look.tab_width));
     gtk_source_view_set_insert_spaces_instead_of_tabs(view_, TRUE);
+    gtk_source_view_set_auto_indent(view_, look.auto_indent ? TRUE : FALSE);
+    gtk_source_buffer_set_highlight_matching_brackets(
+        buffer_, look.highlight_matching_brackets ? TRUE : FALSE);
     gtk_widget_add_css_class(GTK_WIDGET(view_), kEditorFontClass);
 }
 

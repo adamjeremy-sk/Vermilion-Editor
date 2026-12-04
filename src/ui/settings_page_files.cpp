@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The Files tab: builds its check box, number box and drop-down and maps them to the settings.
+// The Files tab: lays out its drop-down, number box and check box and maps them to the settings.
 
 #include "ui/settings_page_files.h"
 
@@ -32,27 +32,24 @@ StartChoice FilesSettingsPage::start_choice_at(unsigned index) {
 }
 
 FilesSettingsPage::FilesSettingsPage() {
-    column_ = settings_column(); // floating; the notebook of the window takes it over
-    confirm_ = gtk_check_button_new_with_mnemonic(
-        "_Ask before reloading a large file (over 10 MB) from disk"); // floating
-    gtk_box_append(GTK_BOX(column_), confirm_);
+    grid_ = settings_grid(); // floating; the window's notebook takes it over
 
-    GtkWidget* row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kSettingsSpacing); // floating
-    GtkWidget* lead =
-        gtk_label_new("Ask before opening a file with a line longer than"); // floating
+    const char* const starts[] = {"Blank page", "Reopen last tabs", nullptr};
+    start_ = gtk_drop_down_new_from_strings(starts); // floating; the grid takes it over
+    add_row(GTK_GRID(grid_), settings_label("On _start:", start_), start_);
+
     limit_ = gtk_spin_button_new_with_range(settings::kLongLineLimitMin,
                                             settings::kLongLineLimitMax, kLimitStep); // floating
     gtk_spin_button_set_increments(GTK_SPIN_BUTTON(limit_), kLimitStep, kLimitPageStep);
     gtk_spin_button_set_numeric(GTK_SPIN_BUTTON(limit_), TRUE);
-    GtkWidget* tail = gtk_label_new("characters"); // floating
-    gtk_box_append(GTK_BOX(row), lead);
-    gtk_box_append(GTK_BOX(row), limit_);
-    gtk_box_append(GTK_BOX(row), tail);
-    gtk_box_append(GTK_BOX(column_), row);
+    GtkWidget* box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kSettingsSpacing); // floating
+    gtk_box_append(GTK_BOX(box), limit_);                      // the box takes it over
+    gtk_box_append(GTK_BOX(box), gtk_label_new("characters")); // the box takes it over
+    add_row(GTK_GRID(grid_), settings_label("Long _line limit:", limit_), box);
 
-    const char* const starts[] = {"Open a blank page", "Reopen the tabs from last time", nullptr};
-    start_ = gtk_drop_down_new_from_strings(starts); // floating; the row takes it over
-    gtk_box_append(GTK_BOX(column_), settings_row("_When Vermilion starts:", start_));
+    confirm_ =
+        gtk_check_button_new_with_mnemonic("Ask before _reloading files over 10 MB"); // floating
+    settings_grid_wide_row(GTK_GRID(grid_), confirm_);
 
     signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
         confirm_, "toggled", [this](GtkCheckButton*) { notify_changed(); }));

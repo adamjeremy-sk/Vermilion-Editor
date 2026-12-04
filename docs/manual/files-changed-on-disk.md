@@ -1,62 +1,67 @@
 # Files changed on disk
 
-Another program can change a file that is open in Vermilion: a formatter, a build, `git checkout`, a sync tool or
-another editor. Vermilion looks at the file of the tab you are working in and tells you, or acts, as described here.
+Another application can modify a file that is open in Vermilion, for example a formatter, a build, `git checkout`, a
+synchronisation tool or another editor; Vermilion continually watches the file of the active tab and informs you, or
+acts automatically, as described below.
 
 ## What Vermilion does
-- **A document without unsaved changes** whose file is 10 MB or smaller is reloaded by itself. The status bar says
-  "Reloaded “name” (changed on disk)". The cursor and the scroll position stay, and the undo history is cleared,
-  because the new text is the new starting point.
-- **A document with unsaved changes** gets a bar above the text: "“name” changed on disk." **Reload** replaces your
-  text with the file's. **Keep mine** keeps your text; the bar goes away and does not come back until the file changes
-  again. **Show diff** shows your text against the file in the Compare window (see
-  [Comparing with the file on disk](comparing-with-disk.md)) and leaves the bar as it is.
-- **A file over 10 MB** is never reloaded behind your back, even when the document has no changes. The bar says that
-  it is large and was not reloaded; **Reload** reloads it and **Ignore** keeps the text as it is. This bar has no Show
-  diff, because the Compare window does not compare files over 10 MB.
-- When the reloaded file looks binary or has a very long line, Vermilion asks "Reload Anyway" or "Cancel" first, as
-  when opening a file. If the encoding found is not the one the document had, the status bar says so, unless you chose
-  the encoding yourself.
+- **A document without unsaved modifications** whose file is 10 MB or smaller is reloaded automatically, and the
+  status bar reports "Reloaded “name” (changed on disk)"; the cursor and the scroll position remain, whereas the undo
+  history is cleared, because the reloaded text becomes the new starting point.
+- **A document with unsaved modifications** receives a bar above the text: "“name” changed on disk." **Reload**
+  replaces your text with the file's, **Keep mine** retains your text and removes the bar until the file changes
+  again, and **Show diff** displays your text beside the file in the Compare window (see [Comparing with the file on
+  disk](comparing-with-disk.md)) and leaves the bar visible.
+- **A file over 10 MB** is never reloaded without your knowledge, even when the document has no modifications: the bar
+  indicates that it is large and was not reloaded, **Reload** reloads it, and **Ignore** keeps the text unaltered.
+  This bar offers no Show diff, because the Compare window does not compare files over 10 MB.
+- When the reloaded file resembles a binary file or contains an excessively long line, Vermilion first asks "Reload
+  Anyway" or "Cancel", exactly as when opening a file; if the detected encoding differs from the document's previous
+  one, the status bar indicates it, unless you selected the encoding yourself.
 
 ## When nothing happens
-Saving from Vermilion, `touch`, and a program that writes the same text again do not show anything: Vermilion compares
-the time and the size of the file, then its contents, and acts only when the text really differs.
+Saving from Vermilion, `touch`, and an application that writes the identical text again produce no visible reaction,
+because Vermilion compares the file's modification time and size, then its contents, and acts exclusively when the
+text actually differs.
 
 ## A file that was deleted or moved
-- The tab keeps its text and gets the `*`, because the text now exists only here. The status bar says "“name” was
-  deleted or moved on disk".
-- Closing the tab or quitting asks "Save “name” before closing?", and a recovery copy is kept (see [Crash
+- The tab keeps its text and acquires the `*`, because the text now exists exclusively in Vermilion, and the status
+  bar reports "“name” was deleted or moved on disk".
+- Closing the tab or quitting asks "Save “name” before closing?", and Vermilion retains a recovery copy (see [Crash
   recovery](crash-recovery.md)).
-- If the file comes back, a document without changes is reloaded by itself; otherwise the bar says "“name” is back on
-  disk after it was deleted or moved." **Reload** takes the file's text; **Keep mine** keeps yours, marked as changed
-  so that Save writes it; **Show diff** compares the two.
-- Save works as usual: it writes the file again.
+- If the file reappears, a document without modifications is reloaded automatically; otherwise the bar reports "“name”
+  is back on disk after it was deleted or moved." **Reload** takes the file's text, **Keep mine** keeps yours, marked
+  as modified so that Save writes it, and **Show diff** compares the two.
+- Save operates as usual and writes the file again at its original location.
 
 ## Which tabs are watched
-Only the tab you are working in is watched. A tab in the background is checked when you switch to it. Every tab is
-checked when you quit, and a tab is checked when you press its close button. When you quit with a document that also
-changed on disk, its question says "This file also changed on disk." Network and sync folders send no change messages,
-so for them the check happens when you switch to the tab.
+Exclusively the active tab is watched continually; a tab in the background is examined when you activate it, every tab
+is examined when you quit, and a tab is examined when you press its close button. Quitting with a document whose file
+also changed on disk adds "This file also changed on disk." to its question. Network and synchronised folders deliver
+no notifications, so for them the examination happens only when you activate the tab.
 
 ## Saving over a changed file
-If a file changed on disk since you opened or last saved it and you save, Vermilion asks "Save Anyway" or "Cancel";
-see [Opening and saving files](open-and-save.md). After **Keep mine** or **Ignore** this question does not come back
-for that version of the file.
+If a file changed on disk since you opened or last saved it, saving asks "Save Anyway" or "Cancel" (see [Opening and
+saving files](open-and-save.md)); after **Keep mine** or **Ignore**, this question does not reappear for that
+particular version of the file.
 
 ## File → Reload from Disk (Ctrl+R)
-Reloads the active document from its file by hand, also when the file did not change. The status bar says "Reloaded
-“name” from disk".
-- A document with unsaved changes asks "Discard your changes and reload from disk?" first.
-- A document without changes whose file is over 10 MB asks "Reload “name” from disk?" with a box "Do not ask again".
-  With the box ticked, Reload goes ahead and later large files reload without the question.
-- The command is greyed out for an untitled document, while the document loads or saves, and during a Replace All.
-- Cancel, Escape and the window's close button leave everything as it was.
+This command reloads the active document from its file manually, even when the file did not change, and the status bar
+reports "Reloaded “name” from disk".
+- A document with unsaved modifications first asks "Discard your changes and reload from disk?", which prevents an
+  accidental loss of your editing.
+- A document without modifications whose file is over 10 MB asks "Reload “name” from disk?" with a box "Do not ask
+  again"; with the box ticked, Reload proceeds, and every subsequent large file reloads without the question.
+- The command is unavailable (greyed out) for an untitled document, while the document loads or saves, and during a
+  Replace All.
+- Cancel, Escape and the window's close button leave everything unaltered.
 
-To see what differs before you reload, use Tools → Compare with Disk (Ctrl+D); see
-[Comparing with the file on disk](comparing-with-disk.md).
+To inspect the differences before reloading, use Tools → Compare with Disk (Ctrl+D), which colours every line that
+differs; see [Comparing with the file on disk](comparing-with-disk.md).
 
 ## The setting
 The "Do not ask again" box is stored in the settings file, `~/.config/vermilion/settings.ini` (or under
-`$XDG_CONFIG_HOME`), as `confirm_large_reload` in the group `[files]`. Set it to `true` to be asked again. The
-Settings window offers it too, in the Files tab (see [Settings](settings.md)). A settings file that cannot be read is ignored for that run:
-Vermilion uses the default (ask) and says so in the status bar.
+`$XDG_CONFIG_HOME`), as `confirm_large_reload` in the group `[files]`, and setting it to `true` restores the question.
+The Settings window offers it as well, as Ask before reloading files over 10 MB on the Files tab (see
+[Settings](settings.md)). A settings file that cannot be read is ignored for that run: Vermilion applies the default
+(ask) and indicates it in the status bar.

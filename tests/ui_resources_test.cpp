@@ -80,6 +80,22 @@ TEST(UiResources, SettingsTabsHaveTheSameRoomOnBothSides) {
               std::string::npos);
 }
 
+// The number box rules (M2.8) are the Settings window's alone; other windows keep the desktop's.
+// Their heights are checked on a real display (SettingsLookTest); the - and + are narrow.
+TEST(UiResources, NumberBoxRulesAreTheSettingsWindowsOnly) {
+    std::string css = resource_text("/io/github/adamjeremy_sk/Vermilion/classic_structure.css");
+    auto body = [&css](const char* selector) {
+        const std::size_t at = css.find(selector);
+        return at == std::string::npos ? std::string() : css.substr(at, css.find('}', at) - at);
+    };
+    EXPECT_NE(body("window.vm-settings spinbutton {").find("padding: 0;"), std::string::npos);
+    EXPECT_NE(body("window.vm-settings spinbutton > text {").find("padding: 3px 4px;"),
+              std::string::npos);
+    EXPECT_NE(body("window.vm-settings spinbutton > button {").find("padding: 0 6px;"),
+              std::string::npos);
+    EXPECT_EQ(css.find("window.vm-main spinbutton"), std::string::npos);
+}
+
 TEST(UiResources, LightPaletteDefinesInfoBackground) {
     std::string css = resource_text("/io/github/adamjeremy_sk/Vermilion/classic_light.css");
     EXPECT_NE(css.find("@define-color vm_info_bg #ffffe1;"), std::string::npos);

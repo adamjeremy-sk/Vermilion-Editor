@@ -109,8 +109,7 @@ EditorPage::EditorPage(Callbacks callbacks)
             return (held_.holding() && is_undo_or_redo_key(keyval, state)) ? TRUE : FALSE;
         });
     gtk_widget_add_controller(view, lock_keys);
-    // The scheme, the band under the cursor's line, the tab and the font class: the default look,
-    // until the tabs give this page the wanted one.
+    // The default look (editor_page_look.cpp), until the tabs give this page the wanted one.
     apply_look(EditorLook{});
 }
 

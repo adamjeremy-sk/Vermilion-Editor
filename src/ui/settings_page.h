@@ -9,9 +9,11 @@
 #include <functional>
 #include <optional>
 #include <utility>
+#include <vector>
 
 #include "core/editor_settings.h"
 #include "core/window_size.h"
+#include "ui/settings_page_layout.h"
 
 namespace vermilion::ui {
 
@@ -49,8 +51,21 @@ public:
     // (this default does).
     virtual void show_window_size(const std::optional<WindowSize>& /*size*/) {}
 
+    // The first cells of the rows that add_row() made, in that order (borrowed; the page's widget
+    // owns them). The Settings window puts the cells of all its pages in one size group, so that
+    // the second column starts at the same x on every tab (M2.8). Empty when add_row() was not
+    // called.
+    const std::vector<GtkWidget*>& left_cells() const { return left_cells_; }
+
 protected:
     SettingsPage() = default;
+
+    // settings_grid_row(grid, left, control), and `left` goes to the end of left_cells(). A row
+    // that has no control in the second column is made with settings_grid_wide_row() instead.
+    void add_row(GtkGrid* grid, GtkWidget* left, GtkWidget* control) {
+        settings_grid_row(grid, left, control);
+        left_cells_.push_back(left);
+    }
 
     // What load() does: sets the controls from the fields this page owns.
     virtual void show_settings(const EditorSettings& settings) = 0;
@@ -66,6 +81,7 @@ protected:
 private:
     std::function<void()> changed_;
     bool loading_ = false;
+    std::vector<GtkWidget*> left_cells_; // borrowed
 };
 
 } // namespace vermilion::ui

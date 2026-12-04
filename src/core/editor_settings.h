@@ -22,6 +22,10 @@ struct EditorSettings {
     std::string font = settings::kFontDefault;
     // 4 or 8.
     int tab_width = settings::kTabWidthDefault;
+    // A new line starts with the indentation of the line above.
+    bool auto_indent = settings::kAutoIndentDefault;
+    // With the cursor beside a bracket, it and its partner are shaded.
+    bool highlight_matching_brackets = settings::kHighlightMatchingBracketsDefault;
     bool confirm_large_reload = settings::kConfirmLargeReloadDefault;
     // Characters on one line above which opening a file asks first.
     std::uint64_t long_line_limit = settings::kLongLineLimitDefault;
@@ -36,7 +40,8 @@ struct EditorSettings {
 
 inline bool operator==(const EditorSettings& a, const EditorSettings& b) {
     return a.colour_mode == b.colour_mode && a.highlight_current_line == b.highlight_current_line &&
-           a.font == b.font && a.tab_width == b.tab_width &&
+           a.font == b.font && a.tab_width == b.tab_width && a.auto_indent == b.auto_indent &&
+           a.highlight_matching_brackets == b.highlight_matching_brackets &&
            a.confirm_large_reload == b.confirm_large_reload &&
            a.long_line_limit == b.long_line_limit && a.start_choice == b.start_choice &&
            a.start_maximized == b.start_maximized && a.window_width == b.window_width &&

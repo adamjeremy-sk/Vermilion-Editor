@@ -142,6 +142,31 @@ window.vm-settings notebook > header > tabs > tab:checked {
     padding: 3px 10px 1px 10px;
 }
 
+/* Settings window (M2.8): every control on its tabs is as tall as a drop-down. A number box is a
+   white field in the sunken bevel of an entry, its text padded as in an entry, and its - and +
+   are raised buttons as tall as the field. */
+window.vm-settings spinbutton {
+    background-color: @vm_field_bg;
+    background-image: none;
+    color: @vm_field_text;
+    border: none;
+    border-radius: 0;
+    min-height: 0;
+    padding: 0;
+    box-shadow: inset 1px 1px @vm_shadow, inset -1px -1px @vm_highlight,
+        inset 2px 2px @vm_dark_shadow, inset -2px -2px @vm_light;
+}
+
+window.vm-settings spinbutton > text {
+    min-height: 0;
+    padding: 3px 4px;
+}
+
+window.vm-settings spinbutton > button {
+    min-height: 0;
+    padding: 0 6px;
+}
+
 window.vm-main notebook > stack {
     background-color: @vm_chassis;
     padding: 2px;

@@ -1,4 +1,4 @@
-add_executable(vermilion_tests core_version_test.cpp agent_info_test.cpp result_test.cpp redact_test.cpp log_test.cpp document_list_test.cpp text_format_test.cpp text_scan_test.cpp document_list_files_test.cpp open_messages_test.cpp text_format_ids_test.cpp document_list_save_test.cpp save_messages_test.cpp manual_spans_test.cpp manual_page_test.cpp page_history_test.cpp manual_files_test.cpp recovery_file_test.cpp recovery_file_reject_test.cpp recovery_schedule_test.cpp recovery_store_test.cpp recovery_store_files_test.cpp recovery_tracker_test.cpp recovery_tracker_rules_test.cpp recovery_tracker_events_test.cpp recovery_tracker_adopt_test.cpp recovery_offer_test.cpp recovery_question_test.cpp baseline_test.cpp document_list_deleted_test.cpp recovery_answers_test.cpp recovery_blank_test.cpp search_options_test.cpp search_replacement_test.cpp count_text_test.cpp goto_line_test.cpp goto_column_test.cpp search_messages_test.cpp held_events_test.cpp file_hash_test.cpp text_scan_hash_test.cpp settings_file_test.cpp external_change_test.cpp external_messages_test.cpp document_list_encoding_test.cpp recovery_tracker_deleted_test.cpp reload_format_test.cpp external_look_test.cpp external_reload_test.cpp open_arguments_test.cpp open_request_test.cpp open_queue_test.cpp create_questions_test.cpp settings_values_test.cpp colour_mode_test.cpp editor_settings_test.cpp editor_look_test.cpp settings_io_test.cpp manual_table_test.cpp manual_text_test.cpp manual_text_files_test.cpp page_history_forward_test.cpp manual_outline_test.cpp manual_outline_files_test.cpp manual_search_test.cpp manual_search_files_test.cpp manual_results_test.cpp manual_results_files_test.cpp diff_myers_test.cpp diff_engine_test.cpp diff_rows_test.cpp diff_source_test.cpp diff_messages_test.cpp diff_job_test.cpp diff_fill_test.cpp diff_disk_test.cpp diff_recovered_test.cpp diff_arguments_test.cpp start_choice_test.cpp window_size_test.cpp start_settings_test.cpp last_tabs_test.cpp reopen_plan_test.cpp recent_files_test.cpp open_queue_remember_test.cpp file_hash_vh64_test.cpp)
+add_executable(vermilion_tests core_version_test.cpp agent_info_test.cpp result_test.cpp redact_test.cpp log_test.cpp document_list_test.cpp text_format_test.cpp text_scan_test.cpp document_list_files_test.cpp open_messages_test.cpp text_format_ids_test.cpp document_list_save_test.cpp save_messages_test.cpp manual_spans_test.cpp manual_page_test.cpp page_history_test.cpp manual_files_test.cpp recovery_file_test.cpp recovery_file_reject_test.cpp recovery_schedule_test.cpp recovery_store_test.cpp recovery_store_files_test.cpp recovery_tracker_test.cpp recovery_tracker_rules_test.cpp recovery_tracker_events_test.cpp recovery_tracker_adopt_test.cpp recovery_offer_test.cpp recovery_question_test.cpp baseline_test.cpp document_list_deleted_test.cpp recovery_answers_test.cpp recovery_blank_test.cpp search_options_test.cpp search_replacement_test.cpp count_text_test.cpp goto_line_test.cpp goto_column_test.cpp search_messages_test.cpp held_events_test.cpp file_hash_test.cpp text_scan_hash_test.cpp settings_file_test.cpp external_change_test.cpp external_messages_test.cpp document_list_encoding_test.cpp recovery_tracker_deleted_test.cpp reload_format_test.cpp external_look_test.cpp external_reload_test.cpp open_arguments_test.cpp open_request_test.cpp open_queue_test.cpp create_questions_test.cpp settings_values_test.cpp colour_mode_test.cpp editor_settings_test.cpp editor_look_test.cpp settings_io_test.cpp manual_table_test.cpp manual_text_test.cpp manual_text_files_test.cpp page_history_forward_test.cpp manual_outline_test.cpp manual_outline_files_test.cpp manual_search_test.cpp manual_search_files_test.cpp manual_results_test.cpp manual_results_files_test.cpp diff_myers_test.cpp diff_engine_test.cpp diff_rows_test.cpp diff_source_test.cpp diff_messages_test.cpp diff_job_test.cpp diff_fill_test.cpp diff_disk_test.cpp diff_recovered_test.cpp diff_arguments_test.cpp start_choice_test.cpp window_size_test.cpp start_settings_test.cpp last_tabs_test.cpp reopen_plan_test.cpp recent_files_test.cpp open_queue_remember_test.cpp file_hash_vh64_test.cpp editing_settings_test.cpp)
 target_link_libraries(vermilion_tests PRIVATE
     GTest::gtest_main
     vermilion_core
@@ -370,6 +370,7 @@ gtest_discover_tests(vermilion_system_theme_tests)
 # The Settings window shell on a real display (the tests skip without one): a fake page stands for
 # the real ones.
 add_executable(vermilion_settings_window_tests settings_window_test.cpp settings_window_size_test.cpp
+    settings_window_columns_test.cpp settings_page_layout_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/settings_window.cpp)
 target_link_libraries(vermilion_settings_window_tests PRIVATE
     GTest::gtest_main
@@ -381,6 +382,7 @@ gtest_discover_tests(vermilion_settings_window_tests)
 
 # The Appearance tab on a real display (the tests skip without one).
 add_executable(vermilion_settings_page_appearance_tests settings_page_appearance_test.cpp settings_page_appearance_start_test.cpp
+    settings_page_appearance_layout_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/settings_page_appearance.cpp)
 target_link_libraries(vermilion_settings_page_appearance_tests PRIVATE
     GTest::gtest_main
@@ -391,7 +393,7 @@ target_link_libraries(vermilion_settings_page_appearance_tests PRIVATE
 gtest_discover_tests(vermilion_settings_page_appearance_tests)
 
 # The Editor and Files tabs on a real display (the tests skip without one).
-add_executable(vermilion_settings_page_editor_tests settings_page_editor_test.cpp
+add_executable(vermilion_settings_page_editor_tests settings_page_editor_test.cpp settings_page_editing_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/settings_page_editor.cpp)
 target_link_libraries(vermilion_settings_page_editor_tests PRIVATE
     GTest::gtest_main
@@ -402,6 +404,7 @@ target_link_libraries(vermilion_settings_page_editor_tests PRIVATE
 gtest_discover_tests(vermilion_settings_page_editor_tests)
 
 add_executable(vermilion_settings_page_files_tests settings_page_files_test.cpp settings_page_files_start_test.cpp
+    settings_page_files_layout_test.cpp
     ${CMAKE_SOURCE_DIR}/src/ui/settings_page_files.cpp)
 target_link_libraries(vermilion_settings_page_files_tests PRIVATE
     GTest::gtest_main
@@ -410,6 +413,22 @@ target_link_libraries(vermilion_settings_page_files_tests PRIVATE
     vermilion_warnings
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_settings_page_files_tests)
+
+# The Settings window with its three tabs and the program's stylesheet on a real display (the tests
+# skip without one): the heights of its controls (M2.8).
+add_executable(vermilion_settings_look_tests settings_look_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/settings_window.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/settings_page_appearance.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/settings_page_editor.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/settings_page_files.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/style.cpp)
+target_link_libraries(vermilion_settings_look_tests PRIVATE
+    GTest::gtest_main
+    vermilion_core
+    vermilion_gtkx
+    vermilion_resources
+    vermilion_warnings)
+gtest_discover_tests(vermilion_settings_look_tests)
 
 # The main window's start size on a real display (the tests skip without one).
 add_executable(vermilion_start_size_tests start_size_test.cpp

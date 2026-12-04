@@ -1,49 +1,62 @@
 # Settings
 
 ## Opening the Settings window
-Tools → Settings… or Ctrl+Comma (Ctrl+,) opens the Settings window. It has three tabs, Appearance, Editor and Files,
-and three buttons:
+Tools → Settings… or Ctrl+Comma (Ctrl+,) opens the Settings window, which has three tabs, Appearance, Editor and
+Files, and three buttons:
 
-- **OK** applies the changes and closes the window.
-- **Apply** applies the changes and keeps the window open. It is greyed out until something has changed.
-- **Cancel** closes the window and throws the changes away. Esc and the window's close button do the same.
+- **OK** applies every modification and closes the window.
+- **Apply** applies every modification and keeps the window open; it remains unavailable (greyed out) until something
+  has actually changed.
+- **Cancel** closes the window and discards every modification, exactly as Esc and the window's close button do.
 
-Nothing changes in the program until you press Apply or OK. After that the change shows within a moment, with no
-restart. The three start settings (Start maximized, Starting window size and When Vermilion starts) are saved the same
-way but act at the next start: the open window keeps its size. The window reads the settings file again every time it
-opens.
+Each tab arranges its settings in two columns: the left column holds every label or check box, and the right column
+holds the control that belongs to it, if any, aligned at an identical horizontal position on all three tabs.
+
+Nothing in the application changes until you press Apply or OK; afterwards every modification becomes visible
+immediately, without a restart. The three start settings (Start maximized, the window dimensions beside it, and On
+start) are saved identically but take effect only at the following start, so the open window retains its present size.
+The window reads the settings file again whenever it opens.
 
 ## Appearance
-- **Colour mode** is Light, Dark or Follow system. Follow system, the default, uses the desktop's own light or dark
-  setting and follows it when it changes; on a desktop without one, a GTK theme whose name ends in "-dark" counts as
-  dark. Light and Dark can always be chosen by hand. The colours of the editor text follow the mode.
-- **Highlight the current line** shades the line the cursor is on. It is on by default.
-- **Use the system monospace font** is on by default: the editor uses the desktop's monospace font. The font button is
-  greyed out while the box is on, and shows Monospace 12, the system's generic monospace font. Turn the box off
-  and that is the font you get first; choose another with the font button. Only fixed-width fonts are offered.
-- The Compare window follows the colour mode and the editor font too, and uses the tab width of the Editor tab (see
-  [Comparing with the file on disk](comparing-with-disk.md)).
-- **Start maximized** opens the window maximized at the next start. It is off by default.
-- **Starting window size** is the width and height in pixels that the window opens at, and returns to when you
-  un-maximize it: 1100 x 700 by default, from 640 x 400 to 7680 x 4320. A size larger than the screen is made smaller to
-  fit it. **Use current size** puts the window's present size in the two boxes; it is greyed out while the window is
-  maximized. See [The window and tabs](window-and-tabs.md).
+- **Colour mode** is Light, Dark or Follow system. Follow system, the default, adopts the desktop's own light or dark
+  preference and follows it whenever it changes; on a desktop without such a preference, a GTK theme whose name ends
+  in "-dark" counts as dark. Light and Dark are always available, and the colours of the editor's text follow the mode
+  automatically.
+- **Highlight current line**, on by default, shades the line that currently contains the cursor.
+- **Use system font**, on by default, gives the editor the desktop's monospace font; the font button beside it is then
+  unavailable and displays Monospace 12, the system's generic monospace family. Turning the box off makes that family
+  the initial font, and the font button, which offers exclusively fixed-width fonts, selects another.
+- **Start maximized**, off by default, opens the window maximized at the following start.
+- The two number boxes beside Start maximized specify, in pixels, the width and height at which the window opens and
+  to which it returns whenever you un-maximize it: 1100 x 700 by default, anywhere from 640 x 400 to 7680 x 4320.
+  Vermilion automatically reduces a size larger than the screen until it fits. **Use current size** copies the
+  window's present dimensions into the two boxes and is unavailable while the window is maximized; see [The window and
+  tabs](window-and-tabs.md).
+- The Compare window likewise follows the colour mode and the editor font, and applies the tab width of the Editor
+  tab; see [Comparing with the file on disk](comparing-with-disk.md).
 
 ## Editor
-- **Tab width** is 4 or 8. The Tab key inserts that many spaces. The status bar shows the width as "Tab Width".
+- **Tab width** is 4 or 8; the Tab key inserts exactly that many spaces, and the status bar displays the width as "Tab
+  Width".
+- **Auto-indent**, on by default, begins every new line that Enter creates with the identical spaces and tabs that
+  begin the previous line, whereas Shift+Enter always starts at the left edge, without indentation; see [Edit
+  commands](edit-commands.md).
+- **Matching brackets**, off by default, shades the bracket beside the cursor together with its corresponding partner;
+  the Compare window never shades either, whatever this setting specifies.
 
 ## Files
-- **Ask before reloading a large file (over 10 MB) from disk** is the same setting as "Do not ask again" in the
-  question that File → Reload from Disk asks for a large file; see [Files changed on disk](files-changed-on-disk.md).
-- **Ask before opening a file with a line longer than … characters** sets when Vermilion asks "Open Anyway" or "Cancel"
-  before it opens a file; see [Opening and saving files](open-and-save.md). The number is from 10,000 to 5,000,000. The
-  default is 350,000. The Compare window uses the same number: it does not compare a side with a longer line.
-- **When Vermilion starts** is Open a blank page, the default (a new "Untitled 1"), or Reopen the tabs from last time
-  (the files that were open in tabs when you last quit). See [The window and tabs](window-and-tabs.md).
+- **On start** is either Blank page, the default, which creates an empty "Untitled 1", or Reopen last tabs, which
+  reopens every file that occupied a tab at the previous quit; see [The window and tabs](window-and-tabs.md).
+- **Long line limit** is the maximum number of characters that an individual line may contain before Vermilion asks
+  "Open Anyway" or "Cancel" ahead of opening its file (see [Opening and saving files](open-and-save.md)): any number
+  from 10,000 to 5,000,000, with 350,000 as the default. The Compare window applies the identical limit and refuses to
+  compare a side with a longer line.
+- **Ask before reloading files over 10 MB** is the same setting as "Do not ask again" in the confirmation that File →
+  Reload from Disk displays for an enormous file; see [Files changed on disk](files-changed-on-disk.md).
 
 ## The settings file
-The settings are kept in `~/.config/vermilion/settings.ini` (or under `$XDG_CONFIG_HOME`). Vermilion writes only the
-keys that differ from the defaults, and keeps the keys and groups it does not know.
+The settings reside in `~/.config/vermilion/settings.ini` (or under `$XDG_CONFIG_HOME`); Vermilion writes exclusively
+the keys whose values differ from their defaults, and preserves every key and group that it does not recognise.
 
 | Group | Key | Values | Default |
 |---|---|---|---|
@@ -51,6 +64,8 @@ keys that differ from the defaults, and keeps the keys and groups it does not kn
 | `[appearance]` | `highlight_current_line` | `true`, `false` | `true` |
 | `[editor]` | `font` | a font name such as `DejaVu Sans Mono 11`; empty means the system monospace font | empty (the system monospace font) |
 | `[editor]` | `tab_width` | `4`, `8` | `4` |
+| `[editor]` | `auto_indent` | `true`, `false` | `true` |
+| `[editor]` | `highlight_matching_brackets` | `true`, `false` | `false` |
 | `[files]` | `confirm_large_reload` | `true`, `false` | `true` |
 | `[files]` | `long_line_limit` | 10000 to 5000000 | 350000 |
 | `[files]` | `on_start` | `blank_page`, `reopen_tabs` | `blank_page` |
@@ -58,19 +73,20 @@ keys that differ from the defaults, and keeps the keys and groups it does not kn
 | `[window]` | `width` | 640 to 7680 | 1100 |
 | `[window]` | `height` | 400 to 4320 | 700 |
 
-A value that is not allowed is replaced by the default (a number outside its range is moved to the nearest end). A
-settings file that cannot be read is ignored for that run and replaced by a new one the next time you apply a change
-(the old one is kept as `settings.ini.bad`). If the file cannot be written, the status bar says "Could not save the
-settings" and the program goes on with the new values until it is closed.
+An invalid value is replaced by its default, and a number outside its permitted range moves to the nearest end of that
+range. A settings file that cannot be read is ignored for that run and replaced by a new one the next time you apply a
+modification, with the previous file preserved as `settings.ini.bad`; if the file cannot be written, the status bar
+reports "Could not save the settings" and the application continues with the new values until it closes.
 
 ## What Vermilion remembers
-The tabs of the last quit are not a setting. They are kept in `~/.local/state/vermilion/state.ini` (or under
-`$XDG_STATE_HOME`), written at every quit whatever When Vermilion starts says, so choosing Reopen the tabs from last
-time later brings back the tabs of the last quit.
+The tabs of the last quit are not a setting: Vermilion records them in `~/.local/state/vermilion/state.ini` (or under
+`$XDG_STATE_HOME`) at every quit, whatever On start specifies, so selecting Reopen last tabs afterwards restores the
+tabs of the most recent quit.
 
-The list of File → Open Recent is kept in the same file, saved every time it changes (see
-[Opening and saving files](open-and-save.md)). If it cannot be saved, the status bar says "Could not keep the recent
-files" and the reason, once while Vermilion runs; the menu still shows the list until Vermilion closes.
+The same file holds the list of File → Open Recent, saved every time it changes (see [Opening and saving
+files](open-and-save.md)); when it cannot be saved, the status bar reports "Could not keep the recent files" with the
+reason, once per session, and the menu continues to display the list until Vermilion closes.
 
-A state file that cannot be read reopens nothing and gives an empty recent list, and it is kept as `state.ini.bad`
-the next time Vermilion writes the file. The window's size and place and the cursor's line are not remembered.
+An unreadable state file reopens nothing and yields an empty recent list, and Vermilion preserves it as
+`state.ini.bad` the next time it writes the file. Vermilion remembers neither the window's size and position nor the
+cursor's line.

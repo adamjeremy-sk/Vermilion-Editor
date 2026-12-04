@@ -27,9 +27,9 @@
 - **When the bar goes back.** Only when the work to 1.0 grows (a gate is added, or a size still to come is raised) or a finished gate measures smaller than its size at its review. The Now line says when and why; the first time was 2026-12-02, when M2.8 to M2.10 were added.
 - **The bar** is updated with the Done column at every gate commit, and the same line is in README.md.
 - **Shares** (375 points): M0 15 (4%) · M1 19 (5%) · M2 99 (26%) · M3 29 (8%) · M4 20 (5%) · M5 93 (25%) · M6 40 (11%) · M7 31 (8%) · M8 19 (5%) · M9 10 (3%).
-- **Now**: 120 of 375 points (M0 15, M1 19, M2 86 of 99), 32.0%, shown as 32% (M2.7d done 2026-12-03; the bar went back from 30% to 29% when M2.8 to M2.10 were added on 2026-12-02).
+- **Now**: 122 of 375 points (M0 15, M1 19, M2 88 of 99), 32.5%, shown as 32% (M2.8 done 2026-12-03; the bar went back from 30% to 29% when M2.8 to M2.10 were added on 2026-12-02).
 
-**Progress**: `██████░░░░░░░░░░░░░░` 32% of the work to 1.0 · M0 and M1 done · M2 (Editor) 86% done, 4 gates to go
+**Progress**: `██████░░░░░░░░░░░░░░` 32% of the work to 1.0 · M0 and M1 done · M2 (Editor) 88% done, 3 gates to go
 
 ## Versions
 | Version | Contents | Milestones |
@@ -91,7 +91,7 @@ Revised at the M0 review (2026-11-07): pure logic only, in `src/ctxmon/core` (no
 | M1.7c | `vram` `read_file` reads only ordinary files of at most 64 bytes, found by reading (sysfs reports 4096 for every file); anything else counts as missing; four `vram` tests on a temporary tree; two `log_tokens` and two `timing` tests (1 MB lines, huge numbers) | 117 tests passing | Qwen | Tiny | ☑ 2026/11/10 ¶ |
 
 ## M2: Editor (v0.1.0, the first release: the light editor)
-**Status**: ☐ · Size: 99 points, 26% of the work; 86 points done (86%)
+**Status**: ☐ · Size: 99 points, 26% of the work; 88 points done (88%)
 
 **Before any UI gate:** the first gate that builds UI (M2.1, and again before the ctxmon window M6.5) is preceded by a talk with Adam about his UI specifications; no UI prompt is written before that.
 The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md section 7.10 and the HANDOFF.md decision log. The right-hand stack and sidebar (M3) and the ctxmon window (M6.5) get their own talks.
@@ -115,7 +115,7 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 | M2.7b | *Not used*: the light program's number until 2026-12-02; it is M2.11 since, so that the gates of M2 read in order (Adam) | | | | |
 | M2.7c Δ | File → Open Recent: the last six files opened, newest first, kept in `state.ini`; Clear Recent | Opens a recent file; Save As puts the new name on top; a gone file is named and leaves the list | Orchestrator plans, Qwen codes | Medium | ☑ 2026/12/03 \*\*\* |
 | M2.7d Δ | Our own 64-bit file hash (`vh64`) in place of the vendored xxHash, behind the same functions; `third_party/` and its licence text deleted | Pinned values; one-byte changes and block splits; `reuse lint`: no unused or missing licence | Orchestrator plans, Qwen codes | Tiny | ☑ 2026/12/03 ††† |
-| M2.8 Δ | Auto-indent and bracket matching: two check boxes on the Editor tab of Settings, auto-indent on and bracket matching off by default | A new line keeps the indentation of the line above; brackets are shaded only when the box is ticked | Orchestrator plans, Qwen codes | Small | ☐ |
+| M2.8 Δ | Auto-indent and bracket matching (Editor tab check boxes); the Settings window in two columns, controls as tall as a drop-down, short labels (amendments) | A new line keeps the indentation of the line above; brackets are shaded only when the box is ticked | Orchestrator plans, Qwen codes | Small | ☑ 2026/12/03 ‡‡‡ |
 | M2.9 Δ | Spell checking with libspelling, switched on and off in Settings; design talk first | Misspelt words are underlined, with suggestions on right-click; switched off, nothing is underlined | Design talk, then plan first | Medium | ☐ |
 | M2.10 Δ | Printing: File → Print through GtkSourceView and GTK's print dialog; design talk first | A document prints as the talk decides | Design talk, then plan first | Medium | ☐ |
 | M2.11 Δ | The light program `vermilion` (ARCHITECTURE.md 7.12). It is the first release, v0.1.0, so the gate opens with a discussion of how to distribute it, and M2 ends with the release | Opens text files from the file manager; the link check passes; Adam measures startup with and without the warm-ups (ARCHITECTURE.md 5). **◆ DOGFOOD 1: `vermilion` replaces gedit and Mousepad on Adam's system** | Orchestrator plans, Qwen codes | Large | ☐ |

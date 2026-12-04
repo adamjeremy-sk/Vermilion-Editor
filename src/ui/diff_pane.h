@@ -74,8 +74,9 @@ public:
     // diff_shade_colours() and its band colours to diff_band_colours() of that scheme, and the
     // view's tab width, and the marker tag of the buffer shown and of the buffer being filled to
     // the text colour diff_marker_text_colour() of that scheme with the paint's new Marker colour
-    // behind it (set_marker_colours); then redraws. The current-line band of the look is not used
-    // (the panes never show it), nor its font (the class gives it).
+    // behind it (set_marker_colours); then redraws. The current-line band, the auto-indent and the
+    // bracket shading of the look are not used (the panes never show a band, take no typing and
+    // never shade brackets), nor its font (the class gives it).
     void apply_look(const EditorLook& look);
 
     // The language of the texts shown from the next show() on: guess_source_language(file)

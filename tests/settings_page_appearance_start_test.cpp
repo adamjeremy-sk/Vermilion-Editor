@@ -81,10 +81,9 @@ TEST_F(AppearancePageStartTest, TheNewControlsAreOnThePageWithTheirLabels) {
     EXPECT_EQ(std::string(gtk_button_get_label(GTK_BUTTON(page_->use_size_button()))),
               std::string("Use c_urrent size"));
     EXPECT_TRUE(gtk_button_get_use_underline(GTK_BUTTON(page_->use_size_button())));
+    // Since M2.8 "Start maximized" names the row: the width has no label of its own.
     GList* labels = gtk_widget_list_mnemonic_labels(page_->width_spin()); // ours to free
-    ASSERT_EQ(g_list_length(labels), 1u);
-    EXPECT_EQ(std::string(gtk_label_get_label(GTK_LABEL(labels->data))),
-              std::string("Starting window si_ze:"));
+    EXPECT_EQ(g_list_length(labels), 0u);
     g_list_free(labels);
 }
 

@@ -19,20 +19,20 @@
 
 namespace vermilion::ui {
 
-// The fields colour_mode, highlight_current_line and font of EditorSettings. Controls (design of
-// M2.5): a drop-down with Light, Dark and Follow system; a check box "Highlight the current line";
-// a check box "Use the system monospace font" and a font button, which is disabled while that box
-// is checked. The font dialog lists monospace fonts only. Below them (design of M2.7), the fields
-// start_maximized, window_width and window_height, which act at the next start: a check box "Start
-// maximized"; a row "Starting window size:" with a number box for the width, "x", one for the
-// height (each running between its bounds in settings_keys.h), "pixels", and a button "Use current
-// size", which puts the size of the last show_window_size() into the two boxes and is disabled
-// while that size is nothing.
+// The fields colour_mode, highlight_current_line and font of EditorSettings (design of M2.5), and
+// start_maximized, window_width and window_height, which act at the next start (design of M2.7), in
+// two columns (M2.8). The row "Colour mode:" with a drop-down of Light, Dark and Follow system;
+// then the check boxes: "Highlight current line" alone on its row; "Use system font" (the
+// system's monospace font) with the font button beside it, which is disabled while the box is
+// checked (the font dialog lists monospace fonts only); "Start maximized" with, beside it, a number
+// box for the width, "x", one for the height (each running between its bounds in settings_keys.h),
+// "pixels" and a button "Use current size", which puts the size of the last show_window_size() into
+// the two boxes and is disabled while that size is nothing.
 class AppearancePage : public SettingsPage {
 public:
     AppearancePage();
 
-    GtkWidget* widget() const override { return column_; }
+    GtkWidget* widget() const override { return grid_; }
     void store(EditorSettings& settings) const override;
     void show_window_size(const std::optional<WindowSize>& size) override;
 
@@ -70,12 +70,13 @@ private:
     std::string font_text() const;
     // Enables the font button exactly when the system font box is not checked.
     void update_font_sensitivity();
-    // The row "Starting window size:" with its two number boxes and the button. Floating.
+    // The box beside "Start maximized": the two number boxes, "x", "pixels" and the button.
+    // Floating.
     GtkWidget* build_size_row();
     // The button "Use current size": puts size_ into the two number boxes; nothing without a size.
     void use_current_size();
 
-    GtkWidget* column_ = nullptr; // the widgets are borrowed; the page's widget owns them
+    GtkWidget* grid_ = nullptr; // the widgets are borrowed; the page's widget owns them
     GtkWidget* colour_ = nullptr;
     GtkWidget* highlight_ = nullptr;
     GtkWidget* system_font_ = nullptr;

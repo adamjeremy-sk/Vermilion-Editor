@@ -18,7 +18,9 @@ constexpr int kButtonSpacing = 6;
 } // namespace
 
 SettingsWindow::SettingsWindow(GtkWindow* parent, Host host)
-    : host_(std::move(host)), window_(GTK_WINDOW(gtk_window_new())) { // GTK owns the window
+    : host_(std::move(host)), window_(GTK_WINDOW(gtk_window_new())), // GTK owns the window
+      left_column_(gtkx::ObjectPtr<GtkSizeGroup>::adopt(
+          gtk_size_group_new(GTK_SIZE_GROUP_HORIZONTAL))) { // full reference; the group is ours
     build(parent);
     connect_signals();
     connect_keys();
@@ -96,6 +98,9 @@ void SettingsWindow::connect_keys() {
 
 void SettingsWindow::add_page(const std::string& title, std::unique_ptr<SettingsPage> page) {
     page->set_changed([this] { on_page_changed(); });
+    for (GtkWidget* cell : page->left_cells()) {
+        gtk_size_group_add_widget(left_column_.get(), cell);
+    }
     GtkWidget* label = gtk_label_new(title.c_str()); // floating; the notebook takes it over
     gtk_notebook_append_page(GTK_NOTEBOOK(notebook_), page->widget(), label);
     pages_.push_back(std::move(page));

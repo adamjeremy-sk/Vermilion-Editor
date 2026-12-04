@@ -16,17 +16,17 @@
 
 namespace vermilion::ui {
 
-// The fields confirm_large_reload and long_line_limit of EditorSettings: a check box "Ask before
-// reloading a large file (over 10 MB) from disk" and a number box for the length of a line, in
-// characters, above which opening a file asks first. The number box runs from
-// settings::kLongLineLimitMin to settings::kLongLineLimitMax. Below them (design of M2.7), the
-// field start_choice: a drop-down "When Vermilion starts" with "Open a blank page" and "Reopen the
-// tabs from last time"; it acts at the next start.
+// The fields start_choice (design of M2.7; it acts at the next start), long_line_limit and
+// confirm_large_reload of EditorSettings, in two columns (M2.8): the row "On start:" with a
+// drop-down of "Blank page" and "Reopen last tabs"; the row "Long line limit:" with a number box
+// for the length of a line, in characters, above which opening a file asks first (it runs from
+// settings::kLongLineLimitMin to settings::kLongLineLimitMax), and "characters"; then the check
+// box "Ask before reloading files over 10 MB" alone on its row.
 class FilesSettingsPage : public SettingsPage {
 public:
     FilesSettingsPage();
 
-    GtkWidget* widget() const override { return column_; }
+    GtkWidget* widget() const override { return grid_; }
     void store(EditorSettings& settings) const override;
 
     // Where each start choice stands in the drop-down: BlankPage 0, ReopenTabs 1.
@@ -43,7 +43,7 @@ protected:
     void show_settings(const EditorSettings& settings) override;
 
 private:
-    GtkWidget* column_ = nullptr; // the widgets are borrowed; the page's widget owns them
+    GtkWidget* grid_ = nullptr; // the widgets are borrowed; the page's widget owns them
     GtkWidget* confirm_ = nullptr;
     GtkWidget* limit_ = nullptr;
     GtkWidget* start_ = nullptr;

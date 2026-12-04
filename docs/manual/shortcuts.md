@@ -39,11 +39,14 @@
 | Ctrl+F | In the Compare window: Find in one side |
 | Escape | In the Compare window: close it, and its Find window |
 
-The editor's own keys (arrows, Home, End, Page Up, Page Down, Ctrl+Home, Ctrl+End, and Shift with any of them to select)
-work as in other GTK text editors.
+The editor's own navigation keys (the arrows, Home, End, Page Up, Page Down, Ctrl+Home and Ctrl+End, and Shift
+together with any of them to extend the selection) behave identically to those of every other GTK text editor.
 
 ## Mouse
-- Middle click on a tab: close it.
-- Mouse wheel over the tabs: next or previous tab (it stops at the first and the last).
-- Drag a tab: move it.
-- Click a grey "unchanged lines" row in the Compare window: show those lines on both sides.
+- A middle click on a tab closes it, exactly like its × button, including the usual question about unsaved
+  modifications.
+- The mouse wheel above the tabs activates the next or the previous tab, stopping at the first and the last instead of
+  wrapping around.
+- Dragging a tab moves it to another position in the tab strip, and the remaining tabs move aside accordingly.
+- Clicking a grey "unchanged lines" row in the Compare window reveals those lines on both sides simultaneously,
+  exactly as Show All does for every folded run.
