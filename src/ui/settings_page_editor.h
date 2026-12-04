@@ -14,15 +14,15 @@
 
 namespace vermilion::ui {
 
-// The fields tab_width, auto_indent and highlight_matching_brackets of EditorSettings, in this
-// order: a drop-down with "4 spaces" and "8 spaces" (the Tab key inserts that many spaces, M2.5
-// design) and its note; the check box "Auto-indent new lines" and a note that Shift+Enter starts a
-// new line without indentation; the check box "Highlight matching brackets" (M2.8).
+// The fields tab_width, auto_indent and highlight_matching_brackets of EditorSettings, in two
+// columns (M2.8): the row "Tab width:" with a drop-down of "4 spaces" and "8 spaces" (the Tab key
+// inserts that many spaces, M2.5 design), then the check boxes "Auto-indent new lines" and
+// "Highlight matching brackets", each alone on its row. No notes: the manual says what they do.
 class EditorSettingsPage : public SettingsPage {
 public:
     EditorSettingsPage();
 
-    GtkWidget* widget() const override { return column_; }
+    GtkWidget* widget() const override { return grid_; }
     void store(EditorSettings& settings) const override;
 
     // Where each width stands in the drop-down: 4 is 0 and 8 is 1; any other width gives 0.
@@ -39,7 +39,7 @@ protected:
     void show_settings(const EditorSettings& settings) override;
 
 private:
-    GtkWidget* column_ = nullptr; // the widgets are borrowed; the page's widget owns them
+    GtkWidget* grid_ = nullptr; // the widgets are borrowed; the page's widget owns them
     GtkWidget* dropdown_ = nullptr;
     GtkWidget* auto_indent_ = nullptr;
     GtkWidget* brackets_ = nullptr;

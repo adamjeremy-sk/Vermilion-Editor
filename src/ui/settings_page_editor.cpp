@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The Editor tab: builds its drop-down and two check boxes and maps them to the settings.
+// The Editor tab: lays out its drop-down and two check boxes and maps them to the settings.
 
 #include "ui/settings_page_editor.h"
 
@@ -17,23 +17,16 @@ int EditorSettingsPage::tab_width_at(unsigned index) {
 }
 
 EditorSettingsPage::EditorSettingsPage() {
-    column_ = settings_column(); // floating; the notebook of the window takes it over
+    grid_ = settings_grid(); // floating; the window's notebook takes it over
     const char* const widths[] = {"4 spaces", "8 spaces", nullptr};
-    dropdown_ = gtk_drop_down_new_from_strings(widths); // floating; the row takes it over
-    gtk_box_append(GTK_BOX(column_), settings_row("_Tab width:", dropdown_));
-    GtkWidget* note = gtk_label_new("The Tab key inserts this many spaces."); // floating
-    gtk_label_set_xalign(GTK_LABEL(note), 0.0F);
-    gtk_box_append(GTK_BOX(column_), note);
+    dropdown_ = gtk_drop_down_new_from_strings(widths); // floating; the grid takes it over
+    add_row(GTK_GRID(grid_), settings_label("_Tab width:", dropdown_), dropdown_);
     auto_indent_ = gtk_check_button_new_with_mnemonic(
-        "Auto-_indent new lines"); // floating; column_ takes it over
-    gtk_box_append(GTK_BOX(column_), auto_indent_);
-    GtkWidget* indent_note =
-        gtk_label_new("Shift+Enter starts a new line without indentation."); // floating
-    gtk_label_set_xalign(GTK_LABEL(indent_note), 0.0F);
-    gtk_box_append(GTK_BOX(column_), indent_note);
+        "Auto-_indent new lines"); // floating; the grid takes it over
+    settings_grid_wide_row(GTK_GRID(grid_), auto_indent_);
     brackets_ = gtk_check_button_new_with_mnemonic(
-        "Highlight _matching brackets"); // floating; column_ takes it over
-    gtk_box_append(GTK_BOX(column_), brackets_);
+        "Highlight _matching brackets"); // floating; the grid takes it over
+    settings_grid_wide_row(GTK_GRID(grid_), brackets_);
 
     signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
         dropdown_, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));

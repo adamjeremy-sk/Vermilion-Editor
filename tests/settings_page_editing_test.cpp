@@ -10,6 +10,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "core/editor_settings.h"
 #include "ui/settings_page_editor.h"
@@ -20,6 +21,16 @@ using vermilion::EditorSettings;
 using vermilion::ui::EditorSettingsPage;
 
 bool g_display = false;
+
+// Where `child` sits in `grid`: its column, its row and its width in cells.
+std::vector<int> cell_of(GtkWidget* grid, GtkWidget* child) {
+    int column = -1;
+    int row = -1;
+    int width = 0;
+    int height = 0;
+    gtk_grid_query_child(GTK_GRID(grid), child, &column, &row, &width, &height);
+    return {column, row, width};
+}
 
 class EditingPageTest : public ::testing::Test {
 protected:
@@ -57,21 +68,27 @@ protected:
     int changes_ = 0;
 };
 
-TEST_F(EditingPageTest, TheBoxesComeAfterTheTabWidthInOrder) {
-    GtkWidget* child = gtk_widget_get_first_child(page_->widget()); // borrowed
-    ASSERT_NE(child, nullptr);
-    EXPECT_TRUE(gtk_widget_is_ancestor(page_->tab_width_dropdown(), child));
-    child = gtk_widget_get_next_sibling(child); // the tab width's note
-    ASSERT_TRUE(GTK_IS_LABEL(child));
-    child = gtk_widget_get_next_sibling(child);
-    EXPECT_EQ(child, page_->auto_indent_check());
-    child = gtk_widget_get_next_sibling(child);
-    ASSERT_TRUE(GTK_IS_LABEL(child));
-    EXPECT_EQ(std::string(gtk_label_get_label(GTK_LABEL(child))),
-              std::string("Shift+Enter starts a new line without indentation."));
-    child = gtk_widget_get_next_sibling(child);
-    EXPECT_EQ(child, page_->brackets_check());
-    EXPECT_EQ(gtk_widget_get_next_sibling(child), nullptr);
+TEST_F(EditingPageTest, TheTabWidthRowComesFirstAndTheBoxesFollowAlone) {
+    GtkWidget* grid = page_->widget();
+    ASSERT_TRUE(GTK_IS_GRID(grid));
+    ASSERT_EQ(page_->left_cells().size(), 1u);
+    GtkWidget* label = page_->left_cells()[0];
+    ASSERT_TRUE(GTK_IS_LABEL(label));
+    EXPECT_EQ(std::string(gtk_label_get_label(GTK_LABEL(label))), std::string("_Tab width:"));
+    EXPECT_EQ(gtk_label_get_mnemonic_widget(GTK_LABEL(label)), page_->tab_width_dropdown());
+    EXPECT_EQ(cell_of(grid, label), std::vector<int>({0, 0, 1}));
+    EXPECT_EQ(cell_of(grid, page_->tab_width_dropdown()), std::vector<int>({1, 0, 1}));
+    EXPECT_EQ(cell_of(grid, page_->auto_indent_check()), std::vector<int>({0, 1, 2}));
+    EXPECT_EQ(cell_of(grid, page_->brackets_check()), std::vector<int>({0, 2, 2}));
+}
+
+TEST_F(EditingPageTest, TheTabHasNoNotes) {
+    int children = 0;
+    for (GtkWidget* child = gtk_widget_get_first_child(page_->widget()); child != nullptr;
+         child = gtk_widget_get_next_sibling(child)) {
+        ++children;
+    }
+    EXPECT_EQ(children, 4);
 }
 
 TEST_F(EditingPageTest, TheBoxesHaveTheirLabelsAndAccessLetters) {
