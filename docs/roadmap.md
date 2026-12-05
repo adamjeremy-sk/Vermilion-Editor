@@ -2,7 +2,7 @@
 
 **Status**: rewritten on 2026-11-05 for the greenfield plan, this is the only live roadmap, because the old claude.ai Roadmap Doc is obsolete; the architecture is described in ARCHITECTURE.md, and the working process in AI_ONBOARDING.md and AGENTS.md.
 
-**Line rule**: no line of this file exceeds 60 words, except the M2.9 row, which carries the DOGFOOD 1 note (Adam, 2026-11-29), so every gate's row stays short and its longer detail and notes belong in `docs/gate-details.md`. The check `awk 'NF > 60' docs/roadmap.md` prints only the M2.9 row.
+**Line rule**: no line of this file exceeds 60 words, except the row that carries the DOGFOOD 1 note (Adam, 2026-11-29; M2.9b since 2026-12-04), so every gate's row stays short and its longer detail and notes belong in `docs/gate-details.md`. The check `awk 'NF > 60' docs/roadmap.md` prints at most that row.
 
 ## How this plan works
 
@@ -47,7 +47,7 @@
 - **Tags**: a version is tagged when the last milestone of its row closes, at that milestone's review (AI_ONBOARDING.md section 2, item 7), and the program's version string in `CMakeLists.txt` and `src/core/version.cpp`, still 0.0.1, is raised at every tag.
 - **The first release (Adam, 2026-12-02)**: v0.1.0 is the light editor `vermilion` alone, released when M2 closes, with its distribution decided on 2026-12-04 (ARCHITECTURE.md 7.12) and its packaging built in M2.9b, and the IDE follows in v0.2.0 (M3 and M4).
 - **Dogfooding markers (◆)**: four gates mark the points at which Adam starts building Vermilion with Vermilion, each set on the date given:
-  - DOGFOOD 1 at M2.9: the light editor `vermilion` replaces gedit and Mousepad on Adam's system (set 2026-11-11)
+  - DOGFOOD 1 at M2.9b: the light editor `vermilion`, installed from the PPA, replaces gedit and Mousepad on Adam's system (set 2026-11-11; moved from M2.9 on 2026-12-04)
   - DOGFOOD 2 at M4.3: Vermilion builds itself (set 2026-11-05)
   - DOGFOOD 3 at M4.5: Vermilion is the primary editor for this repository
   - DOGFOOD 4 at M5.7b (set 2026-11-13): the built-in agent, with its permission engine, tools, staged edits, loop, diff engine, whole-turn revert, chat and pending-changes bar, is tried against local llama.cpp, while CLion with OpenCode remains the primary agent until Adam judges the built-in one good enough.
@@ -118,8 +118,8 @@ The talk for the M2 window, held on 2026-11-10, produced ARCHITECTURE.md section
 | M2.7c Δ | File → Open Recent: the last six files opened, newest first, kept in `state.ini`; Clear Recent | Opens a recent file; Save As puts the new name on top; a gone file is named and leaves the list | Orchestrator plans, Qwen codes | Medium | ☑ 2026/12/03 \*\*\* |
 | M2.7d Δ | Our own 64-bit file hash (`vh64`) in place of the vendored xxHash, behind the same functions; `third_party/` and its licence text deleted | Pinned values; one-byte changes and block splits; `reuse lint`: no unused or missing licence | Orchestrator plans, Qwen codes | Tiny | ☑ 2026/12/03 ††† |
 | M2.8 Δ | Auto-indent and bracket matching (Editor tab check boxes); the Settings window in two columns, controls as tall as a drop-down, short labels (amendments) | A new line keeps the indentation of the line above; brackets are shaded only when the box is ticked | Orchestrator plans, Qwen codes | Small | ☑ 2026/12/03 ‡‡‡ |
-| M2.9 Δ | The light program `vermilion` (ARCHITECTURE.md 7.12): the library `vermilion_editor`, the program in `src/apps/vermilion/`, its desktop entry and install rules. It is the first release, v0.1.0, which follows M2.9b and M2.10 | Opens text files from the file manager; the link check passes; Adam measures startup with and without the warm-ups (ARCHITECTURE.md 5). **◆ DOGFOOD 1: `vermilion` replaces gedit and Mousepad on Adam's system** | Orchestrator plans, Qwen codes | Large | ☐ |
-| M2.9b Δ | Packaging: the Debian source package, a PPA for 24.04, 26.04 and 26.10, CI on all three, the GitHub release workflow, the `.tar.gz` with `install.sh` | The PPA builds; a tag makes a draft release with the `.deb`, the `.tar.gz`, the source and checksums | Orchestrator plans, Qwen codes; Adam uploads | Small | ☐ |
+| M2.9 Δ | The light program `vermilion` (ARCHITECTURE.md 7.12): the library `vermilion_editor`, the program in `src/apps/vermilion/`, its desktop entry and install rules | Opens text files from the file manager; the link check passes; Adam measures startup with and without the warm-ups (ARCHITECTURE.md 5) | Orchestrator plans, Qwen codes | Large | ☐ |
+| M2.9b Δ | Packaging: the source package, a PPA and CI for 24.04, 26.04 and 26.10, the release workflow, the `.tar.gz` with `install.sh` | The PPA builds; a tag drafts the GitHub release. **◆ DOGFOOD 1: `vermilion`, from the PPA, replaces gedit and Mousepad on Adam's system** | Orchestrator plans, Qwen codes; Adam uploads | Small | ☐ |
 | M2.10 Δ | README and wiki: a GitHub wiki whose landing page and pages take what the README cuts and parts of this roadmap; the README at 120 lines at most | The wiki is live; `wc -l README.md` is 120 or less; Adam has read both | Orchestrator writes, Adam reviews and pushes | Tiny | ☐ |
 
 ## M3: Directory sidebar (right-hand side) (v0.2.0 with M4)

@@ -136,7 +136,7 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - **The distribution talk (Adam, 2026-12-04)** decided how v0.1.0 ships (ARCHITECTURE.md 7.12, "How it ships"); the packaging is its own gate, M2.9b.
   - The M2 code becomes the static library `vermilion_editor` in `src/ui/`, and `vermilion` a thin `main` in `src/apps/vermilion/` (no `--feather` flag); later programs get `src/apps/vermilion-ide/` and `src/apps/ctxmon/`.
   - `vermilion [file...]`: files from the command line (done in M2.4b) and from "Open with", its own application ID, the single-instance rule; it stays open and empty when the last tab closes (M2.7).
-  - The desktop entry `io.github.adamjeremy_sk.Vermilion.desktop`, claiming `text/plain` only (ARCHITECTURE.md 7.12), and CMake install rules for the binary, the entry and the icons, so `cmake --install` into `~/.local` serves DOGFOOD 1 before the packages exist.
+  - The desktop entry `io.github.adamjeremy_sk.Vermilion.desktop`, claiming `text/plain` only (ARCHITECTURE.md 7.12), and CMake install rules for the binary, the entry and the icons; the hands-on check installs with `cmake --install` into `~/.local`, and M2.9b's packages build on the same rules.
   - The menus File, Edit, Search, View, Tools and Help (Tools kept, Adam 2026-12-04), the start choices of M2.7, recovery folder `light` and the group `[light]` of `state.ini`.
   - A ctest checks that the executable links no VTE, libsoup, libsecret, agent or ctxmon code. Startup time is measured.
   - Later command-line options go into the manual topic Command-line options (created in M2.4b).
@@ -145,6 +145,7 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - Before the plan, the Orchestrator builds the tree against 26.04 and 26.10 in the cloud, so the fixes the newer GTK and compilers need are known.
   - `debian/` in the repository: a `3.0 (quilt)` source package, its tarball from `git archive` of the tag without `debian/`, versions like `0.1.0-1~ubuntu24.04.1`, the Debian copyright file, and an AppStream metainfo file.
   - The PPA `ppa:adamjeremy-sk/vermilion` (made 2026-12-04, `amd64` only) builds 24.04, 26.04 and 26.10; one upload script loops over the three, signed with Adam's key (`BD192105D1EA9F985672CA36270B03703093AFC7`, registered on Launchpad).
+  - **◆ DOGFOOD 1** (Adam, 2026-12-04, moved from M2.9): once the PPA's three builds pass, Adam installs `vermilion` from it in place of gedit and Mousepad. That upload comes before the v0.1.0 tag, so it carries a pre-release version (the plan proposes `0.1.0~rc1`, which 0.1.0 replaces).
   - A release workflow on a `v*` tag makes a draft GitHub release: one `.deb` built on 24.04 (the 26.04 and 26.10 builds install it once), the `.tar.gz`, the source tarball and `SHA256SUMS`.
   - `install.sh` in the `.tar.gz` installs into `~/.local` without a password, checks GTK 4, GtkSourceView 5 and glibc, refreshes the menu and icons, uninstalls, and warns about a `.deb` install; a test runs it in a throw-away home folder.
   - No NOTICE file: nothing third-party is bundled, which the README says from M2.10.
