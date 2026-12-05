@@ -1,40 +1,41 @@
 # Roadmap: Vermilion Editor
 
-**Status**: rewritten 2026-11-05 for the greenfield plan. This is the live roadmap (the old claude.ai Roadmap Doc is obsolete). Architecture: ARCHITECTURE.md. Process: AI_ONBOARDING.md and AGENTS.md.
+**Status**: rewritten on 2026-11-05 for the greenfield plan, this is the only live roadmap, because the old claude.ai Roadmap Doc is obsolete; the architecture is described in ARCHITECTURE.md, and the working process in AI_ONBOARDING.md and AGENTS.md.
 
-**Line rule**: no line of this file has more than 60 words (one exception, Adam 2026-11-29: the M2.11 row, which carries the DOGFOOD 1 note). A gate's table row stays short. Longer detail and the notes go in `docs/gate-details.md`. Check: `awk 'NF > 60' docs/roadmap.md` prints only the M2.11 row.
+**Line rule**: no line of this file exceeds 60 words, except the M2.9 row, which carries the DOGFOOD 1 note (Adam, 2026-11-29), so every gate's row stays short and its longer detail and notes belong in `docs/gate-details.md`. The check `awk 'NF > 60' docs/roadmap.md` prints only the M2.9 row.
 
 ## How this plan works
 
-- **Gates and steps.** A gate is one row of this roadmap, worked on its own branch `gate/<name>`. A step is one prompt, one audit verdict and one commit. A gate that adds code also adds its tests. Adam builds, tests, commits and pushes after every audited step, and merges the branch into `main` (`--no-ff`) when the gate ends.
-- **Milestone reviews.** Every milestone ends with a review with Adam before the next one starts (AI_ONBOARDING.md section 2, item 7). Its conclusions go to `docs/milestones/M<n>-review.md`.
-- **Δ** after a gate's name: `docs/gate-details.md` has more about that gate (Adam, 2026-12-02).
-- **Numbers not used.** M2.7b is not used: it was the light program's number until 2026-12-02, when the light program became M2.11 so that the gates of M2 read in order (Adam). Older records (the handoff archive, the milestone reviews, git history) still call it M2.7b.
-- **The Done column.** ☐ means not done. ☑ means done, followed by the date (YYYY/MM/DD). A note mark (\*, †, ‡, ¶, §, ‖, \#, then doubled: \*\*, ††, ..., then tripled: \*\*\*, †††, ...) points to the notes of that milestone in `docs/gate-details.md`; the marks start again in each milestone. Each milestone also has a Status line.
-- **Standing objective: REUSE certification.** The repository is to pass `reuse lint` (https://reuse.software), with the licence texts in `LICENSES/`. Everything created from 2026-11-17 on is compliant when it is made (AGENTS.md rule 5); older files are brought into line at M9. Already done: `LICENSES/`, which holds only GPL-3.0-or-later since M2.7d removed the vendored xxHash, the one file under another licence.
+- **Gates and steps**: a gate is one row of this roadmap, worked on its own branch `gate/<name>`, and a step is one prompt, one audit verdict and one commit; every gate that adds code adds its tests. Adam builds, tests, commits and pushes after every audited step and merges the branch into `main` with `--no-ff` when the gate ends.
+- **Milestone reviews**: every milestone ends with a review with Adam before the next one starts (AI_ONBOARDING.md section 2, item 7), and its conclusions are recorded in `docs/milestones/M<n>-review.md`.
+- **Marks**: a Δ after a gate's name means that `docs/gate-details.md` describes the gate further (Adam, 2026-12-02); in the Done column ☐ means not done, and ☑ means done, followed by the date (YYYY/MM/DD) and possibly a note mark.
+- **Note marks**: the marks \*, †, ‡, ¶, §, ‖ and \#, then doubled (\*\*, ††, ...) and tripled (\*\*\*, †††, ...), point to the milestone's notes in `docs/gate-details.md` and restart in every milestone, which also carries a Status line.
+- **Numbers not used**: M2.7b stays unused, since it numbered the light program until 2026-12-02, when the program became M2.11 so that the gates of M2 would read in order.
+- **Renumbered on 2026-12-04**: Adam removed spell checking (M2.9) and printing (M2.10), so the light program became M2.9 and the README with the wiki M2.10, while older records (the handoff archive, the milestone reviews, git history) keep the earlier numbers.
+- **Standing objective, REUSE certification**: the repository is to pass `reuse lint` (https://reuse.software) with every licence text in `LICENSES/`, which holds only GPL-3.0-or-later since M2.7d removed the vendored xxHash. Everything created from 2026-11-17 on complies when it is made (AGENTS.md rule 5), and older files are brought into line at M9.
 
 ## Progress
 
-- **Sizes (Adam, 2026-12-02; they replace the equal shares of 2026-11-11).** Every gate has a size from the amount of work in it. A finished gate is sized by the lines it added or changed in `src`, `tests`, `tools`, the CMake files, CI and `res` (counted with git); a gate still to do, by comparison with finished ones.
+- **Sizes (Adam, 2026-12-02, replacing the equal shares of 2026-11-11)**: every gate is sized by its amount of work, a finished gate by the lines it added or changed in `src`, `tests`, `tools`, the CMake files, CI and `res`, counted with git, and an unfinished gate by comparison with finished ones.
 
 | Size | Tiny | Small | Medium | Large | Very large | Huge | Giant |
 |---|---|---|---|---|---|---|---|
 | Points | 1 | 2 | 3 | 5 | 8 | 10 | 14 |
 | Lines changed, about | under 300 | 300 to 1,000 | 1,000 to 2,500 | 2,500 to 5,000 | 5,000 to 8,000 | 8,000 to 12,000 | over 12,000 |
 
-- **Formula.** Progress is the points of the gates ticked ☑ divided by the points of all gates. A milestone's share is the sum of its gates' points; M9 counts as one gate. The bar has 20 cells of 5% each; the bar and the percentage are rounded down.
-- **Upkeep.** A gate keeps its size once it is set; sizes change only when Adam decides, at a milestone review, where the gates just finished are measured again and the sizes still to come may be revised. A gate added to the roadmap gets its size then.
-- **When the bar goes back.** Only when the work to 1.0 grows (a gate is added, or a size still to come is raised) or a finished gate measures smaller than its size at its review. The Now line says when and why; the first time was 2026-12-02, when M2.8 to M2.10 were added.
-- **The bar** is updated with the Done column at every gate commit, and the same line is in README.md.
-- **Shares** (375 points): M0 15 (4%) · M1 19 (5%) · M2 99 (26%) · M3 29 (8%) · M4 20 (5%) · M5 93 (25%) · M6 40 (11%) · M7 31 (8%) · M8 19 (5%) · M9 10 (3%).
-- **Now**: 122 of 375 points (M0 15, M1 19, M2 88 of 99), 32.5%, shown as 32% (M2.8 done 2026-12-03; the bar went back from 30% to 29% when M2.8 to M2.10 were added on 2026-12-02).
+- **Formula**: progress is the points of the gates ticked ☑ divided by the points of all gates, and a milestone's share is the sum of its gates' points, with M9 counted as one gate.
+- **The bar**: its 20 cells are 5% each, the bar and the percentage are rounded down, and README.md repeats the line, which is updated with the Done column at every gate commit.
+- **Upkeep**: a gate keeps its size once it is set, and sizes change only by Adam's decision at a milestone review, which measures the gates just finished again and may revise the sizes still to come; a gate added to the roadmap receives its size when it is added.
+- **Moves without work**: the bar moves back only when the work to 1.0 grows, because a gate is added or a coming size is raised, or when a finished gate measures smaller than its size at its review, and forward when a gate is removed; the Now line records every such move and its reason.
+- **Shares** (370 points): M0 15 (4%) · M1 19 (5%) · M2 94 (25%) · M3 29 (8%) · M4 20 (5%) · M5 93 (25%) · M6 40 (11%) · M7 31 (8%) · M8 19 (5%) · M9 10 (3%)
+- **Now**: 122 of 370 points are done (M0 15, M1 19, M2 88 of 94), 32.97%, shown as 32%; on 2026-12-04 spell checking and printing (6 points) left and the README with the wiki (1 point) came in, so the figure stayed, whereas adding M2.8 and those two gates on 2026-12-02 had moved the bar back to 29%.
 
-**Progress**: `██████░░░░░░░░░░░░░░` 32% of the work to 1.0 · M0 and M1 done · M2 (Editor) 88% done, 3 gates to go
+**Progress**: `██████░░░░░░░░░░░░░░` 32% of the work to 1.0 · M0 and M1 done · M2 (Editor) 93% done, 2 gates to go
 
 ## Versions
 | Version | Contents | Milestones |
 |---|---|---|
-| 0.1.0 | The first release: the light editor `vermilion` alone, at the end of M2. The editor, search, settings, crash recovery, the diff view, the start settings, Open Recent, auto-indent, bracket matching, spell checking and printing; the ctxmon logic is built and tested (no window yet) | M0 to M2 |
+| 0.1.0 | The first release: the light editor `vermilion` alone, at the end of M2. The editor, search, settings, crash recovery, the diff view, the start settings, Open Recent, auto-indent and bracket matching, with a short README and a wiki on GitHub; the ctxmon logic is built and tested (no window yet) | M0 to M2 |
 | 0.2.0 | The IDE `vermilion-ide` with the right-hand directory sidebar; build and run, the Output pane, Problems; Vermilion builds itself (DOGFOOD 2 and 3) | M3 and M4 |
 | 0.3.0 | Agent core, local first (llama.cpp through the OpenAI-compatible API): provider, permission engine, tools, agent loop, change sets with whole-turn and per-hunk revert, staged edits, chat, setup dialog, archive and history, request log, privacy indicator (the diff engine and view are in 0.1.0) | M5 |
 | 0.4.0 | ctxmon with the PC readings: the servers' cards and graphs, CPU, GPUs, fans, memory and swap, the terminal, the standalone `ctxmon` and the ctxmon tab; all Python removed | M6 |
@@ -43,15 +44,16 @@
 | 0.9.0 | Packaging, documentation, notices | M9 |
 | 1.0.0 | After 0.9.0, `1.0.0-beta.N` builds run as a beta for 8 weeks, then `1.0.0-stable` is released; from then on there are `-stable` and `-beta` branches and extra features are considered (`docs/ideas.md`) | after M9 |
 
-- **Tags.** A version is tagged when the last milestone of its row is closed, at that milestone's review (AI_ONBOARDING.md section 2, item 7). The program's version string (`CMakeLists.txt` and `src/core/version.cpp`, still 0.0.1) is raised at each tag.
-- **The first release (Adam, 2026-12-02).** v0.1.0 is the light editor `vermilion` alone, released when M2 closes. How it is packaged and distributed is decided at the start of M2.11 (ARCHITECTURE.md 7.12). The IDE follows in v0.2.0 (M3 and M4).
-- **Dogfooding markers (◆)** are the gates where Adam starts building Vermilion with Vermilion:
-  - DOGFOOD 1 at M2.11: the light editor `vermilion` replaces gedit and Mousepad on Adam's system (set 2026-11-11).
-  - DOGFOOD 2 at M4.3: self-build (set 2026-11-05).
-  - DOGFOOD 3 at M4.5: Vermilion is the primary editor for this repo.
-  - DOGFOOD 4 at M5.7b: the built-in agent is tried against local llama.cpp (set 2026-11-13). It has the permission engine, tools with staged edits, loop, diff engine, whole-turn revert, chat UI and pending-changes bar to work with. CLion/OpenCode stays the primary agent until Adam judges the built-in one good enough.
-- **ctxmon logic (M1)** is built early because it is self-contained. The Python original (`ctxmon_gtk.py` in `reference/ctxmon/`, 1,587 lines; logo `reference/ctxmon/ctxmon.svg`) is an executable specification, the best first job to prove the workflow with the local agent. Since 2026-11-07 the port in `src/ctxmon/` is the source of truth and the Python original is frozen as the test oracle.
-- **ctxmon's window** is its own milestone, M6: the PC readings (a C sensor library parked in `reference/pcmon/` until M6.2), settings, the feeds, the window's content and terminal, the standalone program and the ctxmon tab (which needs the right-hand stack from M3).
+- **Tags**: a version is tagged when the last milestone of its row closes, at that milestone's review (AI_ONBOARDING.md section 2, item 7), and the program's version string in `CMakeLists.txt` and `src/core/version.cpp`, still 0.0.1, is raised at every tag.
+- **The first release (Adam, 2026-12-02)**: v0.1.0 is the light editor `vermilion` alone, released when M2 closes, with its packaging and distribution decided at the start of M2.9 (ARCHITECTURE.md 7.12), and the IDE follows in v0.2.0 (M3 and M4).
+- **Dogfooding markers (◆)**: four gates mark the points at which Adam starts building Vermilion with Vermilion, each set on the date given:
+  - DOGFOOD 1 at M2.9: the light editor `vermilion` replaces gedit and Mousepad on Adam's system (set 2026-11-11)
+  - DOGFOOD 2 at M4.3: Vermilion builds itself (set 2026-11-05)
+  - DOGFOOD 3 at M4.5: Vermilion is the primary editor for this repository
+  - DOGFOOD 4 at M5.7b (set 2026-11-13): the built-in agent, with its permission engine, tools, staged edits, loop, diff engine, whole-turn revert, chat and pending-changes bar, is tried against local llama.cpp, while CLion with OpenCode remains the primary agent until Adam judges the built-in one good enough.
+- **ctxmon logic (M1)**: being self-contained, it was built early, as the best first job for proving the workflow with the local agent, from an executable specification, the Python original (`ctxmon_gtk.py` in `reference/ctxmon/`, 1,587 lines; logo `reference/ctxmon/ctxmon.svg`).
+- **The oracle**: since 2026-11-07 the port in `src/ctxmon/` is the source of truth, and the Python original is frozen as the test oracle until M6.1 removes every Python file.
+- **ctxmon's window**: M6, a milestone of its own, brings the PC readings from a C sensor library parked in `reference/pcmon/` until M6.2, the settings, the feeds, the window's content and terminal, the standalone program and the ctxmon tab, which needs the right-hand stack of M3.
 
 ## M0: Reset and foundation
 **Status**: ☑ 2026/11/07 \* · Size: 15 points, 4% of the work
@@ -74,7 +76,7 @@
 ## M1: Model monitor logic (core, tests from the Python oracle)
 **Status**: ☑ 2026/11/10 \* · Size: 19 points, 5% of the work
 
-Revised at the M0 review (2026-11-07): pure logic only, in `src/ctxmon/core` (no GTK; GLib, `GRegex` and json-glib allowed), tests in `tests/ctxmon/`. Functions take text, JSON strings or a directory root; no HTTP, threads or polling (M6.4). Expected values come from the frozen Python original through the oracle script.
+Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/core` with GLib, `GRegex` and json-glib but no GTK, and its tests in `tests/ctxmon/`; its functions take text, JSON strings or a directory root, without HTTP, threads or polling (M6.4), and the expected values come from the frozen Python original through the oracle script.
 
 | Gate | Work | Done when | Who | Size | Done |
 |---|---|---|---|---|---|
@@ -91,10 +93,10 @@ Revised at the M0 review (2026-11-07): pure logic only, in `src/ctxmon/core` (no
 | M1.7c | `vram` `read_file` reads only ordinary files of at most 64 bytes, found by reading (sysfs reports 4096 for every file); anything else counts as missing; four `vram` tests on a temporary tree; two `log_tokens` and two `timing` tests (1 MB lines, huge numbers) | 117 tests passing | Qwen | Tiny | ☑ 2026/11/10 ¶ |
 
 ## M2: Editor (v0.1.0, the first release: the light editor)
-**Status**: ☐ · Size: 99 points, 26% of the work; 88 points done (88%)
+**Status**: ☐ · Size: 94 points, 25% of the work; 88 points done (93%)
 
-**Before any UI gate:** the first gate that builds UI (M2.1, and again before the ctxmon window M6.5) is preceded by a talk with Adam about his UI specifications; no UI prompt is written before that.
-The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md section 7.10 and the HANDOFF.md decision log. The right-hand stack and sidebar (M3) and the ctxmon window (M6.5) get their own talks.
+**Before any UI gate**: a talk with Adam about his UI specifications precedes the first gate that builds UI (M2.1, and again the ctxmon window, M6.5), and no UI prompt is written before it.
+The talk for the M2 window, held on 2026-11-10, produced ARCHITECTURE.md section 7.10 and the HANDOFF.md decision log, while the right-hand stack with the sidebar (M3) and the ctxmon window (M6.5) receive talks of their own.
 
 | Gate | Work | Done when | Who | Size | Done |
 |---|---|---|---|---|---|
@@ -112,13 +114,12 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 | M2.5b Δ | Help window with a contents tree and a search tab | Manual check: tree, search with each option, Back, Forward, Hide; core tests for the page search and the history | Design talk with Adam, then plan first (rule 10) | Huge | ☑ 2026/11/25 §§ |
 | M2.6 Δ | Diff engine and the Compare window: Compare with Disk (Ctrl+D), Show diff, the recovery Compare, `--diff`, folds, Find | Tests incl. edge cases (applying a diff to A gives B); manual check of the view, the banner button and the Compare button | Orchestrator plans, Qwen codes | Giant | ☑ 2026/12/01 ‖‖ |
 | M2.7 Δ | The start of the window and its tabs: the start size from Settings, fitted to the screens, or maximized; reopening the file tabs of the last quit; the last tab closed leaves the window open | Starts as Settings says; the tabs come back | Orchestrator plans, Qwen codes | Large | ☑ 2026/12/03 \#\# |
-| M2.7b | *Not used*: the light program's number until 2026-12-02; it is M2.11 since, so that the gates of M2 read in order (Adam) | | | | |
+| M2.7b | *Not used*: the light program's number until 2026-12-02 (then M2.11, and M2.9 since 2026-12-04) | | | | |
 | M2.7c Δ | File → Open Recent: the last six files opened, newest first, kept in `state.ini`; Clear Recent | Opens a recent file; Save As puts the new name on top; a gone file is named and leaves the list | Orchestrator plans, Qwen codes | Medium | ☑ 2026/12/03 \*\*\* |
 | M2.7d Δ | Our own 64-bit file hash (`vh64`) in place of the vendored xxHash, behind the same functions; `third_party/` and its licence text deleted | Pinned values; one-byte changes and block splits; `reuse lint`: no unused or missing licence | Orchestrator plans, Qwen codes | Tiny | ☑ 2026/12/03 ††† |
 | M2.8 Δ | Auto-indent and bracket matching (Editor tab check boxes); the Settings window in two columns, controls as tall as a drop-down, short labels (amendments) | A new line keeps the indentation of the line above; brackets are shaded only when the box is ticked | Orchestrator plans, Qwen codes | Small | ☑ 2026/12/03 ‡‡‡ |
-| M2.9 Δ | Spell checking with libspelling, switched on and off in Settings; design talk first | Misspelt words are underlined, with suggestions on right-click; switched off, nothing is underlined | Design talk, then plan first | Medium | ☐ |
-| M2.10 Δ | Printing: File → Print through GtkSourceView and GTK's print dialog; design talk first | A document prints as the talk decides | Design talk, then plan first | Medium | ☐ |
-| M2.11 Δ | The light program `vermilion` (ARCHITECTURE.md 7.12). It is the first release, v0.1.0, so the gate opens with a discussion of how to distribute it, and M2 ends with the release | Opens text files from the file manager; the link check passes; Adam measures startup with and without the warm-ups (ARCHITECTURE.md 5). **◆ DOGFOOD 1: `vermilion` replaces gedit and Mousepad on Adam's system** | Orchestrator plans, Qwen codes | Large | ☐ |
+| M2.9 Δ | The light program `vermilion` (ARCHITECTURE.md 7.12). It is the first release, v0.1.0, so the gate opens with a discussion of how to distribute it, and the release follows M2.10 | Opens text files from the file manager; the link check passes; Adam measures startup with and without the warm-ups (ARCHITECTURE.md 5). **◆ DOGFOOD 1: `vermilion` replaces gedit and Mousepad on Adam's system** | Orchestrator plans, Qwen codes | Large | ☐ |
+| M2.10 Δ | README and wiki: a GitHub wiki whose landing page and pages take what the README cuts and parts of this roadmap; the README at 120 lines at most | The wiki is live; `wc -l README.md` is 120 or less; Adam has read both | Orchestrator writes, Adam reviews and pushes | Tiny | ☐ |
 
 ## M3: Directory sidebar (right-hand side) (v0.2.0 with M4)
 **Status**: ☐ · Size: 29 points, 8% of the work
@@ -146,7 +147,7 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 ## M5: Agent core (v0.3.0)
 **Status**: ☐ · Size: 93 points, 25% of the work
 
-- The agent is local first: llama.cpp through the OpenAI-compatible API. The toolset (thirteen tools), staged edits and the pending-changes bar are in ARCHITECTURE.md 7.6. Other providers and MCP are in `docs/ideas.md`.
+- The agent is local first, talking to llama.cpp through the OpenAI-compatible API; ARCHITECTURE.md 7.6 describes its thirteen tools, the staged edits and the pending-changes bar, and `docs/ideas.md` keeps the other providers and MCP.
 
 | Gate | Work | Done when | Who | Size | Done |
 |---|---|---|---|---|---|
@@ -169,7 +170,7 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 ## M6: ctxmon with the PC readings (v0.4.0)
 **Status**: ☐ · Size: 40 points, 11% of the work
 
-- One monitor program, `ctxmon`, shows the llama.cpp servers and this PC (CPU, every GPU, fans, memory and swap); the IDE's ctxmon tab shows the same. The PC readings come from a C sensor library parked in `reference/pcmon/` until M6.2 (Adam, 2026-12-02; see gate-details).
+- One monitor program, `ctxmon`, shows the llama.cpp servers and this PC (processor, every GPU, fans, memory and swap), as does the IDE's ctxmon tab, with the PC readings taken from a C sensor library parked in `reference/pcmon/` until M6.2 (Adam, 2026-12-02; details in `docs/gate-details.md`).
 
 | Gate | Work | Done when | Who | Size | Done |
 |---|---|---|---|---|---|
@@ -207,14 +208,15 @@ The talk for the M2 window was held 2026-11-10; its outcome is ARCHITECTURE.md s
 ## M9: Release (v0.9.0, then 1.0.0)
 **Status**: ☐ · Size: Huge (10 points, one gate), 3% of the work
 
-- Three programs (`vermilion`, `vermilion-ide`, `ctxmon`) are released as `.deb` packages, and as one release zip holding all three prebuilt programs with a custom `install.sh`. The script installs, uninstalls and lets the user choose light, IDE, ctxmon or all three, after checking the system's GTK 4, GtkSourceView 5, libspelling and glibc (Depends and Suggests as in ARCHITECTURE.md 7.12).
-- No AppImage. The `.rpm` packages and the Fedora VM are parked in `docs/ideas.md` (2026-11-13).
-- README and a NOTICE of third-party material (no code is vendored since M2.7d deleted xxHash, which was to be its first entry).
-- **REUSE certification**: every older file gets its header, or a `REUSE.toml` annotation for fixtures, images and other files that cannot hold a comment. `reuse lint` passes and is added to CI. Files made after 2026-11-17 are compliant already.
-- A man page `vermilion.1` generated from the manual (the Command-line options topic) when 1.0.0-beta is packaged (no man page before then).
-- Version tag and the manual test checklist.
-- Then `1.0.0-beta.N` builds run for 8 weeks. The SECURITY.md work (pinned 2026-11-08) happens before the beta starts. `1.0.0-stable` follows, with `-stable` and `-beta` branches.
+- The three programs (`vermilion`, `vermilion-ide`, `ctxmon`) are released as `.deb` packages and as one release zip of prebuilt binaries with a custom `install.sh`, which checks the system's GTK 4, GtkSourceView 5 and glibc, then installs or uninstalls the light editor, the IDE, ctxmon or all three (Depends and Suggests as in ARCHITECTURE.md 7.12).
+- There is no AppImage, and the `.rpm` packages, with the Fedora virtual machine they need, are parked in `docs/ideas.md` (2026-11-13).
+- The README and the wiki are brought up to date, and a NOTICE lists third-party material, although no code is vendored since M2.7d deleted xxHash, which was to be its first entry.
+- **REUSE certification**: every older file receives its header, or a `REUSE.toml` annotation where a fixture, image or other file cannot hold a comment, and `reuse lint` passes and joins CI, while files made after 2026-11-17 comply already.
+- A man page, `vermilion.1`, is generated from the manual's Command-line options topic when 1.0.0-beta is packaged, and not before.
+- The version tag, and the checklist of manual tests
+- Then `1.0.0-beta.N` builds run for 8 weeks, preceded by the SECURITY.md work pinned on 2026-11-08, and `1.0.0-stable` follows, with `-stable` and `-beta` branches.
 
 ## Backlog (not scheduled)
-Agent shell confinement (Bubblewrap); multi-cursor; theme system; SSH; session restore (beyond the file tabs that M2.7 reopens); indexed search. All were considered and dropped from the first scope on 2026-11-05.
-Planned for after 1.0.0-stable (Adam, 2026-11-29), waiting in `docs/ideas.md`: git integration and a plugin system (both dropped from the first scope on 2026-11-05), and an MCP server that lets outside agents use Vermilion's tools. New ideas go to `docs/ideas.md`; the roadmap does not grow before 1.0.0-stable, except by Adam's decision (2026-12-02: M2.8 to M2.10; 2026-12-03: M2.7d).
+Agent shell confinement (Bubblewrap), multi-cursor editing, a theme system, SSH, session restore beyond the file tabs that M2.7 reopens, and indexed search were all considered and dropped from the first scope on 2026-11-05.
+Only an MCP server, which lets outside agents use Vermilion's tools, remains planned for after 1.0.0-stable (Adam, 2026-11-29), while spell checking, printing and git integration wait unscheduled in `docs/ideas.md`, and a plugin system will not be built (Adam, 2026-12-04).
+New ideas go to `docs/ideas.md`, and before 1.0.0-stable the roadmap grows only by Adam's decision (2026-12-02: M2.8; 2026-12-03: M2.7d; 2026-12-04: M2.10, the README and the wiki).

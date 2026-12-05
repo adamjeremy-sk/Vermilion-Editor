@@ -73,12 +73,12 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - Our own saves, `touch` and a rewrite of identical text show nothing: time and size first, then a hash of the bytes (xxHash, vendored in `third_party/xxhash`, until M2.7d replaced it with `vh64`).
   - Only the active tab is watched (300 ms debounce); a background tab is checked when selected, every tab at quit, and a tab when its close button is pressed.
   - File → Reload from Disk (Ctrl+R) reloads even an unchanged file. An edited tab asks first; a clean file over 10 MiB asks with "Do not ask again", which is saved as `[files] confirm_large_reload` in `settings.ini`. The Settings window offers it from M2.5.
-- **M2.4b** files from the command line (split off from the light program's gate, now M2.11; the program takes files before it is the light program).
+- **M2.4b** files from the command line (split off from the light program's gate, now M2.9; the program takes files before it is the light program).
   - `vermilion file1 file2 ...` opens every file, in order, one after the other (a queue in `FileOpener`); a second launch while the editor runs opens its files in the running window. Relative names are taken from the launching folder. The program has `G_APPLICATION_HANDLES_COMMAND_LINE`; a launch without files is an activation; `--help` and `-h` are answered by the program.
   - A name that does not exist is asked about on the launching terminal, `'name' does not exist. Create it? (Y/n)`, and an empty file is created on a yes (a terminal question, not a dialog; Adam, 2026-11-19). The lines are read asynchronously, so the editor stays usable while a question waits.
     Without a terminal nothing is asked or created and the status bar says "does not exist".
   - Folders and other entries that are not files are refused on the terminal and in the status bar. The same name twice opens once. An untouched blank start document is replaced by the first file that opens.
-  - New manual topic "Command-line options"; M2.11 keeps the rest (the single-instance rule, desktop entry, application ID).
+  - New manual topic "Command-line options"; M2.9 keeps the rest (the single-instance rule, desktop entry, application ID).
 - **M2.5** settings (built; ARCHITECTURE.md 7.1 "Settings as built").
   - A modal Settings window (OK, Cancel, Apply) with the tabs Appearance, Editor and Files, opened from Tools → Settings… and Ctrl+Comma, and the key file `settings.ini`.
   - Settings: colour mode Light, Dark or Follow system (two classic palettes; the schemes `vermilion-classic` and `vermilion-classic-dark`), the current-line band, the editor font (default: the system monospace), tab width 4 or 8 (the Tab key inserts spaces), the large-reload question and the long-line limit.
@@ -107,7 +107,7 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - The last tab closed leaves the window open and empty, in the light editor too. The start settings act at the next start. Settings stays tabs only, with at most one row of nested tabs (Adam's rule for later).
   - Rejected: reopening at the cursor line (not parked). "A blank window" waits for the IDE (M3.0).
   - Built differently from the plan: no `DocumentTabs::order()` (the document list follows a dragged tab), and the command line's pending status line now waits until no page is loading (a load's "Opened" line had hidden it since M2.4b).
-- **M2.7b** *(not used)*: the light program's number until 2026-12-02; it is M2.11 since, so that the gates of M2 read in order (Adam). Older records call it M2.7b.
+- **M2.7b** *(not used)*: the light program's number until 2026-12-02, then M2.11 so that the gates of M2 read in order, and M2.9 since 2026-12-04 (Adam). Older records use the earlier numbers.
 - **M2.7c** File → Open Recent (Adam, 2026-12-03; the design and the plan are `claude/M2.7c_design.md` and `claude/M2.7c_plan.md` in the claude.ai Project; as built: ARCHITECTURE.md 7.10, "Open Recent as built", and the manual topics "Opening and saving files" and "Settings").
   - A submenu under File → Open…: at most six files, the newest on top, by name only (two files of the same name look the same); Clear Recent under a separator; an empty list shows a greyed "No recent files". No access letter: Alt+F and the arrow keys reach it.
   - A file goes to the top when a tab opens it (File → Open, the command line, "Open with", Open Recent, a file the command line created) or when a save gives it a new name. Not for a file already open, reopened tabs, recovered documents, Compare-only files, reloads, or a save to its own name.
@@ -126,25 +126,25 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - Auto-indent: a new line starts with the indentation of the line above (GtkSourceView's own, off by default there). A check box on the Editor tab, on by default.
   - Bracket matching: with the cursor beside a bracket, it and its partner are shaded. GtkSourceView does it by default, so the editor shows it today. It becomes a check box on the Editor tab, off by default.
   - The gate's plan proposes the `settings.ini` keys. Decided (Adam, 2026-12-03, 17:31; `claude/M2.8_plan.md`, section 2): `[editor] auto_indent` (true) and `[editor] highlight_matching_brackets` (false); both carried by `EditorLook`, so Apply reaches every open tab at once; the Compare panes keep both off; GtkSourceView's own indenter, unchanged (Shift+Enter does not indent).
-  - **Amendment 1, the Settings layout** (Adam, 2026-12-03, 18:13 to 18:34; plan section 6; mockup A of two): the Settings window's tabs in two columns, words first, then the check boxes in one column; every control at one x on all tabs and as tall as the Colour mode drop-down (the rule from then on); the Editor tab's two notes go to the manual (tooltips later, `docs/ideas.md`); "Font:" and "Starting window size:" go, "Long line limit:" replaces the Files sentence. Steps 3 to 5, then the sweep.
-  - **Amendment 2, short labels** (Adam, 2026-12-03, 22:11 to 22:24; plan 6.5): Highlight current line, Use system font, Auto-indent, Matching brackets, On start (Blank page, Reopen last tabs), Long line limit, Ask before reloading files over 10 MB (its letter moves from A, Apply's, to R). The rule from then on: every label in the program, menus and Settings alike, is a short phrase, never a sentence; the details are in the manual. Step 5b deletes the old column helpers in a step of its own; the sweep rewrites all 13 manual topics, shorter and denser.
-- **M2.9** spell checking (Adam, 2026-12-02).
-  - libspelling, the GTK 4 spell-check library behind GNOME Text Editor (LGPL-2.1-or-later; Ubuntu 24.04 has 0.2.0, `libspelling-1-dev`). A new dependency: the light editor's package needs it too.
-  - Misspelt words are underlined; the right-click menu offers suggestions and "Add to dictionary". In code only comments and strings are checked.
-  - A setting switches it on and off. The design talk that opens the gate decides the default, how the language is chosen and where the setting goes.
-  - What it pulls in: Enchant 2, Hunspell, Aspell and a dictionary such as `hunspell-en-us` (about 4 MB together on Ubuntu 24.04, often installed already); its other need, ICU, comes with GtkSourceView 5. The gate adds `libspelling-1-dev` to README's package list and to CI; the package's Depends and every `install.sh` check gain libspelling.
-- **M2.10** printing (Adam, 2026-12-02: back from the list of dropped features).
-  - File → Print through GtkSourceView's print compositor and GTK's print dialog; no new dependency.
-  - The design talk that opens the gate decides the shortcut, the header and footer (file name, page numbers), and whether syntax colours, line numbers and wrapping are printed.
-- **M2.11** the light program (numbered M2.7b until 2026-12-02).
-  - **The first release (Adam, 2026-12-02).** M2 ends with the release of the light editor alone as v0.1.0; the IDE follows in v0.2.0 (M3 and M4).
-  - The talk also settles which of M9's release work v0.1.0 needs: at least the notice of third-party material that README promises before the first release, and the `install.sh` check of GTK 4, GtkSourceView 5, libspelling and glibc.
+  - **Amendment 1, the Settings layout** (Adam, 2026-12-03, 18:13 to 18:34; plan section 6; mockup A of two): the Settings window's tabs in two columns, words first, then the check boxes in one column; every control at one x on all tabs and as tall as the Colour mode drop-down (the rule from then on);
+    the Editor tab's two notes go to the manual (tooltips later, `docs/ideas.md`); "Font:" and "Starting window size:" go, "Long line limit:" replaces the Files sentence. Steps 3 to 5, then the sweep.
+  - **Amendment 2, short labels** (Adam, 2026-12-03, 22:11 to 22:24; plan 6.5): Highlight current line, Use system font, Auto-indent, Matching brackets, On start (Blank page, Reopen last tabs), Long line limit, Ask before reloading files over 10 MB (its letter moves from A, Apply's, to R).
+    The rule from then on: every label in the program, menus and Settings alike, is a short phrase, never a sentence; the details are in the manual. Step 5b deletes the old column helpers in a step of its own; the sweep rewrites all 13 manual topics, shorter and denser.
+- **Removed on 2026-12-04** (Adam): spell checking (M2.9, added 2026-12-02) and printing (M2.10, back from the dropped features that day). What was known about both is in `docs/ideas.md`. The light program became M2.9, and M2.10 is the README with the wiki.
+- **M2.9** the light program (numbered M2.7b until 2026-12-02 and M2.11 until 2026-12-04).
+  - **The first release (Adam, 2026-12-02).** M2 ends with the release of the light editor alone as v0.1.0, after M2.10; the IDE follows in v0.2.0 (M3 and M4).
+  - The talk also settles which of M9's release work v0.1.0 needs: at least the notice of third-party material that README promises before the first release, and the `install.sh` check of GTK 4, GtkSourceView 5 and glibc.
   - **Distribution talk first (Adam, 2026-11-29).** `vermilion` is the first program we can ship, so the gate opens with a discussion with Adam of how to package and distribute it. The talk starts from what ARCHITECTURE.md 7.12 and the roadmap's M9 section decided for the release: `.deb` packages and a release zip with `install.sh`.
   - The M2 code moves into a static library and `vermilion` becomes a thin `main` over it (no `--feather` flag).
   - `vermilion [file...]`: files from the command line (done in M2.4b) and from "Open with", its own application ID, a desktop entry for text files, the single-instance rule; it stays open and empty when the last tab closes (M2.7).
   - It shows only File, Edit, Search, View and Help, offers the start choices of M2.7 (a blank page or the tabs from last time), and uses recovery folder `light` and the group `[light]` of `state.ini`.
   - A ctest checks that the executable links no VTE, libsoup, libsecret, agent or ctxmon code. Startup time is measured.
   - Later command-line options go into the manual topic Command-line options (created in M2.4b).
+- **M2.10** the README and the wiki (Adam, 2026-12-04).
+  - The project's GitHub wiki starts: a landing page, and pages that take what the README cuts and parts of the roadmap. What fits nowhere is discarded.
+  - Once the wiki is up, the README is cut to 120 lines at most, then rewritten shorter and denser, like the manual since M2.8; the wiki pages are written the same way.
+  - The Orchestrator writes the pages and the README; Adam reviews them, commits the README and pushes the wiki, a git repository of its own (`Vermilion-Editor.wiki.git`), which GitHub creates with the first page made on its web page.
+  - Its own gate after the light program and before the v0.1.0 tag at the M2 review, so the first release ships with both (Adam, option A of two). Tiny: it changes no code.
 
 ### Notes
 
@@ -199,7 +199,7 @@ Steps 4 and 5 were also run as the real program under Xvfb and Openbox, and that
 About 2,600 lines added or changed in `src` and `tests` (2,610 added, 36 removed): Large, as estimated.
 Adam's hands-on lists passed after steps 3 to 5: the new Settings rows and Use current size, the start maximized and windowed, a size larger than the screen, three tabs reopened with the second active, a deleted file named.
 Also a quit from the empty window, a file from the command line, a killed editor's recovery question before the tabs, and a folder refused on the command line, named once the files have loaded.
-On the way: Adam's PC monitor pcmon was parked in `reference/pcmon/` for M6 (`2e16a43`), and M2 gained M2.8 to M2.10, with the light program renumbered M2.11 (2026-12-02).
+On the way: Adam's PC monitor pcmon was parked in `reference/pcmon/` for M6 (`2e16a43`), and M2 gained M2.8 to M2.10, with the light program renumbered M2.11 (2026-12-02; on 2026-12-04 M2.9 and M2.10 were removed, and the light program became M2.9).
 
 \*\*\* 2053 tests (ARCHITECTURE.md 7.10, "Open Recent as built"). Four steps and one fix, each one prompt and one commit: 1a the list in core, 1b the open queue's mark, 2 the menu, 3 putting files on the list.
 Fix 1 of step 3 (the order of one callback and three small points) is a commit of its own, because step 3 had been committed with its notes open.
@@ -216,7 +216,8 @@ Step 2 needed a one-step exception to the "Do not touch" list (AGENTS.md rule 5,
 About 290 lines added or changed in `src` and `tests` (253 added, 40 removed), and the 268 KB vendored header deleted: Tiny, as estimated.
 Adam's hands-on passed after step 2: a `touch` and a copy back show nothing, a change from another editor reloads, and an edited tab gets the banner.
 
-‡‡‡ 2109 tests (ARCHITECTURE.md 7.1, "Settings as built", and 7.10, "Settings window"). Seven steps, each one prompt and one commit, with no fix round: 1 the two settings in core and on the pages, 2 the Editor tab's check boxes, 3 the Settings grid, its size group and the number box heights, 4 the Appearance tab, 5a the Files tab, 5b the deletion of the old layout helpers, 6 this sweep.
+‡‡‡ 2109 tests (ARCHITECTURE.md 7.1, "Settings as built", and 7.10, "Settings window"). Seven steps, each one prompt and one commit, with no fix round:
+1 the two settings in core and on the pages, 2 the Editor tab's check boxes, 3 the Settings grid, its size group and the number box heights, 4 the Appearance tab, 5a the Files tab, 5b the deletion of the old layout helpers, 6 this sweep.
 Qwen wrote the `.cpp` files from specifications; headers and tests were dictated, built and run in the cloud first and checked with mutants. GtkSourceView 5.12 was probed with real keys first (the plan, section 3), and every layout step went out with pictures of the real program from its cloud reference.
 Two amendments grew the gate after step 2 (Adam, 2026-12-03): the two-column layout, every control at one x and as tall as the Colour mode drop-down (mockup A of two, rendered in the real program), and the short labels.
 About 1,580 lines added or changed in `src` and `tests` (1,459 added, 116 removed): Medium, against Small as estimated before the amendments; the size stays Small until the M2 review (Upkeep).

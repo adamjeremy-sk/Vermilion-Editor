@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 32% of the work to 1.0 · M0 and M1 done · M2 (Editor) 88% done, 3 gates to go (<a href="docs/roadmap.md">roadmap</a>)
+  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 32% of the work to 1.0 · M0 and M1 done · M2 (Editor) 93% done, 2 gates to go (<a href="docs/roadmap.md">roadmap</a>)
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
 > It is not ready for daily use, and everything marked "Planned" is a plan. See [Status](#status).
 > The first release, v0.1.0, will be the light editor `vermilion` alone, at the end of M2.
 > Latest: M2.8, auto-indent and bracket matching, and the Settings window in two columns with short labels. Next: M2.9,
-> spell checking. 2109 tests.
+> the light program `vermilion`. 2109 tests.
 
 <p align="center">
   <img src="res/github/vermilion-m2.6-finished.png" width="800" alt="Vermilion Editor: the Compare window showing diff_folds.cpp on disk beside the editor's text, with two added lines in green (a comment and a blank line) and its Find window open on the comment; the Help window with its Contents tree open on the topic Command-line options; the main window editing diff_folds.cpp with C++ highlighting; and the About dialog">
@@ -86,10 +86,10 @@ column is plans: the version in brackets is the release meant to bring each one,
 | Local models | Planned (0.3.0), llama.cpp | Yes | Yes, Ollama and llama.cpp |
 | Outside agents | Planned (post 1.0.0), through MCP | Yes, through ACP | Yes, through MCP |
 | Diff view | Yes, side by side; `vermilion --diff` | Yes, split or unified; `zed --diff` | Yes, side by side, word-level highlights |
-| Git | Planned (post 1.0.0) | Yes | Yes |
+| Git | Not planned | Yes | Yes |
 | Terminal | Planned (0.4.0) | Yes | Yes |
 | Debugger | Planned (0.5.0) | Yes | — |
-| Plugins | Planned (post 1.0.0) | Yes | Yes |
+| Plugins | No | Yes | Yes |
 | Collaboration | — | Yes | — |
 | llama.cpp monitor | ctxmon: logic built, window planned (0.4.0) | — | — |
 | Telemetry | None | On by default, can be turned off | None |
@@ -103,12 +103,12 @@ A dash (—) means the feature is not offered, or the project's own documentatio
 ---
 
 ## Status
-M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 17 of 20 gates. The latest,
+M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 17 of 19 gates. The latest,
 M2.8, added auto-indent (on by default) and bracket matching (off by default), two check boxes on the Settings
 window's Editor tab, and laid the window's three tabs out in two columns with short labels, every control at one
 height. 2109 tests, all passing at the last commit. Everything after M2 is designed, not started. There are no
-releases yet; the first, v0.1.0, will be the light editor alone, at the end of M2. Next: M2.9, spell checking, which
-opens with a design talk.
+releases yet; the first, v0.1.0, will be the light editor alone, at the end of M2. Next: M2.9, the light program, which
+opens with a talk on how to distribute it; then M2.10, a shorter README and a wiki.
 
 ### Where the work is
 Each milestone's share of all the work to 1.0, from the size of its gates (sizes and how they are counted:
@@ -118,7 +118,7 @@ Each milestone's share of all the work to 1.0, from the size of its gates (sizes
 |---|---|---|
 | M0 Foundation | 4% | ✔ |
 | M1 Model monitor logic | 5% | ✔ |
-| M2 Editor | 26% | 88% |
+| M2 Editor | 25% | 93% |
 | M3 Directory sidebar | 8% | – |
 | M4 Build and run | 5% | – |
 | M5 Agent | 25% | – |
@@ -207,9 +207,7 @@ Rows marked Built exist today; everything else is a plan.
 | Start of the window | Built (M2.7) | The window opens at the size set in Settings, made smaller to fit the screen, or maximized; no size or position is remembered (the desktop places the window). Settings can have it reopen the file tabs of the last quit, after any recovery question; files from the command line open instead |
 | Open Recent | Built (M2.7c) | File → Open Recent, under Open…: the last six files opened, newest first, by name; a file that is gone is named on the status bar and leaves the list; Clear Recent. Vermilion's own list, kept in `state.ini` |
 | Auto-indent and bracket matching | Built (M2.8) | A new line keeps the indentation of the line above (on by default; Shift+Enter starts at the left edge); the bracket beside the cursor and its partner are shaded when Settings → Editor says so (off by default) |
-| Spell checking | Planned (M2.9) | Misspelt words are underlined, with suggestions on right-click (libspelling); in code only comments and strings are checked; it can be switched off |
-| Printing | Planned (M2.10) | File → Print through GTK's print dialog |
-| The light program | Planned (M2.11) | `vermilion` as a plain editor for quick edits, a replacement for gedit or Mousepad, and the first release (v0.1.0, at the end of M2); both programs are built from the same editor code |
+| The light program | Planned (M2.9) | `vermilion` as a plain editor for quick edits, a replacement for gedit or Mousepad, and the first release (v0.1.0, at the end of M2); both programs are built from the same editor code |
 
 Known limits of search: Undo of a huge Replace All takes longer than the run, one enormous line with many matches can
 slow the window, and there is no search history.
@@ -396,7 +394,7 @@ The plan is in [`docs/roadmap.md`](docs/roadmap.md); the longer description of e
 
 | Version | Contents |
 |---|---|
-| 0.1.0 | The first release: the light editor `vermilion` alone, with the editor, search, settings, crash recovery, a diff view, Open Recent, auto-indent, bracket matching, spell checking and printing (M0 to M2) |
+| 0.1.0 | The first release: the light editor `vermilion` alone, with the editor, search, settings, crash recovery, a diff view, Open Recent, auto-indent and bracket matching, a short README and a wiki (M0 to M2) |
 | 0.2.0 | The IDE `vermilion-ide` with the right-hand directory sidebar; build and run, Output pane, Problems (M3 and M4) |
 | 0.3.0 | Agent core, local first: tools, permission presets, setup dialog, chat, archive, staged edits, whole-turn and per-hunk revert (M5) |
 | 0.4.0 | ctxmon with the PC readings: cards, graphs, CPU, GPUs, fans, memory and swap, the terminal, the standalone `ctxmon` and the ctxmon tab (M6) |
@@ -421,5 +419,5 @@ Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 Every source file carries an SPDX licence header. REUSE certification (https://reuse.software) is an objective: files
 created from 2026-11-17 on carry their licence information, and older files are brought into line at M9. The model monitor
 began as a port of ctxmon from [llm-suite-test](https://github.com/adamjeremy-sk/llm-suite-test), also by the author. The
-libraries used (GTK, GtkSourceView, GLib, json-glib, libsoup, VTE, and libspelling from M2.9) are LGPL-licensed;
+libraries used (GTK, GtkSourceView, GLib, json-glib, libsoup and VTE) are LGPL-licensed;
 GoogleTest is BSD-licensed. A full third-party notice file will be added before the first release (v0.1.0).
