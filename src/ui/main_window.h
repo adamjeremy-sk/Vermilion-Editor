@@ -14,6 +14,7 @@
 
 #include "core/document_list.h"
 #include "core/recent_files.h"
+#include "core/recovery_store.h"
 #include "core/settings_file.h"
 #include "core/text_scan.h"
 #include "ui/appearance_controller.h"
@@ -58,9 +59,11 @@ public:
     // outlive the window: the help window reads its pages there. `diff` is borrowed and must
     // outlive the window: Compare with Disk shows its comparisons in the program's one diff window.
     // `recent_section` is the section install_menus_and_shortcuts() returned, or null (then the
-    // menu shows no recent file); the window takes a reference of its own.
+    // menu shows no recent file); the window takes a reference of its own. `program` names the
+    // program the window belongs to: its recovery folder and the group of state.ini that holds its
+    // tabs and recent files (ARCHITECTURE.md 7.12).
     MainWindow(GtkApplication* app, Style* style, FontStyle* font_style, ManualLibrary& manual,
-               DiffLauncher& diff, GMenu* recent_section);
+               DiffLauncher& diff, GMenu* recent_section, RecoveryProgram program);
 
     // Detaches the recovery controller from the document tabs first (see the .cpp).
     ~MainWindow();
@@ -221,9 +224,10 @@ private:
     // (main_window_diff.cpp).
     void compare_document(DocumentId id);
 
-    GtkWindow* window_ = nullptr; // borrowed; GTK owns the window, this object dies with it
-    ManualLibrary& manual_;       // borrowed; the application owns it for the whole session
-    DiffLauncher& diff_;          // borrowed; the application owns it for the whole session
+    GtkWindow* window_ = nullptr;   // borrowed; GTK owns the window, this object dies with it
+    ManualLibrary& manual_;         // borrowed; the application owns it for the whole session
+    DiffLauncher& diff_;            // borrowed; the application owns it for the whole session
+    const RecoveryProgram program_; // the program the window belongs to (light or IDE)
     DocumentList list_;
     StatusBar status_;
     // The one search of the Find window (and, later, the Replace window). Before tabs_: the tabs

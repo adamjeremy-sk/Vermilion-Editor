@@ -19,9 +19,9 @@ namespace vermilion::ui {
 
 namespace {
 
-// The group of state.ini that holds the tabs: the name of the program's recovery folder.
-const char* tabs_group() {
-    return recovery_program_name(RecoveryProgram::Light);
+// The group of state.ini that holds the tabs of `program`: the name of its recovery folder.
+const char* tabs_group(RecoveryProgram program) {
+    return recovery_program_name(program);
 }
 
 } // namespace
@@ -48,7 +48,7 @@ void MainWindow::on_recovery_ended() {
 void MainWindow::reopen_last_tabs() {
     SettingsFile state(default_state_path());
     state.load();
-    const ReopenPlan plan = plan_reopen(load_last_tabs(state, tabs_group()), classify_path);
+    const ReopenPlan plan = plan_reopen(load_last_tabs(state, tabs_group(program_)), classify_path);
     reopen_active_ = plan.active;
     std::vector<std::string> messages;
     const std::string text = reopen_message(plan);
@@ -71,7 +71,7 @@ void MainWindow::remember_tabs(const std::vector<DocumentId>& order,
                                std::optional<DocumentId> active) {
     SettingsFile state(default_state_path());
     state.load();
-    store_last_tabs(collect_last_tabs(order, active, list_), state, tabs_group());
+    store_last_tabs(collect_last_tabs(order, active, list_), state, tabs_group(program_));
     const Status saved = state.save();
     if (!saved.is_ok()) {
         logging::warning("state: the tabs were not kept: " + saved.error().message);
