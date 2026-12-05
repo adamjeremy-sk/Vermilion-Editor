@@ -76,8 +76,8 @@ column is plans: the version in brackets is the release meant to bring each one,
 
 | | Vermilion Editor | Zed | Notepatra |
 |---|---|---|---|
-| Stage | Pre-alpha, no release yet | Stable, 1.29 | 0.1.135 |
-| Written in | C++17 | Rust | C++ and Rust |
+| Stage | Pre-alpha, no release yet | Stable, 1.31 | 0.1.135 |
+| Written in | C++17 and C | Rust | C++ and Rust |
 | Interface | GTK 4 | GPUI, its own GPU toolkit | Qt 5 |
 | Platforms | Linux | Linux, macOS, Windows | Linux, macOS, Windows |
 | Licence | GPL-3.0-or-later | GPL-3.0-or-later, some parts Apache-2.0 | GPL-3.0 |
@@ -91,7 +91,7 @@ column is plans: the version in brackets is the release meant to bring each one,
 | Debugger | Planned (0.5.0) | Yes | — |
 | Plugins | — | Yes | Yes |
 | Collaboration | — | Yes | — |
-| llama.cpp monitor | ctxmon: logic built, window planned (0.4.0) | — | — |
+| llama.cpp monitor | ctxmon (Logic built), Planned (0.4.0) | — | — |
 | Telemetry | None | On by default, can be turned off | None |
 | Made by | One developer | Zed Industries | One developer |
 
