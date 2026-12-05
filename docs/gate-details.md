@@ -131,15 +131,24 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - **Amendment 2, short labels** (Adam, 2026-12-03, 22:11 to 22:24; plan 6.5): Highlight current line, Use system font, Auto-indent, Matching brackets, On start (Blank page, Reopen last tabs), Long line limit, Ask before reloading files over 10 MB (its letter moves from A, Apply's, to R).
     The rule from then on: every label in the program, menus and Settings alike, is a short phrase, never a sentence; the details are in the manual. Step 5b deletes the old column helpers in a step of its own; the sweep rewrites all 13 manual topics, shorter and denser.
 - **Removed on 2026-12-04** (Adam): spell checking (M2.9, added 2026-12-02) and printing (M2.10, back from the dropped features that day). What was known about both is in `docs/ideas.md`. The light program became M2.9, and M2.10 is the README with the wiki.
-- **M2.9** the light program (numbered M2.7b until 2026-12-02 and M2.11 until 2026-12-04).
-  - **The first release (Adam, 2026-12-02).** M2 ends with the release of the light editor alone as v0.1.0, after M2.10; the IDE follows in v0.2.0 (M3 and M4).
-  - The talk also settles which of M9's release work v0.1.0 needs: at least the notice of third-party material that README promises before the first release, and the `install.sh` check of GTK 4, GtkSourceView 5 and glibc.
-  - **Distribution talk first (Adam, 2026-11-29).** `vermilion` is the first program we can ship, so the gate opens with a discussion with Adam of how to package and distribute it. The talk starts from what ARCHITECTURE.md 7.12 and the roadmap's M9 section decided for the release: `.deb` packages and a release zip with `install.sh`.
-  - The M2 code moves into a static library and `vermilion` becomes a thin `main` over it (no `--feather` flag).
-  - `vermilion [file...]`: files from the command line (done in M2.4b) and from "Open with", its own application ID, a desktop entry for text files, the single-instance rule; it stays open and empty when the last tab closes (M2.7).
-  - It shows only File, Edit, Search, View and Help, offers the start choices of M2.7 (a blank page or the tabs from last time), and uses recovery folder `light` and the group `[light]` of `state.ini`.
+- **M2.9** the light program (numbered M2.7b until 2026-12-02 and M2.11 until 2026-12-04; its talk held 2026-12-04, ARCHITECTURE.md 7.12).
+  - **The first release (Adam, 2026-12-02).** M2 ends with the release of the light editor alone as v0.1.0, after M2.9b and M2.10; the IDE follows in v0.2.0 (M3 and M4).
+  - **The distribution talk (Adam, 2026-12-04)** decided how v0.1.0 ships (ARCHITECTURE.md 7.12, "How it ships"); the packaging is its own gate, M2.9b.
+  - The M2 code becomes the static library `vermilion_editor` in `src/ui/`, and `vermilion` a thin `main` in `src/apps/vermilion/` (no `--feather` flag); later programs get `src/apps/vermilion-ide/` and `src/apps/ctxmon/`.
+  - `vermilion [file...]`: files from the command line (done in M2.4b) and from "Open with", its own application ID, the single-instance rule; it stays open and empty when the last tab closes (M2.7).
+  - The desktop entry `io.github.adamjeremy_sk.Vermilion.desktop`, claiming `text/plain` only (ARCHITECTURE.md 7.12), and CMake install rules for the binary, the entry and the icons, so `cmake --install` into `~/.local` serves DOGFOOD 1 before the packages exist.
+  - The menus File, Edit, Search, View, Tools and Help (Tools kept, Adam 2026-12-04), the start choices of M2.7, recovery folder `light` and the group `[light]` of `state.ini`.
   - A ctest checks that the executable links no VTE, libsoup, libsecret, agent or ctxmon code. Startup time is measured.
   - Later command-line options go into the manual topic Command-line options (created in M2.4b).
+- **M2.9b** packaging (Adam, 2026-12-04; ARCHITECTURE.md 7.12, "How it ships").
+  - CI builds and tests on Ubuntu 24.04 and 26.04 (GitHub's hosted runners) and 26.10 (its container on a hosted runner). Package builds do not treat warnings as errors.
+  - Before the plan, the Orchestrator builds the tree against 26.04 and 26.10 in the cloud, so the fixes the newer GTK and compilers need are known.
+  - `debian/` in the repository: a `3.0 (quilt)` source package, its tarball from `git archive` of the tag without `debian/`, versions like `0.1.0-1~ubuntu24.04.1`, the Debian copyright file, and an AppStream metainfo file.
+  - The PPA `ppa:adamjeremy-sk/vermilion` (made 2026-12-04, `amd64` only) builds 24.04, 26.04 and 26.10; one upload script loops over the three, signed with Adam's key (`BD192105D1EA9F985672CA36270B03703093AFC7`, registered on Launchpad).
+  - A release workflow on a `v*` tag makes a draft GitHub release: one `.deb` built on 24.04 (the 26.04 and 26.10 builds install it once), the `.tar.gz`, the source tarball and `SHA256SUMS`.
+  - `install.sh` in the `.tar.gz` installs into `~/.local` without a password, checks GTK 4, GtkSourceView 5 and glibc, refreshes the menu and icons, uninstalls, and warns about a `.deb` install; a test runs it in a throw-away home folder.
+  - No NOTICE file: nothing third-party is bundled, which the README says from M2.10.
+  - Estimated Small (500 to 1,000 lines), Medium if the newer GTK needs real fixes. Adam's part: at each release the tag, the draft and the upload script (the key and the PPA exist since 2026-12-04).
 - **M2.10** the README and the wiki (Adam, 2026-12-04).
   - The project's GitHub wiki starts: a landing page, and pages that take what the README cuts and parts of the roadmap. What fits nowhere is discarded.
   - Once the wiki is up, the README is cut to 120 lines at most, then rewritten shorter and denser, like the manual since M2.8; the wiki pages are written the same way.
@@ -222,6 +231,16 @@ Qwen wrote the `.cpp` files from specifications; headers and tests were dictated
 Two amendments grew the gate after step 2 (Adam, 2026-12-03): the two-column layout, every control at one x and as tall as the Colour mode drop-down (mockup A of two, rendered in the real program), and the short labels.
 About 1,580 lines added or changed in `src` and `tests` (1,459 added, 116 removed): Medium, against Small as estimated before the amendments; the size stays Small until the M2 review (Upkeep).
 Adam's hands-on lists passed after the UI steps: indentation, Shift+Enter, Undo after Enter and the bracket box; the three tabs lined up, their heights and access letters.
+
+## M4: Build, Output, Problems (v0.2.0 with M3)
+
+### Gate details
+
+- **M4.6** the snap (Adam, 2026-12-04; ARCHITECTURE.md 7.12, "How it ships").
+  - One snap, `vermilion`, holding both editors, built with Snapcraft's GNOME extension on `core24`; whether that runtime carries GtkSourceView 5 is checked first.
+  - Classic confinement, requested from the Snap Store as an IDE: a strict snap could open no hidden file in the home folder and nothing outside it, and would keep its own settings.
+  - It comes after M4.5, so it packs the tagged v0.2.0. Adam registered the name `vermilion` on 2026-12-04.
+  - A NOTICE file if the snap bundles third-party libraries (GtkSourceView, for example). Tiny.
 
 ## M5: Agent core (v0.3.0)
 

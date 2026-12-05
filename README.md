@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 32% of the work to 1.0 · M0 and M1 done · M2 (Editor) 93% done, 2 gates to go (<a href="docs/roadmap.md">roadmap</a>)
+  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 32% of the work to 1.0 · M0 and M1 done · M2 (Editor) 91% done, 3 gates to go (<a href="docs/roadmap.md">roadmap</a>)
 </p>
 
 <p align="center">
@@ -103,12 +103,12 @@ A dash (—) means the feature is not offered, or the project's own documentatio
 ---
 
 ## Status
-M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 17 of 19 gates. The latest,
+M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 17 of 20 gates. The latest,
 M2.8, added auto-indent (on by default) and bracket matching (off by default), two check boxes on the Settings
 window's Editor tab, and laid the window's three tabs out in two columns with short labels, every control at one
 height. 2109 tests, all passing at the last commit. Everything after M2 is designed, not started. There are no
-releases yet; the first, v0.1.0, will be the light editor alone, at the end of M2. Next: M2.9, the light program, which
-opens with a talk on how to distribute it; then M2.10, a shorter README and a wiki.
+releases yet; the first, v0.1.0, will be the light editor alone, at the end of M2. Next: M2.9, the light program; then
+M2.9b, its packages (a PPA, and a `.deb` and a `.tar.gz` on GitHub); then M2.10, a shorter README and a wiki.
 
 ### Where the work is
 Each milestone's share of all the work to 1.0, from the size of its gates (sizes and how they are counted:
@@ -118,9 +118,9 @@ Each milestone's share of all the work to 1.0, from the size of its gates (sizes
 |---|---|---|
 | M0 Foundation | 4% | ✔ |
 | M1 Model monitor logic | 5% | ✔ |
-| M2 Editor | 25% | 93% |
+| M2 Editor | 26% | 91% |
 | M3 Directory sidebar | 8% | – |
-| M4 Build and run | 5% | – |
+| M4 Build and run | 6% | – |
 | M5 Agent | 25% | – |
 | M6 ctxmon with the PC readings | 11% | – |
 | M7 Debugger | 8% | – |
