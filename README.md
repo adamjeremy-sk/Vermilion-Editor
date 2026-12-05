@@ -86,10 +86,10 @@ column is plans: the version in brackets is the release meant to bring each one,
 | Local models | Planned (0.3.0), llama.cpp | Yes | Yes, Ollama and llama.cpp |
 | Outside agents | Planned (post 1.0.0), through MCP | Yes, through ACP | Yes, through MCP |
 | Diff view | Yes, side by side; `vermilion --diff` | Yes, split or unified; `zed --diff` | Yes, side by side, word-level highlights |
-| Git | Not planned | Yes | Yes |
+| Git | — | Yes | Yes |
 | Terminal | Planned (0.4.0) | Yes | Yes |
 | Debugger | Planned (0.5.0) | Yes | — |
-| Plugins | No | Yes | Yes |
+| Plugins | — | Yes | Yes |
 | Collaboration | — | Yes | — |
 | llama.cpp monitor | ctxmon: logic built, window planned (0.4.0) | — | — |
 | Telemetry | None | On by default, can be turned off | None |
