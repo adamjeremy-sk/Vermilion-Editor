@@ -224,7 +224,7 @@ slow the window, and there is no search history.
 ---
 
 ## The AI agent
-Planned for v0.3.0; the design is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) section 7.6.
+Planned for v0.3.0; the design is in [`docs/feature-designs.md`](docs/feature-designs.md) section 7.6.
 
 - **Provider.** A local llama.cpp server through the OpenAI-compatible API (start it with `--jinja` for tool calls). Other
   OpenAI-compatible servers work, but nothing else is built; other providers, MCP and keyring storage are in
@@ -367,7 +367,7 @@ ctest --test-dir build --output-on-failure
 | `LICENSES/` | The full text of the licence in use (GPL-3.0-or-later), for REUSE |
 | `reference/ctxmon/` | The Python original of ctxmon (frozen; test oracle until M6.1) and its logo. Not built |
 | `reference/pcmon/` | The C code of Adam's PC monitor pcmon (sensor library, root helper, window and tests), parked untouched until M6 brings the PC readings into ctxmon. Not built or checked |
-| `docs/` | `ARCHITECTURE.md` (the decided architecture), `AI_ONBOARDING.md` and `HANDOFF.md` (how the development process works and where it stands), `manual/` (the user manual, one topic per file, [index](docs/manual/index.md)), `roadmap.md`, `gate-details.md`, `milestones/` (reviews), `requirements/` (behaviour specifications) |
+| `docs/` | `ARCHITECTURE.md` (the decided architecture), `feature-designs.md` (the design of each feature), `AI_ONBOARDING.md` and `HANDOFF.md` (how the development process works and where it stands), `manual/` (the user manual, one topic per file, [index](docs/manual/index.md)), `roadmap.md`, `gate-details.md`, `milestones/` (reviews), `requirements/` (behaviour specifications) |
 | `AGENTS.md` | The rules for the coding agent (the rest of the development process is in `docs/`) |
 | `opencode.json` | Configuration of the local coding agent's model and permissions. Do not edit casually |
 

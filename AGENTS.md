@@ -1,6 +1,6 @@
 # Agent rules — Vermilion Editor
 Vermilion Editor is a native Linux text and code editor written in C++17 on GTK 4 and GtkSourceView 5, with a built-in AI agent, build integration, a debugger and a terminal. GPL-3.0-or-later.
-1. Read `docs/ARCHITECTURE.md` before any change; it is the map. Read `docs/HANDOFF.md` section 1 for where the project stands. (Both, and `docs/AI_ONBOARDING.md`, live in `docs/` since 2026-12-03; these rules name them without the folder.)
+1. Read `docs/ARCHITECTURE.md` before any change; it is the map. Its section 7 lists the feature designs, which are in `docs/feature-designs.md` under the same numbers (7.1 to 7.12): read the one your change touches. Read `docs/HANDOFF.md` section 1 for where the project stands. (Both, and `docs/AI_ONBOARDING.md`, live in `docs/` since 2026-12-03; these rules name them without the folder.)
 2. Gate protocol: execute exactly ONE logical step per turn. One step = every numbered item under one STEP heading; do not split a step across turns unless your output limit forces it, and then say "CONTINUING <items> NEXT TURN" and never truncate a table mid-item. Step 0 audits are read-only (grep/read/report), and so is the "1.0" proof that opens a step: run it before any edit. Do one step, report, and stop; the next step comes in a new prompt.
 3. Make the smallest change that satisfies the task. No drive-by refactors, reformatting, or dependency bumps.
 4. grep/ripgrep first; read only the file regions you will edit.

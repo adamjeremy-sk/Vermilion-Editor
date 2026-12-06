@@ -141,6 +141,9 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - Measured on the way: 45 of 46 common source and config types inherit the entry through `text/plain`; with no default of their own, `.cpp`, `.py` and `.sh` defaulted to Vermilion after the install into `~/.local`.
   - The menus File, Edit, Search, View, Tools and Help (Tools kept, Adam 2026-12-04), the start choices of M2.7, recovery folder `light` and the group `[light]` of `state.ini`.
   - A ctest checks that the executable links no VTE, libsoup, libsecret, agent or ctxmon code. Startup time is measured.
+  - Step 4 in three parts (2026-12-05). 4a: the clock in core (`start_timing`: field 22 of `/proc/self/stat`, the boot clock, the line text, the switch) and `ManualLibrary::load_now()`, which `MainWindow::show_help` calls, so `HelpWindow` keeps its "Loading..." state for any other caller.
+    4b: the start lines and `VERMILION_NO_WARMUPS` in the program. 4c (Adam, 21:57, option A): an `Open:` line for every file a tab opens: its read, its language (GtkSourceView loads a language's file on first use) and the next frame, under `G_MESSAGES_DEBUG=vermilion` only.
+  - Hands-on C then also opens a `.txt`, `.cpp`, `.py`, `.md` and a large file, each type twice, and runs one start after emptying the file cache (`sync; echo 3 | sudo tee /proc/sys/vm/drop_caches`).
   - Later command-line options go into the manual topic Command-line options (created in M2.4b).
 - **M2.9b** packaging (Adam, 2026-12-04; ARCHITECTURE.md 7.12, "How it ships").
   - CI builds and tests on Ubuntu 24.04 and 26.04 (GitHub's hosted runners) and 26.10 (its container on a hosted runner). Package builds do not treat warnings as errors.
