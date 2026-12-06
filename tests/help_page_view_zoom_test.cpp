@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <string>
 
@@ -61,7 +62,8 @@ TEST_F(HelpPageViewTest, TheWrapFollowsTheZoom) {
     for (const double zoom : {0.5, 0.85, 1.0, 1.3, 2.0, 3.0}) {
         shown.view->set_zoom(zoom);
         spin(300);
-        const double advance = shown.where(1).x - shown.where(0).x;
+        const int span = std::max(1, shown.first_line_chars() - 2);
+        const double advance = static_cast<double>(shown.where(span).x - shown.where(0).x) / span;
         EXPECT_NEAR(shown.first_line_chars(),
                     gtk_widget_get_width(GTK_WIDGET(shown.text())) / advance, 2.5)
             << "zoom " << zoom;

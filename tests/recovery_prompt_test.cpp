@@ -136,7 +136,7 @@ protected:
     }
 
     static std::int64_t time_of(const std::string& path) {
-        struct stat st {};
+        struct stat st = {};
         stat(path.c_str(), &st);
         return static_cast<std::int64_t>(st.st_mtim.tv_sec) * 1000000 + st.st_mtim.tv_nsec / 1000;
     }
