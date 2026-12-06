@@ -132,11 +132,13 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
     The rule from then on: every label in the program, menus and Settings alike, is a short phrase, never a sentence; the details are in the manual. Step 5b deletes the old column helpers in a step of its own; the sweep rewrites all 13 manual topics, shorter and denser.
 - **Removed on 2026-12-04** (Adam): spell checking (M2.9, added 2026-12-02) and printing (M2.10, back from the dropped features that day). What was known about both is in `docs/ideas.md`. The light program became M2.9, and M2.10 is the README with the wiki.
 - **M2.9** the light program (numbered M2.7b until 2026-12-02 and M2.11 until 2026-12-04; its talk held 2026-12-04, ARCHITECTURE.md 7.12).
-  - **The first release (Adam, 2026-12-02).** M2 ends with the release of the light editor alone as v0.1.0, after M2.9b and M2.10; the IDE follows in v0.2.0 (M3 and M4).
+  - **The first release (Adam, 2026-12-02).** M2 ends with the release of the light editor alone as v0.1.0, after M2.9b, M2.10 and M2.11; the IDE follows in v0.2.0 (M3 and M4).
   - **The distribution talk (Adam, 2026-12-04)** decided how v0.1.0 ships (ARCHITECTURE.md 7.12, "How it ships"); the packaging is its own gate, M2.9b.
   - The M2 code becomes the static library `vermilion_editor` in `src/ui/`, and `vermilion` a thin `main` in `src/apps/vermilion/` (no `--feather` flag); later programs get `src/apps/vermilion-ide/` and `src/apps/ctxmon/`.
   - `vermilion [file...]`: files from the command line (done in M2.4b) and from "Open with", its own application ID, the single-instance rule; it stays open and empty when the last tab closes (M2.7).
   - The desktop entry `io.github.adamjeremy_sk.Vermilion.desktop`, claiming `text/plain` only (ARCHITECTURE.md 7.12), and CMake install rules for the binary, the entry and the icons; the hands-on check installs with `cmake --install` into `~/.local`, and M2.9b's packages build on the same rules.
+  - Found in Adam's hands-on of step 3 (2026-12-05; step 3 fix 1): the entry also claims `application/x-zerosize`, the type of an empty file without an extension. A direct install rebuilds the icon cache of its prefix when one is there, because GTK trusts an old cache and showed no icons (Adam, option A, 21:25); it never creates one.
+  - Measured on the way: 45 of 46 common source and config types inherit the entry through `text/plain`; with no default of their own, `.cpp`, `.py` and `.sh` defaulted to Vermilion after the install into `~/.local`.
   - The menus File, Edit, Search, View, Tools and Help (Tools kept, Adam 2026-12-04), the start choices of M2.7, recovery folder `light` and the group `[light]` of `state.ini`.
   - A ctest checks that the executable links no VTE, libsoup, libsecret, agent or ctxmon code. Startup time is measured.
   - Later command-line options go into the manual topic Command-line options (created in M2.4b).
@@ -148,6 +150,10 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - **◆ DOGFOOD 1** (Adam, 2026-12-04, moved from M2.9): once the PPA's three builds pass, Adam installs `vermilion` from it in place of gedit and Mousepad. That upload comes before the v0.1.0 tag, so it carries the pre-release version `0.1.0~rc1`, which 0.1.0 replaces (Adam, 21:22).
   - A release workflow on a `v*` tag makes a draft GitHub release: one `.deb` built on 24.04 (the 26.04 and 26.10 builds install it once), the `.tar.gz`, the source tarball and `SHA256SUMS`.
   - `install.sh` in the `.tar.gz` installs into `~/.local` without a password, checks GTK 4, GtkSourceView 5 and glibc, refreshes the menu and icons, uninstalls, and warns about a `.deb` install; a test runs it in a throw-away home folder.
+  - **Make default** (Adam, 2026-12-05, 21:25 to 21:32, option A twice): `vermilion --make-default` sets the defaults of the user who runs it, through GIO in their own `~/.config/mimeapps.list`, and a matching option undoes them. `install.sh` asks "Make Vermilion your default text editor? [y/N]" and calls it on a yes; Enter,
+    no answer or no terminal is No, and `install.sh --make-default` says yes without asking, for a scripted install (Adam, 21:32).
+  - The `.deb` and the snap ask nothing: apt installs as root for the whole machine, and each user's own choices would win anyway. The manual and the PPA's description give the command.
+  - The types: a fixed list in the program, tested, which the manual prints: plain text and the common source and config types, and empty files; not HTML, SVG, CSV or `.desktop` launchers, which other programs open. The exact list and the option names are settled in the plan.
   - No NOTICE file: nothing third-party is bundled, which the README says from M2.10.
   - Estimated Small (500 to 1,000 lines), Medium if the newer GTK needs real fixes. Adam's part: at each release the tag, the draft and the upload script (the key and the PPA exist since 2026-12-04).
 - **M2.10** the README and the wiki (Adam, 2026-12-04).
@@ -155,6 +161,17 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - Once the wiki is up, the README is cut to 120 lines at most, then rewritten shorter and denser, like the manual since M2.8; the wiki pages are written the same way.
   - The Orchestrator writes the pages and the README; Adam reviews them, commits the README and pushes the wiki, a git repository of its own (`Vermilion-Editor.wiki.git`), which GitHub creates with the first page made on its web page.
   - Its own gate after the light program and before the v0.1.0 tag at the M2 review, so the first release ships with both (Adam, option A of two). Tiny: it changes no code.
+- **M2.11** governance, security reporting and contributions (Adam, 2026-12-05, 21:02 to 21:07).
+  - Its own gate after the README and the wiki (M2.10) and before the M2 review and the v0.1.0 tag; it adds its own links to the README and the wiki, which are written before it. Tiny: it changes no code, unless the contribution terms change `SourceCheck.Repo` (contributors' copyright lines).
+  - Files: `GOVERNANCE.md` (who decides, open questions, succession), `SECURITY.md` (GitHub's private vulnerability reporting, supported versions, what counts), `CONTRIBUTING.md` (the light editor first), and the GitHub settings Adam changes: private reporting on, issue and pull request templates, `main` only with green CI.
+  - It brings the short SECURITY.md of the 2026-11-08 pin forward to v0.1.0; the security model (an ARCHITECTURE.md section, an AGENTS.md rule for untrusted input, permission-bypass tests) stays with the agent, before the 1.0.0 beta. The README's line that the project is not organised for outside contributions goes here.
+  - Its design talk is held when the gate starts, one topic at a time: governance; security (the channel, supported versions, what counts as a security bug, the answer time); contribution terms (the licence of contributed code, a sign-off, copyright lines and `SourceCheck.Repo`); scope; how a pull request meets the gate process;
+    a code of conduct; AI-written contributions; the GitHub settings; the credentials note.
+  - Material for the talk, a suggestion Adam saw (2026-12-05): CONTRIBUTING.md with a review time and a path from issue to commit rights; GOVERNANCE.md (the maintainer decides, an `rfc` label with a 14-day comment window, a handover after 90 days unreachable, the trademark and domain staying behind); MAINTAINERS.md; SECURITY.md;
+    a note on where the signing key and the accounts live, so a successor can reach them.
+  - The Orchestrator's notes on it: a review time Adam can keep alone; no commit rights while every change is an audited step; GitHub's account successor (who can archive or transfer the public repositories after a death certificate and 7 days, or an obituary and 21) instead of an automatic handover,
+    and the GPL's right to fork for the rest; the application ID carries Adam's GitHub name, so a successor's fork takes a new one; MAINTAINERS.md inside GOVERNANCE.md while there is one maintainer; the credentials are the GitHub account, the GPG key that signs the PPA uploads, the Launchpad account and its PPA,
+    and the Snap Store account holding `vermilion` (the suggestion's crates.io token and notarization identity belong to other projects), and where they are kept stays private.
 
 ### Notes
 
