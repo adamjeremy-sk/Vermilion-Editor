@@ -10,12 +10,15 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <string>
 #include <utility>
 
 #include "core/colour_mode.h"
 #include "core/diff_arguments.h"
 #include "core/editor_settings.h"
+#include "core/log.h"
 #include "core/settings_file.h"
+#include "core/start_timing.h"
 #include "ui/command_line.h"
 #include "ui/diff_appearance.h"
 #include "ui/diff_launcher.h"
@@ -25,6 +28,7 @@
 #include "ui/main_window.h"
 #include "ui/manual_library.h"
 #include "ui/program.h"
+#include "ui/start_report.h"
 #include "ui/style.h"
 #include "vermilion_manual.h"
 #include "vermilion_resources.h"
@@ -50,6 +54,9 @@ struct AppState {
     // the style, the font style and the launcher, so it comes after them.
     std::unique_ptr<vermilion::ui::DiffAppearance> diff_look;
     std::unique_ptr<vermilion::ui::MainWindow> window;
+    // The start-up lines of the program's first main window; after the window and the manual,
+    // so it is destroyed before them.
+    std::unique_ptr<vermilion::ui::StartReport> start_report;
     vermilion::gtkx::SignalConnection window_destroy;
     std::unique_ptr<vermilion::ui::CommandLineHandler> command_line;
 };
@@ -125,8 +132,21 @@ vermilion::ui::MainWindow& show_window(GtkApplication* app, AppState& state, boo
     // The question about the recovery copies of an earlier run comes once the window is shown,
     // then the tabs of the last quit when Settings ask for them.
     state.window->start(plain);
-    // Everything the window does not need to draw is prepared when the main loop is idle.
-    state.manual.prepare_when_idle();
+    // The start-up lines (ARCHITECTURE.md 5), seen under G_MESSAGES_DEBUG=vermilion, for the
+    // first main window only. Everything that window does not need to draw is prepared once it
+    // has painted its first frame and the main loop is idle, unless VERMILION_NO_WARMUPS asks
+    // for a start without the warm-ups.
+    if (state.start_report == nullptr) {
+        state.start_report = std::make_unique<vermilion::ui::StartReport>(
+            main_window, state.manual,
+            [](const std::string& line) { vermilion::logging::debug(line); },
+            &vermilion::process_age_ms,
+            [&state] {
+                if (!vermilion::warmups_off(g_getenv(vermilion::kNoWarmupsVariable))) {
+                    state.manual.prepare_when_idle();
+                }
+            });
+    }
     return *state.window;
 }
 
