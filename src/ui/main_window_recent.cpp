@@ -112,6 +112,7 @@ void MainWindow::add_recent(const std::string& path) {
 
 void MainWindow::open_checked_file(const std::string& path, const std::string& title,
                                    const ScanResult& scan, bool remember) {
+    open_report_.checked(title, opener_.check_us());
     before_file_opens();
     const std::optional<DocumentId> id = tabs_.add_file(path, title, scan);
     if (id && remember) {
@@ -120,6 +121,11 @@ void MainWindow::open_checked_file(const std::string& path, const std::string& t
 }
 
 void MainWindow::file_opened(DocumentId id) {
+    const DocumentRecord* opened = list_.find(id); // borrowed
+    const EditorPage* page = tabs_.editor(id);     // borrowed
+    if (opened != nullptr && page != nullptr) {
+        open_report_.opened(opened->title, page->status().language, page->load_times());
+    }
     auto waiting = std::find(recent_waiting_.begin(), recent_waiting_.end(), id);
     if (waiting == recent_waiting_.end()) {
         return;

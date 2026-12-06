@@ -418,6 +418,16 @@ target_link_libraries(vermilion_file_opener_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_file_opener_tests)
 
+# The lines of a file's open (OpenReport) on a real display (the tests skip without one).
+add_executable(vermilion_open_report_tests open_report_test.cpp)
+target_link_libraries(vermilion_open_report_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_gtkx
+    vermilion_warnings
+    PkgConfig::GTK4)
+gtest_discover_tests(vermilion_open_report_tests)
+
 # The shortcut table of the main window (no display needed).
 add_executable(vermilion_window_shortcuts_tests window_shortcuts_test.cpp)
 target_link_libraries(vermilion_window_shortcuts_tests PRIVATE
