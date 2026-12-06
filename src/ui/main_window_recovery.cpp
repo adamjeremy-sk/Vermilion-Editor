@@ -41,8 +41,8 @@ void MainWindow::offer_recovery() {
         compare_recovered(std::move(comparison));
     };
     host.ended = [this] { on_recovery_ended(); };
-    prompt_ = std::make_unique<RecoveryPrompt>(
-        RecoveryStore(default_recovery_root(), RecoveryProgram::Light), std::move(host));
+    prompt_ = std::make_unique<RecoveryPrompt>(RecoveryStore(default_recovery_root(), program_),
+                                               std::move(host));
     prompt_->start();
 }
 

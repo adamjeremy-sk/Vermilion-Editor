@@ -50,8 +50,8 @@ ManualData load_manual();
 std::vector<SearchPage> manual_search_pages(const ManualData& data, std::size_t columns);
 
 // The manual, owned by the application for the whole session. prepare() reads it on a worker
-// thread at low priority (BackgroundScope); the window that needs it before it is ready shows a
-// page that says "Loading..." and asks to be told (on_ready).
+// thread at low priority (BackgroundScope); a window that needs it before it is ready either reads
+// it at once (load_now) or shows a page that says "Loading..." and asks to be told (on_ready).
 class ManualLibrary {
 public:
     // A claim on a callback of on_ready(); destroying it, or the library, ends the claim.
@@ -91,16 +91,24 @@ public:
     // library does.
     void prepare_when_idle();
 
-    // True from the moment the manual has been handed back on the main loop.
+    // Reads the manual now, on the main thread (a few milliseconds), when it is not ready yet: for
+    // a window that needs it at once. It is ready when this returns, and the waiting callbacks
+    // (on_ready) have been called. Afterwards prepare() and prepare_when_idle() start nothing, and
+    // a read that the worker had already started changes nothing when it ends.
+    void load_now();
+
+    // True from the moment the manual has been handed back on the main loop, or read by
+    // load_now().
     bool ready() const { return data_.has_value(); }
 
     // The manual, or null while it is not ready. Once ready the address and the content never
     // change.
     const ManualData* data() const { return data_.has_value() ? &*data_ : nullptr; }
 
-    // `callback` is called once on the main loop when the manual becomes ready, never at once:
-    // a caller that finds ready() true has no need of it. It is not called when the returned Wait
-    // is destroyed first, or when the library is destroyed first.
+    // `callback` is called once on the main loop when the manual becomes ready (the worker's
+    // hand-back, or load_now()), never at once: a caller that finds ready() true has no need of
+    // it. It is not called when the returned Wait is destroyed first, or when the library is
+    // destroyed first.
     Wait on_ready(std::function<void()> callback);
 
 private:

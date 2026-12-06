@@ -145,6 +145,8 @@ bool EditorPage::contains_close_button(GtkWidget* widget) const {
 
 // Full references from _new (not floating); the source file stays with the page for saving.
 void EditorPage::load(const std::string& path, TextEncoding encoding) {
+    load_times_ = LoadTimes{};
+    load_times_.started_us = g_get_monotonic_time();
     hide_banner();
     file_ = gtkx::ObjectPtr<GtkSourceFile>::adopt(gtk_source_file_new());
     auto location = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(path.c_str()));
@@ -168,7 +170,9 @@ void EditorPage::load(const std::string& path, TextEncoding encoding) {
 void EditorPage::finish_load(const std::string& path, bool read_only) {
     GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
     gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), read_only ? FALSE : TRUE);
+    const gint64 language_started = g_get_monotonic_time();
     guess_language(path);
+    load_times_.language_us = g_get_monotonic_time() - language_started;
     GtkTextIter start;
     gtk_text_buffer_get_start_iter(text, &start);
     gtk_text_buffer_place_cursor(text, &start);
@@ -435,6 +439,7 @@ void EditorPage::sync_baseline(std::function<void(std::optional<std::int64_t>)> 
 // Runs from the loader's own callback, which allows destroying the loader here. The page's
 // callback runs last, because it may destroy the page.
 void EditorPage::on_loaded(DocumentLoader::Outcome outcome, const std::string& error) {
+    load_times_.read_us = g_get_monotonic_time() - load_times_.started_us;
     gtk_text_buffer_end_irreversible_action(GTK_TEXT_BUFFER(buffer_));
     loader_.reset();
     std::function<void(DocumentLoader::Outcome, const std::string&)> loaded = callbacks_.loaded;

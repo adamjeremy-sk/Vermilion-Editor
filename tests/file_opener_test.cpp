@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+// Tests of FileOpener's check time on a real main loop and real files (no window and no display):
+// how long the check of the file being opened took.
+
+#include <glib.h>
+#include <gtest/gtest.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <memory>
+#include <string>
+#include <system_error>
+#include <vector>
+
+#include "core/text_scan.h"
+#include "ui/file_opener.h"
+
+namespace {
+
+namespace fs = std::filesystem;
+using vermilion::ScanResult;
+using vermilion::ui::FileOpener;
+
+// Runs the main loop until `done` is true, for at most ten seconds.
+bool pump_until(const std::function<bool()>& done) {
+    const gint64 deadline = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
+    while (!done() && g_get_monotonic_time() < deadline) {
+        g_main_context_iteration(nullptr, FALSE);
+        g_usleep(1000);
+    }
+    return done();
+}
+
+class FileOpenerCheckTest : public ::testing::Test {
+protected:
+    void SetUp() override {
+        std::unique_ptr<gchar, decltype(&g_free)> folder(
+            g_dir_make_tmp("vermilion-opener-XXXXXX", nullptr), &g_free);
+        ASSERT_NE(folder, nullptr);
+        root_ = folder.get();
+    }
+
+    void TearDown() override {
+        opener_.reset();
+        std::error_code error;
+        fs::remove_all(root_, error);
+    }
+
+    // Writes a plain text file of at least `bytes` bytes and returns its path.
+    std::string write_file(const std::string& name, std::size_t bytes) {
+        const std::string path = (fs::path(root_) / name).string();
+        std::ofstream out(path, std::ios::binary);
+        const std::string line = "a line of plain text\n";
+        for (std::size_t written = 0; written < bytes; written += line.size()) {
+            out << line;
+        }
+        return path;
+    }
+
+    // Makes opener_. Its open callback notes the file's title and the opener's check_us() at that
+    // moment, then holds the main loop for `pause_ms` (the next file's check starts after it).
+    void make_opener(int pause_ms) {
+        opener_ = std::make_unique<FileOpener>(
+            nullptr,
+            FileOpener::Callbacks{[](const std::string&) {},
+                                  [this](const std::string&, const std::string&) { ++errors_; },
+                                  [](const std::string&) { return false; },
+                                  [this, pause_ms](const std::string&, const std::string& title,
+                                                   const ScanResult&, bool) {
+                                      titles_.push_back(title);
+                                      checks_.push_back(opener_->check_us());
+                                      g_usleep(static_cast<gulong>(pause_ms) * 1000);
+                                  },
+                                  [this] { ++idle_; }});
+    }
+
+    std::string root_;
+    std::unique_ptr<FileOpener> opener_;
+    std::vector<std::string> titles_;
+    std::vector<std::int64_t> checks_;
+    int errors_ = 0;
+    int idle_ = 0;
+};
+
+TEST_F(FileOpenerCheckTest, BeforeTheFirstCheckTheTimeIsZero) {
+    make_opener(0);
+    EXPECT_EQ(opener_->check_us(), 0);
+}
+
+TEST_F(FileOpenerCheckTest, TheCheckOfAFileIsTimed) {
+    make_opener(0);
+    const std::string path = write_file("one.txt", 256 * 1024);
+    const gint64 before = g_get_monotonic_time();
+    opener_->open_path(path);
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    const gint64 after = g_get_monotonic_time();
+    ASSERT_EQ(titles_, std::vector<std::string>{"one.txt"});
+    EXPECT_EQ(errors_, 0);
+    EXPECT_GT(checks_.at(0), 0);
+    EXPECT_LE(checks_.at(0), after - before);
+    EXPECT_EQ(opener_->check_us(), checks_.at(0)); // kept until the next check
+}
+
+TEST_F(FileOpenerCheckTest, EachFileHasATimeOfItsOwn) {
+    // The open callback of the first file holds the main loop for 300 ms, and the second file's
+    // check starts only after it: a time counted from the first check would be 300 ms or more.
+    make_opener(300);
+    const std::string first = write_file("first.txt", 64 * 1024);
+    const std::string second = write_file("second.txt", 100);
+    opener_->open_paths({first, second});
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    ASSERT_EQ(titles_, (std::vector<std::string>{"first.txt", "second.txt"}));
+    EXPECT_GT(checks_.at(1), 0);
+    EXPECT_LT(checks_.at(1), 300 * 1000);
+}
+
+TEST_F(FileOpenerCheckTest, AFileThatIsAlreadyOpenIsNotChecked) {
+    make_opener(0);
+    const std::string path = write_file("one.txt", 1000);
+    opener_->open_path(path);
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    const std::int64_t first = opener_->check_us();
+    // An opener whose files are all open already: nothing is checked, and the time stays.
+    FileOpener open_already(
+        nullptr, FileOpener::Callbacks{
+                     [](const std::string&) {}, [](const std::string&, const std::string&) {},
+                     [](const std::string&) { return true; },
+                     [](const std::string&, const std::string&, const ScanResult&, bool) {},
+                     [this] { ++idle_; }});
+    open_already.open_path(path);
+    ASSERT_TRUE(pump_until([this] { return idle_ == 2; }));
+    EXPECT_EQ(open_already.check_us(), 0);
+    EXPECT_EQ(opener_->check_us(), first);
+}
+
+} // namespace

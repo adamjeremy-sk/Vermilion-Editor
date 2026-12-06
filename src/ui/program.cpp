@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Program entry point: registers the resources, creates the GtkApplication, and answers the
-// activation and the command line of each launch.
+// The start of an editor program (run_program): registers the resources, creates the
+// GtkApplication of its ProgramInfo, and answers the activation and the command line of each
+// launch.
 
 #include <gtk/gtk.h>
 
@@ -9,12 +10,15 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <string>
 #include <utility>
 
 #include "core/colour_mode.h"
 #include "core/diff_arguments.h"
 #include "core/editor_settings.h"
+#include "core/log.h"
 #include "core/settings_file.h"
+#include "core/start_timing.h"
 #include "ui/command_line.h"
 #include "ui/diff_appearance.h"
 #include "ui/diff_launcher.h"
@@ -23,21 +27,19 @@
 #include "ui/gtkx/signal.h"
 #include "ui/main_window.h"
 #include "ui/manual_library.h"
+#include "ui/program.h"
+#include "ui/start_report.h"
 #include "ui/style.h"
 #include "vermilion_manual.h"
 #include "vermilion_resources.h"
 
 namespace {
 
-// What --help and -h print.
-constexpr char kUsage[] =
-    "Usage:\n  vermilion [FILE...]\n  vermilion --diff FILE1 FILE2\n\nOpens the files in tabs. A "
-    "name that does not exist is created after a question.\nWith --diff, shows FILE1 against "
-    "FILE2 in the Compare window instead.\n";
-
 struct AppState {
     // Set once the look of the program is installed (prepare_look).
     bool prepared = false;
+    // The program being run (run_program), which outlives the application.
+    const vermilion::ui::ProgramInfo* info = nullptr;
     // Declared first, so it is destroyed last, after the windows.
     std::unique_ptr<vermilion::ui::Style> style;
     // After the style (its rule wins a tie), so it is destroyed before it.
@@ -52,6 +54,9 @@ struct AppState {
     // the style, the font style and the launcher, so it comes after them.
     std::unique_ptr<vermilion::ui::DiffAppearance> diff_look;
     std::unique_ptr<vermilion::ui::MainWindow> window;
+    // The start-up lines of the program's first main window; after the window and the manual,
+    // so it is destroyed before them.
+    std::unique_ptr<vermilion::ui::StartReport> start_report;
     vermilion::gtkx::SignalConnection window_destroy;
     std::unique_ptr<vermilion::ui::CommandLineHandler> command_line;
 };
@@ -108,9 +113,9 @@ vermilion::ui::MainWindow& show_window(GtkApplication* app, AppState& state, boo
     // The window shows File > Open Recent in the section of the menu bar just installed.
     vermilion::gtkx::ObjectPtr<GMenu> recent_section =
         vermilion::ui::MainWindow::install_menus_and_shortcuts(app);
-    state.window = std::make_unique<vermilion::ui::MainWindow>(app, state.style.get(),
-                                                               state.font_style.get(), state.manual,
-                                                               *state.diff, recent_section.get());
+    state.window = std::make_unique<vermilion::ui::MainWindow>(
+        app, state.style.get(), state.font_style.get(), state.manual, *state.diff,
+        recent_section.get(), state.info->program);
     // The C++ side of the window goes when GTK destroys the window. An open diff window that is
     // not transient for it (one that `vermilion --diff` opened alone) stays, and the program with
     // it, so it takes its own look again.
@@ -127,8 +132,21 @@ vermilion::ui::MainWindow& show_window(GtkApplication* app, AppState& state, boo
     // The question about the recovery copies of an earlier run comes once the window is shown,
     // then the tabs of the last quit when Settings ask for them.
     state.window->start(plain);
-    // Everything the window does not need to draw is prepared when the main loop is idle.
-    state.manual.prepare_when_idle();
+    // The start-up lines (ARCHITECTURE.md 5), seen under G_MESSAGES_DEBUG=vermilion, for the
+    // first main window only. Everything that window does not need to draw is prepared once it
+    // has painted its first frame and the main loop is idle, unless VERMILION_NO_WARMUPS asks
+    // for a start without the warm-ups.
+    if (state.start_report == nullptr) {
+        state.start_report = std::make_unique<vermilion::ui::StartReport>(
+            main_window, state.manual,
+            [](const std::string& line) { vermilion::logging::debug(line); },
+            &vermilion::process_age_ms,
+            [&state] {
+                if (!vermilion::warmups_off(g_getenv(vermilion::kNoWarmupsVariable))) {
+                    state.manual.prepare_when_idle();
+                }
+            });
+    }
     return *state.window;
 }
 
@@ -172,7 +190,7 @@ int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppStat
     }
     g_strfreev(argv);
     if (help) {
-        g_application_command_line_print(cmdline, "%s", kUsage);
+        g_application_command_line_print(cmdline, "%s", state.info->usage);
         return 0;
     }
     if (diff) {
@@ -188,13 +206,16 @@ int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppStat
 
 } // namespace
 
-int main(int argc, char** argv) {
+namespace vermilion::ui {
+
+int run_program(const ProgramInfo& info, int argc, char** argv) {
     vermilion_register_resource();
     vermilion_manual_register_resource();
     AppState state;
+    state.info = &info;
     vermilion::gtkx::ObjectPtr<GtkApplication> app =
-        vermilion::gtkx::ObjectPtr<GtkApplication>::adopt(gtk_application_new(
-            "io.github.adamjeremy_sk.Vermilion", G_APPLICATION_HANDLES_COMMAND_LINE));
+        vermilion::gtkx::ObjectPtr<GtkApplication>::adopt(
+            gtk_application_new(info.application_id, G_APPLICATION_HANDLES_COMMAND_LINE));
     g_application_set_option_context_parameter_string(G_APPLICATION(app.get()), "[FILE...]");
     GtkApplication* application = app.get();
     state.diff = std::make_unique<vermilion::ui::DiffLauncher>(application);
@@ -223,3 +244,5 @@ int main(int argc, char** argv) {
     state.diff.reset();
     return status;
 }
+
+} // namespace vermilion::ui

@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "core/document_list.h"
+#include "core/open_timing.h"
 #include "core/text_format.h"
 #include "core/text_scan.h"
 #include "ui/document_tabs.h"
@@ -28,6 +29,7 @@ namespace {
 namespace fs = std::filesystem;
 using vermilion::DocumentId;
 using vermilion::DocumentList;
+using vermilion::LoadTimes;
 using vermilion::ScanResult;
 using vermilion::TextEncoding;
 using vermilion::ui::DocumentTabs;
@@ -251,6 +253,48 @@ TEST_F(TabsOpenedTest, EachFileIsOpenedOnce) {
     for (DocumentId id : opened) {
         EXPECT_TRUE(id == *first || id == *second);
     }
+}
+
+TEST_F(TabsOpenedTest, AFirstLoadKeepsItsTimes) {
+    const std::string path = write_file("timed.txt", "one\ntwo\n");
+    const gint64 before = g_get_monotonic_time();
+    const std::optional<DocumentId> id = tabs->add_file(path, "timed.txt", scan_of("one\ntwo\n"));
+    ASSERT_TRUE(id.has_value());
+    ASSERT_TRUE(pump_until([this] { return !opened.empty() && idle(); }));
+    const gint64 after = g_get_monotonic_time();
+    const LoadTimes times = tabs->editor(*id)->load_times();
+    EXPECT_GE(times.started_us, before);
+    EXPECT_GT(times.read_us, 0);
+    EXPECT_GT(times.language_us, 0);
+    // The read ends before the language is set, and both end before `after`.
+    EXPECT_LE(times.started_us + times.read_us + times.language_us, after);
+}
+
+TEST_F(TabsOpenedTest, ReopenAsStartsTheTimesAgain) {
+    const std::string path = write_file("retimed.txt", "again\n");
+    const std::optional<DocumentId> id = tabs->add_file(path, "retimed.txt", scan_of("again\n"));
+    ASSERT_TRUE(id.has_value());
+    ASSERT_TRUE(pump_until([this] { return !opened.empty() && idle(); }));
+    const LoadTimes first = tabs->editor(*id)->load_times();
+    tabs->reopen(*id, TextEncoding::Latin1);
+    const LoadTimes during = tabs->editor(*id)->load_times();
+    EXPECT_GT(during.started_us, first.started_us + first.read_us + first.language_us);
+    EXPECT_EQ(during.read_us, 0);
+    EXPECT_EQ(during.language_us, 0);
+    ASSERT_TRUE(pump_until([this] { return idle(); }));
+    const LoadTimes again = tabs->editor(*id)->load_times();
+    EXPECT_EQ(again.started_us, during.started_us);
+    EXPECT_GT(again.read_us, 0);
+    EXPECT_GT(again.language_us, 0);
+}
+
+TEST_F(TabsOpenedTest, AnUntitledPageHasNoTimes) {
+    tabs->add_untitled();
+    ASSERT_EQ(list.records().size(), 1u);
+    const LoadTimes times = tabs->editor(list.records().front().id)->load_times();
+    EXPECT_EQ(times.started_us, 0);
+    EXPECT_EQ(times.read_us, 0);
+    EXPECT_EQ(times.language_us, 0);
 }
 
 TEST_F(TabsOpenedTest, AnEmptyOpenedCallbackIsAllowed) {

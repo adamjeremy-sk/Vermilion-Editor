@@ -302,6 +302,50 @@ TEST(ManualLibraryTest, ADestroyedLibraryTellsNobodyAndAWaitMayOutliveIt) {
     SUCCEED();
 }
 
+TEST(ManualLibraryTest, LoadNowMakesTheManualReadyAtOnce) {
+    register_manual();
+    ManualLibrary library;
+    library.load_now();
+    ASSERT_TRUE(library.ready());
+    EXPECT_EQ(files_of(library.data()->outline), files_of(vermilion::ui::load_manual().outline));
+    EXPECT_EQ(library.data()->pages.size(), manual_files().size());
+}
+
+TEST(ManualLibraryTest, LoadNowTellsTheWaitersBeforeItReturnsAndOnlyOnce) {
+    register_manual();
+    ManualLibrary library;
+    int told = 0;
+    bool ready_when_told = false;
+    ManualLibrary::Wait wait = library.on_ready([&] {
+        ++told;
+        ready_when_told = library.ready();
+    });
+    library.load_now();
+    EXPECT_EQ(told, 1);
+    EXPECT_TRUE(ready_when_told);
+    const ManualData* first = library.data();
+    library.load_now();
+    library.prepare();
+    library.prepare_when_idle();
+    pump_for(100);
+    EXPECT_EQ(told, 1);
+    EXPECT_EQ(library.data(), first);
+}
+
+TEST(ManualLibraryTest, AReadOnTheWorkerThatEndsAfterLoadNowChangesNothing) {
+    register_manual();
+    ManualLibrary library;
+    library.prepare(); // the worker reads the manual too; its result comes back later
+    library.load_now();
+    ASSERT_TRUE(library.ready());
+    const vermilion::ManualPage* index = &library.data()->pages.at("index.md");
+    int told = 0;
+    ManualLibrary::Wait late = library.on_ready([&told] { ++told; }); // ready: never called
+    pump_for(300);
+    EXPECT_EQ(&library.data()->pages.at("index.md"), index);
+    EXPECT_EQ(told, 0);
+}
+
 TEST(ManualLibraryTest, ADestroyedLibraryWithARequestForLaterNeverStarts) {
     register_manual();
     int told = 0;

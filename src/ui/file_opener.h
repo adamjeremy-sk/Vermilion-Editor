@@ -60,6 +60,12 @@ public:
     // kDefaultLongLineLimit. The settings give it (ui/appearance_host.h).
     void set_long_line_limit(std::uint64_t limit) { long_line_limit_ = limit; }
 
+    // How long the check of the latest file checked took (ARCHITECTURE.md 5), from its start to
+    // its end, in microseconds; 0 before the first check. Callbacks::open reads it for the file
+    // it opens: the next check starts only after that file is done. A file that is already
+    // open is not checked.
+    std::int64_t check_us() const { return check_us_; }
+
 private:
     static void on_chosen(GObject* source, GAsyncResult* result, gpointer ticket);
     void on_checked(const std::string& path, const std::string& title,
@@ -76,6 +82,8 @@ private:
     gtkx::ObjectPtr<GCancellable> cancellable_; // cancels an open file dialog
     OpenQueue queue_;
     std::unique_ptr<FileProbe> probe_;
+    std::int64_t check_started_us_ = 0; // when the check of the current file began
+    std::int64_t check_us_ = 0;         // check_us()
     std::uint64_t long_line_limit_ = kDefaultLongLineLimit;
     gtkx::AsyncGuard<FileOpener> guard_{this}; // last member: it goes first
 };

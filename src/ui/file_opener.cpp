@@ -84,6 +84,7 @@ bool FileOpener::start(const std::string& path) {
         return false;
     }
     std::string title = gtkx::take_string(g_filename_display_basename(path.c_str()));
+    check_started_us_ = g_get_monotonic_time();
     probe_ = std::make_unique<FileProbe>(
         path, FileProbe::Callbacks{[this, title](int percent) {
                                        callbacks_.message(checking_message(title, percent));
@@ -103,6 +104,7 @@ void FileOpener::file_done() {
 // arguments are copied first.
 void FileOpener::on_checked(const std::string& path, const std::string& title,
                             const FileProbe::Result& result) {
+    check_us_ = g_get_monotonic_time() - check_started_us_;
     std::string file_path = path;
     std::string file_title = title;
     FileProbe::Result checked = result;

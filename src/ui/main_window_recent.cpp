@@ -17,10 +17,10 @@ namespace vermilion::ui {
 
 namespace {
 
-// The group of state.ini that holds the recent files: the program's recovery folder, the same
-// group that holds its tabs.
-const char* recent_group() {
-    return recovery_program_name(RecoveryProgram::Light);
+// The group of state.ini that holds the recent files of `program`: its recovery folder, the
+// same group that holds its tabs.
+const char* recent_group(RecoveryProgram program) {
+    return recovery_program_name(program);
 }
 
 // True while the keyboard focus is in a menu: the window's focus widget has a popover ancestor
@@ -42,7 +42,7 @@ void MainWindow::start_recent() {
         gtkx::connect<void(GObject*, GParamSpec*)>(window_, "notify::focus-widget", on_focus);
     SettingsFile state(default_state_path());
     state.load();
-    recent_ = load_recent(state, recent_group());
+    recent_ = load_recent(state, recent_group(program_));
     show_recent();
 }
 
@@ -60,7 +60,7 @@ std::string MainWindow::keep_recent() {
     show_recent();
     SettingsFile state(default_state_path());
     state.load();
-    store_recent(recent_, state, recent_group());
+    store_recent(recent_, state, recent_group(program_));
     const Status saved = state.save();
     if (saved.is_ok()) {
         return {};
@@ -112,6 +112,7 @@ void MainWindow::add_recent(const std::string& path) {
 
 void MainWindow::open_checked_file(const std::string& path, const std::string& title,
                                    const ScanResult& scan, bool remember) {
+    open_report_.checked(title, opener_.check_us());
     before_file_opens();
     const std::optional<DocumentId> id = tabs_.add_file(path, title, scan);
     if (id && remember) {
@@ -120,6 +121,11 @@ void MainWindow::open_checked_file(const std::string& path, const std::string& t
 }
 
 void MainWindow::file_opened(DocumentId id) {
+    const DocumentRecord* opened = list_.find(id); // borrowed
+    const EditorPage* page = tabs_.editor(id);     // borrowed
+    if (opened != nullptr && page != nullptr) {
+        open_report_.opened(opened->title, page->status().language, page->load_times());
+    }
     auto waiting = std::find(recent_waiting_.begin(), recent_waiting_.end(), id);
     if (waiting == recent_waiting_.end()) {
         return;
