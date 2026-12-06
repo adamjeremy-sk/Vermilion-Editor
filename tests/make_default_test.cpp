@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <functional>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -317,4 +318,70 @@ TEST(PlanRevert, EachRecordedProgramIsAskedAboutOnce) {
         (std::vector<RevertStep>{put_back("text/plain", "gedit.desktop"),
                                  put_back("text/x-csrc", "gedit.desktop"), removal("text/css")}));
     EXPECT_EQ(installed.asked, 3);
+}
+
+namespace {
+
+// A mimeapps.list as GIO leaves it after making the editor the default of text/plain, text/x-csrc
+// and text/css, with gedit added for text/plain before and a comment of the user's.
+const std::string kAfterMakeDefault =
+    "# mine\n"
+    "[Default Applications]\n"
+    "text/plain=io.github.adamjeremy_sk.Vermilion.desktop\n"
+    "text/x-csrc=io.github.adamjeremy_sk.Vermilion.desktop\n"
+    "text/css=io.github.adamjeremy_sk.Vermilion.desktop\n"
+    "\n"
+    "[Added Associations]\n"
+    "text/plain=gedit.desktop;io.github.adamjeremy_sk.Vermilion.desktop;\n"
+    "text/x-csrc=io.github.adamjeremy_sk.Vermilion.desktop;\n"
+    "text/css=io.github.adamjeremy_sk.Vermilion.desktop;\n";
+
+} // namespace
+
+TEST(ApplyRevert, NoStepsLeaveTheTextAsItIs) {
+    EXPECT_EQ(vermilion::apply_revert(kAfterMakeDefault, {}, kOwn),
+              std::optional<std::string>(kAfterMakeDefault));
+    EXPECT_EQ(vermilion::apply_revert("not [ a key file", {}, kOwn),
+              std::optional<std::string>("not [ a key file"));
+}
+
+TEST(ApplyRevert, EachStepEditsTheDefaultAndTheAddedListOfItsTypeOnly) {
+    const std::vector<RevertStep> steps = {put_back("text/plain", "gedit.desktop"),
+                                           removal("text/x-csrc")};
+    EXPECT_EQ(vermilion::apply_revert(kAfterMakeDefault, steps, kOwn),
+              std::optional<std::string>("# mine\n"
+                                         "[Default Applications]\n"
+                                         "text/plain=gedit.desktop\n"
+                                         "text/css=io.github.adamjeremy_sk.Vermilion.desktop\n"
+                                         "\n"
+                                         "[Added Associations]\n"
+                                         "text/plain=gedit.desktop;\n"
+                                         "text/css=io.github.adamjeremy_sk.Vermilion.desktop;\n"));
+}
+
+TEST(ApplyRevert, AProgramPutBackThatWasNeverInTheFileIsWrittenAsTheDefault) {
+    const std::string text = "[Default Applications]\n"
+                             "text/markdown=io.github.adamjeremy_sk.Vermilion.desktop\n";
+    EXPECT_EQ(vermilion::apply_revert(text, {put_back("text/markdown", "mousepad.desktop")}, kOwn),
+              std::optional<std::string>("[Default Applications]\n"
+                                         "text/markdown=mousepad.desktop\n"));
+}
+
+TEST(ApplyRevert, TextThatIsNotAKeyFileIsRefused) {
+    EXPECT_EQ(vermilion::apply_revert("not [ a key file", {removal("text/plain")}, kOwn),
+              std::nullopt);
+}
+
+TEST(ApplyRevert, ThePlanAndTheEditTogetherUndoMakeDefault) {
+    const PreviousDefaults record = {{"text/plain", "gedit.desktop"}, {"text/x-csrc", ""}};
+    Installed installed{{"gedit.desktop"}};
+    const std::vector<RevertStep> steps = vermilion::plan_revert(
+        record, vermilion::read_default_choices(kAfterMakeDefault), kOwn, std::ref(installed));
+    const std::optional<std::string> text = vermilion::apply_revert(kAfterMakeDefault, steps, kOwn);
+    ASSERT_TRUE(text.has_value());
+    EXPECT_EQ(text->find(kOwn), std::string::npos);
+    const DefaultChoices after = vermilion::read_default_choices(*text);
+    EXPECT_EQ(vermilion::first_choice(after, "text/plain"), "gedit.desktop");
+    EXPECT_EQ(vermilion::first_choice(after, "text/x-csrc"), "");
+    EXPECT_EQ(vermilion::first_choice(after, "text/css"), "");
 }

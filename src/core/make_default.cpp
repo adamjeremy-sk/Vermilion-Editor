@@ -114,4 +114,25 @@ std::vector<RevertStep> plan_revert(const PreviousDefaults& record, const Defaul
     return steps;
 }
 
+std::optional<std::string> apply_revert(const std::string& mimeapps_text,
+                                        const std::vector<RevertStep>& steps,
+                                        const std::string& own_id) {
+    std::optional<std::string> text = mimeapps_text;
+    for (const RevertStep& step : steps) {
+        if (step.action == RevertStep::Action::PutBack) {
+            text = with_default(*text, step.type, step.desktop_id);
+        } else {
+            text = without_default(*text, step.type, own_id);
+        }
+        if (!text.has_value()) {
+            return std::nullopt;
+        }
+        text = without_association(*text, step.type, own_id);
+        if (!text.has_value()) {
+            return std::nullopt;
+        }
+    }
+    return text;
+}
+
 } // namespace vermilion

@@ -7,6 +7,7 @@
 
 #include <array>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -126,5 +127,15 @@ inline bool operator==(const RevertStep& a, const RevertStep& b) {
 std::vector<RevertStep> plan_revert(const PreviousDefaults& record, const DefaultChoices& now,
                                     const std::string& own_id,
                                     const std::function<bool(const std::string&)>& installed);
+
+// The text of the user's mimeapps.list once --revert-default has taken the steps of plan_revert,
+// in their order. PutBack makes the recorded program the type's default (with_default); Remove
+// takes `own_id` out of the type's default (without_default). Either way `own_id` is taken out of
+// the type's added associations (without_association), since GIO falls back to that list when a
+// type has no default. Types without a step are not touched. No steps give the text as it is.
+// nullopt when the text is not a key file.
+std::optional<std::string> apply_revert(const std::string& mimeapps_text,
+                                        const std::vector<RevertStep>& steps,
+                                        const std::string& own_id);
 
 } // namespace vermilion

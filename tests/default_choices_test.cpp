@@ -15,6 +15,8 @@ namespace {
 using vermilion::DefaultChoices;
 using vermilion::first_choice;
 using vermilion::read_default_choices;
+using vermilion::with_default;
+using vermilion::without_association;
 using vermilion::without_default;
 using Ids = std::vector<std::string>;
 
@@ -34,6 +36,10 @@ const std::string kFile = "# my own note\n"
 
 TEST(DefaultChoicesNames, TheGroupName) {
     EXPECT_STREQ(vermilion::kDefaultApplicationsGroup, "Default Applications");
+}
+
+TEST(DefaultChoicesNames, TheAddedAssociationsGroup) {
+    EXPECT_STREQ(vermilion::kAddedAssociationsGroup, "Added Associations");
 }
 
 TEST(ReadDefaultChoices, ReadsEachTypeAndItsList) {
@@ -150,4 +156,77 @@ TEST(WithoutDefault, OnlyAWholeIdIsTakenOut) {
 
 TEST(WithoutDefault, TextThatIsNotAKeyFileIsRefused) {
     EXPECT_EQ(without_default("this is not [ a key file\n", "text/plain", kOwn), std::nullopt);
+}
+
+TEST(WithoutAssociation, TheEditorLeavesTheAddedListAndTheDefaultStays) {
+    const std::optional<std::string> edited = without_association(kFile, "text/plain", kOwn);
+    ASSERT_TRUE(edited.has_value());
+    EXPECT_EQ(*edited, "# my own note\n"
+                       "[Added Associations]\n"
+                       "text/plain=gedit.desktop;\n"
+                       "\n"
+                       "[Default Applications]\n"
+                       "text/plain=io.github.adamjeremy_sk.Vermilion.desktop\n"
+                       "text/x-csrc=io.github.adamjeremy_sk.Vermilion.desktop\n"
+                       "text/html=firefox.desktop\n");
+}
+
+TEST(WithoutAssociation, TheKeyGoesWhenTheEditorWasAlone) {
+    const std::string text = "[Added Associations]\n"
+                             "text/css=io.github.adamjeremy_sk.Vermilion.desktop;\n"
+                             "text/x-go=b.desktop;\n";
+    EXPECT_EQ(without_association(text, "text/css", kOwn),
+              std::optional<std::string>("[Added Associations]\ntext/x-go=b.desktop;\n"));
+}
+
+TEST(WithoutAssociation, NothingToTakeOutLeavesTheTextAsItWas) {
+    const std::string odd = "[Added Associations]\ntext/plain = gedit.desktop;\n";
+    EXPECT_EQ(without_association(odd, "text/plain", kOwn), std::optional<std::string>(odd));
+    const std::string only_default =
+        "[Default Applications]\ntext/plain=" + std::string(kOwn) + "\n";
+    EXPECT_EQ(without_association(only_default, "text/plain", kOwn),
+              std::optional<std::string>(only_default));
+    EXPECT_EQ(without_association("not [ a key file", "text/plain", kOwn), std::nullopt);
+}
+
+TEST(WithDefault, TheOneProgramReplacesTheList) {
+    const std::string text =
+        "[Default Applications]\n"
+        "text/css=a.desktop\n"
+        "text/plain=io.github.adamjeremy_sk.Vermilion.desktop;mousepad.desktop;\n";
+    EXPECT_EQ(with_default(text, "text/plain", "gedit.desktop"),
+              std::optional<std::string>("[Default Applications]\n"
+                                         "text/css=a.desktop\n"
+                                         "text/plain=gedit.desktop\n"));
+    // First in a longer list is not alone: the others go.
+    EXPECT_EQ(with_default("[Default Applications]\ntext/plain=gedit.desktop;mousepad.desktop;\n",
+                           "text/plain", "gedit.desktop"),
+              std::optional<std::string>("[Default Applications]\ntext/plain=gedit.desktop\n"));
+}
+
+TEST(WithDefault, TheGroupIsAddedWhenItIsMissing) {
+    EXPECT_EQ(with_default("# note\n[Added Associations]\ntext/plain=gedit.desktop;\n",
+                           "text/plain", "gedit.desktop"),
+              std::optional<std::string>("# note\n"
+                                         "[Added Associations]\n"
+                                         "text/plain=gedit.desktop;\n"
+                                         "\n"
+                                         "[Default Applications]\n"
+                                         "text/plain=gedit.desktop\n"));
+    EXPECT_EQ(with_default("", "text/plain", "gedit.desktop"),
+              std::optional<std::string>("[Default Applications]\ntext/plain=gedit.desktop\n"));
+}
+
+TEST(WithDefault, AProgramThatIsAlreadyAloneLeavesTheTextAsItWas) {
+    const std::string spaced = "[Default Applications]\ntext/plain = gedit.desktop\n";
+    EXPECT_EQ(with_default(spaced, "text/plain", "gedit.desktop"),
+              std::optional<std::string>(spaced));
+    const std::string listed = "[Default Applications]\ntext/plain=gedit.desktop;\n";
+    EXPECT_EQ(with_default(listed, "text/plain", "gedit.desktop"),
+              std::optional<std::string>(listed));
+}
+
+TEST(WithDefault, TextThatIsNotAKeyFileIsRefused) {
+    EXPECT_EQ(with_default("this is not [ a key file\n", "text/plain", "gedit.desktop"),
+              std::nullopt);
 }
