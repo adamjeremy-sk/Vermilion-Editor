@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The start of an editor program (run_program): answers --help, -h and --version before GTK
-// starts; otherwise registers the resources, creates the GtkApplication of its ProgramInfo, and
-// answers the activation and the command line of each launch.
+// The start of an editor program (run_program): answers --help, -h, --version, --make-default and
+// --revert-default before GTK starts; otherwise registers the resources, creates the
+// GtkApplication of its ProgramInfo, and answers the activation and the command line of each
+// launch.
 
 #include <gtk/gtk.h>
 
@@ -15,6 +16,7 @@
 #include <utility>
 
 #include "core/colour_mode.h"
+#include "core/default_apps.h"
 #include "core/diff_arguments.h"
 #include "core/early_option.h"
 #include "core/editor_settings.h"
@@ -201,19 +203,43 @@ int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppStat
     return 0;
 }
 
-// Prints the answer to an early option (core/early_option.h) on standard output: the program's
-// usage for Help, the version line for Version. Returns main()'s exit status: 0, or 1 with a
-// line on standard error when standard output does not take the whole answer.
-int answer_early(vermilion::EarlyOption option, const vermilion::ui::ProgramInfo& info) {
-    std::string answer;
-    if (option == vermilion::EarlyOption::Help) {
-        answer = info.usage ? info.usage : "";
-    } else {
-        answer = vermilion::version_line() + "\n";
-    }
-    if (std::fputs(answer.c_str(), stdout) == EOF || std::fflush(stdout) != 0) {
+// Writes `text` to standard output. Returns 0, or 1 with a line on standard error when standard
+// output does not take the whole text.
+int print_out(const std::string& text) {
+    if (std::fputs(text.c_str(), stdout) == EOF || std::fflush(stdout) != 0) {
         std::fprintf(stderr, "Could not write to standard output: %s\n", g_strerror(errno));
         return 1;
+    }
+    return 0;
+}
+
+// --make-default and --revert-default (core/default_apps.h): the program's desktop ID and its
+// group in state.ini name the record; the outcome's error goes to standard error, then its output
+// to standard output.
+int change_defaults(vermilion::EarlyOption option, const vermilion::ui::ProgramInfo& info) {
+    const std::string own_id = std::string(info.application_id) + ".desktop";
+    const char* group = vermilion::recovery_program_name(info.program);
+    const vermilion::DefaultsOutcome outcome = option == vermilion::EarlyOption::MakeDefault
+                                                   ? vermilion::make_default(own_id, group)
+                                                   : vermilion::revert_default(own_id, group);
+    std::fputs(outcome.err.c_str(), stderr);
+    const int written = print_out(outcome.out);
+    return outcome.status != 0 ? outcome.status : written;
+}
+
+// The answer to an early option (core/early_option.h): the usage for Help, the version line for
+// Version, the default-program changes for the two default options. None is not answered here.
+int answer_early(vermilion::EarlyOption option, const vermilion::ui::ProgramInfo& info) {
+    switch (option) {
+    case vermilion::EarlyOption::Help:
+        return print_out(info.usage ? info.usage : "");
+    case vermilion::EarlyOption::Version:
+        return print_out(vermilion::version_line() + "\n");
+    case vermilion::EarlyOption::MakeDefault:
+    case vermilion::EarlyOption::RevertDefault:
+        return change_defaults(option, info);
+    case vermilion::EarlyOption::None:
+        break;
     }
     return 0;
 }

@@ -38,6 +38,27 @@ TEST(EarlyOption, VersionIsVersion) {
     EXPECT_EQ(sort({"--version"}), EarlyOption::Version);
 }
 
+TEST(EarlyOption, MakeDefaultIsMakeDefault) {
+    EXPECT_EQ(sort({"--make-default"}), EarlyOption::MakeDefault);
+}
+
+TEST(EarlyOption, RevertDefaultIsRevertDefault) {
+    EXPECT_EQ(sort({"--revert-default"}), EarlyOption::RevertDefault);
+}
+
+TEST(EarlyOption, TheFirstOfTheDefaultOptionsWinsToo) {
+    EXPECT_EQ(sort({"a.txt", "--revert-default", "--make-default"}), EarlyOption::RevertDefault);
+    EXPECT_EQ(sort({"--make-default", "--help"}), EarlyOption::MakeDefault);
+    EXPECT_EQ(sort({"--version", "--make-default"}), EarlyOption::Version);
+}
+
+TEST(EarlyOption, OnlyWholeDefaultOptionsCount) {
+    for (const char* near : {"--make-defaults", "--make-default=1", "-make-default", "--make",
+                             "--revert", "--revert-defaults", "--Revert-Default", "--default"}) {
+        EXPECT_EQ(sort({near}), EarlyOption::None) << '"' << near << '"';
+    }
+}
+
 TEST(EarlyOption, FilesAndDiffAreNone) {
     EXPECT_EQ(sort({"a.txt", "b.txt"}), EarlyOption::None);
     EXPECT_EQ(sort({"--diff", "a.txt", "b.txt"}), EarlyOption::None);
@@ -111,4 +132,6 @@ TEST(EarlyOption, TheOptionNames) {
     EXPECT_EQ(vermilion::kHelpOption, "--help");
     EXPECT_EQ(vermilion::kShortHelpOption, "-h");
     EXPECT_EQ(vermilion::kVersionOption, "--version");
+    EXPECT_EQ(vermilion::kMakeDefaultOption, "--make-default");
+    EXPECT_EQ(vermilion::kRevertDefaultOption, "--revert-default");
 }

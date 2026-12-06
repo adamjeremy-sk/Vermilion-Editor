@@ -21,6 +21,12 @@ EarlyOption early_option(int argc, const char* const* argv) {
         if (arg == kVersionOption) {
             return EarlyOption::Version;
         }
+        if (arg == kMakeDefaultOption) {
+            return EarlyOption::MakeDefault;
+        }
+        if (arg == kRevertDefaultOption) {
+            return EarlyOption::RevertDefault;
+        }
     }
     return EarlyOption::None;
 }

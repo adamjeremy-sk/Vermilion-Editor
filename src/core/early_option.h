@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The options a program answers before GTK starts (--help, -h, --version): they need no display
-// and never reach a running editor.
+// The options a program answers before GTK starts (--help, -h, --version, --make-default,
+// --revert-default): they need no display and never reach a running editor.
 
 #pragma once
 
@@ -12,6 +12,8 @@ namespace vermilion {
 inline constexpr std::string_view kHelpOption = "--help";
 inline constexpr std::string_view kShortHelpOption = "-h";
 inline constexpr std::string_view kVersionOption = "--version";
+inline constexpr std::string_view kMakeDefaultOption = "--make-default";
+inline constexpr std::string_view kRevertDefaultOption = "--revert-default";
 
 // What a launch asks before anything else.
 enum class EarlyOption {
@@ -21,6 +23,10 @@ enum class EarlyOption {
     Help,
     // kVersionOption: print the version line and exit.
     Version,
+    // kMakeDefaultOption: make the editor the user's default program for its types, and exit.
+    MakeDefault,
+    // kRevertDefaultOption: put the user's earlier default programs back, and exit.
+    RevertDefault,
 };
 
 // The early option among main()'s arguments argv[1] to argv[argc - 1]; argv[0], the program's

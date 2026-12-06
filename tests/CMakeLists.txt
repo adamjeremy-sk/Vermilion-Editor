@@ -479,6 +479,10 @@ set_tests_properties(DesktopEntry.Valid PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME EarlyOptions.Vermilion
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_early_options.sh $<TARGET_FILE:vermilion>
     "Vermilion Editor ${VERMILION_VERSION}")
+# --make-default and --revert-default in a throw-away home with fake programs (M2.9b).
+add_test(NAME MakeDefault.Vermilion
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_make_default.sh $<TARGET_FILE:vermilion>
+    ${CMAKE_SOURCE_DIR}/src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.desktop)
 
 # The Help page view on a real display (the tests skip without one).
 add_executable(vermilion_help_page_view_tests help_page_view_test.cpp
