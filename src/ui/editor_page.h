@@ -15,6 +15,7 @@
 #include "core/baseline.h"
 #include "core/editor_look.h"
 #include "core/held_events.h"
+#include "core/open_timing.h"
 #include "core/text_format.h"
 #include "ui/banner_offer.h"
 #include "ui/change_banner.h"
@@ -86,6 +87,11 @@ public:
     // After a successful load: editable unless read_only, the language guessed from path, the
     // cursor at the start and the buffer unmodified.
     void finish_load(const std::string& path, bool read_only);
+
+    // The times of the latest load (core/open_timing.h): load() sets started_us and clears the
+    // rest, the end of the read sets read_us, and finish_load() sets language_us, the time of
+    // its guess_language(). All zero before the first load.
+    const LoadTimes& load_times() const { return load_times_; }
 
     // Starts saving the text to path (absolute) with format; Save As when path is not where the
     // page's file is. The page cannot be edited until the save ends. Unless overwrite_changes is
@@ -208,6 +214,7 @@ private:
     std::function<void()> banner_secondary_;
     std::function<void()> banner_third_;
     std::unique_ptr<DocumentLoader> loader_; // set while the file loads
+    LoadTimes load_times_;                   // load_times()
     std::unique_ptr<DocumentSaver> saver_;   // set while the text is saved
     gtkx::SignalConnection modified_changed_;
     gtkx::SignalConnection cursor_moved_;
