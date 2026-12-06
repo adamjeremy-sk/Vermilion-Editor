@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The start of an editor program (run_program): registers the resources, creates the
-// GtkApplication of its ProgramInfo, and answers the activation and the command line of each
-// launch.
+// The start of an editor program (run_program): answers --help, -h and --version before GTK
+// starts; otherwise registers the resources, creates the GtkApplication of its ProgramInfo, and
+// answers the activation and the command line of each launch.
 
 #include <gtk/gtk.h>
 
-#include <cstring>
+#include <cerrno>
+#include <cstdio>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -15,10 +16,12 @@
 
 #include "core/colour_mode.h"
 #include "core/diff_arguments.h"
+#include "core/early_option.h"
 #include "core/editor_settings.h"
 #include "core/log.h"
 #include "core/settings_file.h"
 #include "core/start_timing.h"
+#include "core/version.h"
 #include "ui/command_line.h"
 #include "ui/diff_appearance.h"
 #include "ui/diff_launcher.h"
@@ -176,23 +179,17 @@ void compare_files(GtkApplication* app, AppState& state, const vermilion::DiffFi
 
 // A launch without arguments is an activation; a launch with --diff among its arguments goes to
 // the command-line handler's compare(), which calls compare_files() for two good files; a launch
-// with files goes to the handler, which calls show_window() when its questions are answered. The
-// program has no other options, so GApplication does not parse them: --help and -h are answered
-// here, before --diff (a file of such a name is written ./--help or ./--diff).
+// with files goes to the handler, which calls show_window() when its questions are answered.
+// --help, -h and --version never get here: run_program answers them before the application
+// exists. GApplication parses no options (a file named like one is written ./--diff).
 int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppState& state) {
     int argc = 0;
     gchar** argv = g_application_command_line_get_arguments(cmdline, &argc);
-    bool help = false;
     bool diff = false;
     for (int i = 1; i < argc; i++) {
-        help = help || std::strcmp(argv[i], "--help") == 0 || std::strcmp(argv[i], "-h") == 0;
         diff = diff || vermilion::kDiffOption == argv[i];
     }
     g_strfreev(argv);
-    if (help) {
-        g_application_command_line_print(cmdline, "%s", state.info->usage);
-        return 0;
-    }
     if (diff) {
         return state.command_line->compare(cmdline);
     }
@@ -204,11 +201,33 @@ int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppStat
     return 0;
 }
 
+// Prints the answer to an early option (core/early_option.h) on standard output: the program's
+// usage for Help, the version line for Version. Returns main()'s exit status: 0, or 1 with a
+// line on standard error when standard output does not take the whole answer.
+int answer_early(vermilion::EarlyOption option, const vermilion::ui::ProgramInfo& info) {
+    std::string answer;
+    if (option == vermilion::EarlyOption::Help) {
+        answer = info.usage ? info.usage : "";
+    } else {
+        answer = vermilion::version_line() + "\n";
+    }
+    if (std::fputs(answer.c_str(), stdout) == EOF || std::fflush(stdout) != 0) {
+        std::fprintf(stderr, "Could not write to standard output: %s\n", g_strerror(errno));
+        return 1;
+    }
+    return 0;
+}
+
 } // namespace
 
 namespace vermilion::ui {
 
 int run_program(const ProgramInfo& info, int argc, char** argv) {
+    // Before GTK starts, so these need no display and never reach a running editor.
+    const vermilion::EarlyOption early = vermilion::early_option(argc, argv);
+    if (early != vermilion::EarlyOption::None) {
+        return answer_early(early, info);
+    }
     vermilion_register_resource();
     vermilion_manual_register_resource();
     AppState state;

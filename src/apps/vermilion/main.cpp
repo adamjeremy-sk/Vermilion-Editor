@@ -9,9 +9,10 @@ namespace {
 
 // What --help and -h print.
 constexpr char kUsage[] =
-    "Usage:\n  vermilion [FILE...]\n  vermilion --diff FILE1 FILE2\n\nOpens the files in tabs. A "
-    "name that does not exist is created after a question.\nWith --diff, shows FILE1 against "
-    "FILE2 in the Compare window instead.\n";
+    "Usage:\n  vermilion [FILE...]\n  vermilion --diff FILE1 FILE2\n  vermilion --version\n\nOpens "
+    "the files in tabs. A name that does not exist is created after a question.\nWith --diff, "
+    "shows FILE1 against FILE2 in the Compare window instead.\nWith --version, prints the "
+    "version.\n";
 
 } // namespace
 

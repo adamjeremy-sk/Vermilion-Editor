@@ -22,7 +22,8 @@ struct ProgramInfo {
     const char* usage = nullptr;
 };
 
-// Registers the resources, then runs the GtkApplication of `info` on the command line of this
+// Answers --help, -h and --version at once, before GTK starts (core/early_option.h); otherwise
+// registers the resources, then runs the GtkApplication of `info` on the command line of this
 // launch: an activation, files from the command line, or --diff. Returns main()'s exit status.
 int run_program(const ProgramInfo& info, int argc, char** argv);
 

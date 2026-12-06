@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.28)
-project(vermilion VERSION 0.0.1 LANGUAGES CXX)
+project(vermilion VERSION 0.1.0 LANGUAGES CXX)
+# A pre-release mark after the version, such as "~rc1"; empty for a release. A plain variable, not
+# a cache entry, so that every build folder takes the value written here.
+set(VERMILION_VERSION_SUFFIX "~rc1")
+set(VERMILION_VERSION "${PROJECT_VERSION}${VERMILION_VERSION_SUFFIX}")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -7,8 +11,12 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 include(GNUInstallDirs)
 
+# Warnings are errors here and in CI; a package build turns that off, since another compiler may
+# warn where ours does not.
+option(VERMILION_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ON)
 add_library(vermilion_warnings INTERFACE)
-target_compile_options(vermilion_warnings INTERFACE -Wall -Wextra -Werror -Wno-cast-function-type)
+target_compile_options(vermilion_warnings INTERFACE
+    -Wall -Wextra $<$<BOOL:${VERMILION_WARNINGS_AS_ERRORS}>:-Werror> -Wno-cast-function-type)
 
 add_library(vermilion_noexc INTERFACE)
 target_compile_options(vermilion_noexc INTERFACE -fno-exceptions)

@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+// The version of this build, written by CMake (src/core/CMakeLists.txt) from project(VERSION) and
+// VERMILION_VERSION_SUFFIX in the top CMakeLists.txt: change those, never the written copy.
+
+#pragma once
+
+namespace vermilion {
+
+inline constexpr char kBuildVersion[] = "@VERMILION_VERSION@";
+
+} // namespace vermilion
