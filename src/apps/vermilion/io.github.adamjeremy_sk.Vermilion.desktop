@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+# The desktop entry of the light editor `vermilion` (ARCHITECTURE.md 7.12, "Desktop entry").
+[Desktop Entry]
+Type=Application
+Name=Vermilion Editor
+GenericName=Text Editor
+Comment=Edit text and source files
+Exec=vermilion %F
+Icon=io.github.adamjeremy_sk.Vermilion
+Terminal=false
+Categories=Utility;TextEditor;GTK;
+MimeType=text/plain;application/x-zerosize;
+StartupNotify=true
+StartupWMClass=vermilion

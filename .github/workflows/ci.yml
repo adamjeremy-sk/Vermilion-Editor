@@ -39,7 +39,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config \
             libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev libsoup-3.0-dev \
             libvte-2.91-gtk4-dev libgtest-dev librsvg2-bin clang-format ccache \
-            xvfb dbus-daemon libgl1-mesa-dri
+            xvfb dbus-daemon libgl1-mesa-dri desktop-file-utils gtk-update-icon-cache
 
       - name: Set the compiler cache folder
         run: echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"

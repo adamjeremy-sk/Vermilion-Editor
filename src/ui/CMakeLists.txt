@@ -31,6 +31,8 @@ foreach(size 16 24 32 48 64 128 256)
         VERBATIM)
     list(APPEND VERMILION_ICON_PNGS ${icon_png})
 endforeach()
+# The light program installs the rendered icons (src/apps/vermilion).
+set(VERMILION_ICON_BUILD_DIR ${VERMILION_ICON_BUILD_DIR} PARENT_SCOPE)
 
 # The stylesheets, the menu bar and the icons are compiled into the program
 # (glib-compile-resources ships with GLib); the rendered icons come from the second --sourcedir.

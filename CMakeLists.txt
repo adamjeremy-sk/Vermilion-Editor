@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+include(GNUInstallDirs)
 
 add_library(vermilion_warnings INTERFACE)
 target_compile_options(vermilion_warnings INTERFACE -Wall -Wextra -Werror -Wno-cast-function-type)

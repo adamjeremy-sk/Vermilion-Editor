@@ -433,6 +433,13 @@ add_test(NAME LinkCheck.Vermilion
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_links.sh $<TARGET_FILE:vermilion>
     $<TARGET_FILE:vermilion_agent> $<TARGET_FILE:vermilion_ctxmon_core>)
 set_tests_properties(LinkCheck.Vermilion PROPERTIES SKIP_RETURN_CODE 77)
+# The light editor installs exactly its files, and its desktop entry is valid (M2.9).
+add_test(NAME InstallCheck.Vermilion
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_install.sh ${CMAKE_COMMAND} ${CMAKE_BINARY_DIR})
+add_test(NAME DesktopEntry.Valid
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_desktop_entry.sh
+    ${CMAKE_SOURCE_DIR}/src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.desktop)
+set_tests_properties(DesktopEntry.Valid PROPERTIES SKIP_RETURN_CODE 77)
 
 # The Help page view on a real display (the tests skip without one).
 add_executable(vermilion_help_page_view_tests help_page_view_test.cpp
