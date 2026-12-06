@@ -141,6 +141,14 @@ void ManualLibrary::prepare_when_idle() {
     idle_source_ = g_idle_add_full(G_PRIORITY_LOW, &ManualLibrary::on_idle, this, nullptr);
 }
 
+void ManualLibrary::load_now() {
+    if (data_.has_value()) {
+        return;
+    }
+    started_ = true;
+    finish(load_manual());
+}
+
 gboolean ManualLibrary::on_idle(gpointer data) {
     ManualLibrary* library = static_cast<ManualLibrary*>(data);
     library->idle_source_ = 0;
@@ -155,6 +163,10 @@ ManualLibrary::Wait ManualLibrary::on_ready(std::function<void()> callback) {
 }
 
 void ManualLibrary::finish(ManualData data) {
+    // A read on the worker that ends after load_now() changes nothing: the manual stays as it is.
+    if (data_.has_value()) {
+        return;
+    }
     data_ = std::move(data);
     // A callback may end the Wait of another one, so each is looked up again before it is called.
     std::vector<std::uint64_t> ids;

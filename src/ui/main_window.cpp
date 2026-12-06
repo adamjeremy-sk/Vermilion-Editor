@@ -314,6 +314,9 @@ void MainWindow::show_help() {
         help_->present();
         return;
     }
+    // A manual that the warm-up has not read yet is read now (a few milliseconds), so the window
+    // opens with its pages and Contents (ARCHITECTURE.md 5).
+    manual_.load_now();
     GtkApplication* app = gtk_window_get_application(window_); // borrowed
     help_ = std::make_unique<HelpWindow>(app, window_, manual_);
     help_destroy_ = gtkx::connect<void(GtkWidget*)>(GTK_WIDGET(help_->window()), "destroy",
