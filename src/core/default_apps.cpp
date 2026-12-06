@@ -95,6 +95,7 @@ DefaultsOutcome make_default(const std::string& own_id, const char* group) {
         outcome.status = 1;
         return outcome;
     }
+    const int before = defaults_now(own_id);
     for (std::string_view type : kDefaultTypes) {
         const std::string name(type);
         g_autoptr(GError) failure = nullptr;
@@ -104,7 +105,8 @@ DefaultsOutcome make_default(const std::string& own_id, const char* group) {
             outcome.status = 1;
         }
     }
-    outcome.out = make_default_report(defaults_now(own_id), static_cast<int>(kDefaultTypes.size()));
+    outcome.out =
+        make_default_report(before, defaults_now(own_id), static_cast<int>(kDefaultTypes.size()));
     return outcome;
 }
 

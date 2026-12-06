@@ -29,8 +29,8 @@ std::string user_mimeapps_path();
 // changes and the status is 1. Then GIO makes `own_id` the default of each type of kDefaultTypes;
 // a type it refuses gets an error line ("Could not make Vermilion the default for <type>: <GIO's
 // message>") and the status 1, and the others go on. The output is make_default_report() with the
-// number of types whose default GIO now gives as `own_id` (a desktop-specific setting can keep a
-// type with another program).
+// numbers of types whose default GIO gives as `own_id` before and after (a desktop-specific setting
+// can keep a type with another program; a repeat run changes nothing).
 DefaultsOutcome make_default(const std::string& own_id, const char* group);
 
 // --revert-default for the same program: plan_revert over the record in state.ini and the user's

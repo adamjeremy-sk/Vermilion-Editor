@@ -70,6 +70,7 @@ run --make-default
 expect "make-default: status" "$status" 0
 expect "make-default: output" "$out" "Vermilion is the default for 32 of 33 types.
 1 stays with another program (a desktop-specific setting wins).
+A file manager that is already open may need a restart to see the change.
 "
 expect "make-default: no error" "$err" ""
 expect "make-default: 33 defaults" "$(awk -F= -v id="$own" '$2 == id' "$list" | wc -l)" 33
@@ -81,12 +82,17 @@ cp "$state" "$root/state-after-first"
 
 run --make-default
 expect "second make-default: status" "$status" 0
+expect "second make-default: output, nothing changed" "$out" \
+  "Vermilion is the default for 32 of 33 types.
+1 stays with another program (a desktop-specific setting wins).
+"
 expect "second make-default: the record stays" "$(cmp -s "$state" "$root/state-after-first"; echo $?)" 0
 
 run --revert-default
 expect "revert-default: status" "$status" 0
 expect "revert-default: output" "$out" "Your earlier programs are back for 2 types.
 31 types use the system's default again.
+A file manager that is already open may need a restart to see the change.
 "
 expect "revert-default: no error" "$err" ""
 expect "revert-default: the editor is gone" "$(grep -cF "$own" "$list")" 0
@@ -107,6 +113,7 @@ expect "no mimeapps.list: revert-default changes nothing" "$status $out" "0 Verm
 run --make-default
 expect "no mimeapps.list: make-default" "$status $out" "0 Vermilion is the default for 32 of 33 types.
 1 stays with another program (a desktop-specific setting wins).
+A file manager that is already open may need a restart to see the change.
 "
 
 # A NUL byte in a comment: the revert keeps the rest of the file after it.
