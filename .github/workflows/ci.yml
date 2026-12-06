@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-# Continuous integration: configures, builds and runs every test on Ubuntu 24.04, the display tests
-# under a virtual X server. A gate branch reuses the compiled files of its last run (ccache); main
-# builds from nothing.
+# Continuous integration: configures, builds and runs every test on Ubuntu 24.04, 26.04 and 26.10,
+# the display tests under a virtual X server. A gate branch reuses the compiled files of its last
+# run (ccache); main builds from nothing.
 name: CI
 
 on:
@@ -27,43 +27,71 @@ concurrency:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-24.04
+    # One job for each Ubuntu release the PPA builds for: 24.04 and 26.04 on GitHub's own runners,
+    # 26.10 in Ubuntu's image on a 24.04 runner (GitHub has no 26.10 runner). An empty container
+    # runs the job on the runner itself; in Ubuntu's image the job is root and has no sudo.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - release: '24.04'
+            runner: ubuntu-24.04
+            container: ''
+            sudo: sudo
+          - release: '26.04'
+            runner: ubuntu-26.04
+            container: ''
+            sudo: sudo
+          - release: '26.10'
+            runner: ubuntu-24.04
+            container: ubuntu:26.10
+            sudo: ''
+    name: Ubuntu ${{ matrix.release }}
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
     timeout-minutes: 30
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      SUDO: ${{ matrix.sudo }}
     steps:
       - name: Check out
         uses: actions/checkout@v5
 
+      # at-spi2-core gives the tests' session bus the accessibility service a desktop has, so GTK
+      # does not warn about its absence; appstream validates the AppStream file (AppStream.Valid).
       - name: Install packages
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config \
+          $SUDO apt-get update
+          $SUDO apt-get install -y --no-install-recommends build-essential cmake pkg-config \
             libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev libsoup-3.0-dev \
             libvte-2.91-gtk4-dev libgtest-dev librsvg2-bin clang-format ccache \
-            xvfb dbus-daemon libgl1-mesa-dri desktop-file-utils gtk-update-icon-cache
+            xvfb xauth dbus-daemon at-spi2-core libgl1-mesa-dri desktop-file-utils \
+            gtk-update-icon-cache appstream
 
       - name: Set the compiler cache folder
         run: echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
 
       - name: Show tool versions
         run: |
+          grep PRETTY_NAME /etc/os-release
           cmake --version | head -n 1
           g++ --version | head -n 1
           clang-format --version
           ccache --version | head -n 1
           pkg-config --modversion gtk4 gtksourceview-5
 
-      # A gate branch starts from the compiled files of its own last run, else from those of the
-      # last merge into main, so a step recompiles only what it changed. main and pull requests
-      # restore nothing: the merge is a full build from nothing.
+      # A gate branch starts from the compiled files of its own last run on the same release, else
+      # from those of the last merge into main, so a step recompiles only what it changed. main and
+      # pull requests restore nothing: the merge is a full build from nothing.
       - name: Restore the compiler cache
         if: startsWith(github.ref, 'refs/heads/gate/')
         uses: actions/cache/restore@v5
         with:
           path: ~/.ccache
-          key: ccache-${{ github.ref_name }}-${{ github.sha }}
+          key: ccache-${{ matrix.release }}-${{ github.ref_name }}-${{ github.sha }}
           restore-keys: |
-            ccache-${{ github.ref_name }}-
-            ccache-main-
+            ccache-${{ matrix.release }}-${{ github.ref_name }}-
+            ccache-${{ matrix.release }}-main-
 
       - name: Configure
         run: >
@@ -84,7 +112,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: ~/.ccache
-          key: ccache-${{ github.ref_name }}-${{ github.sha }}
+          key: ccache-${{ matrix.release }}-${{ github.ref_name }}-${{ github.sha }}
 
       # The display tests need a display and a session bus: a virtual X server (Xvfb) and a bus of
       # their own. Without a display they skip themselves, so the next step checks that none did.
