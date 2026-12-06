@@ -140,10 +140,12 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - Found in Adam's hands-on of step 3 (2026-12-05; step 3 fix 1): the entry also claims `application/x-zerosize`, the type of an empty file without an extension. A direct install rebuilds the icon cache of its prefix when one is there, because GTK trusts an old cache and showed no icons (Adam, option A, 21:25); it never creates one.
   - Measured on the way: 45 of 46 common source and config types inherit the entry through `text/plain`; with no default of their own, `.cpp`, `.py` and `.sh` defaulted to Vermilion after the install into `~/.local`.
   - The menus File, Edit, Search, View, Tools and Help (Tools kept, Adam 2026-12-04), the start choices of M2.7, recovery folder `light` and the group `[light]` of `state.ini`.
-  - A ctest checks that the executable links no VTE, libsoup, libsecret, agent or ctxmon code. Startup time is measured.
+  - A ctest (`LinkCheck.Vermilion`) checks that the executable links no VTE, libsoup, libsecret, agent or ctxmon code. The start was measured (¶¶¶; ARCHITECTURE.md 5, "Start timing as built").
   - Step 4 in three parts (2026-12-05). 4a: the clock in core (`start_timing`: field 22 of `/proc/self/stat`, the boot clock, the line text, the switch) and `ManualLibrary::load_now()`, which `MainWindow::show_help` calls, so `HelpWindow` keeps its "Loading..." state for any other caller.
     4b: the start lines and `VERMILION_NO_WARMUPS` in the program. 4c (Adam, 21:57, option A): an `Open:` line for every file a tab opens: its read, its language (GtkSourceView loads a language's file on first use) and the next frame, under `G_MESSAGES_DEBUG=vermilion` only.
-  - Hands-on C then also opens a `.txt`, `.cpp`, `.py`, `.md` and a large file, each type twice, and runs one start after emptying the file cache (`sync; echo 3 | sudo tee /proc/sys/vm/drop_caches`).
+    4c went out in two parts: 4c1 the times (`open_timing` in core, `EditorPage::load_times()`, `FileOpener::check_us()`), 4c2 `OpenReport` and the lines.
+  - Found at 4b (2026-12-05): under a window manager the manual's warm-up sometimes ran before the first frame, so the warm-ups now start at the first idle moment after it (Adam, 22:45, option 1 of 2; ARCHITECTURE.md 5).
+  - Hands-on C also opened a `.txt`, `.cpp`, `.py`, `.md` and a large file, each type twice, and ran one start after emptying the file cache (`sync; echo 3 | sudo tee /proc/sys/vm/drop_caches`).
   - Later command-line options go into the manual topic Command-line options (created in M2.4b).
 - **M2.9b** packaging (Adam, 2026-12-04; ARCHITECTURE.md 7.12, "How it ships").
   - CI builds and tests on Ubuntu 24.04 and 26.04 (GitHub's hosted runners) and 26.10 (its container on a hosted runner). Package builds do not treat warnings as errors.
@@ -254,6 +256,15 @@ Qwen wrote the `.cpp` files from specifications; headers and tests were dictated
 Two amendments grew the gate after step 2 (Adam, 2026-12-03): the two-column layout, every control at one x and as tall as the Colour mode drop-down (mockup A of two, rendered in the real program), and the short labels.
 About 1,580 lines added or changed in `src` and `tests` (1,459 added, 116 removed): Medium, against Small as estimated before the amendments; the size stays Small until the M2 review (Upkeep).
 Adam's hands-on lists passed after the UI steps: indentation, Shift+Enter, Undo after Enter and the bracket box; the three tabs lined up, their heights and access letters.
+
+¶¶¶ 2162 tests (ARCHITECTURE.md 5, "Start timing as built" and "Open timing as built"; 7.12, "One base as built" and "Desktop entry as built"). Eleven steps, each one prompt and one commit:
+1a the library, 1a2 the tests on it (the Orchestrator's one-time exception), 1b the window's program, 1c the thin program, 2 the link check, 3 the entry and the install, 4a the start's clock and Help's read at once, 4b the start lines, 4c1 and 4c2 the open lines, 5 this sweep.
+Two fix rounds: step 3 (the empty file's type and the icon cache, from Adam's hands-on) and 4c2 (a dictated test assumed a quiet window 300 ms after its show; it now waits for 200 ms without a frame).
+Qwen wrote the `.cpp` files from specifications; headers, tests and CMake were dictated, built and run in the cloud first and checked with mutants.
+Three of 4b's mutants survived at first and were caught once the tests were hardened: a destructor that kept its idle source (the test now reuses the freed memory), a fault seen only as a GLib critical (criticals made fatal), and an idle at the redraw priority (a marker idle).
+Measured on Adam's desktop: the first frame and typing at about 195 ms (173 to 212), with or without the warm-ups; a language's first load 7 to 44 ms, so none is warmed up; details in ARCHITECTURE.md 5.
+About 2,360 lines added or changed in `src`, `tests`, `tools`, the CMake files and CI (2,058 added, 301 removed): Medium, against Large as estimated; the size stays Large until the M2 review (Upkeep).
+Adam's hands-on lists passed: A after 1c (nothing looked different), B after step 3 (the menu entry, Thunar's Open With, a file joining the running editor, the panel), C after 4c2 (the start and open lines, an empty file cache, all cores busy with F1).
 
 ## M4: Build, Output, Problems (v0.2.0 with M3)
 

@@ -3,6 +3,10 @@
 ## Opening
 - File → Open… (Ctrl+O) displays the file dialog, which starts in your home folder, and opens the selected file in a
   new tab; a file that is already open merely becomes the active tab.
+- In a file manager, "Open With" → Vermilion Editor opens the selected files exactly as File → Open… does, and when
+  Vermilion is already running they open as new tabs in its window, which comes forward. Vermilion is offered for plain
+  text, which includes most source and configuration files, and for empty files; whether it becomes the default
+  application for these is your decision in the file manager.
 - Before a file loads, Vermilion reads it once from beginning to end ("Checking “name”… 40%" in the status bar) to
   determine its encoding, its line endings and whether it resembles a text file. Only then does it load the file
   ("Loading “name”… 40%"). The tab is not editable until the load ends, and syntax colouring begins afterwards, which

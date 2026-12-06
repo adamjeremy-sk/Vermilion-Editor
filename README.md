@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 32% of the work to 1.0 · M0 and M1 done · M2 (Editor) 90% done, 4 gates to go (<a href="docs/roadmap.md">roadmap</a>)
+  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 33% of the work to 1.0 · M0 and M1 done · M2 (Editor) 95% done, 3 gates to go (<a href="docs/roadmap.md">roadmap</a>)
 </p>
 
 <p align="center">
@@ -19,14 +19,15 @@
 </p>
 
 > **Status: pre-alpha.** It opens, edits and saves files, finds and replaces text, recovers documents after a crash,
-> reloads files that change on disk, opens files given on the command line, has a Settings window with Light, Dark and
-> Follow system colours, a Help window with contents and search, and a Compare window that shows a document beside its
-> file on disk (or two files, with `vermilion --diff`). The window opens at the size set in Settings, or maximized, and
-> can reopen the tabs of the last quit; File → Open Recent lists the last six files opened.
+> reloads files that change on disk, opens files given on the command line or by a file manager's "Open with", has a
+> Settings window with Light, Dark and Follow system colours, a Help window with contents and search, and a Compare
+> window that shows a document beside its file on disk (or two files, with `vermilion --diff`). The window opens at the
+> size set in Settings, or maximized, and can reopen the tabs of the last quit; File → Open Recent lists the last six
+> files opened.
 > It is not ready for daily use, and everything marked "Planned" is a plan. See [Status](#status).
 > The first release, v0.1.0, will be the light editor `vermilion` alone, at the end of M2.
-> Latest: M2.8, auto-indent and bracket matching, and the Settings window in two columns with short labels. Next: M2.9,
-> the light program `vermilion`. 2109 tests.
+> Latest: M2.9, the light program `vermilion`: a thin program over the editor's library, a desktop entry and install
+> rules, and a start measured at about 0.2 seconds. Next: M2.9b, the packages. 2162 tests.
 
 <p align="center">
   <img src="res/github/vermilion-m2.6-finished.png" width="800" alt="Vermilion Editor: the Compare window showing diff_folds.cpp on disk beside the editor's text, with two added lines in green (a comment and a blank line) and its Find window open on the comment; the Help window with its Contents tree open on the topic Command-line options; the main window editing diff_folds.cpp with C++ highlighting; and the About dialog">
@@ -77,7 +78,7 @@ column is plans: the version in brackets is the release meant to bring each one,
 | | Vermilion Editor | Zed | Notepatra |
 |---|---|---|---|
 | Stage | Pre-alpha, no release yet | Stable, 1.31 | 0.1.135 |
-| Written in | C++17 and C | Rust | C++ and Rust |
+| Written in | C++17 | Rust | C++ and Rust |
 | Interface | GTK 4 | GPUI, its own GPU toolkit | Qt 5 |
 | Platforms | Linux | Linux, macOS, Windows | Linux, macOS, Windows |
 | Licence | GPL-3.0-or-later | GPL-3.0-or-later, some parts Apache-2.0 | GPL-3.0 |
@@ -91,7 +92,7 @@ column is plans: the version in brackets is the release meant to bring each one,
 | Debugger | Planned (0.5.0) | Yes | — |
 | Plugins | — | Yes | Yes |
 | Collaboration | — | Yes | — |
-| llama.cpp monitor | ctxmon (Logic built), Planned (0.4.0) | — | — |
+| llama.cpp monitor | ctxmon: logic built, window planned (0.4.0) | — | — |
 | Telemetry | None | On by default, can be turned off | None |
 | Made by | One developer | Zed Industries | One developer |
 
@@ -103,13 +104,14 @@ A dash (—) means the feature is not offered, or the project's own documentatio
 ---
 
 ## Status
-M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 17 of 21 gates. The latest,
-M2.8, added auto-indent (on by default) and bracket matching (off by default), two check boxes on the Settings
-window's Editor tab, and laid the window's three tabs out in two columns with short labels, every control at one
-height. 2109 tests, all passing at the last commit. Everything after M2 is designed, not started. There are no
-releases yet; the first, v0.1.0, will be the light editor alone, at the end of M2. Next: M2.9, the light program; then
-M2.9b, its packages (a PPA, and a `.deb` and a `.tar.gz` on GitHub); then M2.10, a shorter README and a wiki; then
-M2.11, how to report a security problem and how to contribute.
+M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 18 of 21 gates. The latest,
+M2.9, made the light program `vermilion`: the editor code became a library with a thin program over it, which links no
+terminal, network, agent or ctxmon code, and the program gained a desktop entry and install rules, so the desktop's
+menu and a file manager's "Open with" offer it. Asked for, it logs how long its start and each file's open took (the
+first frame about 0.2 seconds after launch on the developer's machine). 2162 tests, all passing at the last commit.
+Everything after M2 is designed, not started. There are no releases yet; the first, v0.1.0, will be the light editor
+alone, at the end of M2. Next: M2.9b, its packages (a PPA, and a `.deb` and a `.tar.gz` on GitHub); then M2.10, a
+shorter README and a wiki; then M2.11, how to report a security problem and how to contribute.
 
 ### Where the work is
 Each milestone's share of all the work to 1.0, from the size of its gates (sizes and how they are counted:
@@ -119,7 +121,7 @@ Each milestone's share of all the work to 1.0, from the size of its gates (sizes
 |---|---|---|
 | M0 Foundation | 4% | ✔ |
 | M1 Model monitor logic | 5% | ✔ |
-| M2 Editor | 26% | 90% |
+| M2 Editor | 26% | 95% |
 | M3 Directory sidebar | 8% | – |
 | M4 Build and run | 6% | – |
 | M5 Agent | 25% | – |
@@ -152,6 +154,7 @@ Each row is one finished gate; the test count is the total after that gate.
 | M2.7c, Open Recent | File → Open Recent: the last six files opened (by File → Open, the command line, Open Recent, or a new name given by Save As), newest first, kept in `state.ini`; a file that is gone is named and leaves the list; Clear Recent | 2053 |
 | M2.7d, our own file hash | `vh64`, a 64-bit hash of Vermilion's own, in place of the vendored xxHash (XXH3) behind the same functions, with pinned values and mixing checks; `third_party/` and the BSD-2-Clause text deleted | 2058 |
 | M2.8, auto-indent and the Settings layout | Auto-indent (on by default; Shift+Enter starts at the left edge) and bracket matching (off by default), two check boxes on the Editor tab; the three Settings tabs in two columns, every control at one x and as tall as a drop-down, with short labels | 2109 |
+| M2.9, the light program | The editor code as the static library `vermilion_editor` and `vermilion` as a thin program over it, checked to link no VTE, libsoup, libsecret, agent or ctxmon code; a desktop entry for plain text and install rules (`cmake --install`); Help reads the manual at once when opened early; `Start:` and `Open:` timing lines under `G_MESSAGES_DEBUG=vermilion` | 2162 |
 
 ---
 
@@ -208,7 +211,7 @@ Rows marked Built exist today; everything else is a plan.
 | Start of the window | Built (M2.7) | The window opens at the size set in Settings, made smaller to fit the screen, or maximized; no size or position is remembered (the desktop places the window). Settings can have it reopen the file tabs of the last quit, after any recovery question; files from the command line open instead |
 | Open Recent | Built (M2.7c) | File → Open Recent, under Open…: the last six files opened, newest first, by name; a file that is gone is named on the status bar and leaves the list; Clear Recent. Vermilion's own list, kept in `state.ini` |
 | Auto-indent and bracket matching | Built (M2.8) | A new line keeps the indentation of the line above (on by default; Shift+Enter starts at the left edge); the bracket beside the cursor and its partner are shaded when Settings → Editor says so (off by default) |
-| The light program | Planned (M2.9) | `vermilion` as a plain editor for quick edits, a replacement for gedit or Mousepad, and the first release (v0.1.0, at the end of M2); both programs are built from the same editor code |
+| The light program | Built (M2.9) | `vermilion`, a plain editor for quick edits and a replacement for gedit or Mousepad, and the first release (v0.1.0, at the end of M2). Its editor code is a library that the IDE will share. Installed, it is in the desktop's menu (Accessories) and in a file manager's "Open with" for text files |
 
 Known limits of search: Undo of a huge Replace All takes longer than the run, one enormous line with many matches can
 slow the window, and there is no search history.
@@ -321,7 +324,7 @@ Reference system: Ubuntu 24.04. Install the development packages:
 
 ```bash
 sudo apt install build-essential cmake pkg-config libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev \
-  libsoup-3.0-dev libvte-2.91-gtk4-dev libgtest-dev librsvg2-bin clang-format
+  libsoup-3.0-dev libvte-2.91-gtk4-dev libgtest-dev librsvg2-bin clang-format desktop-file-utils
 ```
 
 Then:
@@ -332,10 +335,18 @@ cd Vermilion-Editor
 cmake -S . -B build
 cmake --build build
 ctest --test-dir build --output-on-failure
+cmake --install build --prefix ~/.local
 ```
 
-- The test run includes two repository checks: `SourceCheck.Repo` (licence header, purpose comment and size of every source
-  file) and `Format.Check` (`clang-format --dry-run --Werror`; skipped, not failed, when clang-format is missing).
+- The test run includes five repository checks: `SourceCheck.Repo` (licence header, purpose comment and size of every
+  source file), `Format.Check` (`clang-format --dry-run --Werror`; skipped, not failed, when clang-format is missing),
+  `LinkCheck.Vermilion` (the program links no VTE, libsoup, libsecret, agent or ctxmon code; skipped without binutils),
+  `InstallCheck.Vermilion` (an install into a temporary folder holds exactly the program, its desktop entry and its
+  icons) and `DesktopEntry.Valid` (`desktop-file-validate`; skipped when `desktop-file-utils` is missing).
+- `cmake --install build --prefix ~/.local` puts `vermilion`, its desktop entry and its icons in your home folder and
+  refreshes that folder's list of file types, so the desktop's menu and a file manager's "Open with" offer Vermilion
+  Editor at once. `~/.local/bin` must be on your `PATH` at login. To remove it: `xargs rm -v < build/install_manifest.txt`,
+  then `update-desktop-database ~/.local/share/applications`.
 - Tests that need a display (the windows, the Compare window's panes, the Help window) skip themselves when there is
   none. GitHub Actions runs them under a virtual X server (`xvfb-run`) with a session bus of their own
   (`dbus-run-session`), and fails the run if one skipped for lack of a display.
@@ -345,9 +356,12 @@ ctest --test-dir build --output-on-failure
 - Optional: `python3 tools/ctxmon_oracle.py` regenerates the ctxmon tests' expected values from the Python original. The
   build does not need Python, and the script goes away at M6.1.
 - The project is developed in CLion. `build/`, `cmake-build-*/`, `.idea/` and `evidence/` are ignored by git. There is
-  nothing to install and no release yet.
+  no release yet.
 - Vermilion logs through GLib under the domain `vermilion`, with secrets masked. Run with `G_MESSAGES_DEBUG=vermilion` (or
-  `all`) to see debug and info messages.
+  `all`) to see debug and info messages. They include three `Start:` lines (the first frame, the first idle moment and
+  the manual's read, in milliseconds from the launch) and `Open:` lines for every file a tab opens (its check, read,
+  language and first frame). `VERMILION_NO_WARMUPS=1` turns off the work done in the background after the start (today
+  the manual's read).
 
 ---
 
@@ -355,13 +369,14 @@ ctest --test-dir build --output-on-failure
 
 | Path | Contents |
 |---|---|
-| `src/core/` | UI-free logic: the document list, text scanner and encodings, the manual's parser, page text, outline, search and result rows and page history, search options, replacement rules, Go to Line, message texts, the external-change policy and file hashing, the settings file and its keys, the command-line open queue, crash-recovery logic, the diff engine with its rows, sides, messages and the `--diff` arguments, logging, the `Result` type. Planned: the permission engine, build presets, the debug client, slash commands, cost, archive. No GTK headers |
+| `src/core/` | UI-free logic: the document list, text scanner and encodings, the manual's parser, page text, outline, search and result rows and page history, search options, replacement rules, Go to Line, message texts, the external-change policy and file hashing, the settings file and its keys, the command-line open queue, the start's clock and the times of a file's open, crash-recovery logic, the diff engine with its rows, sides, messages and the `--diff` arguments, logging, the `Result` type. Planned: the permission engine, build presets, the debug client, slash commands, cost, archive. No GTK headers |
 | `src/ctxmon/core/` | ctxmon logic, UI-free: log lines, server responses, server state and warnings, graph geometry, VRAM readers. No GTK headers |
 | `src/ctxmon/ui/` | *(M6)* The ctxmon cards, graphs and terminal, shared by the ctxmon tab and the standalone `ctxmon` |
 | `src/agent/` | The provider adapter, the agent loop, the tool registry. No GTK headers |
-| `src/ui/` | The GTK application: main window and actions, tabs and editor pages, the open and save flow, the search windows and Replace All job, the Settings window, the external-change controller and banner, crash-recovery prompts, the status bar, the Help window (page view, Contents and Search tabs), the background loading of the manual, the Compare window (its panes, linked scrolling, folds, Find and the launcher that runs the comparisons), and the compiled-in resources. `gtkx/` is a small helper layer (reference pointer, signal connection by lambda, string conversion, a guard for asynchronous callbacks) |
+| `src/ui/` | The editor base, the static library `vermilion_editor`: the program's start, main window and actions, tabs and editor pages, the open and save flow, the search windows and Replace All job, the Settings window, the external-change controller and banner, crash-recovery prompts, the status bar, the Help window (page view, Contents and Search tabs), the background loading of the manual, the Compare window (its panes, linked scrolling, folds, Find and the launcher that runs the comparisons), and the compiled-in resources. `gtkx/` is a small helper layer (reference pointer, signal connection by lambda, string conversion, a guard for asynchronous callbacks) |
+| `src/apps/` | One folder per program, each with its thin `main()` and what only that program needs: `vermilion/` holds the light editor's `main.cpp`, its desktop entry and its install rules (`vermilion-ide/` from M3.0, `ctxmon/` from M6.6). No GTK code of their own |
 | `tests/` | GoogleTest tests; `tests/ctxmon/` has sample llama.cpp logs and responses and fake GPU sysfs trees in `fixtures/` |
-| `tools/` | Repository checks run by `ctest` (`check_sources.sh`, `check_format.sh`) and `ctxmon_oracle.py` (until M6.1) |
+| `tools/` | Repository checks run by `ctest` (`check_sources.sh`, `check_format.sh`, `check_links.sh`, `check_install.sh`, `check_desktop_entry.sh`) and `ctxmon_oracle.py` (until M6.1) |
 | `.github/workflows/` | `ci.yml`: configure, build and the full test run on GitHub Actions |
 | `res/vedt/`, `res/github/` | Vermilion's artwork as SVG masters (the build renders the icons to PNG); images used by this README |
 | `LICENSES/` | The full text of the licence in use (GPL-3.0-or-later), for REUSE |

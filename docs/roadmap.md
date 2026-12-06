@@ -29,9 +29,9 @@
 - **Upkeep**: a gate keeps its size once it is set, and sizes change only by Adam's decision at a milestone review, which measures the gates just finished again and may revise the sizes still to come; a gate added to the roadmap receives its size when it is added.
 - **Moves without work**: the bar moves back only when the work to 1.0 grows, because a gate is added or a coming size is raised, or when a finished gate measures smaller than its size at its review, and forward when a gate is removed; the Now line records every such move and its reason.
 - **Shares** (374 points): M0 15 (4%) · M1 19 (5%) · M2 97 (26%) · M3 29 (8%) · M4 21 (6%) · M5 93 (25%) · M6 40 (11%) · M7 31 (8%) · M8 19 (5%) · M9 10 (3%)
-- **Now**: 122 of 374 points done (M0 15, M1 19, M2 88 of 97), 32.6%, shown as 32%; M2.11 (1 point) arrived on 2026-12-05 and the figure held, as it did on 2026-12-04, when spell checking and printing (6 points) left and three gates (4 points) arrived, while the gates added on 2026-12-02 moved it back to 29%.
+- **Now**: 127 of 374 points done (M0 15, M1 19, M2 93 of 97), 33.9%, shown as 33%; M2.11 (1 point) arrived on 2026-12-05 and the figure held, as it did on 2026-12-04, when spell checking and printing (6 points) left and three gates (4 points) arrived, while the gates added on 2026-12-02 moved it back to 29%.
 
-**Progress**: `██████░░░░░░░░░░░░░░` 32% of the work to 1.0 · M0 and M1 done · M2 (Editor) 90% done, 4 gates to go
+**Progress**: `██████░░░░░░░░░░░░░░` 33% of the work to 1.0 · M0 and M1 done · M2 (Editor) 95% done, 3 gates to go
 
 ## Versions
 | Version | Contents | Milestones |
@@ -94,7 +94,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M1.7c | `vram` `read_file` reads only ordinary files of at most 64 bytes, found by reading (sysfs reports 4096 for every file); anything else counts as missing; four `vram` tests on a temporary tree; two `log_tokens` and two `timing` tests (1 MB lines, huge numbers) | 117 tests passing | Qwen | Tiny | ☑ 2026/11/10 ¶ |
 
 ## M2: Editor (v0.1.0, the first release: the light editor)
-**Status**: ☐ · Size: 97 points, 26% of the work; 88 points done (90%)
+**Status**: ☐ · Size: 97 points, 26% of the work; 93 points done (95%)
 
 **Before any UI gate**: a talk with Adam about his UI specifications precedes the first gate that builds UI (M2.1, and again the ctxmon window, M6.5), and no UI prompt is written before it.
 The talk for the M2 window, held on 2026-11-10, produced ARCHITECTURE.md section 7.10 and the HANDOFF.md decision log, while the right-hand stack with the sidebar (M3) and the ctxmon window (M6.5) receive talks of their own.
@@ -119,7 +119,7 @@ The talk for the M2 window, held on 2026-11-10, produced ARCHITECTURE.md section
 | M2.7c Δ | File → Open Recent: the last six files opened, newest first, kept in `state.ini`; Clear Recent | Opens a recent file; Save As puts the new name on top; a gone file is named and leaves the list | Orchestrator plans, Qwen codes | Medium | ☑ 2026/12/03 \*\*\* |
 | M2.7d Δ | Our own 64-bit file hash (`vh64`) in place of the vendored xxHash, behind the same functions; `third_party/` and its licence text deleted | Pinned values; one-byte changes and block splits; `reuse lint`: no unused or missing licence | Orchestrator plans, Qwen codes | Tiny | ☑ 2026/12/03 ††† |
 | M2.8 Δ | Auto-indent and bracket matching (Editor tab check boxes); the Settings window in two columns, controls as tall as a drop-down, short labels (amendments) | A new line keeps the indentation of the line above; brackets are shaded only when the box is ticked | Orchestrator plans, Qwen codes | Small | ☑ 2026/12/03 ‡‡‡ |
-| M2.9 Δ | The light program `vermilion` (ARCHITECTURE.md 7.12): the library `vermilion_editor`, the program in `src/apps/vermilion/`, its desktop entry and install rules | Opens text files from the file manager; the link check passes; Adam measures startup with and without the warm-ups (ARCHITECTURE.md 5) | Orchestrator plans, Qwen codes | Large | ☐ |
+| M2.9 Δ | The light program `vermilion` (ARCHITECTURE.md 7.12): the library `vermilion_editor`, the program in `src/apps/vermilion/`, its desktop entry, install rules and timing lines | Opens text files from the file manager; the link check passes; Adam measured the start with and without the warm-ups (ARCHITECTURE.md 5) | Orchestrator plans, Qwen codes | Large | ☑ 2026/12/06 ¶¶¶ |
 | M2.9b Δ | Packaging: the source package, PPA and CI for 24.04, 26.04, 26.10, the release workflow, the `.tar.gz` with `install.sh`, `vermilion --make-default` | The PPA builds; a tag drafts the GitHub release. **◆ DOGFOOD 1: `vermilion`, from the PPA, replaces gedit and Mousepad on Adam's system** | Orchestrator plans, Qwen codes; Adam uploads | Small | ☐ |
 | M2.10 Δ | README and wiki: a GitHub wiki whose landing page and pages take what the README cuts and parts of this roadmap; the README at 120 lines at most | The wiki is live; `wc -l README.md` is 120 or less; Adam has read both | Orchestrator writes, Adam reviews and pushes | Tiny | ☐ |
 | M2.11 Δ | Governance, security reporting and contributions: `GOVERNANCE.md`, `SECURITY.md`, `CONTRIBUTING.md` and their GitHub settings, open to the light editor first | A security report can be filed privately; the README and the wiki link the three files; Adam has read them | Orchestrator writes, Adam reviews and sets GitHub | Tiny | ☐ |
