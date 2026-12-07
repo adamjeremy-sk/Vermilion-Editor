@@ -2117,3 +2117,13 @@ Next action (3), replaced by M2.7d's:
 - Decisions (section 2): versions after rc1, step 7's apt source, the changelog.
 - Step 7 checked in the cloud (lintian with no error once po-debconf makes the question translatable; 12 install cases on 24.04 and 26.04) and issued at 23:08.
 - Lessons: a test that needs a file's time to change is exposed only on an older kernel (the device VM's 6.8 shows it, the cloud does not); a container reaches HTTPS through the proxy once its CA is installed; two apt sources for one repository with different `Signed-By` stop apt for every package; debconf's teletype frontend needs a tty on 26.04.
+
+## Part 93 — rotated out of HANDOFF.md on 2026-12-07 (seventy-third chat, a handoff during M2.11: the seventieth chat's session entry)
+
+### 2026-12-06 to 07 (seventieth chat) - steps 7, 7b and 8; CHANGELOG.md; rc2 uploaded
+- From 23:11, resumed at `6e939e6` with step 7 at Qwen, no drift. Adam: CI green on `6e939e6`; `vermilion --make-default` run on the PPA install.
+- Step 7 (the PPA question): Qwen's nine files byte-identical to the prompt. PASS WITH NOTES on her Prompt doubt: rule 5 asks a header of every new file, and the files carry their licence through `REUSE.toml`'s `debian/**` (step 6), which neither the prompt nor rule 5 said. Rule 5 now names `REUSE.toml`; committed with the step, `f0d68c9`.
+- `CHANGELOG.md`'s first entries: A (23:25), the rc1 section lists what the editor does.
+- Step 7b checked in the cloud (2257 tests; 14 input mutants of `check_changelog_md.sh` caught; lintian on rc2's packages with no error or warning; noble's debhelper does not install `CHANGELOG.md`): PASS, `b0794bf`; CI green; rc2 uploaded (00:20).
+- Step 8: Adam chose C for `--uninstall` (00:27: a list of the installed files and a kept copy of `install.sh` in `~/.local/share/vermilion/`); test dictated, Qwen wrote both scripts from a specification. Audit: three of her messages printed garbled (`printf` text split over two arguments), which the first test, checking fragments, let through: PASS WITH NOTES, fix 1 with a test that checks whole lines (33 mutants, 32 caught, one equivalent); Adam (01:15): under 300 lines is enough; fix 1 PASS at 01:25, committed with the step as `e83ab83`. Handoff at 01:35 (Adam: step 9 in a new chat; the rc2 builds still running).
+- Lessons: a prompt that creates files says how each carries its licence, `debian/` included (AI_ONBOARDING.md 2.8 asks it; step 7's prompt did not); a test of messages checks whole lines, since fragments can turn up in garbled output; `printf`'s format is its first argument only.
