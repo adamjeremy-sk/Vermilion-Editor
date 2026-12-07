@@ -92,8 +92,8 @@ share/icons/hicolor/64x64/apps/io.github.adamjeremy_sk.Vermilion.png
 share/man/man1/vermilion.1
 share/metainfo/io.github.adamjeremy_sk.Vermilion.metainfo.xml'
 
-# 1. The .tar.gz: its name, its files, their owner.
-if ! tarball=$("$tools/make_tarball.sh" "$build" "$root/out" 2>&1); then
+# 1. The .tar.gz, made under umask 000: its name, its files, their owner and modes.
+if ! tarball=$(umask 000 && "$tools/make_tarball.sh" "$build" "$root/out" 2>&1); then
   printf '%s\nMAKE-TARBALL-FAILED\n' "$tarball"
   exit 1
 fi
@@ -102,6 +102,8 @@ expect "tarball: name" "$(basename "$tarball")" "$name-linux-$(uname -m).tar.gz"
 expect "tarball: files" "$(tar -tzf "$tarball" | grep -v '/$' | LC_ALL=C sort)" \
   "$(printf '%s\nLICENSE\nREADME.md\ninstall.sh\n' "$payload" | sed "s|^|$name/|" | LC_ALL=C sort)"
 expect "tarball: owner" "$(tar -tvzf "$tarball" | awk '{ print $2 }' | sort -u)" "0/0"
+expect "tarball: modes" "$(tar -tvzf "$tarball" | cut -c 1-10 | LC_ALL=C sort -u | paste -sd ' ')" \
+  "-rw-r--r-- -rwxr-xr-x drwxr-xr-x"
 for run in 1 2; do
   SOURCE_DATE_EPOCH=1700000000 "$tools/make_tarball.sh" "$build" "$root/dated$run" \
     >/dev/null 2>&1 || exit 1

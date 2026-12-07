@@ -8,9 +8,10 @@ set -u -o pipefail
 # Installs the component `vermilion` of BUILD_DIR into a temporary folder (DESTDIR set, so the
 # install refreshes no cache, and --strip), names the folder after the version the installed
 # program prints (a ~ becomes a -, as in a tag), adds install.sh, README.md and LICENSE, and
-# writes OUT_DIR/<folder>-linux-<machine>.tar.gz with the entries sorted and owned by 0/0, dated
-# with SOURCE_DATE_EPOCH when it is set and not empty: the same build folder always gives the
-# same bytes. It prints the path of the file and nothing else.
+# writes OUT_DIR/<folder>-linux-<machine>.tar.gz with the entries sorted, owned by 0/0 and
+# writable by their owner only (755 or 644, whatever the umask), dated with SOURCE_DATE_EPOCH when
+# it is set and not empty: the same build folder always gives the same bytes. It prints the path
+# of the file and nothing else.
 
 if [ "$#" -ne 2 ]; then
   printf 'usage: make_tarball.sh BUILD_DIR OUT_DIR\n'
@@ -51,10 +52,11 @@ cp "$root/README.md" "$work/$folder/README.md" || exit 1
 cp "$root/LICENSE" "$work/$folder/LICENSE" || exit 1
 chmod 644 "$work/$folder/README.md" "$work/$folder/LICENSE" || exit 1
 
-# The file: sorted, owned by 0/0, dated when SOURCE_DATE_EPOCH is set and not empty.
+# The file: sorted, owned by 0/0, modes 755 or 644 (the umask can leave a folder writable by
+# all), dated when SOURCE_DATE_EPOCH is set and not empty.
 mkdir -p "$out_dir" || exit 1
 file="$out_dir/$folder-linux-$(uname -m).tar.gz"
-tar_args=(--sort=name --owner=0 --group=0 --numeric-owner)
+tar_args=(--sort=name --owner=0 --group=0 --numeric-owner '--mode=u=rwX,go=rX')
 if [ -n "${SOURCE_DATE_EPOCH:-}" ]; then
   tar_args+=(--mtime="@$SOURCE_DATE_EPOCH")
 fi
