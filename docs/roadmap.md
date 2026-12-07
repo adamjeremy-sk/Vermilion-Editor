@@ -25,18 +25,18 @@
 | Lines changed, about | under 300 | 300 to 1,000 | 1,000 to 2,500 | 2,500 to 5,000 | 5,000 to 8,000 | 8,000 to 12,000 | over 12,000 |
 
 - **Formula**: progress is the points of the gates ticked ☑ divided by the points of all gates, and a milestone's share is the sum of its gates' points, with M9 counted as one gate.
-- **The bar**: its 20 cells are 5% each, the bar and the percentage are rounded down, and README.md repeats the line, which is updated with the Done column at every gate commit.
+- **The bar**: its 20 cells are 5% each, the bar and the percentage are rounded down, and README.md repeats the bar and the percentage, which are updated with the Done column at every gate commit.
 - **Upkeep**: a gate keeps its size once it is set, and sizes change only by Adam's decision at a milestone review, which measures the gates just finished again and may revise the sizes still to come; a gate added to the roadmap receives its size when it is added.
 - **Moves without work**: the bar moves back only when the work to 1.0 grows, because a gate is added or a coming size is raised, or when a finished gate measures smaller than its size at its review, and forward when a gate is removed; the Now line records every such move and its reason.
 - **Shares** (374 points): M0 15 (4%) · M1 19 (5%) · M2 97 (26%) · M3 29 (8%) · M4 21 (6%) · M5 93 (25%) · M6 40 (11%) · M7 31 (8%) · M8 19 (5%) · M9 10 (3%)
-- **Now**: 129 of 374 points done (M0 15, M1 19, M2 95 of 97), 34.5%, shown as 34%; M2.11 (1 point) arrived on 2026-12-05 and the figure held, as it did on 2026-12-04, when spell checking and printing (6 points) left and three gates (4 points) arrived, while the gates added on 2026-12-02 moved it back to 29%.
+- **Now**: 130 of 374 points done (M0 15, M1 19, M2 96 of 97), 34.8%, shown as 34%; M2.11 (1 point) arrived on 2026-12-05 and the figure held, as it did on 2026-12-04, when spell checking and printing (6 points) left and three gates (4 points) arrived, while the gates added on 2026-12-02 moved it back to 29%.
 
-**Progress**: `██████░░░░░░░░░░░░░░` 34% of the work to 1.0 · M0 and M1 done · M2 (Editor) 97% done, 2 gates to go
+**Progress**: `██████░░░░░░░░░░░░░░` 34% of the work to 1.0 · M0 and M1 done · M2 (Editor) 98% done, 1 gate to go
 
 ## Versions
 | Version | Contents | Milestones |
 |---|---|---|
-| 0.1.0 | The first release, the light editor `vermilion` alone, at the end of M2: the editor, search, settings, crash recovery, the diff view, start settings, Open Recent, auto-indent, bracket matching, a short README and a wiki; a `.deb` (PPA and GitHub) and a `.tar.gz`; the ctxmon logic built and tested (no window yet) | M0 to M2 |
+| 0.1.0 | The first release, the light editor `vermilion` alone, at the end of M2: the editor, search, settings, crash recovery, the diff view, start settings, Open Recent, auto-indent, bracket matching, a short README and its pages; a `.deb` (PPA and GitHub) and a `.tar.gz`; the ctxmon logic built and tested (no window yet) | M0 to M2 |
 | 0.2.0 | The IDE `vermilion-ide` with the right-hand directory sidebar; build and run, the Output pane, Problems; Vermilion builds itself (DOGFOOD 2 and 3); the snap of both editors (M4.6) | M3 and M4 |
 | 0.3.0 | Agent core, local first (llama.cpp through the OpenAI-compatible API): provider, permission engine, tools, agent loop, change sets with whole-turn and per-hunk revert, staged edits, chat, setup dialog, archive and history, request log, privacy indicator (the diff engine and view are in 0.1.0) | M5 |
 | 0.4.0 | ctxmon with the PC readings: the servers' cards and graphs, CPU, GPUs, fans, memory and swap, the terminal, the standalone `ctxmon` and the ctxmon tab; all Python removed | M6 |
@@ -94,7 +94,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M1.7c | `vram` `read_file` reads only ordinary files of at most 64 bytes, found by reading (sysfs reports 4096 for every file); anything else counts as missing; four `vram` tests on a temporary tree; two `log_tokens` and two `timing` tests (1 MB lines, huge numbers) | 117 tests passing | Qwen | Tiny | ☑ 2026/11/10 ¶ |
 
 ## M2: Editor (v0.1.0, the first release: the light editor)
-**Status**: ☐ · Size: 97 points, 26% of the work; 95 points done (97%)
+**Status**: ☐ · Size: 97 points, 26% of the work; 96 points done (98%)
 
 **Before any UI gate**: a talk with Adam about his UI specifications precedes the first gate that builds UI (M2.1, and again the ctxmon window, M6.5), and no UI prompt is written before it.
 The talk for the M2 window, held on 2026-11-10, produced ARCHITECTURE.md section 7.10 and the HANDOFF.md decision log, while the right-hand stack with the sidebar (M3) and the ctxmon window (M6.5) receive talks of their own.
@@ -121,8 +121,8 @@ The talk for the M2 window, held on 2026-11-10, produced ARCHITECTURE.md section
 | M2.8 Δ | Auto-indent and bracket matching (Editor tab check boxes); the Settings window in two columns, controls as tall as a drop-down, short labels (amendments) | A new line keeps the indentation of the line above; brackets are shaded only when the box is ticked | Orchestrator plans, Qwen codes | Small | ☑ 2026/12/03 ‡‡‡ |
 | M2.9 Δ | The light program `vermilion` (ARCHITECTURE.md 7.12): the library `vermilion_editor`, the program in `src/apps/vermilion/`, its desktop entry, install rules and timing lines | Opens text files from the file manager; the link check passes; Adam measured the start with and without the warm-ups (ARCHITECTURE.md 5) | Orchestrator plans, Qwen codes | Large | ☑ 2026/12/06 ¶¶¶ |
 | M2.9b Δ | Packaging: the source package, PPA and CI for 24.04, 26.04, 26.10, the release workflow, the `.tar.gz` with `install.sh`, `vermilion --make-default` | The PPA builds; a tag drafts the GitHub release. **◆ DOGFOOD 1: `vermilion`, from the PPA, replaces gedit and Mousepad on Adam's system** | Orchestrator plans, Qwen codes; Adam uploads | Small | ☑ 2026/12/07 §§§ |
-| M2.10 Δ | README and wiki: a GitHub wiki whose landing page and pages take what the README cuts and parts of this roadmap; the README at 120 lines at most | The wiki is live; `wc -l README.md` is 120 or less; Adam has read both | Orchestrator writes, Adam reviews and pushes | Tiny | ☐ |
-| M2.11 Δ | Governance, security reporting and contributions: `GOVERNANCE.md`, `SECURITY.md`, `CONTRIBUTING.md` and their GitHub settings, open to the light editor first | A security report can be filed privately; the README and the wiki link the three files; Adam has read them | Orchestrator writes, Adam reviews and sets GitHub | Tiny | ☐ |
+| M2.10 Δ | README and pages for visitors: `docs/about/` takes what the README cuts, one home per fact; the README a front page of at most 120 lines | The pages are in `docs/about/`; `wc -l README.md` is 120 or less; Adam has read both | Orchestrator writes, Adam reviews and pushes | Tiny | ☑ 2026/12/07 ‖‖‖ |
+| M2.11 Δ | Governance, security reporting and contributions: `GOVERNANCE.md`, `SECURITY.md`, `CONTRIBUTING.md` and their GitHub settings, open to the light editor first | A security report can be filed privately; the README and `docs/about/` link the three files; Adam has read them | Orchestrator writes, Adam reviews and sets GitHub | Tiny | ☐ |
 
 ## M3: Directory sidebar (right-hand side) (v0.2.0 with M4)
 **Status**: ☐ · Size: 29 points, 8% of the work
@@ -214,7 +214,7 @@ The talk for the M2 window, held on 2026-11-10, produced ARCHITECTURE.md section
 
 - The three programs (`vermilion`, `vermilion-ide`, `ctxmon`) ship through the PPA and the GitHub release, with its `.deb` and its `.tar.gz` holding `install.sh`, as the light editor has since v0.1.0, and through the snap of M4.6, with Depends and Suggests tying the packages together (ARCHITECTURE.md 7.12).
 - There is no AppImage, and the `.rpm` packages, with the Fedora virtual machine they need, are parked in `docs/ideas.md` (2026-11-13).
-- The README and the wiki are brought up to date, and a NOTICE lists third-party material once any is bundled, which none is since M2.7d deleted xxHash (Adam, 2026-12-04).
+- The README and the pages in `docs/about/` are brought up to date, and a NOTICE lists third-party material once any is bundled, which none is since M2.7d deleted xxHash (Adam, 2026-12-04).
 - **REUSE certification**: every older file receives its header, or a `REUSE.toml` annotation where a fixture, image or other file cannot hold a comment, and `reuse lint` passes and joins CI, while files made after 2026-11-17 comply already.
 - Each program has a manual page, as the light editor has had `vermilion.1`, written by hand, since M2.9b.
 - The version tag, and the checklist of manual tests
