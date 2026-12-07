@@ -39,6 +39,12 @@ jobs:
       - name: Check out
         uses: actions/checkout@v5
 
+      # The checkout belongs to the runner's user and these steps run as root in the image: git
+      # refuses a repository someone else owns unless it is marked safe, and the checkout marks it
+      # for its own commands only.
+      - name: Mark the checkout safe for git
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       # The tag is "v" and the version of CMakeLists.txt, a "-" for the "~" of a pre-release (git
       # refuses "~" in a tag name).
       - name: Check the tag against the version
