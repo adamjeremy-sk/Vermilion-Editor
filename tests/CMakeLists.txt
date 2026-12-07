@@ -475,6 +475,12 @@ add_test(NAME DesktopEntry.Valid
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_desktop_entry.sh
     ${CMAKE_SOURCE_DIR}/src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.desktop)
 set_tests_properties(DesktopEntry.Valid PROPERTIES SKIP_RETURN_CODE 77)
+# The AppStream file is valid, and its newest release and screenshots match the version (M2.9b).
+add_test(NAME AppStream.Valid
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_appstream.sh
+    ${CMAKE_SOURCE_DIR}/src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.metainfo.xml
+    ${VERMILION_VERSION})
+set_tests_properties(AppStream.Valid PROPERTIES SKIP_RETURN_CODE 77)
 # The light editor answers --version, --help and -h without a display (M2.9b).
 add_test(NAME EarlyOptions.Vermilion
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_early_options.sh $<TARGET_FILE:vermilion>
