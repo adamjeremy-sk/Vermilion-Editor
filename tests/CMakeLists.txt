@@ -503,6 +503,13 @@ add_test(NAME EarlyOptions.Vermilion
 add_test(NAME MakeDefault.Vermilion
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_make_default.sh $<TARGET_FILE:vermilion>
     ${CMAKE_SOURCE_DIR}/src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.desktop)
+# The .tar.gz and its install.sh in a throw-away home: install, make default, uninstall (M2.9b).
+add_test(NAME InstallScript.Home
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_install_script.sh ${CMAKE_COMMAND} ${CMAKE_BINARY_DIR}
+    ${VERMILION_VERSION})
+# Both install the component from this build folder, so they never run at the same time.
+set_tests_properties(InstallCheck.Vermilion InstallScript.Home PROPERTIES
+    RESOURCE_LOCK vermilion_install)
 
 # The Help page view on a real display (the tests skip without one).
 add_executable(vermilion_help_page_view_tests help_page_view_test.cpp
