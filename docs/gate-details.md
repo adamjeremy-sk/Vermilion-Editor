@@ -168,6 +168,8 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - Once the wiki is up, the README is cut to 120 lines at most, then rewritten shorter and denser, like the manual since M2.8; the wiki pages are written the same way.
   - The Orchestrator writes the pages and the README; Adam reviews them, commits the README and pushes the wiki, a git repository of its own (`Vermilion-Editor.wiki.git`), which GitHub creates with the first page made on its web page.
   - Its own gate after the light program and before the v0.1.0 tag at the M2 review, so the first release ships with both (Adam, option A of two). Tiny: it changes no code.
+  - **The status word** (Adam, 2026-12-07, after M2.9b): "pre-alpha" gives way to "alpha" from the v0.1.0 tag, and the README says it per program: the light editor alpha (0.1.0), the IDE and the agent planned, not built. The AppStream release type of 0.1.0 (the release candidates are `development`) is settled with the version bump.
+  - The README reaches the band of `.scratch/fi.md` only after its cut (Adam, 2026-12-04, confirmed 2026-12-07); M2.9b's sweep added facts only.
 - **M2.11** governance, security reporting and contributions (Adam, 2026-12-05, 21:02 to 21:07).
   - Its own gate after the README and the wiki (M2.10) and before the M2 review and the v0.1.0 tag; it adds its own links to the README and the wiki, which are written before it. Tiny: it changes no code, unless the contribution terms change `SourceCheck.Repo` (contributors' copyright lines).
   - Files: `GOVERNANCE.md` (who decides, open questions, succession), `SECURITY.md` (GitHub's private vulnerability reporting, supported versions, what counts), `CONTRIBUTING.md` (the light editor first), and the GitHub settings Adam changes: private reporting on, issue and pull request templates, `main` only with green CI.
@@ -265,6 +267,14 @@ Three of 4b's mutants survived at first and were caught once the tests were hard
 Measured on Adam's desktop: the first frame and typing at about 195 ms (173 to 212), with or without the warm-ups; a language's first load 7 to 44 ms, so none is warmed up; details in ARCHITECTURE.md 5.
 About 2,360 lines added or changed in `src`, `tests`, `tools`, the CMake files and CI (2,058 added, 301 removed): Medium, against Large as estimated; the size stays Large until the M2 review (Upkeep).
 Adam's hands-on lists passed: A after 1c (nothing looked different), B after step 3 (the menu entry, Thunar's Open With, a file joining the running editor, the panel), C after 4c2 (the start and open lines, an empty file cache, all cores busy with F1).
+
+§§§ 2258 tests (feature-designs 7.12, "How it ships as built"; ARCHITECTURE.md 4, 5, 6 and 8). Seventeen code steps, each one prompt and one commit:
+1 the newer GTK, 2 CI on 24.04, 26.04 and 26.10, 3 the version and the early options, 4a1, 4a2, 4b1, 4b2 and 4c the default programs, 5 the AppStream file and the manual page, 6 the Debian packaging and the PPA upload, 6b same-size rewrites, 7 the PPA question, 7b `0.1.0~rc2` and `CHANGELOG.md`, 8 the `.tar.gz` and `install.sh`, 9 the release workflow, 9b its safe checkout, 9c a line of its notes; then 10, this sweep.
+Three fix rounds (4a1, 4b2 and 8); three steps came from real runs: 4c from Adam's hands-on B, 6b from Launchpad's builders (coarse file times on kernel 6.8), 9b from the first tag (git's ownership check in a container job).
+Qwen wrote the `.cpp` files and the two scripts of step 8 from specifications; headers, tests, CMake, packaging and workflows were dictated, built and run in the cloud first, in Docker images of 24.04, 26.04 and 26.10, and checked with mutants.
+The PPA `ppa:adamjeremy-sk/vermilion` holds `0.1.0~rc1` and `0.1.0~rc2` for 24.04, 26.04 and 26.10, and **DOGFOOD 1** began on 2026-12-06. The release workflow was rehearsed with the tag `v0.1.0-rc2`: every file checked, then the draft and the tag deleted.
+About 3,835 lines added or changed in `src`, `tests`, `tools`, the CMake files, CI and `res` (3,781 added, 54 removed), and 328 more in `debian/`, `REUSE.toml`, `CHANGELOG.md` and `LICENSES/`: Large, against Small as estimated; the size stays Small until the M2 review (Upkeep).
+Adam's hands-on lists passed: A after step 3, B after 4b2 (amendment 3 came from it), C (the first upload, DOGFOOD 1), the upgrade to rc2, and D after 9c (the tag, the draft, the attestations, the signature).
 
 ## M4: Build, Output, Problems (v0.2.0 with M3)
 

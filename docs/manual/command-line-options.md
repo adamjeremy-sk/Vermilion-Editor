@@ -49,9 +49,26 @@ which the command was typed.
 - It is not a replacement for `git difftool`: when Vermilion is already running, the command does not wait until you
   have examined the files, and every comparison appears in the same window.
 
+## Your default program for text files
+`vermilion --make-default` records the programs that you previously chose for 33 types of text and source files and
+then makes Vermilion your default program for all of them: plain text, empty files, C, C++, Python, shell scripts,
+Markdown, JSON, YAML, TOML, CMake, makefiles, logs, patches, Java, C#, Go, Rust, JavaScript, CSS, Perl, Ruby, Lua, PHP,
+SQL, XML, Meson, systemd units, README and ChangeLog files. It reports the number of types for which Vermilion has
+become the default, which is lower when a desktop-specific setting keeps a type with another program.
+
+`vermilion --revert-default` restores the recorded programs for the types that still open in Vermilion, wherever those
+programs are still installed, gives the remaining such types back to the system's default and empties the record, so
+that a later `--make-default` records your choices again. Both options change only your own choices, in
+`~/.config/mimeapps.list`, and whenever they change something they end with "A file manager that is already open may
+need a restart to see the change.", because a file manager reads the default programs only once, when it starts.
+
 ## Options
-- `--help` or `-h` prints a brief usage summary and exits without opening a window; to open a file whose name really
-  resembles an option, write it with a directory, for example `./--help`.
+- `--help` or `-h` prints a brief usage summary and exits without opening a window.
+- `--version` prints the program's name and version on a single line, identical to the version in Help → About, and
+  exits without opening a window.
+- `--make-default` and `--revert-default` change your default programs, as described above.
 - `--diff` compares two files, as described above.
 
-Every option added in future versions is likewise described on this page.
+Every option except `--diff` works without a graphical display, for example over SSH, and never reaches an editor that
+is already running. To open a file whose name resembles an option, write the name with a directory, for example
+`./--help`. Every option added in future versions is likewise described on this page.
