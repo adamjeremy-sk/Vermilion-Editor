@@ -2,7 +2,8 @@
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 # Continuous integration: configures, builds and runs every test on Ubuntu 24.04, 26.04 and 26.10,
 # the display tests under a virtual X server. A gate branch reuses the compiled files of its last
-# run (ccache); main builds from nothing.
+# run (ccache); main builds from nothing. A second job builds the package as the PPA does, on 26.10,
+# and fails on any warning.
 name: CI
 
 on:
@@ -130,3 +131,45 @@ jobs:
             exit 1
           fi
           echo "CRITICAL lines in the log: $(grep -c CRITICAL build/Testing/Temporary/LastTest.log)"
+
+  package:
+    # The package as the PPA builds it, on the newest release it builds for (26.10, the newest GCC):
+    # Ubuntu's own build flags, link-time optimisation included, and the tests that need no display,
+    # which the package build runs. The package build does not turn warnings into errors, so the
+    # last step fails the job on any warning: a newer compiler shows it here, not on Launchpad.
+    name: Package on Ubuntu 26.10
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.10
+    timeout-minutes: 45
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Install the packaging tools and the build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends dpkg-dev debhelper
+          apt-get build-dep -y ./
+
+      # As an ordinary user, as on Launchpad: some tests check files that root could read anyway.
+      # The copy has no .git, so PpaUpload.DryRun skips itself, as in a package build.
+      - name: Build the package
+        run: |
+          set -o pipefail
+          useradd -m builder
+          mkdir -p /b/vermilion
+          cp -a . /b/vermilion/
+          rm -rf /b/vermilion/.git
+          chown -R builder /b
+          su builder -c 'cd /b/vermilion && dpkg-buildpackage -b -us -uc -j"$(nproc)"' 2>&1 |
+            tee /b/build.log
+
+      - name: Check that the package build gave no warning
+        run: |
+          if grep -n ': warning: ' /b/build.log; then
+            echo "The package build printed the warnings above."
+            exit 1
+          fi
+          echo "No warning in the package build."

@@ -481,6 +481,14 @@ add_test(NAME AppStream.Valid
     ${CMAKE_SOURCE_DIR}/src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.metainfo.xml
     ${VERMILION_VERSION})
 set_tests_properties(AppStream.Valid PROPERTIES SKIP_RETURN_CODE 77)
+# The newest entry of debian/changelog is for this version (M2.9b).
+add_test(NAME Version.Changelog
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_changelog.sh ${CMAKE_SOURCE_DIR}/debian/changelog
+    ${VERMILION_VERSION})
+set_tests_properties(Version.Changelog PROPERTIES SKIP_RETURN_CODE 77)
+# The PPA upload, dry: the three source packages of the work tree, unsigned, one tarball (M2.9b).
+add_test(NAME PpaUpload.DryRun COMMAND ${CMAKE_SOURCE_DIR}/tools/ppa_upload.sh --dry-run)
+set_tests_properties(PpaUpload.DryRun PROPERTIES SKIP_RETURN_CODE 77)
 # The light editor answers --version, --help and -h without a display (M2.9b).
 add_test(NAME EarlyOptions.Vermilion
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_early_options.sh $<TARGET_FILE:vermilion>

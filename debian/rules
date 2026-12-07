@@ -1,0 +1,11 @@
+#!/usr/bin/make -f
+# The package of the light editor: the component `vermilion`, built with dpkg's flags and hardening,
+# with warnings not turned into errors (a newer compiler on a builder must not fail the build).
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@ --buildsystem=cmake
+
+override_dh_auto_configure:
+	dh_auto_configure -- -DVERMILION_WARNINGS_AS_ERRORS=OFF

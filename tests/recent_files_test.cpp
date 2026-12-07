@@ -147,7 +147,7 @@ TEST(RecentFilesList, RemoveTakesOneFileOut) {
 }
 
 TEST(RecentFilesList, ClearEmptiesTheList) {
-    RecentFiles list = added({"/a", "/b"});
+    RecentFiles list(Strings{"/b", "/a"});
     EXPECT_TRUE(list.clear());
     EXPECT_TRUE(list.empty());
     EXPECT_FALSE(list.clear());
