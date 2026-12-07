@@ -7,25 +7,18 @@
 <p align="center"><em>A small IDE for small people</em></p>
 
 <p align="center">
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md"><strong>Progress</strong></a>: <code>██████░░░░░░░░░░░░░░</code> 34%
+</p>
+
+<p align="center">
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml"><img src="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests"><img src="https://img.shields.io/badge/Tests-2258-brightgreen" alt="Tests: 2258"></a>
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md#versions"><img src="https://img.shields.io/badge/Light_editor-pre--alpha-orange" alt="Light editor: pre-alpha"></a>
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/plans.md"><img src="https://img.shields.io/badge/IDE-planned-lightgrey" alt="IDE: planned"></a>
   <a href="https://hub.xerj.org/contributors/adamjeremy-sk"><img src="https://hub.xerj.org/contributors/adamjeremy-sk/badge.svg" alt="XERJ Corpus Hub contributor"></a>
 </p>
 
-<p align="center">
-  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 34% of the work to 1.0 · M0 and M1 done · M2 (Editor) 97% done, 2 gates to go (<a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md">roadmap</a>)
-</p>
-
-<p align="center">
-  A native Linux code editor with a built-in AI agent, build and debug support, and a live model monitor.<br>
-  C++17 &middot; GTK 4 &middot; GtkSourceView 5 &middot; GPL-3.0-or-later
-</p>
-
-> **Status by program**
-> - `vermilion`, the light editor, is pre-alpha: release candidates of 0.1.0 are on the PPA, and v0.1.0, the first release, follows at the end of milestone M2.
-> - `vermilion-ide`, the IDE with folders, builds, the agent and the debugger, is planned from version 0.2.0 onwards.
-> - `ctxmon`, the model monitor, already has its logic built and tested, while its window is planned for version 0.4.0.
->
-> The test suite holds 2258 tests, the current gate is M2.10 (this README and the pages in `docs/about/`), and the next one is M2.11, on governance, security reporting and contributions.
+---
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/main/res/github/vermilion-light.png" width="800" alt="Vermilion Editor 0.1.0~rc1: the main window, the Help window, the About dialog showing version 0.1.0~rc1, and the Compare window with its Find window">
