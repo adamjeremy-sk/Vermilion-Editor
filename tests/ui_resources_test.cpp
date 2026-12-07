@@ -312,7 +312,8 @@ double contrast(const std::string& css, const std::string& a, const std::string&
     if (!defined_colour(css, a, ca) || !defined_colour(css, b, cb)) {
         return 0.0;
     }
-    const auto luminance = [](const double(&c)[3]) {
+    using Rgb = double[3];
+    const auto luminance = [](const Rgb& c) {
         double lin[3];
         for (int i = 0; i < 3; ++i) {
             lin[i] = c[i] <= 0.03928 ? c[i] / 12.92 : std::pow((c[i] + 0.055) / 1.055, 2.4);

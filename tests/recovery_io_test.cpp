@@ -80,7 +80,7 @@ TEST(RecoveryIo, TheTimeOfAFileIsTheOneTheSystemReports) {
     Folder folder;
     std::string path = folder.root + "/a.txt";
     std::ofstream(path) << "x";
-    struct stat st {};
+    struct stat st = {};
     ASSERT_EQ(0, stat(path.c_str(), &st));
     std::int64_t expected =
         static_cast<std::int64_t>(st.st_mtim.tv_sec) * 1000000 + st.st_mtim.tv_nsec / 1000;

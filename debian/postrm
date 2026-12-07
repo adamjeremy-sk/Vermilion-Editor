@@ -1,0 +1,17 @@
+#!/bin/sh
+# Purging the package removes the PPA's source that debian/postinst added: only a file whose first
+# line carries the package's mark, never one the user made (with add-apt-repository, say).
+set -e
+
+if [ "$1" = purge ]; then
+    mark='# Added by the vermilion package; purging the package removes this file.'
+    for file in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources; do
+        if [ -f "$file" ] && [ "$(head -n 1 "$file")" = "$mark" ]; then
+            rm -f "$file"
+        fi
+    done
+fi
+
+#DEBHELPER#
+
+exit 0

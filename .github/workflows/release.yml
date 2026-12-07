@@ -1,0 +1,255 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+# Release: a v* tag builds the light editor's .deb, .tar.gz and source tarball on Ubuntu 24.04,
+# installs them on 24.04, 26.04 and 26.10, and drafts a GitHub release with SHA256SUMS and build
+# attestations. Adam signs SHA256SUMS (SHA256SUMS.asc) and publishes the draft himself.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    # Ubuntu's own 24.04 image, not GitHub's runner itself: the runner carries newer packages from
+    # other archives, which could raise the .deb's dependencies above what a plain 24.04 has.
+    name: Build on Ubuntu 24.04
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    timeout-minutes: 45
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      # git before the checkout: without it the checkout has no .git, and the source tarball is
+      # made with git archive.
+      - name: Install git
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+
+      - name: Check out
+        uses: actions/checkout@v5
+
+      # The checkout belongs to the runner's user and these steps run as root in the image: git
+      # refuses a repository someone else owns unless it is marked safe, and the checkout marks it
+      # for its own commands only.
+      - name: Mark the checkout safe for git
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # The tag is "v" and the version of CMakeLists.txt, a "-" for the "~" of a pre-release (git
+      # refuses "~" in a tag name).
+      - name: Check the tag against the version
+        id: version
+        run: |
+          number=$(sed -n 's/^project(vermilion VERSION \([0-9.]*\) .*/\1/p' CMakeLists.txt)
+          suffix=$(sed -n 's/^set(VERMILION_VERSION_SUFFIX "\(.*\)")$/\1/p' CMakeLists.txt)
+          version="$number$suffix"
+          tag="v${version//\~/-}"
+          if [ -z "$number" ] || [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "The tag $GITHUB_REF_NAME does not match the version $version (tag $tag)."
+            exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          echo "VERSION=$version" >>"$GITHUB_ENV"
+          echo "Version $version, tag $tag"
+
+      - name: Install the packaging tools and the build dependencies
+        run: |
+          apt-get install -y --no-install-recommends dpkg-dev debhelper
+          apt-get build-dep -y ./
+
+      # As the PPA builds it: the source tarball (tools/source_tarball.sh, the bytes of the PPA's
+      # upload of the same commit), debian/ added, the changelog set for noble, so the PPA's builds
+      # sort at or above this .deb. As an ordinary user, as on Launchpad: some tests check files
+      # that root could read anyway. The build runs the tests that need no display.
+      - name: Build the .deb
+        run: |
+          useradd -m builder
+          mkdir -p /b
+          tools/source_tarball.sh "$GITHUB_SHA" "$VERSION" "/b/vermilion_$VERSION.orig.tar.gz"
+          tar -xzf "/b/vermilion_$VERSION.orig.tar.gz" -C /b
+          git archive --format=tar "$GITHUB_SHA" debian | tar -x -C "/b/vermilion-$VERSION"
+          tools/debian_series.sh "/b/vermilion-$VERSION" noble
+          chown -R builder /b
+          su builder -c "cd /b/vermilion-$VERSION && dpkg-buildpackage -b -us -uc -j$(nproc)"
+
+      # From the package's own build folder: the same program as in the .deb. Dated with the
+      # commit's time, so the same build gives the same bytes.
+      - name: Build the .tar.gz
+        run: |
+          build="/b/vermilion-$VERSION/obj-$(dpkg-architecture -qDEB_HOST_GNU_TYPE)"
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct "$GITHUB_SHA") \
+            "/b/vermilion-$VERSION/tools/make_tarball.sh" "$build" /b/out
+
+      # Every name starts with "vermilion-" and the version as in the tag: GitHub would change a
+      # "~" in a file's name itself.
+      - name: Name the release files
+        run: |
+          name="vermilion-${VERSION//\~/-}"
+          debs=(/b/vermilion_*_amd64.deb)
+          if [ "${#debs[@]}" -ne 1 ] || [ ! -f "${debs[0]}" ]; then
+            echo "Expected one .deb, found: ${debs[*]}"
+            exit 1
+          fi
+          mkdir dist
+          cp "${debs[0]}" "dist/$name-amd64.deb"
+          cp "/b/out/$name-linux-x86_64.tar.gz" dist/
+          cp "/b/vermilion_$VERSION.orig.tar.gz" "dist/$name-source.tar.gz"
+          ls -l dist
+
+      - name: Keep the release files for the next jobs
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: dist/
+          if-no-files-found: error
+
+  install:
+    # Each Ubuntu release the PPA builds for, in Ubuntu's own image with nothing else installed.
+    name: Install on Ubuntu ${{ matrix.release }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ['24.04', '26.04', '26.10']
+    runs-on: ubuntu-24.04
+    container: ubuntu:${{ matrix.release }}
+    timeout-minutes: 20
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - name: Fetch the release files
+        uses: actions/download-artifact@v8
+        with:
+          name: release-files
+          path: dist
+
+      # Unattended, the package's question takes its default, Yes: it writes the PPA's source.
+      # ca-certificates, which every desktop has, lets apt read the PPA over https.
+      - name: Install the .deb
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates ./dist/vermilion-*-amd64.deb
+
+      # Both options are answered before GTK starts, so they need no display. apt must read the
+      # PPA's lists with the key the package wrote.
+      - name: Check the installed program and the PPA's source
+        run: |
+          line=$(vermilion --version)
+          if [ "$line" != "Vermilion Editor $VERSION" ]; then
+            echo "vermilion --version printed: $line"
+            exit 1
+          fi
+          vermilion --help
+          . /etc/os-release
+          entry="adamjeremy-sk-ubuntu-vermilion-$UBUNTU_CODENAME.sources"
+          head -n 1 "/etc/apt/sources.list.d/$entry"
+          apt-get update
+          policy=$(apt-cache policy vermilion)
+          printf '%s\n' "$policy"
+          if ! grep -q 'ppa.launchpadcontent.net/adamjeremy-sk/vermilion' <<<"$policy"; then
+            echo "apt lists no version of vermilion from the PPA."
+            exit 1
+          fi
+
+      # The .tar.gz's own program, installed by its install.sh into a throw-away home, then
+      # removed (the .deb brought the libraries).
+      - name: Check the .tar.gz
+        run: |
+          mkdir /t
+          tar -xzf dist/vermilion-*-linux-x86_64.tar.gz -C /t
+          folder=(/t/vermilion-*)
+          HOME=$(mktemp -d)
+          export HOME
+          "${folder[0]}/install.sh" </dev/null
+          line=$("$HOME/.local/bin/vermilion" --version)
+          if [ "$line" != "Vermilion Editor $VERSION" ]; then
+            echo "The .tar.gz's vermilion --version printed: $line"
+            exit 1
+          fi
+          "$HOME/.local/share/vermilion/install.sh" --uninstall
+          if [ -e "$HOME/.local/bin/vermilion" ]; then
+            echo "install.sh --uninstall left ~/.local/bin/vermilion"
+            exit 1
+          fi
+
+  release:
+    name: Draft the release
+    needs: [build, install]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Fetch the release files
+        uses: actions/download-artifact@v8
+        with:
+          name: release-files
+          path: dist
+
+      - name: Write SHA256SUMS
+        run: |
+          cd dist || exit 1
+          sha256sum -- *.deb *.tar.gz >SHA256SUMS
+          cat SHA256SUMS
+
+      # GitHub's signed record that this workflow built each file of SHA256SUMS from this commit.
+      - name: Attest the release files
+        uses: actions/attest@v4
+        with:
+          subject-checksums: dist/SHA256SUMS
+
+      # The version's section of CHANGELOG.md, then how to check the files.
+      - name: Write the release notes
+        run: |
+          awk -v head="## $VERSION (" 'index($0, head) == 1 { found = 1; next }
+            found && /^## / { exit } found' CHANGELOG.md >notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "CHANGELOG.md has no section for $VERSION."
+            exit 1
+          fi
+          cat >>notes.md <<'EOF'
+
+          ### Checking the files
+          `SHA256SUMS.asc` is the signature of `SHA256SUMS` by Adam Hainstock's key:
+
+              gpg --keyserver keyserver.ubuntu.com \
+                --recv-keys BD192105D1EA9F985672CA36270B03703093AFC7
+              gpg --verify SHA256SUMS.asc SHA256SUMS
+              sha256sum --check --ignore-missing SHA256SUMS
+
+          GitHub's attestation that this repository's release workflow built a file:
+
+              gh attestation verify FILE -R adamjeremy-sk/Vermilion-Editor
+
+          It needs a recent GitHub CLI (https://cli.github.com); Ubuntu's own `gh` is too old.
+          EOF
+          cat notes.md
+
+      # A draft: nothing is public until Adam publishes it. A version with "~" is a pre-release.
+      - name: Draft the release
+        run: |
+          pre=()
+          if [[ "$VERSION" == *"~"* ]]; then
+            pre=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag "${pre[@]}" \
+            --title "Vermilion Editor $VERSION" --notes-file notes.md dist/*

@@ -1,0 +1,113 @@
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.\" Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+.\" The manual page of the light editor `vermilion` (ARCHITECTURE.md 7.12); `man vermilion` shows it.
+.TH VERMILION 1 "" "Vermilion Editor" "User Commands"
+.nh
+.SH NAME
+vermilion \- a light, fast text and code editor
+.SH SYNOPSIS
+.B vermilion
+.RI [ FILE ...]
+.br
+.B vermilion \-\-diff
+.I FILE1 FILE2
+.br
+.B vermilion
+.RB [ \-\-make\-default " | " \-\-revert\-default " | " \-\-version " | " \-\-help ]
+.SH DESCRIPTION
+Vermilion Editor is a light, fast text and code editor for Linux, with syntax colours for many
+languages and a classic, keyboard-first window.
+.PP
+.B vermilion
+opens every
+.I FILE
+in a separate tab of its window, in the order given, and when the editor is already running, the
+files open as new tabs in that window instead of a second one.
+For a name that does not exist, the terminal first asks whether to create an empty file, whereas
+without any
+.IR FILE ,
+the editor starts as On start in its Settings window specifies, with a blank document or with the
+tabs of the previous quit.
+.PP
+The built-in manual, which Help or F1 opens, describes every feature in detail, including the
+Compare window, crash recovery, encodings and every setting.
+.SH OPTIONS
+.TP
+.BI \-\-diff " FILE1 FILE2"
+Displays
+.I FILE1
+beside
+.I FILE2
+in the Compare window instead of opening them in tabs; when the two cannot be compared, for example
+because there are not exactly two names or a name does not exist or denotes a folder, nothing opens
+and the exit status is 1.
+.TP
+.B \-\-make\-default
+Records the programs you previously chose for 33 types of text and source files and then makes
+Vermilion your default program for all of them: plain text, empty files, C, C++, Python, shell
+scripts, Markdown, JSON, YAML, TOML, CMake, makefiles, logs, patches, Java, C#, Go, Rust,
+JavaScript, CSS, Perl, Ruby, Lua, PHP, SQL, XML, Meson, systemd units, README and ChangeLog files.
+It reports the number of types for which Vermilion has become the default, which is lower when a
+desktop-specific setting keeps a type with another program.
+.TP
+.B \-\-revert\-default
+Restores the recorded programs for the types that still open in Vermilion, wherever those programs
+are still installed, gives the remaining such types back to the system's default, and empties the
+record, so that a later
+.B \-\-make\-default
+records your choices again.
+.TP
+.B \-\-version
+Prints the program's name and version on a single line, identical to the version in the About
+window, and exits without opening a window.
+.TP
+.BR \-h ", " \-\-help
+Prints a brief usage summary of the commands and options described on this page and exits without
+opening a window.
+.PP
+These four options require no graphical display, so they also work over SSH or on a text console,
+and never reach an editor that is already running.
+A file manager that is already open may continue to use its previous default programs until it
+restarts, because it reads them only once, when it starts.
+To open a file whose name resembles an option, write the name with a folder, for example
+.IR ./\-\-help .
+.SH FILES
+.TP
+.I ~/.config/vermilion/settings.ini
+The settings, which the Settings window (Tools \(-> Settings\[u2026], Ctrl+Comma) changes and reads
+again whenever it opens.
+.TP
+.I ~/.local/state/vermilion/state.ini
+The tabs of the previous quit, which return when On start is Reopen last tabs, and the programs
+that
+.B \-\-make\-default
+recorded for
+.BR \-\-revert\-default .
+.TP
+.I ~/.local/state/vermilion/recovery/
+The recovery copies of documents with unsaved modifications, which crash recovery offers at the
+next start after a crash and which Vermilion deletes when you save or close a document or quit
+normally.
+.TP
+.I ~/.config/mimeapps.list
+Your default programs for each file type, which
+.B \-\-make\-default
+and
+.B \-\-revert\-default
+change and which file managers and other applications read.
+.PP
+When
+.B XDG_CONFIG_HOME
+or
+.B XDG_STATE_HOME
+is set, it takes the place of
+.I ~/.config
+or
+.I ~/.local/state
+respectively.
+.SH SEE ALSO
+.BR gio (1),
+.BR xdg\-mime (1)
+.PP
+.UR https://github.com/adamjeremy-sk/Vermilion-Editor
+.UE

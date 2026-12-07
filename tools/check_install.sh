@@ -29,7 +29,9 @@ share/icons/hicolor/24x24/apps/io.github.adamjeremy_sk.Vermilion.png
 share/icons/hicolor/256x256/apps/io.github.adamjeremy_sk.Vermilion.png
 share/icons/hicolor/32x32/apps/io.github.adamjeremy_sk.Vermilion.png
 share/icons/hicolor/48x48/apps/io.github.adamjeremy_sk.Vermilion.png
-share/icons/hicolor/64x64/apps/io.github.adamjeremy_sk.Vermilion.png'
+share/icons/hicolor/64x64/apps/io.github.adamjeremy_sk.Vermilion.png
+share/man/man1/vermilion.1
+share/metainfo/io.github.adamjeremy_sk.Vermilion.metainfo.xml'
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/vermilion-install.XXXXXX") || exit 2
 trap 'rm -rf "$work"' EXIT

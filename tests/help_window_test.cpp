@@ -337,6 +337,37 @@ TEST_F(HelpWindowTest, ItOpensThirtySixLinesHighAndAHundredColumnsWide) {
     EXPECT_EQ(gtk_widget_get_width(GTK_WIDGET(help_->window())), pane + divider + wide);
 }
 
+TEST_F(HelpWindowTest, ThirtySixLinesOfTextFitTheOpeningHeightAndTheThirtySeventhDoesNot) {
+    vermilion::ui::HelpPageView& view = help_->page_view();
+    gtk_window_present(help_->window());
+    spin(500);
+    // Forty short lines of body text, each a line of the buffer.
+    ManualText lines;
+    for (int i = 1; i <= 40; ++i) {
+        lines.text += "Line " + std::to_string(i) + "\n";
+    }
+    lines.length = vermilion::character_count(lines.text);
+    view.show(lines);
+    spin(300);
+    GtkTextView* text = view.text_view();
+    GtkTextBuffer* buffer = gtk_text_view_get_buffer(text);
+    const auto bottom_of = [text, buffer](int line) {
+        GtkTextIter at;
+        gtk_text_buffer_get_iter_at_line(buffer, &at, line);
+        int y = 0;
+        int height = 0;
+        gtk_text_view_get_line_yrange(text, &at, &y, &height);
+        return y + height;
+    };
+    // The text area holds the lines between its top and bottom margins: line 36 ends inside it,
+    // line 37 below it.
+    const int page = static_cast<int>(gtk_adjustment_get_page_size(view.vadjustment()));
+    const int room =
+        page - gtk_text_view_get_top_margin(text) - gtk_text_view_get_bottom_margin(text);
+    EXPECT_LE(bottom_of(vermilion::ui::kHelpPageLines - 1), room);
+    EXPECT_GT(bottom_of(vermilion::ui::kHelpPageLines), room);
+}
+
 TEST_F(HelpWindowTest, ThePaneIsAtTheLeftOfThePageInAPanedWidget) {
     GtkWidget* pane = pane_of(*help_);
     ASSERT_NE(pane, nullptr);

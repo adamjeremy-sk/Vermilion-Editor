@@ -1,0 +1,70 @@
+#!/bin/sh
+# Adds or removes the PPA's source after the answer to debian/config's question. The source is one
+# file, as add-apt-repository writes it, with the PPA's key inside (so apt trusts that key for this
+# PPA only) and a first line that marks it as the package's own. Nothing is added on a release the
+# PPA does not build for, or when another source lists the PPA (apt would then stop reading every
+# source); No removes the package's own file.
+set -e
+
+if [ "$1" = configure ]; then
+    . /usr/share/debconf/confmodule
+
+    mark='# Added by the vermilion package; purging the package removes this file.'
+    key=/usr/share/vermilion/ppa-signing-key.asc
+
+    release() {
+        (
+            . /etc/os-release
+            printf '%s\n' "${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}"
+        ) 2>/dev/null || true
+    }
+
+    listed_elsewhere() {
+        for file in /etc/apt/sources.list /etc/apt/sources.list.d/*.list \
+            /etc/apt/sources.list.d/*.sources; do
+            if [ ! -f "$file" ] || [ "$(head -n 1 "$file")" = "$mark" ]; then
+                continue
+            fi
+            if grep -Eqs '^[^#]*ppa\.launchpad(content)?\.net/adamjeremy-sk/vermilion' "$file"; then
+                return 0
+            fi
+        done
+        return 1
+    }
+
+    # Every file the package added, for any release (a system upgraded since keeps the old one).
+    remove_ours() {
+        for file in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources; do
+            if [ -f "$file" ] && [ "$(head -n 1 "$file")" = "$mark" ]; then
+                rm -f "$file"
+            fi
+        done
+    }
+
+    db_get vermilion/add-ppa
+    answer=$RET
+    codename=$(release)
+    remove_ours
+    case "$codename" in
+    noble | resolute | stonking)
+        if [ "$answer" = true ] && ! listed_elsewhere; then
+            file=/etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-$codename.sources
+            umask 022
+            {
+                printf '%s\n' "$mark"
+                printf 'Types: deb\n'
+                printf 'URIs: https://ppa.launchpadcontent.net/adamjeremy-sk/vermilion/ubuntu/\n'
+                printf 'Suites: %s\n' "$codename"
+                printf 'Components: main\n'
+                printf 'Signed-By:\n'
+                sed -e 's/^$/./' -e 's/^/ /' "$key"
+            } >"$file.new"
+            mv "$file.new" "$file"
+        fi
+        ;;
+    esac
+fi
+
+#DEBHELPER#
+
+exit 0

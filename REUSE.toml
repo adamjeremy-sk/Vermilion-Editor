@@ -1,0 +1,7 @@
+version = 1
+
+# The files under debian/ cannot all carry a header (debian/changelog has no comment syntax).
+[[annotations]]
+path = "debian/**"
+SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
+SPDX-License-Identifier = "GPL-3.0-or-later"

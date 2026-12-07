@@ -4,13 +4,15 @@
 
 <h1 align="center">Vermilion Editor</h1>
 
+<p align="center"><em>A small IDE for small people</em></p>
+
 <p align="center">
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml"><img src="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://hub.xerj.org/contributors/adamjeremy-sk"><img src="https://hub.xerj.org/contributors/adamjeremy-sk/badge.svg" alt="XERJ Corpus Hub contributor"></a>
 </p>
 
 <p align="center">
-  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 33% of the work to 1.0 · M0 and M1 done · M2 (Editor) 95% done, 3 gates to go (<a href="docs/roadmap.md">roadmap</a>)
+  <strong>Progress</strong>: <code>██████░░░░░░░░░░░░░░</code> 34% of the work to 1.0 · M0 and M1 done · M2 (Editor) 97% done, 2 gates to go (<a href="docs/roadmap.md">roadmap</a>)
 </p>
 
 <p align="center">
@@ -26,12 +28,13 @@
 > files opened.
 > It is not ready for daily use, and everything marked "Planned" is a plan. See [Status](#status).
 > The first release, v0.1.0, will be the light editor `vermilion` alone, at the end of M2.
-> Latest: M2.9, the light program `vermilion`: a thin program over the editor's library, a desktop entry and install
-> rules, and a start measured at about 0.2 seconds. Next: M2.9b, the packages. 2162 tests.
+> Latest: M2.9b, the packages: a PPA for Ubuntu 24.04, 26.04 and 26.10 (see [Installing](#installing)), a release
+> workflow for a `.deb`, a `.tar.gz` and the source, and `vermilion --make-default`. Next: M2.10, a shorter README and a
+> wiki. 2258 tests.
 
 <p align="center">
-  <img src="res/github/vermilion-m2.6-finished.png" width="800" alt="Vermilion Editor: the Compare window showing diff_folds.cpp on disk beside the editor's text, with two added lines in green (a comment and a blank line) and its Find window open on the comment; the Help window with its Contents tree open on the topic Command-line options; the main window editing diff_folds.cpp with C++ highlighting; and the About dialog">
-  <br><em>The build at M2.6: the Compare window with two added lines and its Find window; the Help window on "Command-line options"; the editor with the same C++ file; the About dialog.</em>
+  <img src="res/github/vermilion-light.png" width="800" alt="Vermilion Editor 0.1.0~rc1: the main window, the Help window, the About dialog showing version 0.1.0~rc1, and the Compare window with its Find window">
+  <br><em>The editor with its Help window, About, and the Compare window.</em>
 </p>
 
 ---
@@ -46,12 +49,13 @@
 7. [ctxmon (model monitor)](#ctxmon-model-monitor)
 8. [Project file](#project-file)
 9. [Configuration and data](#configuration-and-data)
-10. [Building](#building)
-11. [Repository layout](#repository-layout)
-12. [How the project is developed](#how-the-project-is-developed)
-13. [Roadmap](#roadmap)
-14. [Feedback](#feedback)
-15. [Licence](#licence)
+10. [Installing](#installing)
+11. [Building](#building)
+12. [Repository layout](#repository-layout)
+13. [How the project is developed](#how-the-project-is-developed)
+14. [Roadmap](#roadmap)
+15. [Feedback](#feedback)
+16. [Licence](#licence)
 
 ---
 
@@ -104,14 +108,14 @@ A dash (—) means the feature is not offered, or the project's own documentatio
 ---
 
 ## Status
-M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 18 of 21 gates. The latest,
-M2.9, made the light program `vermilion`: the editor code became a library with a thin program over it, which links no
-terminal, network, agent or ctxmon code, and the program gained a desktop entry and install rules, so the desktop's
-menu and a file manager's "Open with" offer it. Asked for, it logs how long its start and each file's open took (the
-first frame about 0.2 seconds after launch on the developer's machine). 2162 tests, all passing at the last commit.
-Everything after M2 is designed, not started. There are no releases yet; the first, v0.1.0, will be the light editor
-alone, at the end of M2. Next: M2.9b, its packages (a PPA, and a `.deb` and a `.tar.gz` on GitHub); then M2.10, a
-shorter README and a wiki; then M2.11, how to report a security problem and how to contribute.
+M0 and M1 are done (the foundation and the ctxmon logic). M2, the editor, is under way: 19 of 21 gates. The latest,
+M2.9b, packaged the light program `vermilion`: Debian packaging and a PPA that builds it for Ubuntu 24.04, 26.04 and
+26.10 (release candidates `0.1.0~rc1` and `0.1.0~rc2` so far), CI on all three releases, a release workflow that drafts
+a GitHub release with a `.deb`, a `.tar.gz` with its `install.sh`, the source, `SHA256SUMS` and build attestations,
+`vermilion --version`, `--make-default` and `--revert-default`, an AppStream file and a manual page. 2258 tests, all
+passing at the last commit. Everything after M2 is designed, not started. There are no releases on GitHub yet; the
+first, v0.1.0, will be the light editor alone, at the end of M2. Next: M2.10, a shorter README and a wiki; then M2.11,
+how to report a security problem and how to contribute.
 
 ### Where the work is
 Each milestone's share of all the work to 1.0, from the size of its gates (sizes and how they are counted:
@@ -121,7 +125,7 @@ Each milestone's share of all the work to 1.0, from the size of its gates (sizes
 |---|---|---|
 | M0 Foundation | 4% | ✔ |
 | M1 Model monitor logic | 5% | ✔ |
-| M2 Editor | 26% | 95% |
+| M2 Editor | 26% | 97% |
 | M3 Directory sidebar | 8% | – |
 | M4 Build and run | 6% | – |
 | M5 Agent | 25% | – |
@@ -155,6 +159,7 @@ Each row is one finished gate; the test count is the total after that gate.
 | M2.7d, our own file hash | `vh64`, a 64-bit hash of Vermilion's own, in place of the vendored xxHash (XXH3) behind the same functions, with pinned values and mixing checks; `third_party/` and the BSD-2-Clause text deleted | 2058 |
 | M2.8, auto-indent and the Settings layout | Auto-indent (on by default; Shift+Enter starts at the left edge) and bracket matching (off by default), two check boxes on the Editor tab; the three Settings tabs in two columns, every control at one x and as tall as a drop-down, with short labels | 2109 |
 | M2.9, the light program | The editor code as the static library `vermilion_editor` and `vermilion` as a thin program over it, checked to link no VTE, libsoup, libsecret, agent or ctxmon code; a desktop entry for plain text and install rules (`cmake --install`); Help reads the manual at once when opened early; `Start:` and `Open:` timing lines under `G_MESSAGES_DEBUG=vermilion` | 2162 |
+| M2.9b, packaging | Debian packaging and the PPA `ppa:adamjeremy-sk/vermilion` for Ubuntu 24.04, 26.04 and 26.10; CI on the three; a release workflow (a `.deb`, a `.tar.gz` with `install.sh`, the source, `SHA256SUMS`, attestations); the version from CMake; `--version`, `--make-default` and `--revert-default`; an AppStream file and a manual page; `CHANGELOG.md` | 2258 |
 
 ---
 
@@ -212,6 +217,7 @@ Rows marked Built exist today; everything else is a plan.
 | Open Recent | Built (M2.7c) | File → Open Recent, under Open…: the last six files opened, newest first, by name; a file that is gone is named on the status bar and leaves the list; Clear Recent. Vermilion's own list, kept in `state.ini` |
 | Auto-indent and bracket matching | Built (M2.8) | A new line keeps the indentation of the line above (on by default; Shift+Enter starts at the left edge); the bracket beside the cursor and its partner are shaded when Settings → Editor says so (off by default) |
 | The light program | Built (M2.9) | `vermilion`, a plain editor for quick edits and a replacement for gedit or Mousepad, and the first release (v0.1.0, at the end of M2). Its editor code is a library that the IDE will share. Installed, it is in the desktop's menu (Accessories) and in a file manager's "Open with" for text files |
+| Packages | Built (M2.9b) | The PPA `ppa:adamjeremy-sk/vermilion` for Ubuntu 24.04, 26.04 and 26.10, and from v0.1.0 a `.deb`, a `.tar.gz` with `install.sh` and the source on each GitHub release (see [Installing](#installing)). `vermilion --make-default` makes it your default program for 33 types of text and source files; `--revert-default` puts your earlier choices back |
 
 Known limits of search: Undo of a huge Replace All takes longer than the run, one enormous line with many matches can
 slow the window, and there is no search history.
@@ -313,9 +319,24 @@ gates that create them.
 | Revert snapshots | `~/.cache/vermilion/snapshots/` |
 | Editor colour schemes, light and dark, which also hold the Compare window's colours (copies written on first use) | `~/.cache/vermilion/styles/` |
 | Crash recovery copies | `~/.local/state/vermilion/recovery/` |
-| The file tabs of the last quit and the recent files | `~/.local/state/vermilion/state.ini` |
+| The file tabs of the last quit, the recent files, and the default programs that `vermilion --make-default` replaced | `~/.local/state/vermilion/state.ini` |
+| Your default program for each file type, which `--make-default` and `--revert-default` change | `~/.config/mimeapps.list` |
 | Request log | `~/.local/state/vermilion/requests.log` |
 | API keys | not stored: `agent.json` names an environment variable |
+
+---
+
+## Installing
+On Ubuntu 24.04, 26.04 or 26.10 (amd64), from the PPA, which also brings every update:
+
+```bash
+sudo add-apt-repository ppa:adamjeremy-sk/vermilion
+sudo apt install vermilion
+```
+
+`vermilion --make-default` then makes it your default program for text and source files. The manual's topic
+[Installing and updating](docs/manual/installing-and-updating.md) also covers the `.deb` and the `.tar.gz` of each
+GitHub release and how to remove Vermilion.
 
 ---
 
@@ -324,7 +345,7 @@ Reference system: Ubuntu 24.04. Install the development packages:
 
 ```bash
 sudo apt install build-essential cmake pkg-config libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev \
-  libsoup-3.0-dev libvte-2.91-gtk4-dev libgtest-dev librsvg2-bin clang-format desktop-file-utils
+  libsoup-3.0-dev libvte-2.91-gtk4-dev libgtest-dev librsvg2-bin clang-format desktop-file-utils appstream
 ```
 
 Then:
@@ -338,19 +359,25 @@ ctest --test-dir build --output-on-failure
 cmake --install build --prefix ~/.local
 ```
 
-- The test run includes five repository checks: `SourceCheck.Repo` (licence header, purpose comment and size of every
-  source file), `Format.Check` (`clang-format --dry-run --Werror`; skipped, not failed, when clang-format is missing),
-  `LinkCheck.Vermilion` (the program links no VTE, libsoup, libsecret, agent or ctxmon code; skipped without binutils),
-  `InstallCheck.Vermilion` (an install into a temporary folder holds exactly the program, its desktop entry and its
-  icons) and `DesktopEntry.Valid` (`desktop-file-validate`; skipped when `desktop-file-utils` is missing).
-- `cmake --install build --prefix ~/.local` puts `vermilion`, its desktop entry and its icons in your home folder and
+- The test run includes these repository checks: `SourceCheck.Repo` (licence header, purpose comment and size of every
+  source file), `Format.Check` (`clang-format --dry-run --Werror` with clang-format 18; skipped, not failed, with any
+  other version or none), `LinkCheck.Vermilion` (the program links no VTE, libsoup, libsecret, agent or ctxmon code;
+  skipped without binutils), `InstallCheck.Vermilion` (an install into a temporary folder holds exactly the program, its
+  desktop entry, its icons, its manual page and its AppStream file), `DesktopEntry.Valid` (`desktop-file-validate`;
+  skipped when `desktop-file-utils` is missing), `AppStream.Valid` (`appstreamcli validate`, partly skipped without
+  `appstream`), `Version.Changelog` and `Changelog.Sections` (the version agrees with `debian/changelog`, the AppStream
+  file and `CHANGELOG.md`), `EarlyOptions.Vermilion`, `MakeDefault.Vermilion`, `InstallScript.Home` (the `.tar.gz` and
+  its `install.sh` in a home folder of their own) and `PpaUpload.DryRun` (the three source packages, unsigned; skipped
+  without `dpkg-dev` and `debhelper`).
+- `cmake --install build --prefix ~/.local` puts `vermilion`, its desktop entry, its icons, its manual page and its
+  AppStream file in your home folder and
   refreshes that folder's list of file types, so the desktop's menu and a file manager's "Open with" offer Vermilion
   Editor at once. `~/.local/bin` must be on your `PATH` at login. To remove it: `xargs rm -v < build/install_manifest.txt`,
   then `update-desktop-database ~/.local/share/applications`.
 - Tests that need a display (the windows, the Compare window's panes, the Help window) skip themselves when there is
   none. GitHub Actions runs them under a virtual X server (`xvfb-run`) with a session bus of their own
   (`dbus-run-session`), and fails the run if one skipped for lack of a display.
-- GitHub Actions runs the same steps on a clean Ubuntu 24.04 for every push to `main` and to the `gate/**` branches, and for every pull request to `main`, with the tests 4 at a time. A gate branch reuses the compiled files of its last run (ccache), and a push that changes only documents runs nothing; `main` builds from nothing.
+- GitHub Actions runs the same steps on clean Ubuntu 24.04, 26.04 and 26.10 for every push to `main` and to the `gate/**` branches, and for every pull request to `main`, with the tests 4 at a time, and builds the Debian package on 26.10, failing on any compiler warning. A pushed `v*` tag runs the release workflow, which drafts a GitHub release. A gate branch reuses the compiled files of its last run (ccache), and a push that changes only documents runs nothing; `main` builds from nothing.
 - `librsvg2-bin` provides `rsvg-convert`, which the build uses to render the application icons from `res/vedt/`. CMake stops
   at configure with the package name if it is missing.
 - Optional: `python3 tools/ctxmon_oracle.py` regenerates the ctxmon tests' expected values from the Python original. The
@@ -374,10 +401,12 @@ cmake --install build --prefix ~/.local
 | `src/ctxmon/ui/` | *(M6)* The ctxmon cards, graphs and terminal, shared by the ctxmon tab and the standalone `ctxmon` |
 | `src/agent/` | The provider adapter, the agent loop, the tool registry. No GTK headers |
 | `src/ui/` | The editor base, the static library `vermilion_editor`: the program's start, main window and actions, tabs and editor pages, the open and save flow, the search windows and Replace All job, the Settings window, the external-change controller and banner, crash-recovery prompts, the status bar, the Help window (page view, Contents and Search tabs), the background loading of the manual, the Compare window (its panes, linked scrolling, folds, Find and the launcher that runs the comparisons), and the compiled-in resources. `gtkx/` is a small helper layer (reference pointer, signal connection by lambda, string conversion, a guard for asynchronous callbacks) |
-| `src/apps/` | One folder per program, each with its thin `main()` and what only that program needs: `vermilion/` holds the light editor's `main.cpp`, its desktop entry and its install rules (`vermilion-ide/` from M3.0, `ctxmon/` from M6.6). No GTK code of their own |
+| `src/apps/` | One folder per program, each with its thin `main()` and what only that program needs: `vermilion/` holds the light editor's `main.cpp`, its desktop entry, manual page, AppStream file and `install.sh`, and its install rules (`vermilion-ide/` from M3.0, `ctxmon/` from M6.6). No GTK code of their own |
 | `tests/` | GoogleTest tests; `tests/ctxmon/` has sample llama.cpp logs and responses and fake GPU sysfs trees in `fixtures/` |
-| `tools/` | Repository checks run by `ctest` (`check_sources.sh`, `check_format.sh`, `check_links.sh`, `check_install.sh`, `check_desktop_entry.sh`) and `ctxmon_oracle.py` (until M6.1) |
-| `.github/workflows/` | `ci.yml`: configure, build and the full test run on GitHub Actions |
+| `tools/` | Repository checks run by `ctest` (the `check_*.sh` scripts), the release tools (`source_tarball.sh`, `debian_series.sh`, `ppa_upload.sh`, `make_tarball.sh`) and `ctxmon_oracle.py` (until M6.1) |
+| `.github/workflows/` | `ci.yml`: configure, build and the full test run on Ubuntu 24.04, 26.04 and 26.10, and the Debian package on 26.10; `release.yml`: the release workflow of a `v*` tag |
+| `debian/` | The Debian packaging of the light editor, built for the PPA and the GitHub `.deb` |
+| `CHANGELOG.md`, `REUSE.toml` | The changes of every version, for the three programs; licence information for files that cannot hold a header (`debian/`) |
 | `res/vedt/`, `res/github/` | Vermilion's artwork as SVG masters (the build renders the icons to PNG); images used by this README |
 | `LICENSES/` | The full text of the licence in use (GPL-3.0-or-later), for REUSE |
 | `reference/ctxmon/` | The Python original of ctxmon (frozen; test oracle until M6.1) and its logo. Not built |

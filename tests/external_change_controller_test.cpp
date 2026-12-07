@@ -521,6 +521,7 @@ TEST_F(ExternalChangeControllerTest, TheBannersReloadScansTheFileAndReloads) {
 TEST_F(ExternalChangeControllerTest, AFileWithANulIsNotReloadedSilently) {
     DocumentId id = open("a.txt", "one\n");
     write_file(path_of(id), std::string("a\0b\n", 4));
+    set_time(path_of(id), 1500000000); // the same size: only a new time shows the change
     check(id);
     EXPECT_TRUE(host_.reloads.empty());
     EXPECT_TRUE(host_.asks.empty());
@@ -531,6 +532,7 @@ TEST_F(ExternalChangeControllerTest, AFileWithANulIsNotReloadedSilently) {
 TEST_F(ExternalChangeControllerTest, TheBannersReloadAsksBeforeReloadingAFileWithANul) {
     DocumentId id = open("a.txt", "one\n");
     write_file(path_of(id), std::string("a\0b\n", 4));
+    set_time(path_of(id), 1500000000); // the same size: only a new time shows the change
     check(id);
     ASSERT_EQ(host_.banners.count(id), 1u);
     host_.banners[id].on_primary();
@@ -606,6 +608,7 @@ TEST_F(ExternalChangeControllerTest, APageWithoutABaselineIsLeftAlone) {
     DocumentId id = open("a.txt", "one\n");
     host_.pages[id].baseline.reset();
     write_file(path_of(id), "two\n");
+    set_time(path_of(id), 1500000000); // the same size: only a new time shows the change
     controller_.check(id);
     EXPECT_FALSE(controller_.busy());
     EXPECT_TRUE(host_.nothing_happened());
@@ -629,6 +632,7 @@ TEST_F(ExternalChangeControllerTest, ABusyPageWaitsForSettled) {
 TEST_F(ExternalChangeControllerTest, SettledWithNothingWaitingDoesNothing) {
     DocumentId id = open("a.txt", "one\n");
     write_file(path_of(id), "two\n");
+    set_time(path_of(id), 1500000000); // the same size: only a new time shows the change
     controller_.settled(id);
     EXPECT_FALSE(controller_.busy());
     EXPECT_TRUE(host_.nothing_happened());

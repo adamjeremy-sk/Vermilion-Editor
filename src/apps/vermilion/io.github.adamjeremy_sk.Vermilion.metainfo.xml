@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: FSFAP -->
+<!-- Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) -->
+<!-- The AppStream file of the light editor `vermilion` (ARCHITECTURE.md 7.12): what software centres show. -->
+<component type="desktop-application">
+  <id>io.github.adamjeremy_sk.Vermilion</id>
+  <metadata_license>FSFAP</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Vermilion Editor</name>
+  <summary>Edit text and source files</summary>
+  <description>
+    <p>Vermilion Editor is a light, fast text and code editor for Linux, with syntax colours for many languages and a classic, keyboard-first window.</p>
+    <p>It offers:</p>
+    <ul>
+      <li>A side-by-side comparison of a document with its file on disk, or of two files</li>
+      <li>Crash recovery that shows what it will restore</li>
+      <li>A reload or a choice when a file changes on disk</li>
+      <li>Find and Replace, with regular expressions</li>
+      <li>Encodings and line endings kept as found</li>
+      <li>Light, Dark or Follow system colours</li>
+      <li>A built-in, searchable manual (F1)</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.adamjeremy_sk.Vermilion.desktop</launchable>
+  <developer id="io.github.adamjeremy_sk">
+    <name>Adam Hainstock</name>
+  </developer>
+  <url type="homepage">https://github.com/adamjeremy-sk/Vermilion-Editor</url>
+  <url type="bugtracker">https://github.com/adamjeremy-sk/Vermilion-Editor/issues</url>
+  <url type="vcs-browser">https://github.com/adamjeremy-sk/Vermilion-Editor</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The editor with its Help window, About, and the Compare window</caption>
+      <image>https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/v0.1.0-rc2/res/github/vermilion-light.png</image>
+    </screenshot>
+  </screenshots>
+  <provides>
+    <binary>vermilion</binary>
+  </provides>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0~rc2" date="2026-12-07" type="development"/>
+    <release version="0.1.0~rc1" date="2026-12-06" type="development"/>
+  </releases>
+</component>

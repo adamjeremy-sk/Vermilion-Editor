@@ -57,7 +57,13 @@ int width_of_text(const Shown& shown) {
 double advance_of(const Shown& shown) {
     const std::size_t found = shown.view->page().text.find("Paragraph");
     const int at = found == std::string::npos ? 0 : static_cast<int>(found);
-    return shown.where(at + 1).x - shown.where(at).x;
+    // Glyphs may sit at fractional positions, so one step can be a pixel off: average over the
+    // characters up to the end of that display line (at most 40).
+    GtkTextIter end;
+    gtk_text_buffer_get_iter_at_offset(gtk_text_view_get_buffer(shown.text()), &end, at);
+    gtk_text_view_forward_display_line_end(shown.text(), &end);
+    const int span = std::clamp(gtk_text_iter_get_offset(&end) - at - 1, 1, 40);
+    return static_cast<double>(shown.where(at + span).x - shown.where(at).x) / span;
 }
 
 TEST_F(HelpPageViewTest, ThePageWrapsToTheWidthOfTheWindow) {

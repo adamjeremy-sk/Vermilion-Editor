@@ -4,11 +4,15 @@
 add_executable(vermilion main.cpp)
 target_link_libraries(vermilion PRIVATE vermilion_editor vermilion_warnings vermilion_noexc)
 
-# The install, all in the component `vermilion`: the program, its desktop entry and the icons that
-# src/ui renders for the resources (VERMILION_ICON_BUILD_DIR), under the application ID.
+# The install, all in the component `vermilion`: the program, its desktop entry, its AppStream file,
+# its manual page and the icons that src/ui renders for the resources (VERMILION_ICON_BUILD_DIR),
+# under the application ID.
 install(TARGETS vermilion RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT vermilion)
 install(FILES io.github.adamjeremy_sk.Vermilion.desktop
         DESTINATION ${CMAKE_INSTALL_DATADIR}/applications COMPONENT vermilion)
+install(FILES io.github.adamjeremy_sk.Vermilion.metainfo.xml
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo COMPONENT vermilion)
+install(FILES vermilion.1 DESTINATION ${CMAKE_INSTALL_MANDIR}/man1 COMPONENT vermilion)
 install(DIRECTORY ${VERMILION_ICON_BUILD_DIR}/icons/
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor COMPONENT vermilion
         FILES_MATCHING PATTERN "*.png")

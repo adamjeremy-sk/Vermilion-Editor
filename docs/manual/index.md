@@ -18,4 +18,5 @@ application from Help → Index or with F1.
 - [Settings](settings.md)
 - [Keyboard and mouse shortcuts](shortcuts.md)
 - [Command-line options](command-line-options.md)
+- [Installing and updating](installing-and-updating.md)
 - [Using the manual](help.md)

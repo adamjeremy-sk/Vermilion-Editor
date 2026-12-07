@@ -1,0 +1,13 @@
+vermilion (0.1.0~rc2-1) UNRELEASED; urgency=medium
+
+  * Second release candidate of Vermilion Editor 0.1.0.
+  * The package asks whether to keep Vermilion updated through its PPA.
+  * Fixed a test bug that broke some package builds.
+
+ -- Adam Hainstock <adamhainstock@tutamail.com>  Mon, 07 Dec 2026 00:00:00 -0600
+
+vermilion (0.1.0~rc1-1) UNRELEASED; urgency=medium
+
+  * First release candidate of Vermilion Editor 0.1.0.
+
+ -- Adam Hainstock <adamhainstock@tutamail.com>  Sun, 06 Dec 2026 18:00:00 -0600

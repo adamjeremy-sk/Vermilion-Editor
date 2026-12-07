@@ -1,0 +1,2 @@
+# The PPA's versions end in ~ubuntuNN.NN.1, one per Ubuntu release (tools/debian_series.sh).
+vermilion source: binary-nmu-debian-revision-in-source

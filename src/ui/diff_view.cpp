@@ -52,7 +52,7 @@ Measure measure_font(GtkWidget* view) {
     pango_layout_get_size(layout.get(), &width, &height);
     Measure m;
     m.advance = static_cast<double>(width) / (10.0 * PANGO_SCALE);
-    m.height = static_cast<int>(std::ceil(static_cast<double>(height) / PANGO_SCALE));
+    m.height = static_cast<int>(std::lround(static_cast<double>(height) / PANGO_SCALE));
     return m;
 }
 

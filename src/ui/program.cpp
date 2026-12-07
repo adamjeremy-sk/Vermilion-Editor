@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The start of an editor program (run_program): registers the resources, creates the
+// The start of an editor program (run_program): answers --help, -h, --version, --make-default and
+// --revert-default before GTK starts; otherwise registers the resources, creates the
 // GtkApplication of its ProgramInfo, and answers the activation and the command line of each
 // launch.
 
 #include <gtk/gtk.h>
 
-#include <cstring>
+#include <cerrno>
+#include <cstdio>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -14,11 +16,14 @@
 #include <utility>
 
 #include "core/colour_mode.h"
+#include "core/default_apps.h"
 #include "core/diff_arguments.h"
+#include "core/early_option.h"
 #include "core/editor_settings.h"
 #include "core/log.h"
 #include "core/settings_file.h"
 #include "core/start_timing.h"
+#include "core/version.h"
 #include "ui/command_line.h"
 #include "ui/diff_appearance.h"
 #include "ui/diff_launcher.h"
@@ -176,23 +181,17 @@ void compare_files(GtkApplication* app, AppState& state, const vermilion::DiffFi
 
 // A launch without arguments is an activation; a launch with --diff among its arguments goes to
 // the command-line handler's compare(), which calls compare_files() for two good files; a launch
-// with files goes to the handler, which calls show_window() when its questions are answered. The
-// program has no other options, so GApplication does not parse them: --help and -h are answered
-// here, before --diff (a file of such a name is written ./--help or ./--diff).
+// with files goes to the handler, which calls show_window() when its questions are answered.
+// --help, -h and --version never get here: run_program answers them before the application
+// exists. GApplication parses no options (a file named like one is written ./--diff).
 int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppState& state) {
     int argc = 0;
     gchar** argv = g_application_command_line_get_arguments(cmdline, &argc);
-    bool help = false;
     bool diff = false;
     for (int i = 1; i < argc; i++) {
-        help = help || std::strcmp(argv[i], "--help") == 0 || std::strcmp(argv[i], "-h") == 0;
         diff = diff || vermilion::kDiffOption == argv[i];
     }
     g_strfreev(argv);
-    if (help) {
-        g_application_command_line_print(cmdline, "%s", state.info->usage);
-        return 0;
-    }
     if (diff) {
         return state.command_line->compare(cmdline);
     }
@@ -204,11 +203,57 @@ int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppStat
     return 0;
 }
 
+// Writes `text` to standard output. Returns 0, or 1 with a line on standard error when standard
+// output does not take the whole text.
+int print_out(const std::string& text) {
+    if (std::fputs(text.c_str(), stdout) == EOF || std::fflush(stdout) != 0) {
+        std::fprintf(stderr, "Could not write to standard output: %s\n", g_strerror(errno));
+        return 1;
+    }
+    return 0;
+}
+
+// --make-default and --revert-default (core/default_apps.h): the program's desktop ID and its
+// group in state.ini name the record; the outcome's error goes to standard error, then its output
+// to standard output.
+int change_defaults(vermilion::EarlyOption option, const vermilion::ui::ProgramInfo& info) {
+    const std::string own_id = std::string(info.application_id) + ".desktop";
+    const char* group = vermilion::recovery_program_name(info.program);
+    const vermilion::DefaultsOutcome outcome = option == vermilion::EarlyOption::MakeDefault
+                                                   ? vermilion::make_default(own_id, group)
+                                                   : vermilion::revert_default(own_id, group);
+    std::fputs(outcome.err.c_str(), stderr);
+    const int written = print_out(outcome.out);
+    return outcome.status != 0 ? outcome.status : written;
+}
+
+// The answer to an early option (core/early_option.h): the usage for Help, the version line for
+// Version, the default-program changes for the two default options. None is not answered here.
+int answer_early(vermilion::EarlyOption option, const vermilion::ui::ProgramInfo& info) {
+    switch (option) {
+    case vermilion::EarlyOption::Help:
+        return print_out(info.usage ? info.usage : "");
+    case vermilion::EarlyOption::Version:
+        return print_out(vermilion::version_line() + "\n");
+    case vermilion::EarlyOption::MakeDefault:
+    case vermilion::EarlyOption::RevertDefault:
+        return change_defaults(option, info);
+    case vermilion::EarlyOption::None:
+        break;
+    }
+    return 0;
+}
+
 } // namespace
 
 namespace vermilion::ui {
 
 int run_program(const ProgramInfo& info, int argc, char** argv) {
+    // Before GTK starts, so these need no display and never reach a running editor.
+    const vermilion::EarlyOption early = vermilion::early_option(argc, argv);
+    if (early != vermilion::EarlyOption::None) {
+        return answer_early(early, info);
+    }
     vermilion_register_resource();
     vermilion_manual_register_resource();
     AppState state;

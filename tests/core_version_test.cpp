@@ -4,10 +4,25 @@
 
 #include <gtest/gtest.h>
 
+#include <glib.h>
+
 #include <string>
 
 #include "core/version.h"
 
-TEST(CoreVersion, ReturnsExpectedVersion) {
-    EXPECT_EQ(std::string(vermilion::version()), "0.0.1");
+// VERMILION_EXPECTED_VERSION is the version the top CMakeLists.txt gives the build
+// (tests/CMakeLists.txt passes it to this file alone).
+TEST(CoreVersion, IsTheVersionOfTheBuild) {
+    EXPECT_EQ(std::string(vermilion::version()), VERMILION_EXPECTED_VERSION);
+}
+
+TEST(CoreVersion, IsThreeNumbersAndAnOptionalPreReleaseMark) {
+    EXPECT_TRUE(g_regex_match_simple("^[0-9]+\\.[0-9]+\\.[0-9]+(~[a-z]+[0-9]*)?$",
+                                     vermilion::version(), G_REGEX_DEFAULT, G_REGEX_MATCH_DEFAULT))
+        << vermilion::version();
+}
+
+TEST(CoreVersion, TheVersionLineNamesTheEditorAndTheVersion) {
+    EXPECT_EQ(vermilion::version_line(),
+              std::string("Vermilion Editor ") + VERMILION_EXPECTED_VERSION);
 }
