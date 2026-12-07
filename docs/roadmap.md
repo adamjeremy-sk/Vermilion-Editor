@@ -6,7 +6,8 @@
 
 ## How this plan works
 
-- **Gates and steps**: a gate is one row of this roadmap, worked on its own branch `gate/<name>`, and a step is one prompt, one audit verdict and one commit; every gate that adds code adds its tests. Adam builds, tests, commits and pushes after every audited step and merges the branch into `main` with `--no-ff` when the gate ends.
+- **Gates and steps**: a gate is one row of this roadmap, worked on its own branch `gate/<name>`, and a step is one prompt, one audit verdict and one commit; every gate that adds code adds its tests.
+- **Commits and pushes**: Adam builds, tests and commits after every audited step, pushes when a step number is finished (AI_ONBOARDING.md section 1), and merges the branch into `main` with `--no-ff` when the gate ends.
 - **Milestone reviews**: every milestone ends with a review with Adam before the next one starts (AI_ONBOARDING.md section 2, item 7), and its conclusions are recorded in `docs/milestones/M<n>-review.md`.
 - **Marks**: a Δ after a gate's name means that `docs/gate-details.md` describes the gate further (Adam, 2026-12-02); in the Done column ☐ means not done, and ☑ means done, followed by the date (YYYY/MM/DD) and possibly a note mark.
 - **Note marks**: the marks \*, †, ‡, ¶, §, ‖ and \#, then doubled (\*\*, ††, ...) and tripled (\*\*\*, †††, ...), point to the milestone's notes in `docs/gate-details.md` and restart in every milestone, which also carries a Status line.
