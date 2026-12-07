@@ -16,6 +16,7 @@ on:
       - '*.md'
       - 'docs/*.md'
       - 'docs/about/**'
+      - 'docs/readability/**'
       - 'docs/milestones/**'
       - 'docs/requirements/**'
   pull_request:

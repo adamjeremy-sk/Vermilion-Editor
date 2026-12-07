@@ -461,6 +461,10 @@ target_compile_definitions(vermilion_ui_tests PRIVATE
     VERMILION_MANUAL_DIR="${CMAKE_SOURCE_DIR}/docs/manual")
 gtest_discover_tests(vermilion_ui_tests)
 add_test(NAME SourceCheck.Repo COMMAND ${CMAKE_SOURCE_DIR}/tools/check_sources.sh)
+# The rules of SourceCheck.Repo (headers, purpose comments, sizes) on made-up files (M2.11).
+add_test(NAME SourceCheck.Rules
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_sources_test.sh
+    ${CMAKE_SOURCE_DIR}/tools/check_sources.sh)
 add_test(NAME Format.Check COMMAND ${CMAKE_SOURCE_DIR}/tools/check_format.sh)
 set_tests_properties(Format.Check PROPERTIES SKIP_RETURN_CODE 77)
 # The light editor links no VTE, libsoup or libsecret and no agent or ctxmon code (M2.9).
