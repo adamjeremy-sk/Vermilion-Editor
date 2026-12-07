@@ -3,6 +3,7 @@ Section: editors
 Priority: optional
 Maintainer: Adam Hainstock <adamhainstock@tutamail.com>
 Build-Depends: debhelper-compat (= 13),
+               po-debconf,
                cmake,
                pkgconf,
                librsvg2-bin,

@@ -1,0 +1,7 @@
+Template: vermilion/add-ppa
+Type: boolean
+Default: true
+_Description: Keep Vermilion updated via apt through its PPA?
+ Vermilion updates via its Launchpad PPA, ppa:adamjeremy-sk/vermilion. Yes
+ adds the signing key, trusted for this PPA only, and the repository to your
+ system sources. Purging the package removes both.

@@ -1,0 +1,43 @@
+#!/bin/sh
+# Asks the PPA question of debian/templates, but only on an Ubuntu release the PPA builds for and
+# only when no source lists the PPA yet: apt stops reading every source when two of them trust the
+# PPA's key differently. debian/postinst repeats both checks before it adds anything.
+set -e
+
+. /usr/share/debconf/confmodule
+
+# The first line of the package's own source file; any other file that lists the PPA is the user's.
+mark='# Added by the vermilion package; purging the package removes this file.'
+
+# The Ubuntu release: UBUNTU_CODENAME where a system is based on Ubuntu (Linux Mint), else
+# VERSION_CODENAME.
+release() {
+    (
+        . /etc/os-release
+        printf '%s\n' "${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}"
+    ) 2>/dev/null || true
+}
+
+# True when a source file other than the package's own lists the PPA (commented lines aside).
+listed_elsewhere() {
+    for file in /etc/apt/sources.list /etc/apt/sources.list.d/*.list \
+        /etc/apt/sources.list.d/*.sources; do
+        if [ ! -f "$file" ] || [ "$(head -n 1 "$file")" = "$mark" ]; then
+            continue
+        fi
+        if grep -Eqs '^[^#]*ppa\.launchpad(content)?\.net/adamjeremy-sk/vermilion' "$file"; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+case "$(release)" in
+noble | resolute | stonking) ;;
+*) exit 0 ;;
+esac
+if listed_elsewhere; then
+    exit 0
+fi
+db_input high vermilion/add-ppa || true
+db_go || true
