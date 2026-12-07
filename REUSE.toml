@@ -5,3 +5,9 @@ version = 1
 path = "debian/**"
 SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The pages for visitors under docs/about/ carry no header, so that GitHub shows them clean.
+[[annotations]]
+path = "docs/about/**"
+SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
+SPDX-License-Identifier = "GPL-3.0-or-later"

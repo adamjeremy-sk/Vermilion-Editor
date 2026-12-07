@@ -57,3 +57,6 @@ The line containing the cursor is shaded, so that it is easily visible, and the 
 ## Limits
 - A document consisting of one enormous line with numerous highlighted matches may make the window slow or
   unresponsive, because the display highlights every match; search for something rarer in such a file.
+- Undoing a Replace All in a very large document can take noticeably longer than the replacement itself took, so when
+  the document had no unsaved changes before it, File → Reload from Disk (Ctrl+R) is the quicker way back.
+- The Find and Replace windows keep no history of earlier searches, so a previous search term has to be typed again.
