@@ -510,6 +510,11 @@ add_test(NAME InstallScript.Home
 # Both install the component from this build folder, so they never run at the same time.
 set_tests_properties(InstallCheck.Vermilion InstallScript.Home PROPERTIES
     RESOURCE_LOCK vermilion_install)
+# The sign-off check on throw-away commits; it skips without git, as in a package build (M2.11).
+add_test(NAME SignOff.Check
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_signoff_test.sh
+    ${CMAKE_SOURCE_DIR}/tools/check_signoff.sh)
+set_tests_properties(SignOff.Check PROPERTIES SKIP_RETURN_CODE 77)
 
 # The Help page view on a real display (the tests skip without one).
 add_executable(vermilion_help_page_view_tests help_page_view_test.cpp
