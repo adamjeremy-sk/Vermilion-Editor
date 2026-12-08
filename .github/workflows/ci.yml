@@ -20,7 +20,8 @@ on:
       - 'docs/milestones/**'
       - 'docs/requirements/**'
   pull_request:
-    branches: [main, 'release/**']
+    # A contributed feature comes as a pull request into a gate branch of its own (CONTRIBUTING.md).
+    branches: [main, 'gate/**', 'release/**']
 
 permissions:
   contents: read
