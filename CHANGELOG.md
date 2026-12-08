@@ -3,6 +3,14 @@
 # Changelog
 `vermilion`, `vermilion-ide` and `ctxmon` share one version. Newest first.
 
+## 0.1.0 (2026-12-08)
+### Added
+- vermilion: first release of the light editor, the same program as 0.1.0~rc2.
+- A `.tar.gz` that installs the editor without the PPA, with `install.sh` and its `--uninstall`.
+- Releases on GitHub, with checksums, a signature and build attestations.
+### Changed
+- The source tarball leaves out the coding agent's settings and a writing aid used for the docs.
+
 ## 0.1.0~rc2 (2026-12-07)
 ### Added
 - vermilion: the package asks whether to keep Vermilion updated through its PPA.

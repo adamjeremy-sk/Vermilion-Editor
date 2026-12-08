@@ -21,7 +21,7 @@
 ---
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/main/res/github/vermilion-light.png" width="800" alt="Vermilion Editor 0.1.0~rc1: the main window, the Help window, the About dialog showing version 0.1.0~rc1, and the Compare window with its Find window">
+  <img src="https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/main/res/github/vermilion-light.png" width="800" alt="Vermilion Editor 0.1.0: the main window, the Help window with its list of topics, the About dialog showing version 0.1.0, and the Compare window with its Find window">
   <br><em>The editor with its Help window, About, and the Compare window.</em>
 </p>
 
