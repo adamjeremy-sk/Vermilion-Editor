@@ -8,7 +8,7 @@ Vermilion Editor has one maintainer, Adam Hainstock ([@adamjeremy-sk](https://gi
 
 Decisions are recorded with their dates and reasons in the [roadmap](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md), the [architecture document](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/ARCHITECTURE.md) or the [gate details](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/gate-details.md), so the reasoning behind each choice stays public.
 
-Anyone may propose a change by opening an issue, and when a proposal would alter the project's direction, its architecture or its rules, the maintainer labels the issue `rfc` and names in it the date by which he will decide, leaving comments open until then.
+Anyone may propose a change by opening an issue, and when a proposal would alter the project's direction, its architecture or its rules, the maintainer labels the issue `rfc` and names in it the date by which they will decide, leaving comments open until then.
 
 Questions and early ideas belong in [Discussions](https://github.com/adamjeremy-sk/Vermilion-Editor/discussions), contributions follow [CONTRIBUTING.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/CONTRIBUTING.md), and conduct in every project space follows the [code of conduct](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/CODE_OF_CONDUCT.md).
 

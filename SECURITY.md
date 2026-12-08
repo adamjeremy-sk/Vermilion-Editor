@@ -16,11 +16,11 @@ The following problems count as security bugs and belong in a private report rat
 - an install script or package that changes more than it says it does;
 - and release files that do not match the checksums, the signature or the attestation published with them.
 
-Hangs, slowness and wrong display are ordinary bugs, so please report them in a public issue, where other users can see them and add what they know. Problems in GTK, GtkSourceView or GLib belong to those projects, a problem that needs an attacker who already controls your account is out of scope, and the IDE and the AI agent come under this policy once they are released.
+Hangs, slowness and wrong display are ordinary bugs, so please report them in a public issue, where other users can see them and add what they know. Problems in GTK, GtkSourceView or GLib belong to those projects, a problem that needs an attacker who already controls your account is out of scope, and the IDE and the AI agent come under this policy once they are released, an alpha included.
 
 ## Supported versions
 
-Only the newest release receives security fixes, and every fix arrives as a new release. A release candidate stops being supported once the release it leads to is published. The three programs (the light editor, the IDE and the model monitor) share one version number, so this applies to all of them together.
+Only the newest release receives security fixes, and every fix arrives as a new release. An alpha, such as the IDE's first, `0.2.0~alpha1`, counts as a release, so once it is published the earlier release line stops receiving fixes, while a release candidate stops being supported once the release it leads to is published. The three programs (the light editor, the IDE and the model monitor) share one version number, so this applies to all of them together.
 
 ## What happens next
 
