@@ -37,9 +37,9 @@
 | | |
 |---|---|
 | Found | 2026-12-07, by the Opus security review (Medium; read from the file, OpenCode not run). |
-| Where | `opencode.json` at the root of the repository, which the source tarball also carries. ARCHITECTURE.md section 9 lists it under "Do not touch", so any change is Adam's. |
+| Where | `opencode.json` at the root of the repository, which the source tarball leaves out since the M2 review. ARCHITECTURE.md section 9 lists it under "Do not touch", so any change is Adam's. |
 | Bug | It sets `"edit": "allow"` and `bash "*": "allow"` with a denylist of git commands. If the patterns match the start of the command text, `/usr/bin/git push`, `env git commit` and `sh -c 'git push'` all fall through to allow, and `curl` or `wget` reach the network although `webfetch` is denied. A prompt injection in anything the agent reads could then run any command as Adam, on the machine where commits and PPA uploads are signed. OpenCode loads a project's `opencode.json` for whoever opens the repository, so contributors get the same rules. |
-| Suggested fix | Set bash to `ask`, with an allowlist of what the workflow needs (`cmake`, `ctest`, `ninja`, read-only git, the `tools/check_*.sh` scripts). Keep the signing keys behind a passphrase or a hardware key. Leave `opencode.json` out of the source tarball (`tools/source_tarball.sh`). |
+| Suggested fix | Set bash to `ask`, with an allowlist of what the workflow needs (`cmake`, `ctest`, `ninja`, read-only git, the `tools/check_*.sh` scripts). Keep the signing keys behind a passphrase or a hardware key. |
 
 ### LB-5: `vermilion *` runs `--make-default` when a file in the folder has that name
 | | |
