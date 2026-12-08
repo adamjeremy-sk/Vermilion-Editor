@@ -56,7 +56,8 @@ The window reads the settings file again whenever it opens.
 
 ## The settings file
 The settings reside in `~/.config/vermilion/settings.ini` (or under `$XDG_CONFIG_HOME`); Vermilion writes exclusively
-the keys whose values differ from their defaults, and preserves every key and group that it does not recognise.
+the keys whose values you change, even back to their defaults, so the file holds only the settings you have set, and
+it preserves every key and group that it does not recognise.
 
 | Group | Key | Values | Default |
 |---|---|---|---|

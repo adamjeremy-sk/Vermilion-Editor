@@ -1,5 +1,5 @@
 # Plans
-Vermilion ships as three programs over one code base, and only the first exists today. `vermilion`, the light editor, is what this repository builds now; `vermilion-ide` adds a folder, the panels, the agent and the debugger, from a first alpha, `0.2.0~alpha1`, with the directory sidebar at the end of milestone M3, and from v0.2.0 with the rest; `ctxmon`, the model monitor, runs inside the IDE and on its own from v0.4.0. Each part's design is in the [feature designs](../feature-designs.md), under the section number given beside it, and the [roadmap](../roadmap.md) lists the gates that build it.
+Vermilion ships as three programs over one code base, and only the first exists today. `vermilion`, the light editor, is what this repository builds now; `vermilion-ide` adds a folder and, release by release, the panels, the agent and the debugger: a first alpha, `0.2.0~alpha1`, brings the directory sidebar at the end of milestone M3, v0.2.0 adds build and run with the Output and Problems panes, v0.3.0 the agent and v0.5.0 the debugger; `ctxmon`, the model monitor, runs inside the IDE and on its own from v0.4.0. Each part's design is in the [feature designs](../feature-designs.md), under the section number given beside it, and the [roadmap](../roadmap.md) lists the gates that build it.
 
 ## The IDE window
 ```
@@ -31,7 +31,7 @@ The agent talks to a local llama.cpp server through its OpenAI-compatible API, a
 | Preset | Edits | Shell | Network |
 |---|---|---|---|
 | **Restricted** (default) | ask each time | ask each time | model endpoints only |
-| **Balanced** | free inside the folder | free, with a deny list (commit, push, destructive git, writes outside the folder) | model endpoints only |
+| **Balanced** | free inside the folder | not offered, though a Custom rule can allow it with a deny list (commit, push, destructive git, writes or deletes outside the folder, other network) | model endpoints only |
 | **Unrestricted** | free | free | free |
 | **Custom** | your JSON rules | your JSON rules | your JSON rules |
 

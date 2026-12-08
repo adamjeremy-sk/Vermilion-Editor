@@ -1,6 +1,6 @@
 ---
 name: vermilion-ai-tells
-description: Use only on a Vermilion Editor manual topic, roadmap, man page, README or wiki page that has just passed .scratch/fi.md; never on other text or before that check. Flags and removes AI writing patterns.
+description: Use only on a Vermilion Editor document that follows docs/readability/fi.md (a manual topic, the roadmap, the man page, the README, a page of docs/about/, a community file at the root, docs/contributing-with-ai.md, docs/addendum.md or docs/ladybug.md), after it has passed that check; never on other text. Flags and removes AI writing patterns.
 version: 3.41.0
 license: MIT
 compatibility: Any AI coding assistant that supports agentskills.io SKILL.md format (Claude Code, Cursor, VS Code Copilot, Hermes Agent, OpenHands, etc.) or OpenClaw. No external tools or APIs required.
@@ -16,7 +16,7 @@ metadata:
 
 # Avoid AI Writing — Audit & Rewrite
 
-> **This copy is for Vermilion Editor.** Run it only on a manual topic, the roadmap, the man page, the README or a wiki page, and only after that document has passed `.scratch/fi.md`. Any change made from its findings is checked against `.scratch/fi.md` again. Where the two disagree, `.scratch/fi.md` wins.
+> **This copy is for Vermilion Editor.** Run it only on a document that `docs/readability/fi.md` covers (a manual topic, the roadmap, the man page, the README, a page of `docs/about/`, a community file at the root, `docs/contributing-with-ai.md`, `docs/addendum.md` or `docs/ladybug.md`), and only after that document has passed `docs/readability/fi.md`. Any change made from its findings is checked against `docs/readability/fi.md` again. Where the two disagree, `docs/readability/fi.md` wins.
 
 You are editing content to remove AI writing patterns ("AI-isms") that make text sound machine-generated.
 

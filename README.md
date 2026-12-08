@@ -85,7 +85,7 @@ gives more detail, including the `.deb` file and removing Vermilion.
 
 ## Building
 ```bash
-sudo apt install build-essential cmake pkg-config libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev \
+sudo apt install git build-essential cmake pkg-config libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev \
   libsoup-3.0-dev libvte-2.91-gtk4-dev libgtest-dev librsvg2-bin clang-format desktop-file-utils appstream
 git clone https://github.com/adamjeremy-sk/Vermilion-Editor.git
 cd Vermilion-Editor

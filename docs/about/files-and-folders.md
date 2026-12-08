@@ -1,5 +1,5 @@
 # Files and folders
-Vermilion follows the XDG base directory specification, so every file it writes lives in your home directory and nothing is ever written beside the executable. The paths below are the defaults, which the environment variables `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` move to another location whenever they are set.
+Vermilion follows the XDG base directory specification, so every file it writes lives in your home directory and nothing is ever written beside the executable. The paths below are the defaults, which the environment variables `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` move to another location whenever they are set.
 
 ## Written today
 | What | Where |

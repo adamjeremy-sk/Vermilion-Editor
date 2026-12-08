@@ -14,7 +14,7 @@
 - **Numbers not used**: M2.7b stays unused, since it numbered the light program until 2026-12-02, when the program became M2.11 so that the gates of M2 would read in order.
 - **Renumbered on 2026-12-04**: Adam removed spell checking (M2.9) and printing (M2.10), so the light program became M2.9 and the README with the wiki M2.10, while older records (the handoff archive, the milestone reviews, git history) keep the earlier numbers.
 - **M2.11 since 2026-12-05**: the number names governance, security reporting and contributions, while records from 2026-12-02 to 2026-12-04 use it for the light program.
-- **Standing objective, REUSE certification**: the repository is to pass `reuse lint` (https://reuse.software) with every licence text in `LICENSES/`, which holds only GPL-3.0-or-later since M2.7d removed the vendored xxHash. Everything created from 2026-11-17 on complies when it is made (AGENTS.md rule 5), and older files are brought into line at M9.
+- **Standing objective, REUSE certification**: the repository is to pass `reuse lint` (https://reuse.software) with every licence text in `LICENSES/`, which holds GPL-3.0-or-later, FSFAP for the AppStream file (since M2.9b) and MIT for the skill `vermilion-ai-tells` (since M2.11), and none for vendored code since M2.7d removed xxHash. Everything created from 2026-11-17 on complies when it is made (AGENTS.md rule 5), and older files are brought into line at M9.
 
 ## Progress
 
@@ -30,9 +30,9 @@
 - **Upkeep**: a gate keeps its size once it is set, and sizes change only by Adam's decision at a milestone review, which measures the gates just finished again and may revise the sizes still to come; a gate added to the roadmap receives its size when it is added.
 - **Moves without work**: the bar moves back only when the work to 1.0 grows, because a gate is added or a coming size is raised, or when a finished gate measures smaller than its size at its review, and forward when a gate is removed; the Now line records every such move and its reason.
 - **Shares** (374 points): M0 15 (4%) · M1 19 (5%) · M2 97 (26%) · M3 29 (8%) · M4 21 (6%) · M5 93 (25%) · M6 40 (11%) · M7 31 (8%) · M8 19 (5%) · M9 10 (3%)
-- **Now**: 131 of 374 points done (M0 15, M1 19, M2 97), 35.0%, shown as 35%; M2.11 measured Small (773 lines) against Tiny and keeps 1 point until the M2 review (Upkeep); the figure held when gates arrived on 2026-12-04 and 2026-12-05, while those of 2026-12-02 moved it back to 29%.
+- **Now**: 131 of 374 points done (M0 15, M1 19, M2 97), 35.0%, shown as 35%; M2.11 measured Small (about 630 lines) against Tiny and keeps 1 point until the M2 review (Upkeep); the figure held when gates arrived on 2026-12-04 and 2026-12-05, while those of 2026-12-02 moved it back to 29%.
 
-**Progress**: `███████░░░░░░░░░░░░░` 35% of the work to 1.0 · M0, M1 and M2 (Editor) done; the M2 review and v0.1.0 next
+**Progress**: `███████░░░░░░░░░░░░░` 35% of the work to 1.0 · M0, M1 and every gate of M2 (Editor) done; the M2 review and v0.1.0 next
 
 ## Versions
 | Version | Contents | Milestones |
