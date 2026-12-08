@@ -257,7 +257,7 @@ Adam's hands-on passed after step 2: a `touch` and a copy back show nothing, a c
 1 the two settings in core and on the pages, 2 the Editor tab's check boxes, 3 the Settings grid, its size group and the number box heights, 4 the Appearance tab, 5a the Files tab, 5b the deletion of the old layout helpers, 6 this sweep.
 Qwen wrote the `.cpp` files from specifications; headers and tests were dictated, built and run in the cloud first and checked with mutants. GtkSourceView 5.12 was probed with real keys first (the plan, section 3), and every layout step went out with pictures of the real program from its cloud reference.
 Two amendments grew the gate after step 2 (Adam, 2026-12-03): the two-column layout, every control at one x and as tall as the Colour mode drop-down (mockup A of two, rendered in the real program), and the short labels.
-About 1,580 lines added or changed in `src` and `tests` (1,459 added, 116 removed): Medium, against Small as estimated before the amendments; the size stays Small until the M2 review (Upkeep).
+About 1,580 lines added or changed in `src` and `tests` (1,459 added, 116 removed): Medium, against Small as estimated before the amendments; the M2 review set it to Medium (Adam, 2026-12-07).
 Adam's hands-on lists passed after the UI steps: indentation, Shift+Enter, Undo after Enter and the bracket box; the three tabs lined up, their heights and access letters.
 
 ¶¶¶ 2162 tests (ARCHITECTURE.md 5, "Start timing as built" and "Open timing as built"; 7.12, "One base as built" and "Desktop entry as built"). Eleven steps, each one prompt and one commit:
@@ -266,7 +266,7 @@ Two fix rounds: step 3 (the empty file's type and the icon cache, from Adam's ha
 Qwen wrote the `.cpp` files from specifications; headers, tests and CMake were dictated, built and run in the cloud first and checked with mutants.
 Three of 4b's mutants survived at first and were caught once the tests were hardened: a destructor that kept its idle source (the test now reuses the freed memory), a fault seen only as a GLib critical (criticals made fatal), and an idle at the redraw priority (a marker idle).
 Measured on Adam's desktop: the first frame and typing at about 195 ms (173 to 212), with or without the warm-ups; a language's first load 7 to 44 ms, so none is warmed up; details in ARCHITECTURE.md 5.
-About 2,360 lines added or changed in `src`, `tests`, `tools`, the CMake files and CI (2,058 added, 301 removed): Medium, against Large as estimated; the size stays Large until the M2 review (Upkeep).
+About 2,360 lines added or changed in `src`, `tests`, `tools`, the CMake files and CI (2,058 added, 301 removed): Medium, against Large as estimated; the M2 review set it to Medium (Adam, 2026-12-07).
 Adam's hands-on lists passed: A after 1c (nothing looked different), B after step 3 (the menu entry, Thunar's Open With, a file joining the running editor, the panel), C after 4c2 (the start and open lines, an empty file cache, all cores busy with F1).
 
 §§§ 2258 tests (feature-designs 7.12, "How it ships as built"; ARCHITECTURE.md 4, 5, 6 and 8). Seventeen code steps, each one prompt and one commit:
@@ -275,7 +275,7 @@ Adam's hands-on lists passed: A after 1c (nothing looked different), B after ste
 Three fix rounds (4a1, 4b2 and 8); three steps came from real runs: 4c from Adam's hands-on B, 6b from Launchpad's builders (coarse file times on kernel 6.8), 9b from the first tag (git's ownership check in a container job).
 Qwen wrote the `.cpp` files and the two scripts of step 8 from specifications; headers, tests, CMake, packaging and workflows were dictated, built and run in the cloud first, in Docker images of 24.04, 26.04 and 26.10, and checked with mutants.
 The PPA `ppa:adamjeremy-sk/vermilion` holds `0.1.0~rc2` for 24.04, 26.04 and 26.10 (it superseded `0.1.0~rc1` on 2026-12-07), and **DOGFOOD 1** began on 2026-12-06. The release workflow was rehearsed with the tag `v0.1.0-rc2`: every file checked, then the draft and the tag deleted.
-About 3,835 lines added or changed in `src`, `tests`, `tools`, the CMake files, CI and `res` (3,781 added, 54 removed), and 328 more in `debian/`, `REUSE.toml`, `CHANGELOG.md` and `LICENSES/`: Large, against Small as estimated; the size stays Small until the M2 review (Upkeep).
+About 3,835 lines added or changed in `src`, `tests`, `tools`, the CMake files, CI and `res` (3,781 added, 54 removed), and 328 more in `debian/`, `REUSE.toml`, `CHANGELOG.md` and `LICENSES/`: Large, against Small as estimated; the M2 review set it to Large (Adam, 2026-12-07).
 Adam's hands-on lists passed: A after step 3, B after 4b2 (amendment 3 came from it), C (the first upload, DOGFOOD 1), the upgrade to rc2, and D after 9c (the tag, the draft, the attestations, the signature).
 
 ‖‖‖ 2258 tests, unchanged: the gate changed no code. Six commits: 1 CI skips `docs/about/` (Qwen, one dictated line), 2 the seven pages with their `REUSE.toml` entry, 3 the README cut from 468 to 106 lines, 4 the README rewritten with absolute links and the contributions line, then the shorter top with its badges, and this sweep.
@@ -285,7 +285,16 @@ One line of CI and no code: Tiny, as estimated; in the documents, 195 lines of p
 \#\#\# 2260 tests (AI_ONBOARDING.md section 1, AGENTS.md rule 5, ARCHITECTURE.md 2 and 4). Each step one commit: 1 the sign-off check and CI's release branches, 2 the header rule of `SourceCheck.Repo` with fix 1, 3a and 3b the community files and contributor pages, 4b CI on pull requests into gate branches, 4a the issue forms, 6 this sweep.
 Qwen wrote both scripts from specifications; their tests were dictated, built and run in the cloud first and checked with mutants (18 of 18, then 50 of 52 with two equivalent). The Orchestrator wrote every Markdown file and the forms, measured with `docs/readability/fi.md` and checked with `vermilion-ai-tells`.
 Adam set the GitHub switches in step 5 (private reporting, Discussions, approval for outside contributors, merge commits only, signed-off web commits) and keeps a private record of the accounts and keys. Step 7, the pull request into `main` and the rulesets, closes the gate.
-About 630 lines added or changed in `tools`, `tests`, the CMake files and CI (608 added, 22 removed; the issue forms and the pull request template are not counted): Small, against Tiny as estimated; the size stays Tiny until the M2 review (Upkeep). Every commit from `0a96a8f` on carries a sign-off.
+About 630 lines added or changed in `tools`, `tests`, the CMake files and CI (608 added, 22 removed; the issue forms and the pull request template are not counted): Small, against Tiny as estimated; the M2 review set it to Small (Adam, 2026-12-07). Every commit from `0a96a8f` on carries a sign-off.
+
+## M3: Directory sidebar (right-hand side) (v0.2.0~alpha1; v0.2.0 with M4)
+
+### Gate details
+
+- **M3.0** the `vermilion-ide` executable (ARCHITECTURE.md 7.12), from the M2 review (Adam, 2026-12-07; `docs/milestones/M2-review.md`).
+  - A design talk comes first. It settles, one at a time, the five places where `docs/requirements/directory-sidebar.md` (2026-11-05) disagrees with later decisions: the panel toolbar, F5 for Refresh, Find in Files, the roots drop-down and the user-defined file filters (review, decision 7).
+  - Before it grows them, the gate splits `src/ui/main_window.cpp` (408 lines, a constructor of 103) and `src/ui/document_tabs.cpp` (472), since a file over the 300-line review mark is split when it is next edited (review, decision 4).
+  - A fix on `release/0.1` that touches a file split here conflicts when it is merged upward, because git follows a rename but not a split; that merge resolves it by hand (review, decision 5).
 
 ## M4: Build, Output, Problems (v0.2.0 with M3)
 
@@ -368,3 +377,4 @@ Decided by Adam on 2026-12-02 (fifty-sixth chat, 20:51 to 21:44); the Orchestrat
   - A design talk comes first: the layout of the server cards and the PC sections, what hides or collapses, where the options live, the key names and the command line.
   - The two graphs are a second narrow exception to "no custom drawing code" (ARCHITECTURE.md 7.10): lines and warning bands in the palette's colours, nothing else drawn.
   - The terminal stays, collapsed by default. The IDE tab shows the same content, the swap controls included.
+- **M6.6** the standalone `ctxmon`. It is the first program that needs the editor's look without an editor window, so it brings one appearance mechanism for the whole program, in place of `MainWindow`'s and `DiffAppearance` (A15's option C, `claude/M2.6_design_amendment_A15.md`; the M2 review, decision 4, Adam 2026-12-07).

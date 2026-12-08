@@ -14,7 +14,8 @@
 - **Numbers not used**: M2.7b stays unused, since it numbered the light program until 2026-12-02, when the program became M2.11 so that the gates of M2 would read in order.
 - **Renumbered on 2026-12-04**: Adam removed spell checking (M2.9) and printing (M2.10), so the light program became M2.9 and the README with the wiki M2.10, while older records (the handoff archive, the milestone reviews, git history) keep the earlier numbers.
 - **M2.11 since 2026-12-05**: the number names governance, security reporting and contributions, while records from 2026-12-02 to 2026-12-04 use it for the light program.
-- **Standing objective, REUSE certification**: the repository is to pass `reuse lint` (https://reuse.software) with every licence text in `LICENSES/`, which holds GPL-3.0-or-later, FSFAP for the AppStream file (since M2.9b) and MIT for the skill `vermilion-ai-tells` (since M2.11), and none for vendored code since M2.7d removed xxHash. Everything created from 2026-11-17 on complies when it is made (AGENTS.md rule 5), and older files are brought into line at M9.
+- **Standing objective, REUSE certification**: the repository is to pass `reuse lint` (https://reuse.software) with every licence text in `LICENSES/`, which holds GPL-3.0-or-later, FSFAP for the AppStream file (since M2.9b) and MIT for the skill `vermilion-ai-tells` (since M2.11), and none for vendored code since M2.7d removed xxHash.
+  Everything created from 2026-11-17 on complies when it is made (AGENTS.md rule 5), and older files are brought into line at M9.
 
 ## Progress
 
@@ -29,10 +30,10 @@
 - **The bar**: its 20 cells are 5% each, the bar and the percentage are rounded down, and README.md repeats the bar and the percentage, which are updated with the Done column at every gate commit.
 - **Upkeep**: a gate keeps its size once it is set, and sizes change only by Adam's decision at a milestone review, which measures the gates just finished again and may revise the sizes still to come; a gate added to the roadmap receives its size when it is added.
 - **Moves without work**: the bar moves back only when the work to 1.0 grows, because a gate is added or a coming size is raised, or when a finished gate measures smaller than its size at its review, and forward when a gate is removed; the Now line records every such move and its reason.
-- **Shares** (374 points): M0 15 (4%) · M1 19 (5%) · M2 97 (26%) · M3 29 (8%) · M4 21 (6%) · M5 93 (25%) · M6 40 (11%) · M7 31 (8%) · M8 19 (5%) · M9 10 (3%)
-- **Now**: 131 of 374 points done (M0 15, M1 19, M2 97), 35.0%, shown as 35%; M2.11 measured Small (about 630 lines) against Tiny and keeps 1 point until the M2 review (Upkeep); the figure held when gates arrived on 2026-12-04 and 2026-12-05, while those of 2026-12-02 moved it back to 29%.
+- **Shares** (377 points): M0 15 (4%) · M1 19 (5%) · M2 100 (27%) · M3 29 (8%) · M4 21 (6%) · M5 93 (25%) · M6 40 (11%) · M7 31 (8%) · M8 19 (5%) · M9 10 (3%)
+- **Now**: 134 of 377 points done (M0 15, M1 19, M2 100), 35.5%, shown as 35%; at the M2 review M2.8, M2.9, M2.9b and M2.11 took their measured sizes (Adam, 2026-12-07); the figure held when gates arrived on 2026-12-04 and 2026-12-05, while those of 2026-12-02 moved it back to 29%.
 
-**Progress**: `███████░░░░░░░░░░░░░` 35% of the work to 1.0 · M0, M1 and every gate of M2 (Editor) done; the M2 review and v0.1.0 next
+**Progress**: `███████░░░░░░░░░░░░░` 35% of the work to 1.0 · M0, M1 and every gate of M2 (Editor) done and its review held; v0.1.0 next
 
 ## Versions
 | Version | Contents | Milestones |
@@ -96,7 +97,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M1.7c | `vram` `read_file` reads only ordinary files of at most 64 bytes, found by reading (sysfs reports 4096 for every file); anything else counts as missing; four `vram` tests on a temporary tree; two `log_tokens` and two `timing` tests (1 MB lines, huge numbers) | 117 tests passing | Qwen | Tiny | ☑ 2026/11/10 ¶ |
 
 ## M2: Editor (v0.1.0, the first release: the light editor)
-**Status**: ☐, every gate done; the milestone review and the v0.1.0 tag close it · Size: 97 points, 26% of the work
+**Status**: ☐, every gate done and the milestone review held (2026-12-07, `docs/milestones/M2-review.md`); the v0.1.0 tag closes it · Size: 100 points, 27% of the work
 
 **Before any UI gate**: a talk with Adam about his UI specifications precedes the first gate that builds UI (M2.1, and again the ctxmon window, M6.5), and no UI prompt is written before it.
 The talk for the M2 window, held on 2026-11-10, produced ARCHITECTURE.md section 7.10 and the HANDOFF.md decision log, while the right-hand stack with the sidebar (M3) and the ctxmon window (M6.5) receive talks of their own.
@@ -120,18 +121,18 @@ The talk for the M2 window, held on 2026-11-10, produced ARCHITECTURE.md section
 | M2.7b | *Not used*: the light program's number until 2026-12-02 (then M2.11, and M2.9 since 2026-12-04) | | | | |
 | M2.7c Δ | File → Open Recent: the last six files opened, newest first, kept in `state.ini`; Clear Recent | Opens a recent file; Save As puts the new name on top; a gone file is named and leaves the list | Orchestrator plans, Qwen codes | Medium | ☑ 2026/12/03 \*\*\* |
 | M2.7d Δ | Our own 64-bit file hash (`vh64`) in place of the vendored xxHash, behind the same functions; `third_party/` and its licence text deleted | Pinned values; one-byte changes and block splits; `reuse lint`: no unused or missing licence | Orchestrator plans, Qwen codes | Tiny | ☑ 2026/12/03 ††† |
-| M2.8 Δ | Auto-indent and bracket matching (Editor tab check boxes); the Settings window in two columns, controls as tall as a drop-down, short labels (amendments) | A new line keeps the indentation of the line above; brackets are shaded only when the box is ticked | Orchestrator plans, Qwen codes | Small | ☑ 2026/12/03 ‡‡‡ |
-| M2.9 Δ | The light program `vermilion` (ARCHITECTURE.md 7.12): the library `vermilion_editor`, the program in `src/apps/vermilion/`, its desktop entry, install rules and timing lines | Opens text files from the file manager; the link check passes; Adam measured the start with and without the warm-ups (ARCHITECTURE.md 5) | Orchestrator plans, Qwen codes | Large | ☑ 2026/12/06 ¶¶¶ |
-| M2.9b Δ | Packaging: the source package, PPA and CI for 24.04, 26.04, 26.10, the release workflow, the `.tar.gz` with `install.sh`, `vermilion --make-default` | The PPA builds; a tag drafts the GitHub release. **◆ DOGFOOD 1: `vermilion`, from the PPA, replaces gedit and Mousepad on Adam's system** | Orchestrator plans, Qwen codes; Adam uploads | Small | ☑ 2026/12/07 §§§ |
+| M2.8 Δ | Auto-indent and bracket matching (Editor tab check boxes); the Settings window in two columns, controls as tall as a drop-down, short labels (amendments) | A new line keeps the indentation of the line above; brackets are shaded only when the box is ticked | Orchestrator plans, Qwen codes | Medium | ☑ 2026/12/03 ‡‡‡ |
+| M2.9 Δ | The light program `vermilion` (ARCHITECTURE.md 7.12): the library `vermilion_editor`, the program in `src/apps/vermilion/`, its desktop entry, install rules and timing lines | Opens text files from the file manager; the link check passes; Adam measured the start with and without the warm-ups (ARCHITECTURE.md 5) | Orchestrator plans, Qwen codes | Medium | ☑ 2026/12/06 ¶¶¶ |
+| M2.9b Δ | Packaging: the source package, PPA and CI for 24.04, 26.04, 26.10, the release workflow, the `.tar.gz` with `install.sh`, `vermilion --make-default` | The PPA builds; a tag drafts the GitHub release. **◆ DOGFOOD 1: `vermilion`, from the PPA, replaces gedit and Mousepad on Adam's system** | Orchestrator plans, Qwen codes; Adam uploads | Large | ☑ 2026/12/07 §§§ |
 | M2.10 Δ | README and pages for visitors: `docs/about/` takes what the README cuts, one home per fact; the README a front page of at most 120 lines | The pages are in `docs/about/`; `wc -l README.md` is 120 or less; Adam has read both | Orchestrator writes, Adam reviews and pushes | Tiny | ☑ 2026/12/07 ‖‖‖ |
-| M2.11 Δ | Governance, security reporting and contributions: the community files, `CONTRIBUTING.md` with its pages, sign-off and header checks, issue forms, GitHub settings | A security report can be filed privately; the README links the files; Adam has read them | Orchestrator writes, Qwen codes the checks, Adam sets GitHub | Tiny | ☑ 2026/12/07 \#\#\# |
+| M2.11 Δ | Governance, security reporting and contributions: the community files, `CONTRIBUTING.md` with its pages, sign-off and header checks, issue forms, GitHub settings | A security report can be filed privately; the README links the files; Adam has read them | Orchestrator writes, Qwen codes the checks, Adam sets GitHub | Small | ☑ 2026/12/07 \#\#\# |
 
 ## M3: Directory sidebar (right-hand side) (v0.2.0~alpha1; v0.2.0 with M4)
 **Status**: ☐ · Size: 29 points, 8% of the work
 
 | Gate | Work | Done when | Who | Size | Done |
 |---|---|---|---|---|---|
-| M3.0 | The `vermilion-ide` executable appears (ARCHITECTURE.md 7.12): a thin `main` over the editor base, application ID `io.github.adamjeremy_sk.VermilionIde`, recovery folder `ide`. Then Open Folder, Recent Folders, Close Folder and restoring the last folder, with their File menu items | Folder restored on start | Qwen | Medium | ☐ |
+| M3.0 Δ | The `vermilion-ide` executable appears (ARCHITECTURE.md 7.12): a thin `main` over the editor base, application ID `io.github.adamjeremy_sk.VermilionIde`, recovery folder `ide`. Then Open Folder, Recent Folders, Close Folder and restoring the last folder, with their File menu items | Folder restored on start | Qwen | Medium | ☐ |
 | M3.1 | FileOps interface in core with a fake, plus tests | Acceptance tests in the sidebar requirement (`docs/requirements/`) pass | Qwen | Medium | ☐ |
 | M3.2 | Tree widget, lazy loading, folders first | Opens a folder, lists files | Qwen | Large | ☐ |
 | M3.3 | Filter, hidden-files toggle, Sync, Refresh, keys | Manual check against the requirement | Qwen | Large | ☐ |
@@ -185,7 +186,7 @@ The talk for the M2 window, held on 2026-11-10, produced ARCHITECTURE.md section
 | M6.3 Δ | Captures and `ctxmon --sensors`, `--capture`, `--load`; the root helper `ctxmon-swap-helper` with its polkit policy and install rules | Tests incl. the helper's argument checks; a subagent has reviewed the helper | Orchestrator plans, Qwen codes | Large | ☐ |
 | M6.4 Δ | Settings in `settings.ini` and the feeds: log tail with `GFile` async reads, `/slots` and `/props` with libsoup async, a poll timer per server, the sensors on a worker thread | Tests with a fake transport, a temp log and a fake machine; names fixed | Plan first (rule 10) | Large | ☐ |
 | M6.5 Δ | The window's content in `src/ctxmon/ui` (design talk with Adam first): server cards and graphs, the PC sections with "Move swap to RAM" and swappiness, `GNotification` warnings, the terminal (VTE; first built here) | Behaves as recorded in gate-details (Adam checks) | Qwen (split as needed) | Huge | ☐ |
-| M6.6 | Standalone `ctxmon` executable (application ID `io.github.adamjeremy_sk.Ctxmon`; own window, the same content, no editor; one command line for the servers and the sensors) | Runs without the editor; watches a real llama.cpp server and this PC | Qwen | Medium | ☐ |
+| M6.6 Δ | Standalone `ctxmon` executable (application ID `io.github.adamjeremy_sk.Ctxmon`; own window, the same content, no editor; one command line for the servers and the sensors) | Runs without the editor; watches a real llama.cpp server and this PC | Qwen | Medium | ☐ |
 | M6.7 | ctxmon tab in the right-hand stack of `vermilion-ide`, hosting the M6.5 content; also adds the offer of this tab to the agent's setup dialog (M5.8) | Tab shows the same content as the standalone program | Qwen | Small | ☐ |
 | M6.8 | Terminal tabs in the editor's bottom panel, reusing the terminal built in M6.5 (not urgent). Built only if that terminal proves burdensome to use | Shell in the opened folder | Qwen | Medium | ☐ |
 | M6.9 | v0.4.0 review and tag: ctxmon in both forms with the PC readings, the terminal, all Python removed | Adam signs off; the v0.4.0 tag (versions follow the milestones) | Adam | Tiny | ☐ |

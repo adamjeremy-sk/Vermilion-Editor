@@ -124,7 +124,7 @@
 ### LB-15: The GitHub Actions are pinned to tags, not commits
 | | |
 |---|---|
-| Found | 2026-12-07, by both security reviews (information only). Also on the M2 review's list, where the action versions are moved together. |
+| Found | 2026-12-07, by both security reviews (information only). The M2 review left it here, so the pins and the move to the newest major versions are made together when it is fixed (Adam, 2026-12-07). |
 | Where | `.github/workflows/ci.yml` (`actions/checkout@v5`, `actions/cache/restore@v5`, `actions/cache/save@v5`) and `.github/workflows/release.yml` (`actions/checkout@v5`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`, `actions/attest@v4`). |
 | Bug | A moved tag would run new code in CI or in the release workflow. In CI the impact is small: it has `contents: read`, no secrets, runs on `pull_request` rather than `pull_request_target`, and saves its cache only on a push. |
 | Suggested fix | Pin each action to a full commit hash with its version in a comment. Dependabot stays off (M2.11, decision 17), so the pins are moved by hand. |
@@ -169,13 +169,21 @@
 | Bug | Each of the eight names appears only in its own declaration at `f428a65`: dead lines that compile without a warning. Nothing behaves wrongly. |
 | Suggested fix | Remove the eight declarations in a Qwen step, with a build and the tracker tests. |
 
-### LB-21: A Help display test failed once under heavy load
+### LB-21: Tests that wait on real time are slow, and one Help test failed once under heavy load
 | | |
 |---|---|
-| Found | 2026-12-05, in the cloud, in the load check of M2.9 step 4c2 fix 1; moved from the HANDOFF.md backlog. |
-| Where | `tests/help_page_view_test.cpp` (`HelpPageViewTest.ShowScrollsToTheTop`). |
-| Bug | The test failed once in three runs at `-j 14` on 2 cores, more jobs than cores. It has never failed on Adam's machine. A test that fails only sometimes usually waits a fixed time instead of waiting for what it checks. |
-| Suggested fix | Reproduce it under the same load, then make it wait for what it checks, as M2.6 step 6a3 did for the diff tests. |
+| Found | 2026-12-05, in the cloud, in the load check of M2.9 step 4c2 fix 1; moved from the HANDOFF.md backlog. The slow waits joined it at the M2 review (Adam, 2026-12-07). |
+| Where | `tests/help_page_view_test.cpp` (`HelpPageViewTest.ShowScrollsToTheTop`) and the six other `tests/help_page_view_*_test.cpp` files; `tests/recovery_controller_test.cpp`, `recovery_controller_deleted_test.cpp` and `recovery_controller_adopt_test.cpp`. |
+| Bug | The Help test failed once in three runs at `-j 14` on 2 cores, more jobs than cores. It has never failed on Adam's machine. A test that fails only sometimes usually waits a fixed time instead of waiting for what it checks. The same waits make tests slow: the 69 tests of `HelpPageViewTest` take about 56 s of processor time, and `RecoveryController.Timeline` takes 11 s, the floor of a full run (about 19 s on Adam's machine), with two other recovery tests at about 5 s. |
+| Suggested fix | Reproduce the failure under the same load, then make the tests wait for what they check, as M2.6 step 6a3 did for the diff tests; where a test needs time to pass, a clock the test controls instead of the real one. |
+
+### LB-22: Lintian reports two missing packaging details
+| | |
+|---|---|
+| Found | 2026-12-06, by a Lintian run on the `0.1.0~rc2` packages in the cloud (Ubuntu 24.04), in the check of M2.9b step 7b; moved from the HANDOFF.md backlog at the M2 review (Adam, 2026-12-07). |
+| Where | `src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.desktop` and `debian/`. |
+| Bug | Lintian gives no error or warning, only information: the desktop entry has no `Keywords` line, so a menu search finds the editor by its name alone, and `debian/` has no `watch` file, which tools use to find a newer upstream release. Its third note, no translations of the debconf question, is left as it is, since the program is English only. |
+| Suggested fix | A `Keywords` line in the desktop entry (checked by `DesktopEntry.Valid`), and a `debian/watch` file that reads the `v*` tags of the GitHub repository. |
 
 ## Fixed
 Nothing has been fixed since the list began on 2026-12-07.
