@@ -11,3 +11,16 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 path = "docs/about/**"
 SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The pull request template carries no header, since GitHub copies the file into every pull request.
+[[annotations]]
+path = ".github/pull_request_template.md"
+SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The skill vermilion-ai-tells under docs/readability/ is a renamed copy of Conor Bronsdon's
+# avoid-ai-writing 3.41.0, under its own MIT licence (its LICENSE file).
+[[annotations]]
+path = "docs/readability/vermilion-ai-tells/**"
+SPDX-FileCopyrightText = "2026 Conor Bronsdon"
+SPDX-License-Identifier = "MIT"

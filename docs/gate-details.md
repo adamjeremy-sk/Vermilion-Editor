@@ -171,17 +171,14 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - **The status word** (Adam, 2026-12-07, 11:49 to 11:57, confirmed 13:53): the light editor is pre-alpha until M2 closes with the v0.1.0 tag, then alpha; the IDE is planned; "beta" is kept for the `1.0.0-beta.N` builds. The AppStream release type of 0.1.0 (the release candidates are `development`) is settled with the version bump.
   - The README and every page pass `.scratch/fi.md` and then the skill `vermilion-ai-tells`; the README only after its cut (Adam, 2026-12-04).
   - Its own gate after the light program and before the v0.1.0 tag at the M2 review (Adam, option A of two). Tiny: one line of CI and no code.
-- **M2.11** governance, security reporting and contributions (Adam, 2026-12-05, 21:02 to 21:07).
-  - Its own gate after the README and its pages (M2.10) and before the M2 review and the v0.1.0 tag; it adds its own links to the README and `docs/about/`, which are written before it. Tiny: it changes no code, unless the contribution terms change `SourceCheck.Repo` (contributors' copyright lines).
-  - Files: `GOVERNANCE.md` (who decides, open questions, succession), `SECURITY.md` (GitHub's private vulnerability reporting, supported versions, what counts), `CONTRIBUTING.md` (the light editor first), and the GitHub settings Adam changes: private reporting on, issue and pull request templates, `main` only with green CI.
-  - It brings the short SECURITY.md of the 2026-11-08 pin forward to v0.1.0; the security model (an ARCHITECTURE.md section, an AGENTS.md rule for untrusted input, permission-bypass tests) stays with the agent, before the 1.0.0 beta. Outside code contributions to the light editor open with the v0.1.0 release (Adam, 2026-12-07, 13:39): the README says so since M2.10, and `CONTRIBUTING.md` sets the terms.
-  - Its design talk is held when the gate starts, one topic at a time: governance; security (the channel, supported versions, what counts as a security bug, the answer time); contribution terms (the licence of contributed code, a sign-off, copyright lines and `SourceCheck.Repo`); scope; how a pull request meets the gate process;
-    a code of conduct; AI-written contributions; the GitHub settings; the credentials note.
-  - Material for the talk, a suggestion Adam saw (2026-12-05): CONTRIBUTING.md with a review time and a path from issue to commit rights; GOVERNANCE.md (the maintainer decides, an `rfc` label with a 14-day comment window, a handover after 90 days unreachable, the trademark and domain staying behind); MAINTAINERS.md; SECURITY.md;
-    a note on where the signing key and the accounts live, so a successor can reach them.
-  - The Orchestrator's notes on it: a review time Adam can keep alone; no commit rights while every change is an audited step; GitHub's account successor (who can archive or transfer the public repositories after a death certificate and 7 days, or an obituary and 21) instead of an automatic handover,
-    and the GPL's right to fork for the rest; the application ID carries Adam's GitHub name, so a successor's fork takes a new one; MAINTAINERS.md inside GOVERNANCE.md while there is one maintainer; the credentials are the GitHub account, the GPG key that signs the PPA uploads, the Launchpad account and its PPA,
-    and the Snap Store account holding `vermilion` (the suggestion's crates.io token and notarization identity belong to other projects), and where they are kept stays private.
+- **M2.11** governance, security reporting and contributions (Adam, 2026-12-05, 21:02 to 21:07; the design talk 2026-12-07, 14:31 to 15:47, 18 decisions).
+  - Governance: Adam decides, and a big change gets the label `rfc` and a stated decision date; there is no successor, so the project stops when Adam stops, and the GPL lets anyone fork it under a new name and application ID (`GOVERNANCE.md`, with the accounts and key fingerprints).
+  - Security: GitHub's private vulnerability reporting only; only the newest release receives fixes, an alpha included; a report is acknowledged within 7 days and fixed in a release within 30; a crash from a crafted file counts, while hangs and wrong display are public issues (`SECURITY.md`).
+  - Contributions: GPL-3.0-or-later with the Developer Certificate of Origin, a `Signed-off-by` on every commit, Adam's included, checked by the CI job `Sign-off`; contributors' copyright lines, at most five with Adam's first, then `AUTHORS.md`, checked by `SourceCheck.Repo` (`CONTRIBUTING.md`; AGENTS.md rule 5).
+  - Scope: fixes are welcome; a feature, a dropped idea or a translation comes through an accepted issue and its agreed design, as a gate of its own on finished milestones only, listed in `docs/addendum.md`; the rails stay closed.
+  - AI help: disclosed in the pull request; code an AI writes from instructions follows the human, orchestrator and coder protocol, with the files of every step attached as one `.zip` (`docs/contributing-with-ai.md`).
+  - Branches and rules: a release branch per line from its first tag, with fixes merged upward; no force push or deletion, protected `v*` tags; CI required on `main` and `release/**`, so a gate ends through a pull request; a short code of conduct; issue forms and a pull request template.
+  - On the way (Adam, 18:06 to 18:11): the IDE comes out as `0.2.0~alpha1` at M3's end, to the PPA, with `release/0.2`, which fast-forwards to `v0.2.0` when M4 closes.
 
 ### Notes
 
@@ -280,6 +277,11 @@ Adam's hands-on lists passed: A after step 3, B after 4b2 (amendment 3 came from
 ‖‖‖ 2258 tests, unchanged: the gate changed no code. Six commits: 1 CI skips `docs/about/` (Qwen, one dictated line), 2 the seven pages with their `REUSE.toml` entry, 3 the README cut from 468 to 106 lines, 4 the README rewritten with absolute links and the contributions line, then the shorter top with its badges, and this sweep.
 The wiki planned on 2026-12-04 became pages in the repository at the design talk; the comparison was rebuilt like for like from each project's repository; outside contributions to the light editor open with v0.1.0.
 One line of CI and no code: Tiny, as estimated; in the documents, 195 lines of pages added and the README down by 362.
+
+\#\#\# 2260 tests (AI_ONBOARDING.md section 1, AGENTS.md rule 5, ARCHITECTURE.md 2 and 4). Each step one commit: 1 the sign-off check and CI's release branches, 2 the header rule of `SourceCheck.Repo` with fix 1, 3a and 3b the community files and contributor pages, 4b CI on pull requests into gate branches, 4a the issue forms, 6 this sweep.
+Qwen wrote both scripts from specifications; their tests were dictated, built and run in the cloud first and checked with mutants (18 of 18, then 50 of 52 with two equivalent). The Orchestrator wrote every Markdown file and the forms, measured with `docs/readability/fi.md` and checked with `vermilion-ai-tells`.
+Adam set the GitHub switches in step 5 (private reporting, Discussions, approval for outside contributors, merge commits only, signed-off web commits) and keeps a private record of the accounts and keys. Step 7, the pull request into `main` and the rulesets, closes the gate.
+About 770 lines added or changed in `tools`, `tests`, the CMake files and CI (751 added, 22 removed): Small, against Tiny as estimated; the size stays Tiny until the M2 review (Upkeep). Every commit from `0a96a8f` on carries a sign-off.
 
 ## M4: Build, Output, Problems (v0.2.0 with M3)
 

@@ -6,7 +6,8 @@ Besides the unit and display tests, `ctest` runs the repository checks, each a s
 
 | Check | What it checks |
 |---|---|
-| `SourceCheck.Repo` | The licence header, purpose comment and size of every source file |
+| `SourceCheck.Repo` | The licence header, any contributors' copyright lines, the purpose comment and the size of every source file |
+| `SourceCheck.Rules`, `SignOff.Check` | The header rules and the sign-off check themselves, on sample headers and throw-away commits |
 | `Format.Check` | The layout of every C++ file, with clang-format 18 |
 | `LinkCheck.Vermilion` | That `vermilion` links no VTE, libsoup, libsecret, agent or ctxmon code |
 | `InstallCheck.Vermilion` | That an install holds exactly the program, its desktop entry, icons, manual page and AppStream file |
@@ -15,10 +16,10 @@ Besides the unit and display tests, `ctest` runs the repository checks, each a s
 | `EarlyOptions.Vermilion`, `MakeDefault.Vermilion` | The options answered before the window opens, and the default-program options |
 | `InstallScript.Home`, `PpaUpload.DryRun` | The `.tar.gz` installer in a home folder of its own, and the three source packages |
 
-A check whose tool is unavailable (clang-format 18, binutils, `desktop-file-utils`, `appstream`, `dpkg-dev`) is skipped rather than failed, and a test that needs a display skips itself when there is none. Section 4 of [ARCHITECTURE.md](../ARCHITECTURE.md) describes every check in detail.
+A check whose tool is unavailable (clang-format 18, binutils, `desktop-file-utils`, `appstream`, `dpkg-dev`, git) is skipped rather than failed, and a test that needs a display skips itself when there is none. Section 4 of [ARCHITECTURE.md](../ARCHITECTURE.md) describes every check in detail.
 
 ## CI
-GitHub Actions repeats the same build and every test on clean installations of Ubuntu 24.04, 26.04 and 26.10 for each push to `main` and to the `gate/**` branches, and for each pull request to `main`, running the display tests under a virtual X server with a session bus of their own, so that a test that skips for lack of a display fails the run. A second job builds the Debian package on 26.10 and fails on any compiler warning. A gate branch reuses the compiled objects of its previous run, a push that changes only documentation runs nothing, and a pushed `v*` tag drafts a GitHub release with its installation files.
+GitHub Actions repeats the same build and every test on clean installations of Ubuntu 24.04, 26.04 and 26.10 for each push to `main`, `gate/**` and `release/**`, and for each pull request into one of those branches, running the display tests under a virtual X server with a session bus of their own, so that a test that skips for lack of a display fails the run. A second job builds the Debian package on 26.10 and fails on any compiler warning, and a third, on pull requests only, checks that every commit carries its author's sign-off. A gate branch reuses the compiled objects of its previous run, a push that changes only documentation runs nothing, and a pushed `v*` tag drafts a GitHub release with its installation files.
 
 ## Installing from the build folder
 `cmake --install build --prefix ~/.local` copies the executable, its desktop entry, icons, manual page and AppStream file into your home directory and refreshes that directory's database of file types, so the application menu and a file manager's "Open with" offer Vermilion immediately, provided `~/.local/bin` is on your `PATH`. To uninstall it, run `xargs rm -v < build/install_manifest.txt` and then `update-desktop-database ~/.local/share/applications`.
