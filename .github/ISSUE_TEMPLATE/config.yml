@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+# The new-issue chooser: no blank issues; private reporting first, then Discussions for questions.
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/adamjeremy-sk/Vermilion-Editor/security/advisories/new
+    about: A vulnerability, or a crash that a specially crafted file causes. Never in a public issue.
+  - name: Ask a question
+    url: https://github.com/adamjeremy-sk/Vermilion-Editor/discussions
+    about: Questions and early ideas go to Discussions.
