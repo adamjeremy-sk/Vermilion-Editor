@@ -7,7 +7,7 @@
 <p align="center"><em>A small IDE for small people</em></p>
 
 <p align="center">
-  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md"><strong>Progress</strong></a>: <code>███████░░░░░░░░░░░░░</code> 35%
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md"><strong>Progress</strong></a>: <code>██████░░░░░░░░░░░░░░</code> 33%
 </p>
 
 <p align="center">
@@ -46,8 +46,8 @@
   light or a dark palette.
 - **Not a cloud client:** it sends no telemetry and requires no account, and the planned agent is designed for a local
   llama.cpp server.
-- **Not an IDE yet:** version 0.1.0 is the light editor alone, and the IDE, with a directory sidebar, a build, a local
-  AI agent and a debugger, follows from version 0.2.0 onwards.
+- **Not an IDE yet:** version 0.1.0 is the light editor alone, and the IDE, with projects, a file explorer, a build, a
+  local AI agent and a debugger, follows from version 0.2.0 onwards.
 
 The [pages about the project](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/index.md) compare it
 with six other editors and cover its plans, files and building, while the

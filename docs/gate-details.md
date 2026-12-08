@@ -287,19 +287,48 @@ Qwen wrote both scripts from specifications; their tests were dictated, built an
 Adam set the GitHub switches in step 5 (private reporting, Discussions, approval for outside contributors, merge commits only, signed-off web commits) and keeps a private record of the accounts and keys. Step 7, the pull request into `main` and the rulesets, closes the gate.
 About 630 lines added or changed in `tools`, `tests`, the CMake files and CI (608 added, 22 removed; the issue forms and the pull request template are not counted): Small, against Tiny as estimated; the M2 review set it to Small (Adam, 2026-12-07). Every commit from `0a96a8f` on carries a sign-off.
 
-## M3: Directory sidebar (right-hand side) (v0.2.0~alpha1; v0.2.0 with M4)
+## M3: Projects, the Panel and Explorer (v0.2.0~alpha1; v0.2.0 with M4)
 
 ### Gate details
 
-- **M3.0** the `vermilion-ide` executable (ARCHITECTURE.md 7.12), from the M2 review (Adam, 2026-12-07; `docs/milestones/M2-review.md`).
-  - A design talk comes first. It settles, one at a time, the five places where `docs/requirements/directory-sidebar.md` (2026-11-05) disagrees with later decisions: the panel toolbar, F5 for Refresh, Find in Files, the roots drop-down and the user-defined file filters (review, decision 7).
+- **The design** (Adam, 2026-12-08): `docs/requirements/projects-panel-explorer.md`, from M3's design talk (11:40 to 17:10, its recap confirmed at 17:14), which replaced `directory-sidebar.md` of 2026-11-05. Its section 6 gives each gate's acceptance; each gate's own plan settles the Settings keys and labels, the Panel's default sizes and the letters inside each menu.
+- **Gate sizes** (Adam, 2026-12-08): Large at most where a gate can reasonably be split, so the six gates of 29 points became thirteen of 48 (roadmap, "Gate sizes").
+- **M3.0** the split, then `vermilion-ide` (ARCHITECTURE.md 7.12), from the M2 review (Adam, 2026-12-07; `docs/milestones/M2-review.md`).
   - Before it grows them, the gate splits `src/ui/main_window.cpp` (408 lines, a constructor of 103) and `src/ui/document_tabs.cpp` (472), since a file over the 300-line review mark is split when it is next edited (review, decision 4).
   - A fix on `release/0.1` that touches a file split here conflicts when it is merged upward, because git follows a rename but not a split; that merge resolves it by hand (review, decision 5).
+  - On 2026-12-08 no fix was waiting on `release/0.1`, and of the open bugs in `docs/ladybug.md` only two might reach these files, depending on how they are fixed: LB-18 (the focus after a menu command) and the third case of LB-3 (the check before quitting).
+  - The IDE starts with the empty window every time, and it has no `--make-default` or `--revert-default`, so its `--help` lists neither (requirement 3.7 and 3.10).
+  - The design talk the review asked for (decision 7) was held on 2026-12-08 and settled far more than the five places where the old requirement disagreed with later decisions.
+- **M3.1** XML in core.
+  - expat is a new dependency: `libexpat1-dev` in CMake, CI and `debian/control` (ARCHITECTURE.md 6). The project code lives in a library that only `vermilion-ide` links, and `LinkCheck.Vermilion` fails if the light editor links expat.
+  - Our own document tree keeps comments and elements it does not know, so a file survives being saved by a program that does not know all of it; the writer is ours. A file from someone else is untrusted input, read within limits on size and depth.
+- **M3.3** project commands.
+  - The light editor takes the renamed File items in this gate: Open File…, Recent Files and Save File, labels only, since the actions keep their names (`win.open`, `win.save`). They reach users in `0.2.0~alpha1`, never on `release/0.1`, and the manual topics that name them change in the gate's sweep.
+  - Save Project (Ctrl+Alt+S), like every new key of M3, is checked against GtkSourceView's own keys and the XFCE and GNOME shortcuts before it is built.
+- **M3.5** the Panel.
+  - Probe first, a restart in place: the new process must not register on the session bus while the old one still holds the application's name, or it hands its command line to the dying one. Either the old process runs the program as its last act, or the new one waits for the name to go.
+  - Probe, the menu bar's width on Adam's desktop: a GTK menu bar cannot fold menus away, so the IDE's smallest window width follows the bar, measured again at each milestone that adds a menu, while the light editor keeps 640 px.
+  - Switch Focus (F6) replaces the binding GTK gives the split, `cycle-child-focus`.
+- **M3.8** row commands.
+  - Probe: a key shown in a right-click menu without being a window-wide shortcut (F2, Delete), since the tree's keys act only while Explorer has the focus.
+  - Rename edits the name in place in the tree, and Sync is greyed for an untitled tab (Adam, 17:14, with the recap).
+- **M3.9** Copy or Move.
+  - Probe: a folder copied, and an item moved to another disk, by our own walk, with progress and Cancel; a move on the same disk is a rename.
+- **M3.11** Export and Import.
+  - Probe: what GNU `tar` refuses by itself when unpacking (`../`, absolute paths, links pointing out), and so what our own check must add.
+  - Only names are scanned for secrets, never contents, and the dialog promises nothing about secrets.
 
 ## M4: Build, Output, Problems (v0.2.0 with M3)
 
 ### Gate details
 
+- **From M3's design** (Adam, 2026-12-08): Terminal, Build and the agent with no project open are decided at their own milestones (M4 to M6), and Export Project learns to leave out build output once M4 knows where that output goes.
+- **M4.4b** the Search tab (M3's design, item 34).
+  - Find in Files searches every file of the project, or under Explorer's top outside a project, on a worker thread, skipping binary and very large files, `.git/` and `.vermilion/flush/`.
+  - Its results (file, line and the matching line) share the clickable list that M4.4 builds for compiler errors, and a click opens the file at the line. Search → Find in Files… (Ctrl+Shift+F); the Search menu becomes the tab's menu, with Focus first.
+- **M4.4c** two tab groups (M3's design, items 14 and 15).
+  - At most two groups: one above the other in a side Panel, side by side in a top or bottom one. Move to Other Group, in a Panel tab's right-click menu and in View, acts on the current tab; the second group appears with its first tab and goes with its last.
+  - Tabs drag between the groups through GTK (two `GtkNotebook`s sharing a group name). Use current layout, in Settings, keeps the second group's tabs and its divider for every start; the gate's plan decides what happens when a kept layout names a renamed tab.
 - **M4.6** the snap (Adam, 2026-12-04; ARCHITECTURE.md 7.12, "How it ships").
   - One snap, `vermilion`, holding both editors, built with Snapcraft's GNOME extension on `core24`; whether that runtime carries GtkSourceView 5 is checked first.
   - Classic confinement, requested from the Snap Store as an IDE: a strict snap could open no hidden file in the home folder and nothing outside it, and would keep its own settings.
