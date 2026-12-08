@@ -33,7 +33,7 @@
 - **Shares** (377 points): M0 15 (4%) · M1 19 (5%) · M2 100 (27%) · M3 29 (8%) · M4 21 (6%) · M5 93 (25%) · M6 40 (11%) · M7 31 (8%) · M8 19 (5%) · M9 10 (3%)
 - **Now**: 134 of 377 points done (M0 15, M1 19, M2 100), 35.5%, shown as 35%; at the M2 review M2.8, M2.9, M2.9b and M2.11 took their measured sizes (Adam, 2026-12-07); the figure held when gates arrived on 2026-12-04 and 2026-12-05, while those of 2026-12-02 moved it back to 29%.
 
-**Progress**: `███████░░░░░░░░░░░░░` 35% of the work to 1.0 · M0, M1 and every gate of M2 (Editor) done and its review held; v0.1.0 next
+**Progress**: `███████░░░░░░░░░░░░░` 35% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 next
 
 ## Versions
 | Version | Contents | Milestones |
@@ -47,7 +47,7 @@
 | 0.9.0 | Packaging, documentation, notices | M9 |
 | 1.0.0 | After 0.9.0, `1.0.0-beta.N` builds run as a beta for 8 weeks, then `1.0.0-stable` is released; from then on there are `-stable` and `-beta` branches and extra features are considered (`docs/ideas.md`) | after M9 |
 
-- **Tags**: a version is tagged when the last milestone of its row closes, at that milestone's review (AI_ONBOARDING.md section 2, item 7), and the program's version, which comes from `CMakeLists.txt` alone since M2.9b (`0.1.0~rc2` now), is raised at every tag, while each round of fixes uploaded to the PPA before a tag is a new pre-release.
+- **Tags**: a version is tagged when the last milestone of its row closes, at that milestone's review (AI_ONBOARDING.md section 2, item 7), and the program's version, which comes from `CMakeLists.txt` alone since M2.9b (`0.1.0` since 2026-12-08), is raised at every tag, while each round of fixes uploaded to the PPA before a tag is a new pre-release.
 - **Release branches and the IDE's alpha (M2.11, Adam 2026-12-07)**: each release line gets a branch from its first tag, and only the newest line receives fixes; an alpha counts as a release. At M3's end the IDE comes out as `0.2.0~alpha1`, to the PPA, with `release/0.2`, which fast-forwards to `v0.2.0` when M4 closes.
 - **The first release (Adam, 2026-12-02)**: v0.1.0 is the light editor `vermilion` alone, released when M2 closes, with its distribution decided on 2026-12-04 (ARCHITECTURE.md 7.12) and its packaging built in M2.9b, and the IDE follows in v0.2.0 (M3 and M4).
 - **Dogfooding markers (◆)**: four gates mark the points at which Adam starts building Vermilion with Vermilion, each set on the date given:
@@ -97,7 +97,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M1.7c | `vram` `read_file` reads only ordinary files of at most 64 bytes, found by reading (sysfs reports 4096 for every file); anything else counts as missing; four `vram` tests on a temporary tree; two `log_tokens` and two `timing` tests (1 MB lines, huge numbers) | 117 tests passing | Qwen | Tiny | ☑ 2026/11/10 ¶ |
 
 ## M2: Editor (v0.1.0, the first release: the light editor)
-**Status**: ☐, every gate done and the milestone review held (2026-12-07, `docs/milestones/M2-review.md`); the v0.1.0 tag closes it · Size: 100 points, 27% of the work
+**Status**: ☑ 2026/12/08, closed by its milestone review (`docs/milestones/M2-review.md`) and the v0.1.0 tag · Size: 100 points, 27% of the work
 
 **Before any UI gate**: a talk with Adam about his UI specifications precedes the first gate that builds UI (M2.1, and again the ctxmon window, M6.5), and no UI prompt is written before it.
 The talk for the M2 window, held on 2026-11-10, produced ARCHITECTURE.md section 7.10 and the HANDOFF.md decision log, while the right-hand stack with the sidebar (M3) and the ctxmon window (M6.5) receive talks of their own.

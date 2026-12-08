@@ -112,7 +112,7 @@ Update it (and write it back to the Project) at each of these moments, without b
 
 **README checklist (Adam, 2026-11-11; rewritten for the front page of M2.10, 2026-12-07).** Every README sweep (gate close, end of day) goes through each item below, because a figure fixed in one place stays stale in another (the banner said 117 tests after M2.1c while the Status table said 132):
 1. Progress line under the tagline: the bar and the percentage equal the roadmap header's progress line.
-2. Badges: Tests shows the count of the latest full test run; Light editor shows the light editor's stage (pre-alpha until the v0.1.0 tag, then alpha) and IDE the IDE's (planned until its gates are under way). They are static shields.io badges whose text is in the address (`Tests-2260`, `Light_editor-pre--alpha`, `IDE-planned`).
+2. Badges: Tests shows the count of the latest full test run; Light editor shows the light editor's stage (pre-alpha until the v0.1.0 tag, then alpha) and IDE the IDE's (planned until its gates are under way). They are static shields.io badges whose text is in the address (`Tests-2260`, `Light_editor-alpha`, `IDE-planned`).
 3. The window: the screenshot and its caption still match what the window looks like.
 4. What it is: nothing planned reads as built, and nothing built reads as planned.
 5. Installing and Building: the PPA commands, the `.tar.gz` commands, the two default-program commands, the packages and the build commands are current; `docs/about/building.md` names every `ctest` repository check.

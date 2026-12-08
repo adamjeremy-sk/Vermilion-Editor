@@ -182,7 +182,7 @@
 |---|---|
 | Found | 2026-12-06, by a Lintian run on the `0.1.0~rc2` packages in the cloud (Ubuntu 24.04), in the check of M2.9b step 7b; moved from the HANDOFF.md backlog at the M2 review (Adam, 2026-12-07). |
 | Where | `src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.desktop` and `debian/`. |
-| Bug | Lintian gives no error or warning, only information: the desktop entry has no `Keywords` line, so a menu search finds the editor by its name alone, and `debian/` has no `watch` file, which tools use to find a newer upstream release. Its third note, no translations of the debconf question, is left as it is, since the program is English only. |
+| Bug | Lintian gives no error or warning, only information: the desktop entry has no `Keywords` line, which would give a menu's search more words to match than the editor's name and description, and `debian/` has no `watch` file, which tools use to find a newer upstream release. Its third note, no translations of the debconf question, is left as it is, since the program is English only. |
 | Suggested fix | A `Keywords` line in the desktop entry (checked by `DesktopEntry.Valid`), and a `debian/watch` file that reads the `v*` tags of the GitHub repository. |
 
 ## Fixed
