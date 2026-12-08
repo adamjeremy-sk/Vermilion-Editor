@@ -1,5 +1,5 @@
 # Plans
-Vermilion ships as three programs over one code base, and only the first exists today. `vermilion`, the light editor, is what this repository builds now; `vermilion-ide` adds a folder, the panels, the agent and the debugger from v0.2.0; `ctxmon`, the model monitor, runs inside the IDE and on its own from v0.4.0. Each part's design is in the [feature designs](../feature-designs.md), under the section number given beside it, and the [roadmap](../roadmap.md) lists the gates that build it.
+Vermilion ships as three programs over one code base, and only the first exists today. `vermilion`, the light editor, is what this repository builds now; `vermilion-ide` adds a folder, the panels, the agent and the debugger, from a first alpha, `0.2.0~alpha1`, with the directory sidebar at the end of milestone M3, and from v0.2.0 with the rest; `ctxmon`, the model monitor, runs inside the IDE and on its own from v0.4.0. Each part's design is in the [feature designs](../feature-designs.md), under the section number given beside it, and the [roadmap](../roadmap.md) lists the gates that build it.
 
 ## The IDE window
 ```
@@ -42,6 +42,7 @@ ctxmon watches running llama.cpp servers, one card each, showing the context in 
 
 ## Versions
 - 0.1.0: the light editor `vermilion` alone, at the end of milestone M2
+- 0.2.0~alpha1: the IDE's first alpha, with the directory sidebar, at the end of milestone M3
 - 0.2.0: the IDE with the directory sidebar, build and run, Output and Problems
 - 0.3.0: the agent
 - 0.4.0: ctxmon with the PC readings and the terminal

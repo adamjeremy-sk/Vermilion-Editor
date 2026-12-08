@@ -7,12 +7,12 @@
 <p align="center"><em>A small IDE for small people</em></p>
 
 <p align="center">
-  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md"><strong>Progress</strong></a>: <code>██████░░░░░░░░░░░░░░</code> 34%
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md"><strong>Progress</strong></a>: <code>███████░░░░░░░░░░░░░</code> 35%
 </p>
 
 <p align="center">
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml"><img src="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests"><img src="https://img.shields.io/badge/Tests-2258-brightgreen" alt="Tests: 2258"></a>
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests"><img src="https://img.shields.io/badge/Tests-2260-brightgreen" alt="Tests: 2260"></a>
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md#versions"><img src="https://img.shields.io/badge/Light_editor-pre--alpha-orange" alt="Light editor: pre-alpha"></a>
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/plans.md"><img src="https://img.shields.io/badge/IDE-planned-lightgrey" alt="IDE: planned"></a>
   <a href="https://hub.xerj.org/contributors/adamjeremy-sk"><img src="https://hub.xerj.org/contributors/adamjeremy-sk/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -26,46 +26,64 @@
 </p>
 
 ## What it is
-A text and source-code editor for Linux, written in C++17 on GTK 4 and GtkSourceView 5, for people who want one native
-window for editing and, later, for the whole loop of an AI agent, a build, a debugger and the model behind it.
+- **Native:** a text and source-code editor written in C++17 directly on GTK 4 and GtkSourceView 5, whose window
+  appears about 0.2 seconds after the launch.
+- **Careful with your files:** every edited document is copied a moment after you stop typing and offered back after
+  a crash, and saving never leaves a damaged file behind.
+- **Aware of the disk:** a file that another program changes reloads automatically or, when you have unsaved edits,
+  offers to reload, and the status bar shows each file's encoding and line endings, which a save writes back unchanged.
+- **Built to compare:** a side-by-side view compares a document with its file on disk, or two separate files with
+  `vermilion --diff`, and F3 moves between the differences.
+- **Documented inside:** the [user manual](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/manual/index.md)
+  describes everything the editor does today and opens inside the program under Help → Index (F1), with a search of
+  its own.
 
-- **Native:** GTK 4 and GLib are used directly through their C interfaces, with no Electron and no language bindings,
-  and the window appears about 0.2 seconds after the launch.
-- **Careful with your files:** edited documents are copied a moment after you stop typing and offered back after a
-  crash, saving never leaves a damaged file behind, and a file changed on disk reloads automatically or, when you have
-  edits, offers to reload.
-- **Compare:** a side-by-side view sets a document beside its file on disk, or two files beside each other with
-  `vermilion --diff`, and F3 moves between the changes.
-- **Local first:** the planned agent talks to a local llama.cpp server through its OpenAI-compatible interface, and
-  ctxmon, the planned model monitor, watches that server's context and speed.
-- **Linux only:** Wayland and X11 are supported through GTK, the interface is in English, and the program sends no
-  telemetry.
+## What it isn't
+- **Not a web app:** it contains no Electron, no browser engine and no language binding, since it calls the C interfaces
+  of GTK 4 and GLib directly.
+- **Not cross-platform:** it runs on Linux alone, under Wayland or X11, and its interface is available in English only.
+- **Not a platform:** no plugin system or extension store is planned, and its appearance is one classic style, in a
+  light or a dark palette.
+- **Not a cloud client:** it sends no telemetry and requires no account, and the planned agent is designed for a local
+  llama.cpp server.
+- **Not an IDE yet:** version 0.1.0 is the light editor alone, and the IDE, with a directory sidebar, a build, a local
+  AI agent and a debugger, follows from version 0.2.0 onwards.
 
-The [user manual](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/manual/index.md) describes everything the editor does
-today, also inside the program under Help → Index (F1). The [pages about the project](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/index.md)
-compare it with six other editors and cover its plans, files, building and repository, while the
-[roadmap](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md) and the [changelog](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/CHANGELOG.md) record every
-gate, version and change.
+The [pages about the project](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/index.md) compare it
+with six other editors and cover its plans, files and building, while the
+[changelog](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/CHANGELOG.md) records every version.
 
 ## Installing
-On Ubuntu 24.04, 26.04 or 26.10 for 64-bit computers, the PPA installs Vermilion and then delivers every later version
-together with the rest of your updates:
+On Ubuntu 24.04, 26.04 or 26.10, the PPA installs Vermilion and then delivers every later version together with the
+rest of your updates:
 
 ```bash
 sudo add-apt-repository ppa:adamjeremy-sk/vermilion
 sudo apt install vermilion
 ```
 
-A GitHub release's `.tar.gz` installs into your home folder instead, without a password: unpack it and run the
-`install.sh` in its folder. Afterwards `vermilion --make-default` makes Vermilion your default program for text and
-source files, and the manual's topic
+On other systems, download the `.tar.gz` file of a
+[GitHub release](https://github.com/adamjeremy-sk/Vermilion-Editor/releases), extract it, and run the installer in the
+extracted folder, which checks that Vermilion runs on your system and copies it into your home folder without a
+password:
+
+```bash
+./install.sh
+```
+
+Optionally, after either installation, the first of these commands makes Vermilion your default text editor, and the
+second restores the programs you had chosen before:
+
+```bash
+vermilion --make-default
+vermilion --revert-default
+```
+
+The manual's topic
 [Installing and updating](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/manual/installing-and-updating.md)
-also covers the `.deb` file and removing Vermilion.
+gives more detail, including the `.deb` file and removing Vermilion.
 
 ## Building
-On Ubuntu 24.04, the reference system, these commands install the development packages, build the editor, run every
-test and install the result in your home folder:
-
 ```bash
 sudo apt install build-essential cmake pkg-config libgtk-4-dev libgtksourceview-5-dev libjson-glib-dev \
   libsoup-3.0-dev libvte-2.91-gtk4-dev libgtest-dev librsvg2-bin clang-format desktop-file-utils appstream
@@ -77,19 +95,18 @@ ctest --test-dir build --output-on-failure
 cmake --install build --prefix ~/.local
 ```
 
-The page [Building](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/building.md) describes the
-repository checks that the test run includes, the continuous integration on three Ubuntu releases, removing an
-installation, and the logging switches.
-
-## How it is developed
-Adam decides, builds, tests and commits every change, while an orchestrator, Claude, plans and audits each step, and a
-local coding agent, Qwen3.8-27B, writes the code one audited step at a time, as the page
-[Development](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/development.md) describes in more detail.
+These commands build, test and install Vermilion on Ubuntu 24.04, the reference system, and the
+[Building](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/building.md) page describes the
+repository checks of the test run, the continuous integration on three Ubuntu releases, removing an installation, and
+the logging switches.
 
 ## Feedback and contributions
-Bug reports, ideas and questions are welcome as
-[GitHub issues](https://github.com/adamjeremy-sk/Vermilion-Editor/issues), and from the v0.1.0 release onwards the light
-editor also accepts outside code contributions, under terms that a contribution guide will set out before that release.
+Bug reports and feature requests are welcome as [GitHub issues](https://github.com/adamjeremy-sk/Vermilion-Editor/issues/new/choose), questions in
+[Discussions](https://github.com/adamjeremy-sk/Vermilion-Editor/discussions), and a security problem goes through private reporting, as the
+[security policy](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/SECURITY.md) describes. From the v0.1.0 release onwards the light editor also accepts
+outside code contributions on the terms of [CONTRIBUTING.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/CONTRIBUTING.md), while
+[GOVERNANCE.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/GOVERNANCE.md) explains how decisions are made and the
+[code of conduct](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/CODE_OF_CONDUCT.md) applies to every conversation.
 
 ## Licence
 Vermilion Editor is free software under the GNU General Public License, version 3 or (at your option) any later
@@ -97,10 +114,3 @@ version (GPL-3.0-or-later), whose text is in
 [`LICENSE`](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/LICENSE).
 
 Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-
-Every source file carries an SPDX licence header, and REUSE certification (https://reuse.software) is an objective:
-files created from 2026-11-17 onwards carry their licence information, while older files are brought into line at
-milestone M9. The model monitor began as a port of ctxmon from
-[llm-suite-test](https://github.com/adamjeremy-sk/llm-suite-test), also by the author. Vermilion bundles no third-party
-code, since it uses the system's own libraries (GTK, GtkSourceView, GLib, json-glib, libsoup and VTE, all under the
-LGPL), and its tests use GoogleTest under BSD-3-Clause.
