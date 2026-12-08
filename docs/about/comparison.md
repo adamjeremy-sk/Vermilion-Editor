@@ -6,7 +6,7 @@ Vermilion ships two editors, so it is compared twice, each time with editors of 
 ## The light editor
 | | Vermilion (`vermilion`) | gedit | Mousepad | Notepad++ | Crimson Editor |
 |---|---|---|---|---|---|
-| Latest release | 0.1.0~rc2 | 51.1 | 0.7.0 | 8.9.9.1 | 3.94 |
+| Latest release | 0.1.0 | 51.1 | 0.7.0 | 8.9.9.1 | 3.94 |
 | Written in | C++17 | C | C | C++ | C++ |
 | Interface | GTK 4 | GTK 3 | GTK 3 | Win32 | MFC |
 | Platforms | Linux | Linux, macOS, Windows | Linux, BSD | Windows | Windows |

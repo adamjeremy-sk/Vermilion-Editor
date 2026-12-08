@@ -6,7 +6,7 @@ Vermilion Editor accepts outside code contributions from its first release, v0.1
 
 ## What is welcome
 
-Fixes are welcome at any time, whether they repair a defect, correct the documentation or add a missing test. A new feature starts as an issue instead: once the maintainer accepts it, its design is agreed in the issue, with the options set out before their decision, and the pull request then builds that design. Features the maintainer dropped or parked in [docs/ideas.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/ideas.md), and translations, take the same path, since these are features the maintainer has no plans to build, which is not the same as refusing them; a translation first needs the program's strings marked for translation, which is an accepted issue of its own.
+Fixes are welcome at any time, whether they repair a defect, correct the documentation or add a missing test. Known bugs that do not block a release are listed in [docs/ladybug.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/ladybug.md), each with the files involved and a suggested fix, which is a starting point rather than a settled design. A new feature starts as an issue instead: once the maintainer accepts it, its design is agreed in the issue, with the options set out before their decision, and the pull request then builds that design. Features the maintainer dropped or parked in [docs/ideas.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/ideas.md), and translations, take the same path, since these are features the maintainer has no plans to build, which is not the same as refusing them; a translation first needs the program's strings marked for translation, which is an accepted issue of its own.
 
 What cannot fit the project stays closed: telemetry, support for systems other than Linux, any layer over the plain GTK 4 C API such as gtkmm or libadwaita, C++ exceptions, a look that comes from anywhere but the one CSS stylesheet, and any new dependency the maintainer has not approved. The [architecture document](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/ARCHITECTURE.md) gives these rules with their reasons.
 
@@ -59,7 +59,7 @@ Keep each commit to one logical change, sign it off, and leave out tool and attr
 
 ## Documents
 
-The user manual, the roadmap, the README, the pages under `docs/about/` and the community files follow a readability rule, a Gunning fog index of 14 to 16 for their running prose, which [docs/readability/fi.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/readability/fi.md) defines together with the script that measures it; a change to any of them keeps it in that range. The same folder holds the skill that afterwards checks these documents for wording typical of AI-written text.
+The user manual and the manual page, the roadmap, the README, the pages under `docs/about/`, the community files, the two pages for contributors and the bug tracker follow a readability rule, a Gunning fog index of 14 to 16 for their running prose, which [docs/readability/fi.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/readability/fi.md) defines together with the script that measures it; a change to any of them keeps it in that range. The same folder holds the skill that afterwards checks these documents for wording typical of AI-written text.
 
 ## AI help
 

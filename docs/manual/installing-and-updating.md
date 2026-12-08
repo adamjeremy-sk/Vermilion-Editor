@@ -1,7 +1,7 @@
 # Installing and updating
-Vermilion Editor runs on Ubuntu 24.04, 26.04 and 26.10 on 64-bit computers, and three installation methods exist: its
-PPA, a `.deb` file, or a `.tar.gz` folder in your home folder, of which only the PPA, which the `.deb` file offers to
-add, delivers new versions automatically together with the rest of the system.
+Vermilion Editor is built for Ubuntu 24.04, 26.04 and 26.10 on 64-bit PCs (x86-64), and three installation methods
+exist: its PPA, a `.deb` file, or a `.tar.gz` folder in your home folder, of which only the PPA, which the `.deb` file
+offers to add, delivers new versions automatically together with the rest of the system.
 
 ## From the PPA
 The PPA `ppa:adamjeremy-sk/vermilion` publishes every version for each of these releases, so that apt installs new

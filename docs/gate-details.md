@@ -164,12 +164,15 @@ The detail behind the gates of `docs/roadmap.md`, which keeps one short row per 
   - No NOTICE file: nothing third-party is bundled, which the README says from M2.10.
   - Estimated Small (500 to 1,000 lines), Medium if the newer GTK needs real fixes. Adam's part: at each release the tag, the draft and the upload script (the key and the PPA exist since 2026-12-04).
 - **M2.10** the README and the pages for visitors (Adam, 2026-12-04; replanned 2026-12-07, record `claude/M2.10_plan.md`).
-  - Planned as a GitHub wiki; the design talk (Adam, 2026-12-07, 12:33 to 12:54) put the pages in the repository instead, under `docs/about/`, because GitHub hides a wiki from search engines below 500 stars, and pages in the repository change with the code on the gate branch and are kept by each tag. The wiki is turned off in the repository's settings.
+  - Planned as a GitHub wiki; the design talk (Adam, 2026-12-07, 12:33 to 12:54) put the pages in the repository instead, under `docs/about/`, because GitHub hides a wiki from search engines below 500 stars.
+  - Pages in the repository change with the code on the gate branch and are kept by each tag. The wiki is turned off in the repository's settings.
   - One home per fact: the README's features table and its "Built so far" table left, since the manual and the roadmap rows hold the same facts. Seven short pages (`index`, `comparison`, `plans`, `files-and-folders`, `building`, `repository-layout`, `development`) summarise and link the internal docs; one `REUSE.toml` entry covers them, and CI skips a push that changes only them.
-  - The comparison sets the light editor beside gedit, Mousepad, Notepad++ and Crimson Editor, and the planned IDE beside Zed and Notepatra (Adam, 13:09 to 13:27): Yes or — in each cell, a plugin from another project not counted, a one-person project named by its author with a link. Every docs sweep checks each editor's latest version in its own repository and updates "*Data updated on YYYY/MM/DD*".
-  - The README is a front page of 106 lines with absolute links, which also work in the `.tar.gz` copy (Adam, option B): the progress bar, the CI, Tests, Light editor and IDE badges, the screenshot, what it is, installing, the quick build, how it is developed, feedback and contributions, the licence. The Tests count and the two status badges are static and change at a sweep (Adam, 13:47 to 13:53).
+  - The comparison sets the light editor beside gedit, Mousepad, Notepad++ and Crimson Editor, and the planned IDE beside Zed and Notepatra (Adam, 13:09 to 13:27): Yes or — in each cell, a plugin from another project not counted, a one-person project named by its author with a link.
+  - Every docs sweep checks each editor's latest version in its own repository and updates "*Data updated on YYYY/MM/DD*".
+  - The README is a front page of 106 lines with absolute links, which also work in the `.tar.gz` copy (Adam, option B).
+  - It holds the progress bar, the CI, Tests, Light editor and IDE badges, the screenshot, what it is, installing, the quick build, how it is developed, feedback and contributions, the licence. The Tests count and the two status badges are static and change at a sweep (Adam, 13:47 to 13:53).
   - **The status word** (Adam, 2026-12-07, 11:49 to 11:57, confirmed 13:53): the light editor is pre-alpha until M2 closes with the v0.1.0 tag, then alpha; the IDE is planned; "beta" is kept for the `1.0.0-beta.N` builds. The AppStream release type of 0.1.0 (the release candidates are `development`) is settled with the version bump.
-  - The README and every page pass `.scratch/fi.md` and then the skill `vermilion-ai-tells`; the README only after its cut (Adam, 2026-12-04).
+  - The README and every page pass `docs/readability/fi.md` and then the skill `vermilion-ai-tells`; the README only after its cut (Adam, 2026-12-04).
   - Its own gate after the light program and before the v0.1.0 tag at the M2 review (Adam, option A of two). Tiny: one line of CI and no code.
 - **M2.11** governance, security reporting and contributions (Adam, 2026-12-05, 21:02 to 21:07; the design talk 2026-12-07, 14:31 to 15:47, 18 decisions).
   - Governance: Adam decides, and a big change gets the label `rfc` and a stated decision date; there is no successor, so the project stops when Adam stops, and the GPL lets anyone fork it under a new name and application ID (`GOVERNANCE.md`, with the accounts and key fingerprints).
@@ -245,7 +248,7 @@ On the way: the orchestration documents moved into `docs/` (`a11494d`), and M2.7
 
 ††† 2058 tests (ARCHITECTURE.md 7.1, "File hash as built"). Three steps: 1 `vh64` and its tests, 2 the deletion of `third_party/` and `LICENSES/BSD-2-Clause.txt`, 3 this sweep.
 The design was put to Adam as options in four topics (the hash, its constants and name, the byte order, the tests). The plan's probe found the first avalanche check too weak (seven weakened versions passed it), and a stricter one replaced it.
-Qwen wrote `file_hash.cpp` from a specification; the header and tests were dictated, built and run in the cloud first and checked with 17 mutants. Qwen fixed one fault of its own in step 1, which the split tests caught.
+Qwen wrote `file_hash.cpp` from a specification; the header and tests were dictated, built and run in the cloud first and checked with 17 mutants. Qwen fixed one fault of their own in step 1, which the split tests caught.
 Step 2 needed a one-step exception to the "Do not touch" list (AGENTS.md rule 5, ARCHITECTURE.md 9), written before its prompt and removed by this sweep. `reuse` is not on Adam's machine, so the Orchestrator ran it in the cloud on his working tree.
 About 290 lines added or changed in `src` and `tests` (253 added, 40 removed), and the 268 KB vendored header deleted: Tiny, as estimated.
 Adam's hands-on passed after step 2: a `touch` and a copy back show nothing, a change from another editor reloads, and an edited tab gets the banner.
@@ -254,7 +257,7 @@ Adam's hands-on passed after step 2: a `touch` and a copy back show nothing, a c
 1 the two settings in core and on the pages, 2 the Editor tab's check boxes, 3 the Settings grid, its size group and the number box heights, 4 the Appearance tab, 5a the Files tab, 5b the deletion of the old layout helpers, 6 this sweep.
 Qwen wrote the `.cpp` files from specifications; headers and tests were dictated, built and run in the cloud first and checked with mutants. GtkSourceView 5.12 was probed with real keys first (the plan, section 3), and every layout step went out with pictures of the real program from its cloud reference.
 Two amendments grew the gate after step 2 (Adam, 2026-12-03): the two-column layout, every control at one x and as tall as the Colour mode drop-down (mockup A of two, rendered in the real program), and the short labels.
-About 1,580 lines added or changed in `src` and `tests` (1,459 added, 116 removed): Medium, against Small as estimated before the amendments; the size stays Small until the M2 review (Upkeep).
+About 1,580 lines added or changed in `src` and `tests` (1,459 added, 116 removed): Medium, against Small as estimated before the amendments; the M2 review set it to Medium (Adam, 2026-12-07).
 Adam's hands-on lists passed after the UI steps: indentation, Shift+Enter, Undo after Enter and the bracket box; the three tabs lined up, their heights and access letters.
 
 ¶¶¶ 2162 tests (ARCHITECTURE.md 5, "Start timing as built" and "Open timing as built"; 7.12, "One base as built" and "Desktop entry as built"). Eleven steps, each one prompt and one commit:
@@ -263,15 +266,16 @@ Two fix rounds: step 3 (the empty file's type and the icon cache, from Adam's ha
 Qwen wrote the `.cpp` files from specifications; headers, tests and CMake were dictated, built and run in the cloud first and checked with mutants.
 Three of 4b's mutants survived at first and were caught once the tests were hardened: a destructor that kept its idle source (the test now reuses the freed memory), a fault seen only as a GLib critical (criticals made fatal), and an idle at the redraw priority (a marker idle).
 Measured on Adam's desktop: the first frame and typing at about 195 ms (173 to 212), with or without the warm-ups; a language's first load 7 to 44 ms, so none is warmed up; details in ARCHITECTURE.md 5.
-About 2,360 lines added or changed in `src`, `tests`, `tools`, the CMake files and CI (2,058 added, 301 removed): Medium, against Large as estimated; the size stays Large until the M2 review (Upkeep).
+About 2,360 lines added or changed in `src`, `tests`, `tools`, the CMake files and CI (2,058 added, 301 removed): Medium, against Large as estimated; the M2 review set it to Medium (Adam, 2026-12-07).
 Adam's hands-on lists passed: A after 1c (nothing looked different), B after step 3 (the menu entry, Thunar's Open With, a file joining the running editor, the panel), C after 4c2 (the start and open lines, an empty file cache, all cores busy with F1).
 
 §§§ 2258 tests (feature-designs 7.12, "How it ships as built"; ARCHITECTURE.md 4, 5, 6 and 8). Seventeen code steps, each one prompt and one commit:
-1 the newer GTK, 2 CI on 24.04, 26.04 and 26.10, 3 the version and the early options, 4a1, 4a2, 4b1, 4b2 and 4c the default programs, 5 the AppStream file and the manual page, 6 the Debian packaging and the PPA upload, 6b same-size rewrites, 7 the PPA question, 7b `0.1.0~rc2` and `CHANGELOG.md`, 8 the `.tar.gz` and `install.sh`, 9 the release workflow, 9b its safe checkout, 9c a line of its notes; then 10, this sweep.
+1 the newer GTK, 2 CI on 24.04, 26.04 and 26.10, 3 the version and the early options, 4a1, 4a2, 4b1, 4b2 and 4c the default programs, 5 the AppStream file and the manual page,
+6 the Debian packaging and the PPA upload, 6b same-size rewrites, 7 the PPA question, 7b `0.1.0~rc2` and `CHANGELOG.md`, 8 the `.tar.gz` and `install.sh`, 9 the release workflow, 9b its safe checkout, 9c a line of its notes; then 10, this sweep.
 Three fix rounds (4a1, 4b2 and 8); three steps came from real runs: 4c from Adam's hands-on B, 6b from Launchpad's builders (coarse file times on kernel 6.8), 9b from the first tag (git's ownership check in a container job).
 Qwen wrote the `.cpp` files and the two scripts of step 8 from specifications; headers, tests, CMake, packaging and workflows were dictated, built and run in the cloud first, in Docker images of 24.04, 26.04 and 26.10, and checked with mutants.
-The PPA `ppa:adamjeremy-sk/vermilion` holds `0.1.0~rc1` and `0.1.0~rc2` for 24.04, 26.04 and 26.10, and **DOGFOOD 1** began on 2026-12-06. The release workflow was rehearsed with the tag `v0.1.0-rc2`: every file checked, then the draft and the tag deleted.
-About 3,835 lines added or changed in `src`, `tests`, `tools`, the CMake files, CI and `res` (3,781 added, 54 removed), and 328 more in `debian/`, `REUSE.toml`, `CHANGELOG.md` and `LICENSES/`: Large, against Small as estimated; the size stays Small until the M2 review (Upkeep).
+The PPA `ppa:adamjeremy-sk/vermilion` holds `0.1.0~rc2` for 24.04, 26.04 and 26.10 (it superseded `0.1.0~rc1` on 2026-12-07), and **DOGFOOD 1** began on 2026-12-06. The release workflow was rehearsed with the tag `v0.1.0-rc2`: every file checked, then the draft and the tag deleted.
+About 3,835 lines added or changed in `src`, `tests`, `tools`, the CMake files, CI and `res` (3,781 added, 54 removed), and 328 more in `debian/`, `REUSE.toml`, `CHANGELOG.md` and `LICENSES/`: Large, against Small as estimated; the M2 review set it to Large (Adam, 2026-12-07).
 Adam's hands-on lists passed: A after step 3, B after 4b2 (amendment 3 came from it), C (the first upload, DOGFOOD 1), the upgrade to rc2, and D after 9c (the tag, the draft, the attestations, the signature).
 
 ‖‖‖ 2258 tests, unchanged: the gate changed no code. Six commits: 1 CI skips `docs/about/` (Qwen, one dictated line), 2 the seven pages with their `REUSE.toml` entry, 3 the README cut from 468 to 106 lines, 4 the README rewritten with absolute links and the contributions line, then the shorter top with its badges, and this sweep.
@@ -281,7 +285,16 @@ One line of CI and no code: Tiny, as estimated; in the documents, 195 lines of p
 \#\#\# 2260 tests (AI_ONBOARDING.md section 1, AGENTS.md rule 5, ARCHITECTURE.md 2 and 4). Each step one commit: 1 the sign-off check and CI's release branches, 2 the header rule of `SourceCheck.Repo` with fix 1, 3a and 3b the community files and contributor pages, 4b CI on pull requests into gate branches, 4a the issue forms, 6 this sweep.
 Qwen wrote both scripts from specifications; their tests were dictated, built and run in the cloud first and checked with mutants (18 of 18, then 50 of 52 with two equivalent). The Orchestrator wrote every Markdown file and the forms, measured with `docs/readability/fi.md` and checked with `vermilion-ai-tells`.
 Adam set the GitHub switches in step 5 (private reporting, Discussions, approval for outside contributors, merge commits only, signed-off web commits) and keeps a private record of the accounts and keys. Step 7, the pull request into `main` and the rulesets, closes the gate.
-About 770 lines added or changed in `tools`, `tests`, the CMake files and CI (751 added, 22 removed): Small, against Tiny as estimated; the size stays Tiny until the M2 review (Upkeep). Every commit from `0a96a8f` on carries a sign-off.
+About 630 lines added or changed in `tools`, `tests`, the CMake files and CI (608 added, 22 removed; the issue forms and the pull request template are not counted): Small, against Tiny as estimated; the M2 review set it to Small (Adam, 2026-12-07). Every commit from `0a96a8f` on carries a sign-off.
+
+## M3: Directory sidebar (right-hand side) (v0.2.0~alpha1; v0.2.0 with M4)
+
+### Gate details
+
+- **M3.0** the `vermilion-ide` executable (ARCHITECTURE.md 7.12), from the M2 review (Adam, 2026-12-07; `docs/milestones/M2-review.md`).
+  - A design talk comes first. It settles, one at a time, the five places where `docs/requirements/directory-sidebar.md` (2026-11-05) disagrees with later decisions: the panel toolbar, F5 for Refresh, Find in Files, the roots drop-down and the user-defined file filters (review, decision 7).
+  - Before it grows them, the gate splits `src/ui/main_window.cpp` (408 lines, a constructor of 103) and `src/ui/document_tabs.cpp` (472), since a file over the 300-line review mark is split when it is next edited (review, decision 4).
+  - A fix on `release/0.1` that touches a file split here conflicts when it is merged upward, because git follows a rename but not a split; that merge resolves it by hand (review, decision 5).
 
 ## M4: Build, Output, Problems (v0.2.0 with M3)
 
@@ -364,3 +377,4 @@ Decided by Adam on 2026-12-02 (fifty-sixth chat, 20:51 to 21:44); the Orchestrat
   - A design talk comes first: the layout of the server cards and the PC sections, what hides or collapses, where the options live, the key names and the command line.
   - The two graphs are a second narrow exception to "no custom drawing code" (ARCHITECTURE.md 7.10): lines and warning bands in the palette's colours, nothing else drawn.
   - The terminal stays, collapsed by default. The IDE tab shows the same content, the swap controls included.
+- **M6.6** the standalone `ctxmon`. It is the first program that needs the editor's look without an editor window, so it brings one appearance mechanism for the whole program, in place of `MainWindow`'s and `DiffAppearance` (A15's option C, `claude/M2.6_design_amendment_A15.md`; the M2 review, decision 4, Adam 2026-12-07).

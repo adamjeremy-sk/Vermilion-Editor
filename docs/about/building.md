@@ -16,7 +16,7 @@ Besides the unit and display tests, `ctest` runs the repository checks, each a s
 | `EarlyOptions.Vermilion`, `MakeDefault.Vermilion` | The options answered before the window opens, and the default-program options |
 | `InstallScript.Home`, `PpaUpload.DryRun` | The `.tar.gz` installer in a home folder of its own, and the three source packages |
 
-A check whose tool is unavailable (clang-format 18, binutils, `desktop-file-utils`, `appstream`, `dpkg-dev`, git) is skipped rather than failed, and a test that needs a display skips itself when there is none. Section 4 of [ARCHITECTURE.md](../ARCHITECTURE.md) describes every check in detail.
+A check whose tool is unavailable (clang-format 18, binutils, `desktop-file-utils`, `appstream`, `dpkg-dev`, debhelper, git) is skipped rather than failed, and a test that needs a display skips itself when there is none. Section 4 of [ARCHITECTURE.md](../ARCHITECTURE.md) describes every check in detail.
 
 ## CI
 GitHub Actions repeats the same build and every test on clean installations of Ubuntu 24.04, 26.04 and 26.10 for each push to `main`, `gate/**` and `release/**`, and for each pull request into one of those branches, running the display tests under a virtual X server with a session bus of their own, so that a test that skips for lack of a display fails the run. A second job builds the Debian package on 26.10 and fails on any compiler warning, and a third, on pull requests only, checks that every commit carries its author's sign-off. A gate branch reuses the compiled objects of its previous run, a push that changes only documentation runs nothing, and a pushed `v*` tag drafts a GitHub release with its installation files.
@@ -25,7 +25,7 @@ GitHub Actions repeats the same build and every test on clean installations of U
 `cmake --install build --prefix ~/.local` copies the executable, its desktop entry, icons, manual page and AppStream file into your home directory and refreshes that directory's database of file types, so the application menu and a file manager's "Open with" offer Vermilion immediately, provided `~/.local/bin` is on your `PATH`. To uninstall it, run `xargs rm -v < build/install_manifest.txt` and then `update-desktop-database ~/.local/share/applications`.
 
 ## Logging
-Vermilion logs through GLib under the domain `vermilion`, with every secret masked, and `G_MESSAGES_DEBUG=vermilion` shows its debugging messages, among them three `Start:` lines (the first frame, the first idle moment and the moment the manual is ready, in milliseconds from the launch) and an `Open:` line for each file a tab opens. Setting `VERMILION_NO_WARMUPS=1` disables the preparatory work done in the background after the start, currently the parsing of the manual, so that a measurement runs without it.
+Vermilion logs through GLib under the domain `vermilion`, with every secret masked, and `G_MESSAGES_DEBUG=vermilion` shows its debugging messages, among them three `Start:` lines (the first frame, the first idle moment and the moment the manual is ready, in milliseconds from the launch) and two `Open:` lines for each file a tab opens. Setting `VERMILION_NO_WARMUPS=1` disables the preparatory work done in the background after the start, currently the parsing of the manual, so that a measurement runs without it.
 
 ## Other notes
 - `rsvg-convert`, from the package `librsvg2-bin`, renders the icons from the SVG masters in `res/vedt/`, and CMake stops at configure with the package's name when it is missing.

@@ -34,6 +34,8 @@ body:
       description: The roadmap's milestones whose parts the change would touch.
       multiple: true
       options:
+        - "M0: the foundation (build, checks, logging)"
+        - "M1: the model monitor's logic"
         - "M2: the light editor"
         - "M3: the directory sidebar"
         - "M4: build, Output and Problems"

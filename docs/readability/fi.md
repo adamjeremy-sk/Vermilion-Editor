@@ -12,6 +12,7 @@ The documents people read to learn about Vermilion Editor are written to one rea
 - Every other doc (ARCHITECTURE, AI_ONBOARDING, HANDOFF, gate-details, AGENTS, ideas) stays as it is.
 - M2.8's docs sweep (step 6) rewrites all 13 manual topics into the band. After that, every sweep that changes a topic measures it again and keeps it in the band.
 - The community files `GOVERNANCE.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` and `CONTRIBUTING.md`, and the pages `docs/contributing-with-ai.md` and `docs/addendum.md`, follow it from M2.11 (Adam, 2026-12-07, 15:54).
+- The manual page `src/apps/vermilion/vermilion.1` follows it since 2026-12-06, and the bug tracker `docs/ladybug.md` since 2026-12-07 (Adam, 22:34), where only its opening paragraphs count, since its entries are tables.
 - Separate: text in the program (menus, Settings labels) is short phrases, never sentences (M2.8 amendment 2; ARCHITECTURE.md 7.10).
 
 ## The method
@@ -21,6 +22,7 @@ Fog = 0.4 x (words per sentence + 100 x complex words / words). Running prose is
 ```
 python3 -c "import re,sys; exec(re.search(r'\`\`\`\`python\n(.*?)\`\`\`\`', open('docs/readability/fi.md').read(), re.S).group(1))" docs/manual/*.md docs/roadmap.md
 ```
+The manual page is roff, which the script cannot read: convert it to Markdown first (`pandoc -f man -t gfm src/apps/vermilion/vermilion.1 -o /tmp/vermilion.1.md`) and measure that file, whose synopsis lines are not sentences and are not counted.
 
 ## The AI-tells pass
 After a document is in the band, the skill in `vermilion-ai-tells/` reads it for wording typical of AI-written text: it edits what reads as machine-made itself and lists matters of style for Adam to decide, and the document is then measured again (AI_ONBOARDING.md section 2, item 11). The skill is avoid-ai-writing 3.41.0 by Conor Bronsdon (commit `76f901c`), renamed and its description narrowed to the documents this rule covers; it keeps its own MIT licence (`vermilion-ai-tells/LICENSE`). Its packaged form, `vermilion-ai-tells.skill`, stays out of git in `.scratch/`.
