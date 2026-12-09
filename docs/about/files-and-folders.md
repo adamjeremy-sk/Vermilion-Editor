@@ -21,4 +21,4 @@ A damaged `state.ini` reopens no tabs and produces an empty recent list, and Ver
 | Snapshots for reverting the agent's edits | `~/.cache/vermilion/snapshots/` |
 | The request log | `~/.local/state/vermilion/requests.log` |
 
-No API key is ever stored, because `agent.json` records only the name of the environment variable that holds it, and the names of the planned files may still change at the development gates that introduce them. The complete list, with every settings key, is in section 8 of [ARCHITECTURE.md](../ARCHITECTURE.md).
+No API key is ever stored, because `agent.json` records only the name of the environment variable that holds it, and the names of the planned files may still change at the development gates that introduce them.

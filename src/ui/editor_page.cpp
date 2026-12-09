@@ -166,7 +166,7 @@ void EditorPage::load(const std::string& path, TextEncoding encoding) {
 }
 
 // The language is set only now: setting it before the load makes large files load many times
-// slower (ARCHITECTURE.md 7.1).
+// slower.
 void EditorPage::finish_load(const std::string& path, bool read_only) {
     GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
     gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), read_only ? FALSE : TRUE);

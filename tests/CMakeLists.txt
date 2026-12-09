@@ -490,9 +490,9 @@ add_test(NAME Version.Changelog
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_changelog.sh ${CMAKE_SOURCE_DIR}/debian/changelog
     ${VERMILION_VERSION})
 set_tests_properties(Version.Changelog PROPERTIES SKIP_RETURN_CODE 77)
-# CHANGELOG.md has a section for every version of debian/changelog and the AppStream file (M2.9b).
+# docs/CHANGELOG.md has a section for every version of debian/changelog and the AppStream file (M2.9b).
 add_test(NAME Changelog.Sections
-    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_changelog_md.sh ${CMAKE_SOURCE_DIR}/CHANGELOG.md
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/check_changelog_md.sh ${CMAKE_SOURCE_DIR}/docs/CHANGELOG.md
     ${CMAKE_SOURCE_DIR}/debian/changelog
     ${CMAKE_SOURCE_DIR}/src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.metainfo.xml
     ${VERMILION_VERSION})

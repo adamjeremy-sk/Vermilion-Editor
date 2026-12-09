@@ -217,13 +217,13 @@ jobs:
         with:
           subject-checksums: dist/SHA256SUMS
 
-      # The version's section of CHANGELOG.md, then how to check the files.
+      # The version's section of docs/CHANGELOG.md, then how to check the files.
       - name: Write the release notes
         run: |
           awk -v head="## $VERSION (" 'index($0, head) == 1 { found = 1; next }
-            found && /^## / { exit } found' CHANGELOG.md >notes.md
+            found && /^## / { exit } found' docs/CHANGELOG.md >notes.md
           if ! grep -q '[^[:space:]]' notes.md; then
-            echo "CHANGELOG.md has no section for $VERSION."
+            echo "docs/CHANGELOG.md has no section for $VERSION."
             exit 1
           fi
           cat >>notes.md <<'EOF'
@@ -238,7 +238,7 @@ jobs:
 
           GitHub's attestation that this repository's release workflow built a file:
 
-              gh attestation verify FILE -R adamjeremy-sk/Vermilion-Editor
+              gh attestation verify FILE -R adamjeremy-sk/vermilion
 
           It needs a recent GitHub CLI (https://cli.github.com); Ubuntu's own `gh` is too old.
           EOF

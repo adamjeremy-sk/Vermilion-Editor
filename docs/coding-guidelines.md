@@ -1,0 +1,51 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) -->
+# Coding guidelines
+
+These rules bind every change to Vermilion Editor, whoever writes it, and the maintainer's review, the tests and the repository checks enforce them before anything is merged.
+
+## Language and libraries
+- The code is C++17 on the plain C interfaces of GTK 4, GLib and GtkSourceView 5, with no gtkmm, libadwaita, language bindings or vendor SDKs, and every new dependency needs the maintainer's approval.
+- Nothing exists only to wrap another interface, so the code calls a library through its C functions, runs a tool as a subprocess and speaks a server's protocol directly.
+
+## Errors and memory
+- Project code throws no C++ exceptions, since one that escapes through a GTK callback is undefined behaviour, so a function that can fail returns `std::optional` or a result type, with `GError` at the GTK boundary.
+- Resources are owned through RAII, which means that raw `new`, `delete` and `g_free` calls appear only inside the small helper layer in `src/ui/gtkx/`.
+
+## Layers
+- `src/core`, `src/agent` and `src/ctxmon/core` never include GTK, Gdk, Pango, GtkSourceView or VTE headers, which keeps their logic testable without a display, although GLib, GIO and json-glib are allowed there.
+- The interface lives in `src/ui` and `src/ctxmon/ui`, each program's `main()` lives in `src/apps/<program>/` beside its desktop entry and install rules, and a window only assembles its panels.
+
+## Text, paths and threads
+- Text is UTF-8 inside the program, and a file's encoding and line endings are converted only at the file boundary, where they are stated explicitly and never guessed.
+- Paths go through `std::filesystem` or GIO rather than separators joined by hand, settings and data go to their XDG locations, and nothing is ever written beside the executable.
+- The GTK main loop is never blocked, so long work runs on a worker thread, only the main thread touches widgets, and regular expressions use GLib's `GRegex` instead of `std::regex`, which throws.
+
+## Agent safety
+- The agent can never change its own permission preset or read an API key, and Vermilion stores no key at all, because its settings hold only an `env:NAME` reference to an environment variable.
+
+## Names and formats
+- Functions, symbols, configuration keys, file formats, command names and widget identifiers keep their names whenever only the text shown to the user changes.
+- A change to a configuration format, the project file, the permission engine or the agent's protocol is agreed in its issue, with the options set out, before any code is written.
+
+## Files and functions
+- Every file carries its licence information from the moment it is created, and a source file's purpose comment, after its copyright lines, states in one sentence what the file is for ([CONTRIBUTING.md](CONTRIBUTING.md#copyright-lines) gives the form).
+- Each file has a single responsibility, so the project has no `utils`, `helpers`, `manager` or `common` files, and the interface keeps one widget or panel class per pair of files.
+- A `.cpp` or `.h` file over 300 lines is reviewed, one over 500 is split before anything is added, tests and data tables have limits of 500 and 800, and a function over 50 lines is flagged.
+
+## Formatting
+- Every `.cpp` and `.h` file you create or change goes through `clang-format -i` with the repository's `.clang-format`, which also puts braces around the body of every `if`, `else`, `for` and `while`, and `Format.Check` fails otherwise.
+
+## Build and tests
+- Every change that adds code also adds its tests, and a test count that falls between two runs is treated as a defect.
+- CMake links `vermilion_warnings` and `vermilion_noexc` as `PRIVATE`, since a `PUBLIC` link passes `-fno-exceptions` on to every dependent target, the tests included.
+- GoogleTest compares C strings with `EXPECT_STREQ` or as `std::string`, because `EXPECT_EQ` on two `const char*` values compares their addresses instead of their text.
+- Secrets, API keys, build output and personal IDE settings, such as `.idea/workspace.xml`, never go into git.
+
+A change is ready to submit once these three commands configure, build and test the project without a failure:
+
+```bash
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build -j 12 --output-on-failure
+```

@@ -137,7 +137,7 @@ vermilion::ui::MainWindow& show_window(GtkApplication* app, AppState& state, boo
     // The question about the recovery copies of an earlier run comes once the window is shown,
     // then the tabs of the last quit when Settings ask for them.
     state.window->start(plain);
-    // The start-up lines (ARCHITECTURE.md 5), seen under G_MESSAGES_DEBUG=vermilion, for the
+    // The start-up lines, seen under G_MESSAGES_DEBUG=vermilion, for the
     // first main window only. Everything that window does not need to draw is prepared once it
     // has painted its first frame and the main loop is idle, unless VERMILION_NO_WARMUPS asks
     // for a start without the warm-ups.

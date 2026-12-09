@@ -21,8 +21,8 @@
 
 namespace vermilion::ui {
 
-// Listens to the document tabs (DocumentObserver) and keeps one recovery copy per edited document
-// (ARCHITECTURE.md 7.11). The decisions are the RecoveryTracker's; this class is the plumbing: a
+// Listens to the document tabs (DocumentObserver) and keeps one recovery copy per edited document.
+// The decisions are the RecoveryTracker's; this class is the plumbing: a
 // timer on the main loop that is armed only while a copy is pending, one worker thread that
 // writes and deletes the files in order, and the status messages. It uses GLib and the core only,
 // never GTK: the text of a document comes through a callback.

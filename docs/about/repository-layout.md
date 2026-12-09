@@ -1,5 +1,5 @@
 # Repository layout
-Each top-level directory has one responsibility, and the code keeps a strict dependency direction: the core libraries never include GTK, and the user interface is layered on top of them. Section 4 of [ARCHITECTURE.md](../ARCHITECTURE.md) lists every library and its contents in full detail.
+Each top-level directory has one responsibility, and the code keeps a strict dependency direction: the core libraries never include GTK, and the user interface is layered on top of them. The [coding guidelines](../coding-guidelines.md) set out the rules behind this layout.
 
 | Path | Holds |
 |---|---|
@@ -14,10 +14,7 @@ Each top-level directory has one responsibility, and the code keeps a strict dep
 | `.github/` | CI and the release workflow, the issue forms and the pull request template |
 | `debian/` | The Debian packaging of the light editor |
 | `res/vedt/`, `res/github/` | The artwork as SVG masters, and the README's images |
-| `docs/` | The user manual (`manual/`), these pages (`about/`), the readability rule (`readability/`), the architecture, the feature designs, the roadmap, the contributor pages and the process documents |
-| `reference/` | The Python original of ctxmon, which supplies the tests' expected values until M6.1, and the C code of the PC monitor pcmon, parked for M6; neither is built |
-| `AGENTS.md`, `opencode.json` | The coding agent's rules, and its model and permissions |
-| `GOVERNANCE.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `AUTHORS.md` | Who decides, how to report a security problem, the rules of conduct, the terms for contributions, and the further copyright holders |
-| `CHANGELOG.md`, `REUSE.toml`, `LICENSES/` | The changes of each version, licence notes for files that cannot carry a header, and the licence texts |
+| `docs/` | The user manual (`manual/`), these pages (`about/`), the roadmap, the coding guidelines, the changelog, and the files on governance, security, conduct, contributions and authors |
+| `REUSE.toml`, `LICENSES/` | Licence notes for files that cannot carry a header, and the licence texts |
 
 The core holds every piece of logic that a test can verify without a display, which keeps the windows thin and lets most tests run on any machine, including a server without a screen.
