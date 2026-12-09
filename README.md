@@ -1,3 +1,5 @@
+<h1 align="center">This is an archive of the old repository</h1>
+<p align="center">[Visit the new repo](https://github.com/adamjeremy-sk/vermilion) for up-to-date builds</p>
 <p align="center">
   <img src="https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/main/res/vedt/vermilion-icon.svg" width="160" alt="Vermilion Editor icon">
 </p>
