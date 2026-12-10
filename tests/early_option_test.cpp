@@ -46,10 +46,27 @@ TEST(EarlyOption, RevertDefaultIsRevertDefault) {
     EXPECT_EQ(sort({"--revert-default"}), EarlyOption::RevertDefault);
 }
 
-TEST(EarlyOption, TheFirstOfTheDefaultOptionsWinsToo) {
-    EXPECT_EQ(sort({"a.txt", "--revert-default", "--make-default"}), EarlyOption::RevertDefault);
-    EXPECT_EQ(sort({"--make-default", "--help"}), EarlyOption::MakeDefault);
+TEST(EarlyOption, TheDefaultOptionsCountOnlyAlone) {
+    EXPECT_EQ(sort({"a.txt", "--revert-default", "--make-default"}), EarlyOption::None);
+    EXPECT_EQ(sort({"--make-default", "--help"}), EarlyOption::Help);
     EXPECT_EQ(sort({"--version", "--make-default"}), EarlyOption::Version);
+    EXPECT_EQ(sort({"--revert-default", "-h"}), EarlyOption::Help);
+}
+
+TEST(EarlyOption, AFileNamedLikeADefaultOptionChangesNothing) {
+    // `vermilion *` in a folder that holds a file named like the option (LB-5).
+    for (const std::vector<const char*>& args :
+         {std::vector<const char*>{"--make-default", "a.txt"},
+          std::vector<const char*>{"a.txt", "--make-default"},
+          std::vector<const char*>{"--revert-default", "b.txt"},
+          std::vector<const char*>{"a.txt", "--revert-default", "b.txt"},
+          std::vector<const char*>{"--make-default", "--make-default"},
+          std::vector<const char*>{"--make-default", "--revert-default"},
+          std::vector<const char*>{"--", "--make-default"},
+          std::vector<const char*>{"--make-default", "--"},
+          std::vector<const char*>{"--diff", "--make-default", "a.txt"}}) {
+        EXPECT_EQ(sort(args), EarlyOption::None) << args.size() << " arguments";
+    }
 }
 
 TEST(EarlyOption, OnlyWholeDefaultOptionsCount) {
@@ -93,8 +110,24 @@ TEST(EarlyOption, VersionHasNoShortForm) {
     EXPECT_EQ(sort({"-V"}), EarlyOption::None);
 }
 
-TEST(EarlyOption, DoubleDashDoesNotEndTheOptions) {
-    EXPECT_EQ(sort({"--", "--help"}), EarlyOption::Help);
+TEST(EarlyOption, DoubleDashEndsTheOptions) {
+    EXPECT_EQ(sort({"--"}), EarlyOption::None);
+    EXPECT_EQ(sort({"--", "--help"}), EarlyOption::None);
+    EXPECT_EQ(sort({"--", "-h", "--version"}), EarlyOption::None);
+    EXPECT_EQ(sort({"a.txt", "--", "--version"}), EarlyOption::None);
+    EXPECT_EQ(sort({"--diff", "a.txt", "--", "-h"}), EarlyOption::None);
+}
+
+TEST(EarlyOption, AnOptionBeforeTheDoubleDashStillCounts) {
+    EXPECT_EQ(sort({"--help", "--", "a.txt"}), EarlyOption::Help);
+    EXPECT_EQ(sort({"a.txt", "--version", "--", "--help"}), EarlyOption::Version);
+    EXPECT_EQ(sort({"-h", "--", "--"}), EarlyOption::Help);
+}
+
+TEST(EarlyOption, OnlyAWholeDoubleDashEndsTheOptions) {
+    for (const char* near : {"---", "-- ", " --", "--=", "-"}) {
+        EXPECT_EQ(sort({near, "--help"}), EarlyOption::Help) << '"' << near << '"';
+    }
 }
 
 TEST(EarlyOption, TheProgramsOwnNameNeverCounts) {
@@ -108,6 +141,9 @@ TEST(EarlyOption, ReadsNoArgumentAtOrPastArgc) {
     const char* args[] = {"vermilion", "a.txt", "--help", "--version", nullptr};
     EXPECT_EQ(vermilion::early_option(2, args), EarlyOption::None);
     EXPECT_EQ(vermilion::early_option(3, args), EarlyOption::Help);
+    const char* make[] = {"vermilion", "--make-default", "a.txt", nullptr};
+    EXPECT_EQ(vermilion::early_option(2, make), EarlyOption::MakeDefault);
+    EXPECT_EQ(vermilion::early_option(3, make), EarlyOption::None);
 }
 
 TEST(EarlyOption, ArgcBelowTwoIsNone) {
@@ -122,6 +158,8 @@ TEST(EarlyOption, NullEntriesAreSkipped) {
     EXPECT_EQ(vermilion::early_option(3, args), EarlyOption::Version);
     const char* only_null[] = {nullptr, nullptr, nullptr};
     EXPECT_EQ(vermilion::early_option(2, only_null), EarlyOption::None);
+    const char* null_then_revert[] = {"vermilion", nullptr, "--revert-default", nullptr};
+    EXPECT_EQ(vermilion::early_option(3, null_then_revert), EarlyOption::None);
 }
 
 TEST(EarlyOption, ANullArgvIsNone) {
@@ -134,4 +172,5 @@ TEST(EarlyOption, TheOptionNames) {
     EXPECT_EQ(vermilion::kVersionOption, "--version");
     EXPECT_EQ(vermilion::kMakeDefaultOption, "--make-default");
     EXPECT_EQ(vermilion::kRevertDefaultOption, "--revert-default");
+    EXPECT_EQ(vermilion::kEndOfOptions, "--");
 }
