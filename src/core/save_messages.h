@@ -21,7 +21,8 @@ OpenQuestion close_question(const std::string& title);
 // with this one."
 OpenQuestion changed_on_disk_question(const std::string& title);
 
-// "Reopen \u201cT\u201d as E?" / "Your unsaved changes will be lost." (E is the encoding label.)
+// "Reopen \u201cT\u201d as E?" / "Discard Changes and Reopen loses your unsaved changes." (E is the
+// encoding label.)
 OpenQuestion reopen_question(const std::string& title, const std::string& encoding);
 
 // "\u201cT\u201d is open in another tab." / "Close that tab first, or choose another name."

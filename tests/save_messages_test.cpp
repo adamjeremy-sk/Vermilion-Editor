@@ -30,7 +30,8 @@ TEST(SaveMessages, ChangedOnDiskQuestion) {
 TEST(SaveMessages, ReopenQuestion) {
     OpenQuestion question = vermilion::reopen_question("a.txt", "Latin-1");
     EXPECT_EQ(question.message, std::string("Reopen \u201ca.txt\u201d as Latin-1?"));
-    EXPECT_EQ(question.detail, std::string("Your unsaved changes will be lost."));
+    EXPECT_EQ(question.detail,
+              std::string("Discard Changes and Reopen loses your unsaved changes."));
 }
 
 TEST(SaveMessages, AlreadyOpenError) {
