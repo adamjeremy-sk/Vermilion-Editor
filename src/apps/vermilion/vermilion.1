@@ -7,9 +7,11 @@
 vermilion \- a light, fast text and code editor
 .SH SYNOPSIS
 .B vermilion
+.RB [ \-\- ]
 .RI [ FILE ...]
 .br
 .B vermilion \-\-diff
+.RB [ \-\- ]
 .I FILE1 FILE2
 .br
 .B vermilion
@@ -64,13 +66,30 @@ window, and exits without opening a window.
 .BR \-h ", " \-\-help
 Prints a brief usage summary of the commands and options described on this page and exits without
 opening a window.
+.TP
+.B \-\-
+Ends the options, so every argument after it is a file name, even one that begins with a dash.
 .PP
-These four options require no graphical display, so they also work over SSH or on a text console,
-and never reach an editor that is already running.
+The options other than
+.B \-\-diff
+and
+.B \-\-
+require no graphical display, so they also work over SSH or on a text console, and never reach an
+editor that is already running.
+.B \-\-make\-default
+and
+.B \-\-revert\-default
+count only as the sole argument, and among other arguments either one is a file name.
 A file manager that is already open may continue to use its previous default programs until it
 restarts, because it reads them only once, when it starts.
-To open a file whose name resembles an option, write the name with a folder, for example
-.IR ./\-\-help .
+To open a file whose name resembles an option, write
+.B \-\-
+before it or the name with a folder, for example
+.IR ./\-\-help ,
+which also keeps
+.B vermilion *
+from changing your default programs in a folder whose only file is named
+.IR \-\-make\-default .
 .SH FILES
 .TP
 .I ~/.config/vermilion/settings.ini

@@ -1,3 +1,11 @@
+vermilion (0.1.2-1) UNRELEASED; urgency=medium
+
+  * Vermilion Editor 0.1.2: two command-line options count only alone,
+    "--" ends the options, a clearer Reopen as question, and the
+    public repository's address again.
+
+ -- Adam Hainstock <adamhainstock@tutamail.com>  Wed, 09 Dec 2026 00:00:00 -0600
+
 vermilion (0.1.1-1) UNRELEASED; urgency=medium
 
   * Vermilion Editor 0.1.1: About, the manual page and the package

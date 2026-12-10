@@ -3,6 +3,14 @@
 # Changelog
 `vermilion`, `vermilion-ide` and `ctxmon` share one version. Newest first.
 
+## 0.1.2 (2026-12-09)
+### Fixed
+- `vermilion *` no longer changes your default programs when the folder holds a file named `--make-default` or `--revert-default`: the two options count only as the sole argument.
+- `--` ends the options: every argument after it is a file name, with `--diff` too.
+- Reopening a changed document in another encoding now says that only Discard Changes and Reopen loses your unsaved changes.
+### Changed
+- About, the manual page and the package link to the public repository again.
+
 ## 0.1.1 (2026-12-08)
 ### Changed
 - About, the manual page and the package linked to a new repository address, which is no longer public; the next release links here again.
