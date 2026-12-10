@@ -14,9 +14,9 @@ Contributions touch only the parts built in milestones that the [roadmap](https:
 
 ## Where a pull request goes
 
-A fix to a released part targets the branch of the newest release line, which is made from that line's first tag: `release/0.1` from `v0.1.0`, and `release/0.2` from the IDE's first alpha, `v0.2.0-alpha1`. The fix ships in the next release of that line, and the maintainer later merges the branch upward into their work in progress, so it reaches `main` as well.
+A fix to a released part targets `main`, and the maintainer moves the pull request to the branch of their open gate, so it reaches `main` with that gate and ships in the next release. Releases are cut from `main` whenever a fix or a finished gate is worth shipping, and no older release receives fixes.
 
-A feature gets a gate of its own: once the maintainer's open gate has merged, they create a branch `gate/<name>` from `main` and retarget the pull request to it. They audit the change against its tests, the coding guidelines, `clang-format`, `SourceCheck.Repo` and the sign-off, then build and try it themselves before merging it on GitHub with a merge commit, which keeps your commits and their sign-offs. The gate then closes like any other, with the documentation brought up to date and a merge into `main`, and the feature ships with the next minor version, since release branches carry fixes only. Contributed gates are listed in [docs/addendum.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/addendum.md) rather than in the roadmap, so they never count in its progress figure.
+A feature gets a gate of its own: once the maintainer's open gate has merged, they create a branch `gate/<name>` from `main` and retarget the pull request to it. They audit the change against its tests, the coding guidelines, `clang-format`, `SourceCheck.Repo` and the sign-off, then build and try it themselves before merging it on GitHub with a merge commit, which keeps your commits and their sign-offs. The gate then closes like any other, with the documentation brought up to date and a merge into `main`, and the feature ships in the next release. Contributed gates are listed in [docs/addendum.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/addendum.md) rather than in the roadmap, so they never count in its progress figure.
 
 ## Licence and sign-off
 

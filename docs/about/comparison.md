@@ -29,7 +29,7 @@ Vermilion ships two editors, so it is compared twice, each time with editors of 
 | Licence | GPL-3.0-or-later | GPL-3.0-or-later, parts Apache-2.0 | GPL-3.0 |
 | AI agent | Planned (0.3.0) | Yes | Yes |
 | Local models | Planned (0.3.0) | Yes | Yes |
-| Outside agents | Planned (after 1.0.0) | Yes | Yes |
+| Outside agents | Planned (0.3.0) | Yes | Yes |
 | Diff view | Yes | Yes | Yes |
 | Git | — | Yes | Yes |
 | Terminal | Planned (0.4.0) | Yes | Yes |

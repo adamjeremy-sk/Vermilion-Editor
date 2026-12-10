@@ -22,11 +22,11 @@ These rules bind every change to Vermilion Editor, whoever writes it, and the ma
 - The GTK main loop is never blocked, so long work runs on a worker thread, only the main thread touches widgets, and regular expressions use GLib's `GRegex` instead of `std::regex`, which throws.
 
 ## Agent safety
-- The agent can never change its own permission preset or read an API key, and Vermilion stores no key at all, because its settings hold only an `env:NAME` reference to an environment variable.
+- Vermilion stores no API key, since the coding agent in the Agent tab keeps its own and its permission rules govern its tools, while Vermilion's MCP server answers only on the loopback address, only with the token generated at each start, and never modifies a file itself.
 
 ## Names and formats
 - Functions, symbols, configuration keys, file formats, command names and widget identifiers keep their names whenever only the text shown to the user changes.
-- A change to a configuration format, the project file, the permission engine or the agent's protocol is agreed in its issue, with the options set out, before any code is written.
+- A change to a configuration format, the project file, the MCP server's tools or the way Vermilion speaks to an agent is agreed in its issue, with the options set out, before any code is written.
 
 ## Files and functions
 - Every file carries its licence information from the moment it is created, and a source file's purpose comment, after its copyright lines, states in one sentence what the file is for ([CONTRIBUTING.md](CONTRIBUTING.md#copyright-lines) gives the form).
