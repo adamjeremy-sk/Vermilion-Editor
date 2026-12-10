@@ -49,8 +49,8 @@ public:
     // lets the launching process end. The application is held until then.
     void handle(GApplicationCommandLine* cmdline);
 
-    // Takes up one launch with kDiffOption among its arguments (core/diff_arguments.h): the
-    // arguments are checked with make_diff_files(), each resolved against the launch's own working
+    // Takes up one launch with kDiffOption among its options (core/launch_arguments.h): its file
+    // names are checked with make_diff_files(), each resolved against the launch's own working
     // folder. Refused: every refusal is printed on the launch's terminal (standard error), nothing
     // else is done and 1 is returned, the launch's exit status. Accepted: `compare` is called with
     // the files and a `read` that keeps a reference on `cmdline` until it is called, and 0 is

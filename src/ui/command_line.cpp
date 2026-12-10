@@ -14,6 +14,7 @@
 #include <utility>
 
 #include "core/create_questions.h"
+#include "core/launch_arguments.h"
 #include "core/open_arguments.h"
 #include "ui/gtkx/async_guard.h"
 #include "ui/gtkx/object_ptr.h"
@@ -37,18 +38,20 @@ bool is_terminal(GInputStream* stream) {
     return fd >= 0 && isatty(fd) == 1;
 }
 
-// The files named on the command line, in argument order, each resolved against the launch's own
-// working folder. A location that is not a local file has no path.
+// The file names of the launch (split_launch_arguments(), core/launch_arguments.h), in argument
+// order, each resolved against the launch's own working folder. A location that is not a local
+// file has no path.
 std::vector<ArgumentFile> argument_files(GApplicationCommandLine* cmdline) {
     std::vector<ArgumentFile> arguments;
     int argc = 0;
     std::unique_ptr<gchar*, decltype(&g_strfreev)> argv(
         g_application_command_line_get_arguments(cmdline, &argc), &g_strfreev);
-    for (int i = 1; i < argc; i++) {
+    const LaunchArguments launch = split_launch_arguments(argc, argv.get());
+    for (const std::string& name : launch.files) {
         auto file = gtkx::ObjectPtr<GFile>::adopt(
-            g_application_command_line_create_file_for_arg(cmdline, argv.get()[i]));
+            g_application_command_line_create_file_for_arg(cmdline, name.c_str()));
         ArgumentFile argument;
-        argument.name = gtkx::take_string(g_filename_display_name(argv.get()[i]));
+        argument.name = gtkx::take_string(g_filename_display_name(name.c_str()));
         std::string path = gtkx::take_string(g_file_get_path(file.get()));
         if (!path.empty()) {
             argument.path = path;

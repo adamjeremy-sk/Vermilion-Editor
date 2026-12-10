@@ -20,6 +20,7 @@
 #include "core/diff_arguments.h"
 #include "core/early_option.h"
 #include "core/editor_settings.h"
+#include "core/launch_arguments.h"
 #include "core/log.h"
 #include "core/settings_file.h"
 #include "core/start_timing.h"
@@ -179,23 +180,22 @@ void compare_files(GtkApplication* app, AppState& state, const vermilion::DiffFi
     state.diff->compare(std::move(request));
 }
 
-// A launch without arguments is an activation; a launch with --diff among its arguments goes to
-// the command-line handler's compare(), which calls compare_files() for two good files; a launch
-// with files goes to the handler, which calls show_window() when its questions are answered.
-// --help, -h and --version never get here: run_program answers them before the application
-// exists. GApplication parses no options (a file named like one is written ./--diff).
+// The arguments are sorted by split_launch_arguments() (core/launch_arguments.h). A launch with
+// --diff among its options goes to the command-line handler's compare(), which calls
+// compare_files() for two good files; a launch with neither the option nor a file is an
+// activation; a launch with files goes to the handler, which calls show_window() when its
+// questions are answered. --help, -h, --version, --make-default and --revert-default never get
+// here: run_program answers them before the application exists. GApplication parses no options of
+// ours; it drops a "--" that protects nothing, which changes no file name.
 int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppState& state) {
     int argc = 0;
     gchar** argv = g_application_command_line_get_arguments(cmdline, &argc);
-    bool diff = false;
-    for (int i = 1; i < argc; i++) {
-        diff = diff || vermilion::kDiffOption == argv[i];
-    }
+    const vermilion::LaunchArguments launch = vermilion::split_launch_arguments(argc, argv);
     g_strfreev(argv);
-    if (diff) {
+    if (launch.diff) {
         return state.command_line->compare(cmdline);
     }
-    if (argc <= 1) {
+    if (launch.files.empty()) {
         g_application_activate(app);
         return 0;
     }
