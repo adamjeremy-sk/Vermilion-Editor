@@ -15,10 +15,11 @@ A damaged `state.ini` reopens no tabs and produces an empty recent list, and Ver
 ## Planned
 | What | Where |
 |---|---|
-| The agent's endpoints, presets and rules | `~/.config/vermilion/agent.json` |
-| Settings of one project | `<folder>/.vermilion/project.json` and `<folder>/PROJECT.md` |
-| The chat archive | `~/.local/share/vermilion/chats/` |
-| Snapshots for reverting the agent's edits | `~/.cache/vermilion/snapshots/` |
-| The request log | `~/.local/state/vermilion/requests.log` |
+| The IDE's list of known projects | `~/.local/state/vermilion/state.ini` |
+| The IDE's crash-recovery copies | `~/.local/state/vermilion/recovery/ide/` |
+| A project's shared file, meant to be committed | `<folder>/.vermilion/project.vpf` |
+| A project's personal files, which git ignores: its open tabs and expanded folders, its agent settings and its flushed items | `<folder>/.vermilion/` |
+| A project's readable description | `<folder>/PROJECT.md` |
+| The address and token of Vermilion's MCP server, readable by you alone | `$XDG_RUNTIME_DIR` |
 
-No API key is ever stored, because `agent.json` records only the name of the environment variable that holds it, and the names of the planned files may still change at the development gates that introduce them. The complete list, with every settings key, is in section 8 of [ARCHITECTURE.md](../ARCHITECTURE.md).
+No API key is ever stored, because the coding agent in the Agent tab keeps its own, and the names of the planned files may still change at the development gates that introduce them.

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The start of an editor program: everything main() does, for the program a ProgramInfo names
-// (ARCHITECTURE.md 7.12).
+// The start of an editor program: everything main() does, for the program a ProgramInfo names.
 
 #pragma once
 

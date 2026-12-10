@@ -4,24 +4,26 @@
 # the display tests under a virtual X server. A gate branch reuses the compiled files of its last
 # run (ccache); main builds from nothing. A second job builds the package as the PPA does, on 26.10,
 # and fails on any warning. On pull requests a third checks that every commit carries its author's
-# sign-off.
+# sign-off. A push to a gate branch runs nothing: there CI runs only when asked (workflow_dispatch).
 name: CI
 
 on:
   push:
-    branches: [main, 'gate/**', 'release/**']
+    # main and the release branches run CI on every push; a gate branch only when asked (below).
+    branches: [main, 'release/**']
     # A push that changes only these documents runs nothing: neither the build nor the tests read
     # them. The manual (docs/manual) is compiled into the program, so it is not listed.
     paths-ignore:
       - '*.md'
       - 'docs/*.md'
       - 'docs/about/**'
-      - 'docs/readability/**'
-      - 'docs/milestones/**'
-      - 'docs/requirements/**'
   pull_request:
-    # A contributed feature comes as a pull request into a gate branch of its own (CONTRIBUTING.md).
+    # A contributed feature comes as a pull request into a gate branch of its own
+    # (docs/CONTRIBUTING.md).
     branches: [main, 'gate/**', 'release/**']
+  # A run by hand, on a branch named with it: `gh workflow run ci.yml --ref gate/<name>`, or Run
+  # workflow on the Actions page (Adam, 2026-12-09: CI at the evening handoff, or when asked).
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -111,9 +113,10 @@ jobs:
           cmake --build build --parallel "$(nproc)"
           ccache --show-stats
 
-      # Saved before the tests, so a failing test does not throw the compiled files away.
+      # Saved before the tests, so a failing test does not throw the compiled files away; by pushes
+      # and by runs by hand, not by pull requests.
       - name: Save the compiler cache
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: actions/cache/save@v5
         with:
           path: ~/.ccache
@@ -180,7 +183,7 @@ jobs:
 
   signoff:
     # Every commit of a pull request, merges aside, carries its author's sign-off (the Developer
-    # Certificate of Origin, CONTRIBUTING.md); the commits up to c648010 came before the rule.
+    # Certificate of Origin, docs/CONTRIBUTING.md).
     if: github.event_name == 'pull_request'
     name: Sign-off
     runs-on: ubuntu-24.04
@@ -194,5 +197,4 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          ANCHOR_SHA: c64801009daebfb44dac121ed7ce13aae0be53d8
-        run: tools/check_signoff.sh . "$BASE_SHA" "$HEAD_SHA" "$ANCHOR_SHA"
+        run: tools/check_signoff.sh . "$BASE_SHA" "$HEAD_SHA"

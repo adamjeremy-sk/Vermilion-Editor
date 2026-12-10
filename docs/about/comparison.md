@@ -29,7 +29,7 @@ Vermilion ships two editors, so it is compared twice, each time with editors of 
 | Licence | GPL-3.0-or-later | GPL-3.0-or-later, parts Apache-2.0 | GPL-3.0 |
 | AI agent | Planned (0.3.0) | Yes | Yes |
 | Local models | Planned (0.3.0) | Yes | Yes |
-| Outside agents | Planned (after 1.0.0) | Yes | Yes |
+| Outside agents | Planned (0.3.0) | Yes | Yes |
 | Diff view | Yes | Yes | Yes |
 | Git | — | Yes | Yes |
 | Terminal | Planned (0.4.0) | Yes | Yes |
@@ -41,4 +41,4 @@ Vermilion ships two editors, so it is compared twice, each time with editors of 
 | Paid plans | — | Yes | — |
 | Made by | [Adam Hainstock](https://github.com/adamjeremy-sk/Vermilion-Editor) | Zed Industries | [singhpratech](https://github.com/singhpratech/notepatra) |
 
-A dash (—) means that the editor does not offer the feature, or that its own documentation does not mention it, while "Planned" gives the Vermilion version that should bring it, and the plans for after 1.0.0 wait in the [ideas](../ideas.md) file. The versions come from each project's own repository, checked again at every documentation sweep: [gedit](https://gitlab.gnome.org/World/gedit/gedit), [Mousepad](https://gitlab.xfce.org/apps/mousepad), [Notepad++](https://github.com/notepad-plus-plus/notepad-plus-plus), [Crimson Editor](https://github.com/igkang00/CrimsonEditor), [Zed](https://github.com/zed-industries/zed) and [Notepatra](https://github.com/singhpratech/notepatra).
+A dash (—) means that the editor does not offer the feature, or that its own documentation does not mention it, while "Planned" gives the Vermilion version that should bring it. The versions come from each project's own repository, checked again at every documentation sweep: [gedit](https://gitlab.gnome.org/World/gedit/gedit), [Mousepad](https://gitlab.xfce.org/apps/mousepad), [Notepad++](https://github.com/notepad-plus-plus/notepad-plus-plus), [Crimson Editor](https://github.com/igkang00/CrimsonEditor), [Zed](https://github.com/zed-industries/zed) and [Notepatra](https://github.com/singhpratech/notepatra).

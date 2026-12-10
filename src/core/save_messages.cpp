@@ -25,7 +25,7 @@ OpenQuestion changed_on_disk_question(const std::string& title) {
 OpenQuestion reopen_question(const std::string& title, const std::string& encoding) {
     OpenQuestion question;
     question.message = "Reopen " + quoted(title) + " as " + encoding + "?";
-    question.detail = "Your unsaved changes will be lost.";
+    question.detail = "Discard Changes and Reopen loses your unsaved changes.";
     return question;
 }
 

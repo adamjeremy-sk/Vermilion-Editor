@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-# Checks that a program links no library and no code that it must not hold (ARCHITECTURE.md 7.12).
+# Checks that a program links no library and no code that it must not hold.
 set -u -o pipefail
 
 # Usage: check_links.sh PROGRAM [LIBRARY.a ...]

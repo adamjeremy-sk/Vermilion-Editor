@@ -9,7 +9,7 @@ body:
     attributes:
       value: >-
         A crash that a specially crafted file causes, or anything else on the list of the
-        [security policy](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/SECURITY.md#what-counts),
+        [security policy](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/SECURITY.md#what-counts),
         goes through [private reporting](https://github.com/adamjeremy-sk/Vermilion-Editor/security/advisories/new)
         instead of this form. Questions belong in
         [Discussions](https://github.com/adamjeremy-sk/Vermilion-Editor/discussions).
@@ -18,7 +18,7 @@ body:
     attributes:
       label: Version
       description: What `vermilion --version` prints.
-      placeholder: Vermilion Editor 0.1.0
+      placeholder: Vermilion Editor 0.1.1
     validations:
       required: true
   - type: dropdown

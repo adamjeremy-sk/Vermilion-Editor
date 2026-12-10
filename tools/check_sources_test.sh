@@ -99,12 +99,12 @@ c2="// Copyright (C) 2027 $(printf 'Jos\303\251 N\303\272\303\261ez') (@jnunez)"
 c3='// Copyright (C) 2028 Bo Li (@bo-li-7)'
 c4='// Copyright (C) 2029 Q (@q)'
 c5='// Copyright (C) 2030 Dana Example (@DanaX)'
-further='// Further copyright holders: see AUTHORS.md'
+further='// Further copyright holders: see docs/AUTHORS.md'
 no_spdx='expected the SPDX line'
 no_adam='expected the copyright line of Adam Hainstock'
 form='copyright line not in the form Copyright (C) <year> <name> (@<handle>)'
-too_many='more than five copyright lines (list the others in AUTHORS.md)'
-early='the AUTHORS.md line before the fifth copyright line'
+too_many='more than five copyright lines (list the others in docs/AUTHORS.md)'
+early='the docs/AUTHORS.md line before the fifth copyright line'
 misplaced='a header line in place of the purpose comment'
 
 put ok.cpp "$spdx" "$adam" "$purpose" 'int x;'
@@ -119,7 +119,7 @@ good ok.h 4 'a name in letters beyond ASCII'
 put five.cpp "$spdx" "$adam" "$c1" "$c2" "$c3" "$c4" "$purpose"
 good five.cpp 7 'five copyright lines'
 put further.cpp "$spdx" "$adam" "$c1" "$c2" "$c3" "$c4" "$further" "$purpose"
-good further.cpp 8 'the AUTHORS.md line after the fifth'
+good further.cpp 8 'the docs/AUTHORS.md line after the fifth'
 put full.sh '#!/bin/sh' '# SPDX-License-Identifier: GPL-3.0-or-later' "${adam/\/\//#}" \
   "${c1/\/\//#}" "${c2/\/\//#}" "${c3/\/\//#}" "${c4/\/\//#}" "${further/\/\//#}" '# Says what.'
 good full.sh 9 'the longest header, nine lines'
@@ -167,23 +167,23 @@ bad middle.cpp 6 4 "$form" 'a wrong line between right ones'
 put six.cpp "$spdx" "$adam" "$c1" "$c2" "$c3" "$c4" "$c5" "$purpose"
 bad six.cpp 8 7 "$too_many" 'six copyright lines'
 put after.cpp "$spdx" "$adam" "$c1" "$c2" "$c3" "$c4" "$further" "$c5" "$purpose"
-bad after.cpp 9 8 "$too_many" 'a copyright line after the AUTHORS.md line'
+bad after.cpp 9 8 "$too_many" 'a copyright line after the docs/AUTHORS.md line'
 put six.sh '#!/bin/sh' '# SPDX-License-Identifier: GPL-3.0-or-later' "${adam/\/\//#}" \
   "${c1/\/\//#}" "${c2/\/\//#}" "${c3/\/\//#}" "${c4/\/\//#}" "${c5/\/\//#}" '# Says what.'
 bad six.sh 9 8 "$too_many" 'six copyright lines after a #! line'
 put early.cpp "$spdx" "$adam" "$c1" "$c2" "$c3" "$further" "$purpose"
-bad early.cpp 7 6 "$early" 'the AUTHORS.md line after four copyright lines'
+bad early.cpp 7 6 "$early" 'the docs/AUTHORS.md line after four copyright lines'
 put earliest.cpp "$spdx" "$adam" "$further" "$purpose"
-bad earliest.cpp 4 3 "$early" 'the AUTHORS.md line right after Adam'
+bad earliest.cpp 4 3 "$early" 'the docs/AUTHORS.md line right after Adam'
 put reuse.cpp "$spdx" "$adam" '// SPDX-FileCopyrightText: 2027 Bob Example (@bob)' "$purpose"
 bad reuse.cpp 4 3 "$misplaced" 'a REUSE copyright line in a source file'
 put spdx2.cpp "$spdx" "$adam" "$spdx" "$purpose"
 bad spdx2.cpp 4 3 "$misplaced" 'a second SPDX line'
 put authors.cpp "$spdx" "$adam" "$c1" "$c2" "$c3" "$c4" \
   '// Further copyright holders: see AUTHORS' "$purpose"
-bad authors.cpp 8 7 "$misplaced" 'an AUTHORS.md line in other words'
+bad authors.cpp 8 7 "$misplaced" 'an docs/AUTHORS.md line in other words'
 put twice.cpp "$spdx" "$adam" "$c1" "$c2" "$c3" "$c4" "$further" "$further" "$purpose"
-bad twice.cpp 9 8 "$misplaced" 'the AUTHORS.md line twice'
+bad twice.cpp 9 8 "$misplaced" 'the docs/AUTHORS.md line twice'
 
 put code.cpp "$spdx" "$adam" '#include <string>'
 nopurpose code.cpp 3 3 'code right after the header'
@@ -202,7 +202,7 @@ nopurpose markp.sh 3 3 'a script with a purpose comment of C++'
 put indent2.cpp "$spdx" "$adam" "  $c1" "$purpose"
 nopurpose indent2.cpp 4 3 'a copyright line with spaces before its comment mark'
 put lastp.cpp "$spdx" "$adam" "$c1" "$c2" "$c3" "$c4" "$further" 'int x;'
-nopurpose lastp.cpp 8 8 'no purpose comment after the AUTHORS.md line'
+nopurpose lastp.cpp 8 8 'no purpose comment after the docs/AUTHORS.md line'
 
 # Checks the one file $1 of $2 lines: its status $3, the review and fail counts $4 and $5 of the
 # summary, and the exit code $6.

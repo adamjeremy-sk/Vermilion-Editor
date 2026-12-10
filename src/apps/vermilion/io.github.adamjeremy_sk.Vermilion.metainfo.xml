@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: FSFAP -->
 <!-- Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) -->
-<!-- The AppStream file of the light editor `vermilion` (ARCHITECTURE.md 7.12): what software centres show. -->
+<!-- The AppStream file of the light editor `vermilion`: what software centres show. -->
 <component type="desktop-application">
   <id>io.github.adamjeremy_sk.Vermilion</id>
   <metadata_license>FSFAP</metadata_license>
@@ -31,7 +31,7 @@
   <screenshots>
     <screenshot type="default">
       <caption>The editor with its Help window, About, and the Compare window</caption>
-      <image>https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/v0.1.0/res/github/vermilion-light.png</image>
+      <image>https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/v0.1.2/res/github/vermilion-light.png</image>
     </screenshot>
   </screenshots>
   <provides>
@@ -43,6 +43,8 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.2" date="2026-12-09" type="stable"/>
+    <release version="0.1.1" date="2026-12-08" type="stable"/>
     <release version="0.1.0" date="2026-12-08" type="stable"/>
     <release version="0.1.0~rc2" date="2026-12-07" type="development"/>
     <release version="0.1.0~rc1" date="2026-12-06" type="development"/>

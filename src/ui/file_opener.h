@@ -60,7 +60,7 @@ public:
     // kDefaultLongLineLimit. The settings give it (ui/appearance_host.h).
     void set_long_line_limit(std::uint64_t limit) { long_line_limit_ = limit; }
 
-    // How long the check of the latest file checked took (ARCHITECTURE.md 5), from its start to
+    // How long the check of the latest file checked took, from its start to
     // its end, in microseconds; 0 before the first check. Callbacks::open reads it for the file
     // it opens: the next check starts only after that file is done. A file that is already
     // open is not checked.

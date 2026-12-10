@@ -1,11 +1,12 @@
 build/
 cmake-build-*/
 .idea/
-skills/
 *.o
 *.a
 compile_commands.json
 *.swp
 .cache/
 evidence/
-.scratch
+.vermilion/process/
+opencode.json
+Claude outputs/

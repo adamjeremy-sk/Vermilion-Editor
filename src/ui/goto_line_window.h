@@ -14,7 +14,7 @@
 
 namespace vermilion::ui {
 
-// A small non-modal window over the main window (ARCHITECTURE.md 7.10; Adam's design talk of
+// A small non-modal window over the main window (Adam's design talk of
 // 2026-11-13). It is independent of the Find and Replace windows: no shared search, no part in
 // their one-at-a-time rule. It keeps no state of its own: each Go reads the active document at
 // that moment, so a tab change while it is open is followed. All the jumping is jump_to_line()

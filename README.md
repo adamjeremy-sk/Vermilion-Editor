@@ -7,12 +7,12 @@
 <p align="center"><em>A small IDE for small people</em></p>
 
 <p align="center">
-  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md"><strong>Progress</strong></a>: <code>███████░░░░░░░░░░░░░</code> 35%
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md"><strong>Progress</strong></a>: <code>███████░░░░░░░░░░░░░</code> 37%
 </p>
 
 <p align="center">
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml"><img src="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests"><img src="https://img.shields.io/badge/Tests-2260-brightgreen" alt="Tests: 2260"></a>
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests"><img src="https://img.shields.io/badge/Tests-2277-brightgreen" alt="Tests: 2277"></a>
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md#versions"><img src="https://img.shields.io/badge/Light_editor-alpha-orange" alt="Light editor: alpha"></a>
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/plans.md"><img src="https://img.shields.io/badge/IDE-planned-lightgrey" alt="IDE: planned"></a>
   <a href="https://hub.xerj.org/contributors/adamjeremy-sk"><img src="https://hub.xerj.org/contributors/adamjeremy-sk/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -21,7 +21,7 @@
 ---
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/main/res/github/vermilion-light.png" width="800" alt="Vermilion Editor 0.1.0: the main window, the Help window with its list of topics, the About dialog showing version 0.1.0, and the Compare window with its Find window">
+  <img src="https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/main/res/github/vermilion-light.png" width="800" alt="Vermilion Editor 0.1.1: the main window, the Help window searching for diff, the About dialog showing version 0.1.1, and the Compare window with its Find window">
   <br><em>The editor with its Help window, About, and the Compare window.</em>
 </p>
 
@@ -44,14 +44,14 @@
 - **Not cross-platform:** it runs on Linux alone, under Wayland or X11, and its interface is available in English only.
 - **Not a platform:** no plugin system or extension store is planned, and its appearance is one classic style, in a
   light or a dark palette.
-- **Not a cloud client:** it sends no telemetry and requires no account, and the planned agent is designed for a local
-  llama.cpp server.
-- **Not an IDE yet:** version 0.1.0 is the light editor alone, and the IDE, with a directory sidebar, a build, a local
-  AI agent and a debugger, follows from version 0.2.0 onwards.
+- **Not a cloud client:** it sends no telemetry and requires no account, and the planned Agent tab hosts a coding agent
+  such as OpenCode, which can run on a local llama.cpp server.
+- **Not an IDE yet:** version 0.1.1 is the light editor alone, and the IDE, with projects, a file explorer, a build, code
+  intelligence, an AI agent tab and a debugger, follows from version 0.2.0 onwards.
 
 The [pages about the project](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/index.md) compare it
 with six other editors and cover its plans, files and building, while the
-[changelog](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/CHANGELOG.md) records every version.
+[changelog](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/CHANGELOG.md) records every version.
 
 ## Installing
 On Ubuntu 24.04, 26.04 or 26.10, the PPA installs Vermilion and then delivers every later version together with the
@@ -103,10 +103,10 @@ the logging switches.
 ## Feedback and contributions
 Bug reports and feature requests are welcome as [GitHub issues](https://github.com/adamjeremy-sk/Vermilion-Editor/issues/new/choose), questions in
 [Discussions](https://github.com/adamjeremy-sk/Vermilion-Editor/discussions), and a security problem goes through private reporting, as the
-[security policy](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/SECURITY.md) describes. From the v0.1.0 release onwards the light editor also accepts
-outside code contributions on the terms of [CONTRIBUTING.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/CONTRIBUTING.md), while
-[GOVERNANCE.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/GOVERNANCE.md) explains how decisions are made and the
-[code of conduct](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/CODE_OF_CONDUCT.md) applies to every conversation.
+[security policy](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/SECURITY.md) describes. From the v0.1.0 release onwards the light editor also accepts
+outside code contributions on the terms of [CONTRIBUTING.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/CONTRIBUTING.md), while
+[GOVERNANCE.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/GOVERNANCE.md) explains how decisions are made and the
+[code of conduct](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/CODE_OF_CONDUCT.md) applies to every conversation.
 
 ## Licence
 Vermilion Editor is free software under the GNU General Public License, version 3 or (at your option) any later

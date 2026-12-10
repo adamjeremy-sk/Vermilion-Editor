@@ -45,27 +45,21 @@ std::string diff_usage_message() {
     return "--diff needs exactly two files: vermilion --diff FILE1 FILE2";
 }
 
-DiffFiles make_diff_files(const std::vector<ArgumentFile>& arguments) {
-    std::vector<const ArgumentFile*> files;
-    for (const auto& argument : arguments) {
-        if (argument.name != kDiffOption) {
-            files.push_back(&argument);
-        }
-    }
+DiffFiles make_diff_files(const std::vector<ArgumentFile>& files) {
     DiffFiles result;
     if (files.size() != 2) {
         result.messages.push_back(diff_usage_message());
         return result;
     }
-    for (const auto* file : files) {
-        std::string message = refusal(*file);
+    for (const ArgumentFile& file : files) {
+        std::string message = refusal(file);
         if (!message.empty()) {
             result.messages.push_back(std::move(message));
         }
     }
     if (result.messages.empty()) {
-        result.left = DiffFile{files[0]->name, *files[0]->path};
-        result.right = DiffFile{files[1]->name, *files[1]->path};
+        result.left = DiffFile{files[0].name, *files[0].path};
+        result.right = DiffFile{files[1].name, *files[1].path};
     }
     return result;
 }

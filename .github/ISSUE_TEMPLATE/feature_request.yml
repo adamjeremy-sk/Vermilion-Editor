@@ -10,7 +10,7 @@ body:
       value: >-
         A feature is built only once the maintainer has accepted its issue and its design is
         agreed here, with the options set out first;
-        [CONTRIBUTING.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/CONTRIBUTING.md)
+        [CONTRIBUTING.md](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/CONTRIBUTING.md)
         describes the path. Questions and early ideas belong in
         [Discussions](https://github.com/adamjeremy-sk/Vermilion-Editor/discussions).
   - type: textarea
@@ -37,12 +37,12 @@ body:
         - "M0: the foundation (build, checks, logging)"
         - "M1: the model monitor's logic"
         - "M2: the light editor"
-        - "M3: the directory sidebar"
+        - "M3: projects, the Panel and Explorer"
         - "M4: build, Output and Problems"
         - "M5: the agent"
         - "M6: the model monitor (ctxmon)"
         - "M7: the debugger"
-        - "M8: cost display, project file and gate framework"
+        - "M8: cost display, the New Project wizard and gate framework"
         - Not sure
     validations:
       required: true

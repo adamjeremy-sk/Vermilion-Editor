@@ -16,7 +16,8 @@
 namespace vermilion {
 
 // The option that shows two files in the diff window instead of opening them in the editor (M2.6,
-// design item 7, amendment A2). It may stand anywhere among the arguments.
+// design item 7, amendment A2). It may stand anywhere among the options, before the "--" that ends
+// them (core/launch_arguments.h).
 inline constexpr std::string_view kDiffOption = "--diff";
 
 // "--diff needs exactly two files: vermilion --diff FILE1 FILE2"
@@ -37,14 +38,15 @@ struct DiffFiles {
     DiffFile right; // the second file; empty while `messages` is not
 };
 
-// Checks the arguments of a launch with kDiffOption, each already resolved by the caller against
-// the launch's working folder. Every argument whose name is exactly kDiffOption is the option and
-// is left out. Not exactly two left: diff_usage_message() alone. Otherwise each of the two, the
-// first before the second: no path gives not_local_message(name); classify_path() gives Missing:
+// Checks the file names of a launch with kDiffOption (split_launch_arguments() has left the option
+// out, core/launch_arguments.h), each already resolved by the caller against the launch's working
+// folder; a file named like the option is a file here. Not exactly two: diff_usage_message()
+// alone. Otherwise each of the two, the first before the second: no path gives
+// not_local_message(name); classify_path() gives Missing:
 // missing_no_terminal_message(name), Directory: directory_message(name), Other:
 // not_regular_message(name), File: accepted. When both are accepted, `left` and `right` hold them
 // (the same path twice is accepted). Nothing is asked and nothing is created.
-DiffFiles make_diff_files(const std::vector<ArgumentFile>& arguments);
+DiffFiles make_diff_files(const std::vector<ArgumentFile>& files);
 
 // The name of a file's side in the middle of a sentence: NAME in single quotes, "'a.txt'".
 std::string quoted_file_name(std::string_view name);

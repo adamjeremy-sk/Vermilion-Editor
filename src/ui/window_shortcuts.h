@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The keyboard shortcuts of the main window (ARCHITECTURE.md 7.10).
+// The keyboard shortcuts of the main window, as the manual's topic Shortcuts lists them.
 
 #pragma once
 

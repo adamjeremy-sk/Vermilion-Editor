@@ -18,7 +18,7 @@ struct Expected {
     std::vector<std::string> accels;
 };
 
-// The table of ARCHITECTURE.md 7.10 as it stands (written out again here on purpose, so that a
+// The table of shortcuts as it stands (written out again here on purpose, so that a
 // change of a key is a change of this test too).
 const std::vector<Expected>& expected_table() {
     static const std::vector<Expected> table = {

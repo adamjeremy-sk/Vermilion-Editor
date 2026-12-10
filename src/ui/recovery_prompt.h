@@ -18,7 +18,7 @@
 
 namespace vermilion::ui {
 
-// Asks about each recovery copy the previous run left (ARCHITECTURE.md 7.11), one at a time, and
+// Asks about each recovery copy the previous run left, one at a time, and
 // carries out the answer. It has no widget and includes no GTK header: the window is reached only
 // through Host, so the whole walk runs in tests with a fake window, the real store and a real main
 // loop. Everything runs on the main loop; a copy is read on a worker thread (ui/recovery_io.h).

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The start-up lines of an editor program (ARCHITECTURE.md 5): the first frame of its window, the
+// The start-up lines of an editor program: the first frame of its window, the
 // first idle moment of the main loop after it, and the moment the manual is ready; the warm-ups
 // start after that idle moment.
 

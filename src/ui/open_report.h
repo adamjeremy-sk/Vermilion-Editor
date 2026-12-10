@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The lines of a file's open (ARCHITECTURE.md 5): its check at once, and its load when the
+// The lines of a file's open: its check at once, and its load when the
 // window has painted its next frame.
 
 #pragma once

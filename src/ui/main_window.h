@@ -49,7 +49,7 @@ namespace vermilion::ui {
 
 class MainWindow {
 public:
-    // Loads the menu bar from the resources and sets the shortcuts of ARCHITECTURE.md 7.10 on
+    // Loads the menu bar from the resources and sets the shortcuts of window_shortcuts.h on
     // app. Call it before each main window is created, and give that window the section it
     // returns: File > Open Recent's section (kRecentSectionId), or null when the menu has none.
     static gtkx::ObjectPtr<GMenu> install_menus_and_shortcuts(GtkApplication* app);
@@ -63,7 +63,7 @@ public:
     // `recent_section` is the section install_menus_and_shortcuts() returned, or null (then the
     // menu shows no recent file); the window takes a reference of its own. `program` names the
     // program the window belongs to: its recovery folder and the group of state.ini that holds its
-    // tabs and recent files (ARCHITECTURE.md 7.12).
+    // tabs and recent files.
     MainWindow(GtkApplication* app, Style* style, FontStyle* font_style, ManualLibrary& manual,
                DiffLauncher& diff, GMenu* recent_section, RecoveryProgram program);
 
@@ -256,7 +256,7 @@ private:
     gtkx::SignalConnection recent_focus_;
     // Documents whose first load goes on the list when it ends well (open_checked_file()).
     std::vector<DocumentId> recent_waiting_;
-    // The Open: lines of the files that new tabs open (ARCHITECTURE.md 5), seen under
+    // The Open: lines of the files that new tabs open, seen under
     // G_MESSAGES_DEBUG=vermilion. After window_, which it watches.
     OpenReport open_report_{window_, &logging::debug, &g_get_monotonic_time};
     // The blank document the window made at start; none once it was closed by the recovery.

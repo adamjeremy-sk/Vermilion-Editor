@@ -66,9 +66,14 @@ need a restart to see the change.", because a file manager reads the default pro
 - `--help` or `-h` prints a brief usage summary and exits without opening a window.
 - `--version` prints the program's name and version on a single line, identical to the version in Help → About, and
   exits without opening a window.
-- `--make-default` and `--revert-default` change your default programs, as described above.
+- `--make-default` and `--revert-default` change your default programs, as described above, but only as the sole
+  argument: among other arguments either one is a file name, so `vermilion *` opens a file named `--make-default`.
 - `--diff` compares two files, as described above.
+- `--` ends the options: every argument after it is a file name, so `vermilion -- --help` opens a file named `--help`,
+  and `vermilion --diff -- --make-default a.txt` compares those two files.
 
 Every option except `--diff` works without a graphical display, for example over SSH, and never reaches an editor that
-is already running. To open a file whose name resembles an option, write the name with a directory, for example
-`./--help`. Every option added in future versions is likewise described on this page.
+is already running. To open a file whose name resembles an option, write `--` before it or the name with a directory,
+for example `./--help`. In a folder whose only file is named `--make-default`, `vermilion *` would change your default
+programs, which `vermilion -- *` or `vermilion ./*` avoids. Every option added in future versions is likewise
+described on this page.

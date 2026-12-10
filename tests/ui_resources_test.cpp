@@ -156,7 +156,7 @@ TEST(UiResources, SearchMenuHasFindNextAndFindPrevious) {
     EXPECT_NE(ui.find("win.find-previous</attribute>"), std::string::npos);
 }
 
-// ARCHITECTURE.md 7.10: the Search menu reads Find, Find Next, Find Previous, Replace, Go to Line.
+// The Search menu reads Find, Find Next, Find Previous, Replace, Go to Line.
 TEST(UiResources, SearchMenuOrder) {
     std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
     const char* order[] = {"win.find</attribute>", "win.find-next</attribute>",
@@ -230,7 +230,7 @@ TEST(UiResources, ToolsMenuHasSettings) {
     EXPECT_NE(ui.find("win.settings</attribute>"), std::string::npos);
 }
 
-// ARCHITECTURE.md 7.10: the menu bar reads File, Edit, Search, View, Tools, Help.
+// The menu bar reads File, Edit, Search, View, Tools, Help.
 TEST(UiResources, ToolsMenuSitsBetweenViewAndHelp) {
     std::string ui = resource_text("/io/github/adamjeremy_sk/Vermilion/menus.ui");
     const char* order[] = {"label\">_View</attribute>", "win.previous-tab</attribute>",
