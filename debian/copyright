@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Vermilion Editor
 Upstream-Contact: Adam Hainstock <adamhainstock@tutamail.com>
-Source: https://github.com/adamjeremy-sk/vermilion
+Source: https://github.com/adamjeremy-sk/Vermilion-Editor
 
 Files: *
 Copyright: 2026 Adam Hainstock

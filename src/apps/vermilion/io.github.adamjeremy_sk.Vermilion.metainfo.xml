@@ -25,13 +25,13 @@
   <developer id="io.github.adamjeremy_sk">
     <name>Adam Hainstock</name>
   </developer>
-  <url type="homepage">https://github.com/adamjeremy-sk/vermilion</url>
-  <url type="bugtracker">https://github.com/adamjeremy-sk/vermilion/issues</url>
-  <url type="vcs-browser">https://github.com/adamjeremy-sk/vermilion</url>
+  <url type="homepage">https://github.com/adamjeremy-sk/Vermilion-Editor</url>
+  <url type="bugtracker">https://github.com/adamjeremy-sk/Vermilion-Editor/issues</url>
+  <url type="vcs-browser">https://github.com/adamjeremy-sk/Vermilion-Editor</url>
   <screenshots>
     <screenshot type="default">
       <caption>The editor with its Help window, About, and the Compare window</caption>
-      <image>https://raw.githubusercontent.com/adamjeremy-sk/vermilion/v0.1.1/res/github/vermilion-light.png</image>
+      <image>https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/v0.1.1/res/github/vermilion-light.png</image>
     </screenshot>
   </screenshots>
   <provides>

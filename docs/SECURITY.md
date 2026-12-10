@@ -4,7 +4,7 @@
 
 ## Reporting a vulnerability
 
-Please report a security problem privately through GitHub's [private vulnerability reporting](https://github.com/adamjeremy-sk/vermilion/security/advisories/new), never in a public issue, pull request or discussion: it is the project's only reporting channel, and it keeps the report between you and the maintainer until a fixed release is out.
+Please report a security problem privately through GitHub's [private vulnerability reporting](https://github.com/adamjeremy-sk/Vermilion-Editor/security/advisories/new), never in a public issue, pull request or discussion: it is the project's only reporting channel, and it keeps the report between you and the maintainer until a fixed release is out.
 
 ## What counts
 

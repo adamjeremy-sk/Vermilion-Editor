@@ -18,7 +18,7 @@ fi
 file=$1
 version=$2
 tag="v${version//\~/-}"
-base="https://raw.githubusercontent.com/adamjeremy-sk/vermilion/$tag/"
+base="https://raw.githubusercontent.com/adamjeremy-sk/Vermilion-Editor/$tag/"
 
 fail=0
 release=$(grep -o -m 1 '<release version="[^"]*"' "$file" | sed 's/.*version="//; s/"$//')

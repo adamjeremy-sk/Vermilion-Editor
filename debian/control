@@ -14,9 +14,9 @@ Build-Depends: debhelper-compat (= 13),
                libvte-2.91-gtk4-dev,
                libgtest-dev,
 Standards-Version: 4.6.2
-Homepage: https://github.com/adamjeremy-sk/vermilion
-Vcs-Browser: https://github.com/adamjeremy-sk/vermilion
-Vcs-Git: https://github.com/adamjeremy-sk/vermilion.git
+Homepage: https://github.com/adamjeremy-sk/Vermilion-Editor
+Vcs-Browser: https://github.com/adamjeremy-sk/Vermilion-Editor
+Vcs-Git: https://github.com/adamjeremy-sk/Vermilion-Editor.git
 Rules-Requires-Root: no
 
 Package: vermilion

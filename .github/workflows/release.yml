@@ -238,7 +238,7 @@ jobs:
 
           GitHub's attestation that this repository's release workflow built a file:
 
-              gh attestation verify FILE -R adamjeremy-sk/vermilion
+              gh attestation verify FILE -R adamjeremy-sk/Vermilion-Editor
 
           It needs a recent GitHub CLI (https://cli.github.com); Ubuntu's own `gh` is too old.
           EOF

@@ -304,7 +304,7 @@ void MainWindow::about() {
         window_, "program-name", "Vermilion Editor", "logo-icon-name", icon, "version",
         vermilion::version(), "comments", "A native Linux text and code editor.", "copyright",
         "Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)", "license-type", GTK_LICENSE_GPL_3_0,
-        "website", "https://github.com/adamjeremy-sk/vermilion", nullptr);
+        "website", "https://github.com/adamjeremy-sk/Vermilion-Editor", nullptr);
 }
 
 // One help window at a time: a second Help > Index brings the open one forward. The window is

@@ -17,7 +17,7 @@ Vermilion ships two editors, so it is compared twice, each time with editors of 
 | Spell checking | — | Yes | Yes | — | Yes |
 | Plugins | — | Yes | Yes | Yes | — |
 | Macros | — | — | — | Yes | Yes |
-| Made by | [Adam Hainstock](https://github.com/adamjeremy-sk/vermilion) | gedit Technology | The Xfce project | Don Ho and contributors | [Ingyu Kang](https://github.com/igkang00/CrimsonEditor) |
+| Made by | [Adam Hainstock](https://github.com/adamjeremy-sk/Vermilion-Editor) | gedit Technology | The Xfce project | Don Ho and contributors | [Ingyu Kang](https://github.com/igkang00/CrimsonEditor) |
 
 ## The IDE
 | | Vermilion (`vermilion-ide`) | Zed | Notepatra |
@@ -39,6 +39,6 @@ Vermilion ships two editors, so it is compared twice, each time with editors of 
 | llama.cpp monitor | Planned (0.4.0) | — | — |
 | Telemetry | — | Yes | — |
 | Paid plans | — | Yes | — |
-| Made by | [Adam Hainstock](https://github.com/adamjeremy-sk/vermilion) | Zed Industries | [singhpratech](https://github.com/singhpratech/notepatra) |
+| Made by | [Adam Hainstock](https://github.com/adamjeremy-sk/Vermilion-Editor) | Zed Industries | [singhpratech](https://github.com/singhpratech/notepatra) |
 
 A dash (—) means that the editor does not offer the feature, or that its own documentation does not mention it, while "Planned" gives the Vermilion version that should bring it. The versions come from each project's own repository, checked again at every documentation sweep: [gedit](https://gitlab.gnome.org/World/gedit/gedit), [Mousepad](https://gitlab.xfce.org/apps/mousepad), [Notepad++](https://github.com/notepad-plus-plus/notepad-plus-plus), [Crimson Editor](https://github.com/igkang00/CrimsonEditor), [Zed](https://github.com/zed-industries/zed) and [Notepatra](https://github.com/singhpratech/notepatra).

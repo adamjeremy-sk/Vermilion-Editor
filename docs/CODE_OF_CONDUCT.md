@@ -14,4 +14,4 @@ The maintainer moderates these spaces and may hide comments, lock or close conve
 
 ## Reporting
 
-To report a comment, an issue or a user, use the Report option in its menu on GitHub, which sends the report to GitHub's staff, who act under those guidelines. A security problem is not a conduct matter, so it goes through the [security policy](https://github.com/adamjeremy-sk/vermilion/blob/main/docs/SECURITY.md) instead.
+To report a comment, an issue or a user, use the Report option in its menu on GitHub, which sends the report to GitHub's staff, who act under those guidelines. A security problem is not a conduct matter, so it goes through the [security policy](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/SECURITY.md) instead.

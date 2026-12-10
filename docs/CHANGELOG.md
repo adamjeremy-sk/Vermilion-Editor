@@ -5,8 +5,7 @@
 
 ## 0.1.1 (2026-12-08)
 ### Changed
-- The project moved to a new repository, https://github.com/adamjeremy-sk/vermilion.
-- About, the manual page and the package link to the new address.
+- About, the manual page and the package linked to a new repository address, which is no longer public; the next release links here again.
 - The contributor documents moved into `docs/`.
 
 ## 0.1.0 (2026-12-08)
