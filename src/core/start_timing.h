@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// How long ago this process started, for the start-up lines of ARCHITECTURE.md 5, and the switch
+// How long ago this process started, for the start-up lines, and the switch
 // that turns the start-up warm-ups off for a measurement.
 
 #pragma once
@@ -33,7 +33,7 @@ std::optional<std::int64_t> ms_since_start(std::uint64_t ticks, long ticks_per_s
 // them cannot be read.
 std::optional<std::int64_t> process_age_ms();
 
-// A start-up line (ARCHITECTURE.md 5): "Start: " `what` " at " the age " ms", for example
+// A start-up line: "Start: " `what` " at " the age " ms", for example
 // "Start: first frame at 210 ms", or "Start: " `what` " at an unknown time" without an age.
 std::string start_line(std::string_view what, std::optional<std::int64_t> age_ms);
 

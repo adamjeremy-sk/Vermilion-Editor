@@ -32,14 +32,14 @@ protected:
 
 TEST_F(SourceLanguage, AnExtensionGivesItsLanguageWithOrWithoutAPath) {
     EXPECT_EQ(id_of("main.cpp"), "cpp");
-    EXPECT_EQ(id_of("/home/adam/Projects/vermilion-editor/src/ui/main.cpp"), "cpp");
+    EXPECT_EQ(id_of("/home/adam/Projects/vermilion/src/ui/main.cpp"), "cpp");
     EXPECT_EQ(id_of("../include/a.h"), "chdr");
     EXPECT_EQ(id_of("/tmp/README.md"), "markdown");
 }
 
 TEST_F(SourceLanguage, AWholeNameCountsWithOrWithoutAPath) {
     EXPECT_EQ(id_of("CMakeLists.txt"), "cmake");
-    EXPECT_EQ(id_of("/home/adam/Projects/vermilion-editor/CMakeLists.txt"), "cmake");
+    EXPECT_EQ(id_of("/home/adam/Projects/vermilion/CMakeLists.txt"), "cmake");
     EXPECT_EQ(id_of("/srv/app/Dockerfile"), "docker");
     EXPECT_EQ(id_of("/home/adam/.bashrc"), "sh");
     EXPECT_EQ(id_of("/home/adam/Projects/tool/meson.build"), "meson");

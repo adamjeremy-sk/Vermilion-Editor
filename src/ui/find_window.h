@@ -25,7 +25,7 @@ inline constexpr int kMaxFindSelectionChars = 256;
 // or more, or for a longer one. The main window and the diff window both open Find with it.
 std::optional<std::string> selected_find_text(GtkTextBuffer* buffer);
 
-// A small non-modal window over the main window (ARCHITECTURE.md 7.10; Adam's design talk of
+// A small non-modal window over the main window (Adam's design talk of
 // 2026-11-13). It holds no search state of its own: the text, the three checkboxes and the status
 // line live in the SearchController that the main window owns and that the Replace window will
 // share, so closing and reopening the window keeps the search. Everything runs on the main loop.

@@ -304,7 +304,7 @@ void MainWindow::about() {
         window_, "program-name", "Vermilion Editor", "logo-icon-name", icon, "version",
         vermilion::version(), "comments", "A native Linux text and code editor.", "copyright",
         "Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)", "license-type", GTK_LICENSE_GPL_3_0,
-        "website", "https://github.com/adamjeremy-sk/Vermilion-Editor", nullptr);
+        "website", "https://github.com/adamjeremy-sk/vermilion", nullptr);
 }
 
 // One help window at a time: a second Help > Index brings the open one forward. The window is
@@ -315,7 +315,7 @@ void MainWindow::show_help() {
         return;
     }
     // A manual that the warm-up has not read yet is read now (a few milliseconds), so the window
-    // opens with its pages and Contents (ARCHITECTURE.md 5).
+    // opens with its pages and Contents.
     manual_.load_now();
     GtkApplication* app = gtk_window_get_application(window_); // borrowed
     help_ = std::make_unique<HelpWindow>(app, window_, manual_);

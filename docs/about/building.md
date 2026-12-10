@@ -16,7 +16,7 @@ Besides the unit and display tests, `ctest` runs the repository checks, each a s
 | `EarlyOptions.Vermilion`, `MakeDefault.Vermilion` | The options answered before the window opens, and the default-program options |
 | `InstallScript.Home`, `PpaUpload.DryRun` | The `.tar.gz` installer in a home folder of its own, and the three source packages |
 
-A check whose tool is unavailable (clang-format 18, binutils, `desktop-file-utils`, `appstream`, `dpkg-dev`, debhelper, git) is skipped rather than failed, and a test that needs a display skips itself when there is none. Section 4 of [ARCHITECTURE.md](../ARCHITECTURE.md) describes every check in detail.
+A check whose tool is unavailable (clang-format 18, binutils, `desktop-file-utils`, `appstream`, `dpkg-dev`, debhelper, git) is skipped rather than failed, and a test that needs a display skips itself when there is none.
 
 ## CI
 GitHub Actions repeats the same build and every test on clean installations of Ubuntu 24.04, 26.04 and 26.10 for each push to `main`, `gate/**` and `release/**`, and for each pull request into one of those branches, running the display tests under a virtual X server with a session bus of their own, so that a test that skips for lack of a display fails the run. A second job builds the Debian package on 26.10 and fails on any compiler warning, and a third, on pull requests only, checks that every commit carries its author's sign-off. A gate branch reuses the compiled objects of its previous run, a push that changes only documentation runs nothing, and a pushed `v*` tag drafts a GitHub release with its installation files.
@@ -29,5 +29,5 @@ Vermilion logs through GLib under the domain `vermilion`, with every secret mask
 
 ## Other notes
 - `rsvg-convert`, from the package `librsvg2-bin`, renders the icons from the SVG masters in `res/vedt/`, and CMake stops at configure with the package's name when it is missing.
-- `tools/ctxmon_oracle.py` regenerates the expected values of the ctxmon tests from the Python original, although the build itself needs no Python and the script goes away at gate M6.1.
-- The project is developed in CLion, and git ignores `build/`, `cmake-build-*/`, `.idea/` and `evidence/`.
+- `tools/ctxmon_oracle.py` regenerates the expected values of the ctxmon tests from ctxmon's Python original, which only the maintainer holds; the build needs no Python, and the script goes away at gate M6.1.
+- Git ignores `build/` and `evidence/`, and also `cmake-build-*/` and `.idea/`, the folders an IDE such as CLion leaves behind.

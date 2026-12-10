@@ -9,7 +9,7 @@ export LC_ALL=C
 # With no files it checks every .cpp, .h and .sh file under src, tests and tools. The header
 # rule, after an optional #! line and in the file's comment mark (# for .sh, // for the rest):
 # the SPDX line, then Adam's copyright line, then up to four more copyright lines in the form
-# Copyright (C) <year> <name> (@<handle>), then the AUTHORS.md line only after the fifth, then
+# Copyright (C) <year> <name> (@<handle>), then the docs/AUTHORS.md line only after the fifth, then
 # the purpose comment. Exit: 0; 1 for a bad header, a missing purpose comment or a file over its
 # limit; 2 for a missing file.
 
@@ -21,7 +21,7 @@ else
 fi
 
 # Checks the header of $1 and prints its one message when the rule fails. The rule, in order:
-# the SPDX line; Adam's line; up to four more copyright lines; the AUTHORS.md line, only after
+# the SPDX line; Adam's line; up to four more copyright lines; the docs/AUTHORS.md line, only after
 # the fifth; then the purpose comment.
 check_header() {
   local f=$1
@@ -35,7 +35,7 @@ check_header() {
   local spdx="$mark SPDX-License-Identifier: GPL-3.0-or-later"
   local adam="^$mark Copyright \\(C\\) [0-9]{4} Adam Hainstock \\(@adamjeremy-sk\\)\$"
   local other="^$mark Copyright \\(C\\) [0-9]{4} [^ ()@]([^()@]*[^ ()@])? \\(@[A-Za-z0-9]+(-[A-Za-z0-9]+)*\\)\$"
-  local further="$mark Further copyright holders: see AUTHORS.md"
+  local further="$mark Further copyright holders: see docs/AUTHORS.md"
   local purpose="^$mark [^ ]"
   local line n=1
   line=${head[0]-}
@@ -60,7 +60,7 @@ check_header() {
     if [[ $line =~ $other ]]; then
       copyrights=$((copyrights + 1))
       if [ "$copyrights" -gt 5 ]; then
-        printf 'BAD-HEADER %s:%d: more than five copyright lines (list the others in AUTHORS.md)\n' "$f" "$n"
+        printf 'BAD-HEADER %s:%d: more than five copyright lines (list the others in docs/AUTHORS.md)\n' "$f" "$n"
         return
       fi
       continue
@@ -69,14 +69,14 @@ check_header() {
   done
   if [ "$line" = "$further" ]; then
     if [ "$copyrights" -lt 5 ]; then
-      printf 'BAD-HEADER %s:%d: the AUTHORS.md line before the fifth copyright line\n' "$f" "$n"
+      printf 'BAD-HEADER %s:%d: the docs/AUTHORS.md line before the fifth copyright line\n' "$f" "$n"
       return
     fi
     n=$((n + 1))
     line=${head[n - 1]-}
   fi
   if [[ $line =~ $other ]]; then
-    printf 'BAD-HEADER %s:%d: more than five copyright lines (list the others in AUTHORS.md)\n' "$f" "$n"
+    printf 'BAD-HEADER %s:%d: more than five copyright lines (list the others in docs/AUTHORS.md)\n' "$f" "$n"
     return
   fi
   case "$line" in

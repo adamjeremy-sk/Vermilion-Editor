@@ -16,11 +16,9 @@ on:
       - '*.md'
       - 'docs/*.md'
       - 'docs/about/**'
-      - 'docs/readability/**'
-      - 'docs/milestones/**'
-      - 'docs/requirements/**'
   pull_request:
-    # A contributed feature comes as a pull request into a gate branch of its own (CONTRIBUTING.md).
+    # A contributed feature comes as a pull request into a gate branch of its own
+    # (docs/CONTRIBUTING.md).
     branches: [main, 'gate/**', 'release/**']
 
 permissions:
@@ -180,7 +178,7 @@ jobs:
 
   signoff:
     # Every commit of a pull request, merges aside, carries its author's sign-off (the Developer
-    # Certificate of Origin, CONTRIBUTING.md); the commits up to c648010 came before the rule.
+    # Certificate of Origin, docs/CONTRIBUTING.md).
     if: github.event_name == 'pull_request'
     name: Sign-off
     runs-on: ubuntu-24.04
@@ -194,5 +192,4 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          ANCHOR_SHA: c64801009daebfb44dac121ed7ce13aae0be53d8
-        run: tools/check_signoff.sh . "$BASE_SHA" "$HEAD_SHA" "$ANCHOR_SHA"
+        run: tools/check_signoff.sh . "$BASE_SHA" "$HEAD_SHA"

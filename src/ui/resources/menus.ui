@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) -->
-<!-- Menu bar of the main window: only commands whose feature exists (ARCHITECTURE.md 7.10). -->
+<!-- Menu bar of the main window: only commands whose feature exists. -->
 <interface>
   <menu id="menubar">
     <submenu>

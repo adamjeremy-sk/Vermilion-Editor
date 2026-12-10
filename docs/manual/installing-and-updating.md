@@ -11,7 +11,7 @@ the package:
 - `sudo apt install vermilion`
 
 ## From a .deb file
-Every release on the project's GitHub page, `github.com/adamjeremy-sk/Vermilion-Editor`, offers a file named like
+Every release on the project's GitHub page, `github.com/adamjeremy-sk/vermilion`, offers a file named like
 `vermilion-0.1.0-amd64.deb`, which `sudo apt install ./vermilion-0.1.0-amd64.deb` installs on each of these releases,
 together with every library it needs. During the installation the package asks "Keep Vermilion updated via apt through
 its PPA?": Yes, the default, adds the PPA and its signing key, trusted exclusively for this repository, whereas No adds

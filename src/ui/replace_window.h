@@ -17,8 +17,8 @@
 
 namespace vermilion::ui {
 
-// A small non-modal window over the main window, like the Find window (ARCHITECTURE.md 7.10;
-// Adam's design talk of 2026-11-13, topic 5). It holds no search state of its own: the search
+// A small non-modal window over the main window, like the Find window (Adam's design talk of
+// 2026-11-13, topic 5). It holds no search state of its own: the search
 // text, the three checkboxes and the status line live in the SearchController, the replacement
 // text and the scope in the ReplaceController; both belong to the main window and outlive this
 // object. Only one of the Find and Replace windows is open at a time, and the controller has one
