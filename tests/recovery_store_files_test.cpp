@@ -143,6 +143,21 @@ TEST_F(RecoveryStoreTest, ReadRefusesAFileOverTheLimitAndAcceptsOneAtTheLimit) {
     EXPECT_FALSE(light().read("over").is_ok());
 }
 
+// The limit is the largest copy the writer makes, 100,000,000 characters of at most 4 bytes and
+// the longest header, so a file of 512 MiB is refused for its size before any of it is read
+// (LB-13).
+TEST_F(RecoveryStoreTest, ReadRefusesAFileLargerThanTheWriterMakes) {
+    EXPECT_EQ(vermilion::kRecoveryMaxFileBytes, std::uint64_t{400032768});
+    make_folder();
+    put_sparse_copy(in_folder("big.vrec"), std::uint64_t{1} << 29);
+    Result<vermilion::RecoveryParse> header = light().read_header("big");
+    ASSERT_FALSE(header.is_ok());
+    EXPECT_EQ(header.error().message, "too large");
+    Result<vermilion::RecoveryCopy> copy = light().read("big");
+    ASSERT_FALSE(copy.is_ok());
+    EXPECT_EQ(copy.error().message, "too large");
+}
+
 // Reading the header of a copy as large as the limit takes a few kilobytes, not the whole file.
 TEST_F(RecoveryStoreTest, ReadHeaderReadsOnlyTheHeader) {
     if (kUnderSanitizer) {
