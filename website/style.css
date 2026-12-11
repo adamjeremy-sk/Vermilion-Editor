@@ -90,6 +90,11 @@ a:visited {
   font-size: 15px;
 }
 
+/* The tagline's two halves: on a narrow screen it wraps at the comma only. */
+.top .tagline span {
+  white-space: nowrap;
+}
+
 /* The strip of links under the header, separated by bars. */
 .strip {
   background: var(--ink);
