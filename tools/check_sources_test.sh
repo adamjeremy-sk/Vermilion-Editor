@@ -91,6 +91,7 @@ nopurpose() {
   expect "$4" "$(run "$1")" "$(one "$1" "$2" "MISSING-PURPOSE $1:$3" 0 1 1)"
 }
 
+# REUSE-IgnoreStart
 spdx='// SPDX-License-Identifier: GPL-3.0-or-later'
 adam='// Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)'
 purpose='// Says what the file is for.'
@@ -199,6 +200,7 @@ put block.cpp "$spdx" "$adam" '/* Says what. */'
 nopurpose block.cpp 3 3 'a block comment'
 put markp.sh '# SPDX-License-Identifier: GPL-3.0-or-later' "${adam/\/\//#}" "$purpose"
 nopurpose markp.sh 3 3 'a script with a purpose comment of C++'
+# REUSE-IgnoreEnd
 put indent2.cpp "$spdx" "$adam" "  $c1" "$purpose"
 nopurpose indent2.cpp 4 3 'a copyright line with spaces before its comment mark'
 put lastp.cpp "$spdx" "$adam" "$c1" "$c2" "$c3" "$c4" "$further" 'int x;'

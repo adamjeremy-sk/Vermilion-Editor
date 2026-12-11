@@ -138,4 +138,23 @@ std::optional<std::string> apply_revert(const std::string& mimeapps_text,
                                         const std::vector<RevertStep>& steps,
                                         const std::string& own_id);
 
+// The text of the user's mimeapps.list once --make-default has made `own_id` the default of each
+// type of kDefaultTypes, in that order, as GIO did (LB-8): `own_id` alone as the type's default
+// (with_default), at the end of the type's added associations unless it is there already
+// (with_association), and out of its removed associations (without_removed_association).
+// Comments, other groups and other types stay, and a second run gives its text back unchanged.
+// nullopt when the text is not a key file.
+std::optional<std::string> apply_make_default(const std::string& mimeapps_text,
+                                              const std::string& own_id);
+
+// How many types of kDefaultTypes GIO gives as `own_id` once apply_make_default's text is the
+// user's mimeapps.list. `desktop_lists` holds the choices of the user's desktop-specific files
+// (desktop_mimeapps_names, each read with read_default_choices), in order: GIO reads them first.
+// For each type, the IDs these lists give it are taken in order, and the first that is `own_id`, or
+// that `installed` says is there, decides; when none decides, the type has `own_id`. `installed`
+// is asked only about IDs other than `own_id` that come before the decision.
+int defaults_after_make_default(const std::vector<DefaultChoices>& desktop_lists,
+                                const std::string& own_id,
+                                const std::function<bool(const std::string&)>& installed);
+
 } // namespace vermilion

@@ -5,6 +5,7 @@
 set -u -o pipefail
 export LC_ALL=C
 
+# REUSE-IgnoreStart
 # Usage: check_sources.sh [FILE...]
 # With no files it checks every .cpp, .h and .sh file under src, tests and tools. The header
 # rule, after an optional #! line and in the file's comment mark (# for .sh, // for the rest):
@@ -91,6 +92,7 @@ check_header() {
     printf 'MISSING-PURPOSE %s:%d\n' "$f" "$n"
   fi
 }
+# REUSE-IgnoreEnd
 
 checked=0
 bad_header=0

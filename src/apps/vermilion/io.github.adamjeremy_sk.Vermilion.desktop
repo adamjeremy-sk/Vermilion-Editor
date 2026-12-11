@@ -10,6 +10,7 @@ Exec=vermilion %F
 Icon=io.github.adamjeremy_sk.Vermilion
 Terminal=false
 Categories=Utility;TextEditor;GTK;
+Keywords=Text;Editor;Plain text;Code;Source code;Programming;Write;
 MimeType=text/plain;application/x-zerosize;
 StartupNotify=true
 StartupWMClass=vermilion

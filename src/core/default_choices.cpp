@@ -6,6 +6,7 @@
 
 #include <glib.h>
 
+#include <cstddef>
 #include <memory>
 
 namespace {
@@ -116,6 +117,73 @@ std::optional<std::string> without_default(const std::string& mimeapps_text, std
 std::optional<std::string> without_association(const std::string& mimeapps_text,
                                                std::string_view type, std::string_view desktop_id) {
     return without_id(mimeapps_text, kAddedAssociationsGroup, type, desktop_id);
+}
+
+std::optional<std::string> without_removed_association(const std::string& mimeapps_text,
+                                                       std::string_view type,
+                                                       std::string_view desktop_id) {
+    return without_id(mimeapps_text, kRemovedAssociationsGroup, type, desktop_id);
+}
+
+std::optional<std::string> with_association(const std::string& mimeapps_text, std::string_view type,
+                                            std::string_view desktop_id) {
+    const GKeyFileFlags flags =
+        static_cast<GKeyFileFlags>(G_KEY_FILE_KEEP_COMMENTS | G_KEY_FILE_KEEP_TRANSLATIONS);
+    KeyFile key_file = load_key_file(mimeapps_text, flags);
+    if (!key_file) {
+        return std::nullopt;
+    }
+    const std::string type_key(type);
+    const std::string id(desktop_id);
+    gsize count = 0;
+    g_auto(GStrv) ids = g_key_file_get_string_list(key_file.get(), kAddedAssociationsGroup,
+                                                   type_key.c_str(), &count, nullptr);
+    std::vector<const char*> list;
+    if (ids != nullptr) {
+        for (gsize i = 0; i < count; ++i) {
+            if (std::string_view(ids[i]) == desktop_id) {
+                return mimeapps_text;
+            }
+            list.push_back(ids[i]);
+        }
+    }
+    list.push_back(id.c_str());
+    g_key_file_set_string_list(key_file.get(), kAddedAssociationsGroup, type_key.c_str(),
+                               list.data(), list.size());
+    gsize length = 0;
+    g_autofree char* data = g_key_file_to_data(key_file.get(), &length, nullptr);
+    return std::string(data, length);
+}
+
+std::vector<std::string> desktop_mimeapps_names(std::string_view xdg_current_desktop) {
+    std::vector<std::string> names;
+    std::size_t start = 0;
+    while (true) {
+        const std::size_t colon = xdg_current_desktop.find(':', start);
+        const std::string_view part = colon == std::string_view::npos
+                                          ? xdg_current_desktop.substr(start)
+                                          : xdg_current_desktop.substr(start, colon - start);
+        bool safe = !part.empty();
+        std::string lower;
+        lower.reserve(part.size());
+        for (char c : part) {
+            const unsigned char uc = static_cast<unsigned char>(c);
+            if (g_ascii_isalnum(uc) || c == '-' || c == '_') {
+                lower += static_cast<char>(g_ascii_tolower(uc));
+            } else {
+                safe = false;
+                break;
+            }
+        }
+        if (safe) {
+            names.emplace_back(lower + "-mimeapps.list");
+        }
+        if (colon == std::string_view::npos) {
+            break;
+        }
+        start = colon + 1;
+    }
+    return names;
 }
 
 std::optional<std::string> with_default(const std::string& mimeapps_text, std::string_view type,

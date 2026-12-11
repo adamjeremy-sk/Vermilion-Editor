@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Implementation of --make-default and --revert-default through GIO.
+// Implementation of --make-default and --revert-default: mimeapps.list edited as text, GIO asked.
 
 #include "core/default_apps.h"
 
@@ -14,6 +14,7 @@
 
 #include "core/default_choices.h"
 #include "core/default_messages.h"
+#include "core/file_rewrite.h"
 #include "core/last_tabs.h"
 #include "core/make_default.h"
 #include "core/settings_file.h"
@@ -61,6 +62,26 @@ int defaults_now(const std::string& own_id) {
     return count;
 }
 
+// The choices of the user's desktop-specific mimeapps.list files, in the order
+// desktop_mimeapps_names() gives over XDG_CURRENT_DESKTOP; a file that is missing or cannot be read
+// gives no choices.
+std::vector<DefaultChoices> desktop_lists() {
+    std::vector<DefaultChoices> lists;
+    const char* desktop = g_getenv("XDG_CURRENT_DESKTOP");
+    const std::string_view xdg = desktop != nullptr ? desktop : "";
+    for (const std::string& name : desktop_mimeapps_names(xdg)) {
+        g_autofree char* path = g_build_filename(g_get_user_config_dir(), name.c_str(), nullptr);
+        std::string error;
+        const std::optional<std::string> text = read_text(std::string(path), error);
+        if (text.has_value()) {
+            lists.push_back(read_default_choices(*text));
+        } else {
+            lists.emplace_back();
+        }
+    }
+    return lists;
+}
+
 } // namespace
 
 std::string user_mimeapps_path() {
@@ -70,8 +91,7 @@ std::string user_mimeapps_path() {
 
 DefaultsOutcome make_default(const std::string& own_id, const char* group) {
     DefaultsOutcome outcome;
-    AppInfo own = find_app(own_id);
-    if (own == nullptr) {
+    if (find_app(own_id) == nullptr) {
         outcome.err = not_installed_message(own_id);
         outcome.status = 1;
         return outcome;
@@ -81,6 +101,12 @@ DefaultsOutcome make_default(const std::string& own_id, const char* group) {
     const std::optional<std::string> text = read_text(path, error);
     if (!text.has_value()) {
         outcome.err = error;
+        outcome.status = 1;
+        return outcome;
+    }
+    const std::optional<std::string> edited = apply_make_default(*text, own_id);
+    if (!edited.has_value()) {
+        outcome.err = "Could not read " + path + ": it is not a valid mimeapps.list\n";
         outcome.status = 1;
         return outcome;
     }
@@ -96,17 +122,19 @@ DefaultsOutcome make_default(const std::string& own_id, const char* group) {
         return outcome;
     }
     const int before = defaults_now(own_id);
-    for (std::string_view type : kDefaultTypes) {
-        const std::string name(type);
-        g_autoptr(GError) failure = nullptr;
-        if (!g_app_info_set_as_default_for_type(G_APP_INFO(own.get()), name.c_str(), &failure)) {
-            outcome.err +=
-                "Could not make Vermilion the default for " + name + ": " + failure->message + "\n";
+    if (*edited != *text) {
+        g_mkdir_with_parents(g_get_user_config_dir(), 0700);
+        const Status written = rewrite_file(path, *edited);
+        if (!written) {
+            outcome.err = "Could not write " + path + ": " + written.error().message + "\n";
             outcome.status = 1;
+            return outcome;
         }
     }
-    outcome.out =
-        make_default_report(before, defaults_now(own_id), static_cast<int>(kDefaultTypes.size()));
+    // GIO is not asked again: it would still answer from the file as it read it.
+    const int after = defaults_after_make_default(
+        desktop_lists(), own_id, [](const std::string& id) { return find_app(id) != nullptr; });
+    outcome.out = make_default_report(before, after, static_cast<int>(kDefaultTypes.size()));
     return outcome;
 }
 
@@ -130,10 +158,9 @@ DefaultsOutcome revert_default(const std::string& own_id, const char* group) {
     // so no steps: the text as it is.
     const std::string edited = apply_revert(*text, steps, own_id).value_or(*text);
     if (edited != *text) {
-        g_autoptr(GError) failure = nullptr;
-        if (!g_file_set_contents(path.c_str(), edited.data(), static_cast<gssize>(edited.size()),
-                                 &failure)) {
-            outcome.err = "Could not write " + path + ": " + failure->message + "\n";
+        const Status written = rewrite_file(path, edited);
+        if (!written) {
+            outcome.err = "Could not write " + path + ": " + written.error().message + "\n";
             outcome.status = 1;
             return outcome;
         }

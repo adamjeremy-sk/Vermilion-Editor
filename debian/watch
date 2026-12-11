@@ -1,0 +1,7 @@
+# Where uscan looks for a newer release: the source tarball of each GitHub release, the same bytes
+# as the orig tarball of the PPA's upload (tools/source_tarball.sh). A pre-release's version, as in
+# its file name (0.2.0-alpha1), becomes the package's form (0.2.0~alpha1).
+version=4
+opts="searchmode=plain, uversionmangle=s/-(alpha|beta|rc)/~$1/, filenamemangle=s%.*/vermilion-(.+)-source\.tar\.gz%vermilion-$1.tar.gz%" \
+  https://api.github.com/repos/adamjeremy-sk/Vermilion-Editor/releases?per_page=50 \
+  https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v[^/]+/vermilion-(\d[\d.]*(?:-(?:alpha|beta|rc)\d+)?)-source\.tar\.gz

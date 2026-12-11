@@ -4,6 +4,8 @@
 
 #include "core/make_default.h"
 
+#include <utility>
+
 namespace vermilion {
 namespace {
 
@@ -133,6 +135,59 @@ std::optional<std::string> apply_revert(const std::string& mimeapps_text,
         }
     }
     return text;
+}
+
+std::optional<std::string> apply_make_default(const std::string& mimeapps_text,
+                                              const std::string& own_id) {
+    std::string text = mimeapps_text;
+    for (std::string_view type : kDefaultTypes) {
+        std::optional<std::string> edited = with_default(text, type, own_id);
+        if (edited.has_value()) {
+            edited = with_association(*edited, type, own_id);
+        }
+        if (edited.has_value()) {
+            edited = without_removed_association(*edited, type, own_id);
+        }
+        if (!edited.has_value()) {
+            return std::nullopt;
+        }
+        text = std::move(*edited);
+    }
+    return text;
+}
+
+int defaults_after_make_default(const std::vector<DefaultChoices>& desktop_lists,
+                                const std::string& own_id,
+                                const std::function<bool(const std::string&)>& installed) {
+    int count = 0;
+    for (std::string_view type : kDefaultTypes) {
+        bool own = true;
+        bool decided = false;
+        for (const DefaultChoices& list : desktop_lists) {
+            const auto it = list.find(type);
+            if (it == list.end()) {
+                continue;
+            }
+            for (const std::string& id : it->second) {
+                if (id == own_id) {
+                    decided = true;
+                    break;
+                }
+                if (installed(id)) {
+                    own = false;
+                    decided = true;
+                    break;
+                }
+            }
+            if (decided) {
+                break;
+            }
+        }
+        if (own) {
+            ++count;
+        }
+    }
+    return count;
 }
 
 } // namespace vermilion

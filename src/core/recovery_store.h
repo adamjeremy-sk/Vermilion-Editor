@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "core/recovery_file.h"
+#include "core/recovery_schedule.h"
 #include "core/result.h"
 
 namespace vermilion {
@@ -27,9 +28,11 @@ const char* recovery_program_name(RecoveryProgram program);
 inline constexpr std::size_t kRecoveryMaxIdBytes = 64;
 inline constexpr std::string_view kRecoverySuffix = ".vrec";
 
-// A file larger than this is not a copy this program wrote (the largest document that gets
-// copies is 100,000,000 characters, at most 4 bytes each, plus a header) and is never read.
-inline constexpr std::uint64_t kRecoveryMaxFileBytes = std::uint64_t{1} << 30;
+// A file larger than this is not a copy this program wrote and is never read: the largest
+// document that gets copies has kRecoveryCeilingChars characters of at most 4 bytes each, and a
+// header is at most kRecoveryMaxHeaderBytes (LB-13).
+inline constexpr std::uint64_t kRecoveryMaxFileBytes =
+    kRecoveryCeilingChars * 4 + kRecoveryMaxHeaderBytes;
 
 // A copy is written to a temporary file in the same folder first: this prefix and six random
 // characters. A crash during a write can leave one behind.

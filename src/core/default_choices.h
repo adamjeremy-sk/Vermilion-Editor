@@ -21,6 +21,10 @@ inline constexpr const char* kDefaultApplicationsGroup = "Default Applications";
 // makes a type's default there too, and falls back to this list when the type has no default.
 inline constexpr const char* kAddedAssociationsGroup = "Added Associations";
 
+// The group of mimeapps.list that lists the programs taken away from a type. GIO takes the program
+// it makes a type's default out of it.
+inline constexpr const char* kRemovedAssociationsGroup = "Removed Associations";
+
 // For each type, the desktop IDs listed for it, in order (GIO opens with the first one that is
 // installed). std::less<> lets a std::string_view look a type up.
 using DefaultChoices = std::map<std::string, std::vector<std::string>, std::less<>>;
@@ -46,6 +50,27 @@ std::optional<std::string> without_default(const std::string& mimeapps_text, std
 // As without_default, for the list of `type` in kAddedAssociationsGroup.
 std::optional<std::string> without_association(const std::string& mimeapps_text,
                                                std::string_view type, std::string_view desktop_id);
+
+// As without_default, for the list of `type` in kRemovedAssociationsGroup.
+std::optional<std::string> without_removed_association(const std::string& mimeapps_text,
+                                                       std::string_view type,
+                                                       std::string_view desktop_id);
+
+// The text of a mimeapps.list in which the list of `type` in kAddedAssociationsGroup holds
+// `desktop_id`: added at the end of the list (where GIO adds the program it makes a type's
+// default), the key and the group added when they are missing; a value GLib cannot read counts as
+// an empty list. Comments, other groups and other keys stay. When the list already holds
+// `desktop_id`, the text comes back unchanged, byte for byte. nullopt when the text is not a key
+// file.
+std::optional<std::string> with_association(const std::string& mimeapps_text, std::string_view type,
+                                            std::string_view desktop_id);
+
+// The names of the user's desktop-specific mimeapps.list files, which GIO reads before
+// mimeapps.list in the same folder: "<desktop>-mimeapps.list" for each name in
+// `xdg_current_desktop` (the value of XDG_CURRENT_DESKTOP, names separated by ':'), in order and in
+// lower case. A name that is empty or holds anything but ASCII letters, digits, '-' and '_' is
+// skipped, as GIO skips it.
+std::vector<std::string> desktop_mimeapps_names(std::string_view xdg_current_desktop);
 
 // The text of a mimeapps.list in which `desktop_id` is the default of `type`: the key of `type` in
 // kDefaultApplicationsGroup holds `desktop_id` alone ("type=id", as GIO writes it), and the group

@@ -12,17 +12,17 @@ the package:
 
 ## From a .deb file
 Every release on the project's GitHub page, `github.com/adamjeremy-sk/Vermilion-Editor`, offers a file named like
-`vermilion-0.1.0-amd64.deb`, which `sudo apt install ./vermilion-0.1.0-amd64.deb` installs on each of these releases,
+`vermilion-0.1.3-amd64.deb`, which `sudo apt install ./vermilion-0.1.3-amd64.deb` installs on each of these releases,
 together with every library it needs. During the installation the package asks "Keep Vermilion updated via apt through
 its PPA?": Yes, the default, adds the PPA and its signing key, trusted exclusively for this repository, whereas No adds
 nothing, and `sudo dpkg-reconfigure vermilion` repeats the question later. When the PPA is already among your software
 sources, or on a release that the PPA does not build for, the package asks nothing and adds nothing.
 
 ## From the .tar.gz folder
-The file named like `vermilion-0.1.0-linux-x86_64.tar.gz` contains the program with its menu entry, icons and manual
+The file named like `vermilion-0.1.3-linux-x86_64.tar.gz` contains the program with its menu entry, icons and manual
 page, and its installation script copies everything into your home folder without requiring a password:
-- `tar -xzf vermilion-0.1.0-linux-x86_64.tar.gz`
-- `vermilion-0.1.0/install.sh`
+- `tar -xzf vermilion-0.1.3-linux-x86_64.tar.gz`
+- `vermilion-0.1.3/install.sh`
 
 The script first verifies that the program actually runs on your system, and when it cannot, it names what is missing,
 such as a library together with the package that provides it, and installs nothing. Otherwise it copies the files into

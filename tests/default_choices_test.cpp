@@ -230,3 +230,108 @@ TEST(WithDefault, TextThatIsNotAKeyFileIsRefused) {
     EXPECT_EQ(with_default("this is not [ a key file\n", "text/plain", "gedit.desktop"),
               std::nullopt);
 }
+
+TEST(DefaultChoicesNames, TheRemovedAssociationsGroup) {
+    EXPECT_STREQ(vermilion::kRemovedAssociationsGroup, "Removed Associations");
+}
+
+TEST(WithAssociation, TheProgramGoesAtTheEndOfTheList) {
+    const std::string text = "# my own note\n"
+                             "[Added Associations]\n"
+                             "text/plain=gedit.desktop;mousepad.desktop;\n"
+                             "text/css=a.desktop;\n";
+    EXPECT_EQ(vermilion::with_association(text, "text/plain", kOwn),
+              std::optional<std::string>("# my own note\n"
+                                         "[Added Associations]\n"
+                                         "text/plain=gedit.desktop;mousepad.desktop;"
+                                         "io.github.adamjeremy_sk.Vermilion.desktop;\n"
+                                         "text/css=a.desktop;\n"));
+}
+
+TEST(WithAssociation, TheKeyAndTheGroupAreAddedWhenMissing) {
+    EXPECT_EQ(
+        vermilion::with_association("[Added Associations]\ntext/css=a.desktop;\n", "text/plain",
+                                    kOwn),
+        std::optional<std::string>("[Added Associations]\n"
+                                   "text/css=a.desktop;\n"
+                                   "text/plain=io.github.adamjeremy_sk.Vermilion.desktop;\n"));
+    EXPECT_EQ(
+        vermilion::with_association("[Default Applications]\ntext/plain=gedit.desktop\n",
+                                    "text/plain", kOwn),
+        std::optional<std::string>("[Default Applications]\n"
+                                   "text/plain=gedit.desktop\n"
+                                   "\n"
+                                   "[Added Associations]\n"
+                                   "text/plain=io.github.adamjeremy_sk.Vermilion.desktop;\n"));
+    EXPECT_EQ(
+        vermilion::with_association("", "text/plain", kOwn),
+        std::optional<std::string>("[Added Associations]\n"
+                                   "text/plain=io.github.adamjeremy_sk.Vermilion.desktop;\n"));
+}
+
+TEST(WithAssociation, AProgramAlreadyListedLeavesTheTextAsItWas) {
+    const std::string spaced =
+        "[Added Associations]\n"
+        "text/plain = gedit.desktop;io.github.adamjeremy_sk.Vermilion.desktop;"
+        "b.desktop;\n";
+    EXPECT_EQ(vermilion::with_association(spaced, "text/plain", kOwn),
+              std::optional<std::string>(spaced));
+}
+
+TEST(WithAssociation, OnlyAWholeIdCountsAsListed) {
+    EXPECT_EQ(
+        vermilion::with_association(
+            "[Added Associations]\ntext/plain=io.github.adamjeremy_sk.Vermilion.desktop.old;\n",
+            "text/plain", kOwn),
+        std::optional<std::string>("[Added Associations]\n"
+                                   "text/plain=io.github.adamjeremy_sk.Vermilion.desktop.old;"
+                                   "io.github.adamjeremy_sk.Vermilion.desktop;\n"));
+}
+
+TEST(WithAssociation, AValueThatCannotBeReadIsReplaced) {
+    EXPECT_EQ(
+        vermilion::with_association("[Added Associations]\ntext/plain=bad\\qescape;\n",
+                                    "text/plain", kOwn),
+        std::optional<std::string>("[Added Associations]\n"
+                                   "text/plain=io.github.adamjeremy_sk.Vermilion.desktop;\n"));
+}
+
+TEST(WithAssociation, TextThatIsNotAKeyFileIsRefused) {
+    EXPECT_EQ(vermilion::with_association("not [ a key file", "text/plain", kOwn), std::nullopt);
+}
+
+TEST(WithoutRemovedAssociation, TheEditorLeavesTheRemovedList) {
+    const std::string text = "[Removed Associations]\n"
+                             "text/plain=io.github.adamjeremy_sk.Vermilion.desktop;gedit.desktop;\n"
+                             "text/css=io.github.adamjeremy_sk.Vermilion.desktop;\n";
+    EXPECT_EQ(vermilion::without_removed_association(text, "text/plain", kOwn),
+              std::optional<std::string>("[Removed Associations]\n"
+                                         "text/plain=gedit.desktop;\n"
+                                         "text/css=io.github.adamjeremy_sk.Vermilion.desktop;\n"));
+    EXPECT_EQ(vermilion::without_removed_association(text, "text/css", kOwn),
+              std::optional<std::string>(
+                  "[Removed Associations]\n"
+                  "text/plain=io.github.adamjeremy_sk.Vermilion.desktop;gedit.desktop;\n"));
+}
+
+TEST(WithoutRemovedAssociation, OnlyTheRemovedListIsTouched) {
+    const std::string added = "[Added Associations]\ntext/plain=" + std::string(kOwn) + ";\n";
+    EXPECT_EQ(vermilion::without_removed_association(added, "text/plain", kOwn),
+              std::optional<std::string>(added));
+    EXPECT_EQ(vermilion::without_removed_association("not [ a key file", "text/plain", kOwn),
+              std::nullopt);
+}
+
+TEST(DesktopMimeappsNames, EachDesktopInOrderAndInLowerCase) {
+    EXPECT_EQ(vermilion::desktop_mimeapps_names("ubuntu:GNOME"),
+              (Ids{"ubuntu-mimeapps.list", "gnome-mimeapps.list"}));
+    EXPECT_EQ(vermilion::desktop_mimeapps_names("XFCE"), (Ids{"xfce-mimeapps.list"}));
+    EXPECT_EQ(vermilion::desktop_mimeapps_names("X-Cinnamon"), (Ids{"x-cinnamon-mimeapps.list"}));
+}
+
+TEST(DesktopMimeappsNames, EmptyAndUnsafeNamesAreSkipped) {
+    EXPECT_EQ(vermilion::desktop_mimeapps_names(""), Ids{});
+    EXPECT_EQ(vermilion::desktop_mimeapps_names("::KDE:"), (Ids{"kde-mimeapps.list"}));
+    EXPECT_EQ(vermilion::desktop_mimeapps_names("../up:a/b:x y:.:ok_1-2"),
+              (Ids{"ok_1-2-mimeapps.list"}));
+}

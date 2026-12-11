@@ -14,7 +14,8 @@ own=$(basename "$entry")
 root=$(mktemp -d) || exit 2
 trap 'rm -rf "$root"' EXIT
 
-# A home of its own: GIO reads and writes only here, with no display and the desktop "Test".
+# A home of its own: GIO reads and the program writes only here, with no display and the desktop
+# "Test".
 export HOME="$root/home" XDG_CONFIG_HOME="$root/config" XDG_DATA_HOME="$root/data"
 export XDG_STATE_HOME="$root/state" XDG_CACHE_HOME="$root/cache" XDG_DATA_DIRS="$root/system"
 export XDG_CONFIG_DIRS="$root/system-config" XDG_CURRENT_DESKTOP=Test GIO_USE_VFS=local
@@ -33,6 +34,12 @@ state="$XDG_STATE_HOME/vermilion/state.ini"
 # The user's own choices for two types, and a desktop-specific one that wins for a third.
 printf '[Default Applications]\ntext/plain=gedit.desktop\ntext/x-python=mousepad.desktop\n' >"$list"
 printf '[Default Applications]\ntext/css=mousepad.desktop\n' >"$XDG_CONFIG_HOME/test-mimeapps.list"
+# The user's file kept elsewhere behind a link, as dotfile managers keep it, and readable by the
+# user alone: both options write through the link and keep the mode (LB-8).
+mkdir "$root/dotfiles"
+mv "$list" "$root/dotfiles/mimeapps.list"
+chmod 600 "$root/dotfiles/mimeapps.list"
+ln -s ../dotfiles/mimeapps.list "$list"
 
 fail=0
 
@@ -78,7 +85,11 @@ expect "make-default: gedit recorded" \
   "$(grep -cF 'text/plain gedit.desktop\napplication/x-zerosize\n' "$state")" 1
 expect "make-default: mousepad recorded" \
   "$(grep -cF 'text/x-python mousepad.desktop\ntext/x-python3\n' "$state")" 1
+expect "make-default: 33 added" "$(grep -cF "=$own;" "$list")" 33
+expect "make-default: the link stays" "$(readlink "$list")" "../dotfiles/mimeapps.list"
+expect "make-default: the mode stays" "$(stat -c %a "$root/dotfiles/mimeapps.list")" 600
 cp "$state" "$root/state-after-first"
+cp "$list" "$root/list-after-first"
 
 run --make-default
 expect "second make-default: status" "$status" 0
@@ -87,6 +98,7 @@ expect "second make-default: output, nothing changed" "$out" \
 1 stays with another program (a desktop-specific setting wins).
 "
 expect "second make-default: the record stays" "$(cmp -s "$state" "$root/state-after-first"; echo $?)" 0
+expect "second make-default: the list stays" "$(cmp -s "$list" "$root/list-after-first"; echo $?)" 0
 
 run --revert-default
 expect "revert-default: status" "$status" 0
@@ -99,6 +111,8 @@ expect "revert-default: the editor is gone" "$(grep -cF "$own" "$list")" 0
 expect "revert-default: gedit is back" "$(grep -cxF 'text/plain=gedit.desktop' "$list")" 1
 expect "revert-default: mousepad is back" "$(grep -cxF 'text/x-python=mousepad.desktop' "$list")" 1
 expect "revert-default: the record is empty" "$(grep -cx 'previous_defaults=' "$state")" 1
+expect "revert-default: the link stays" "$(readlink "$list")" "../dotfiles/mimeapps.list"
+expect "revert-default: the mode stays" "$(stat -c %a "$root/dotfiles/mimeapps.list")" 600
 
 run --revert-default
 expect "second revert-default: output" "$out" \
@@ -135,6 +149,18 @@ expect_start "unreadable mimeapps.list: revert-default error" "$err" "Could not 
 rmdir "$list"
 mv "$root/list-saved" "$list"
 
+# A mimeapps.list that is not a key file: --make-default changes nothing (GIO replaced it).
+cp "$list" "$root/list-saved"
+cp "$state" "$root/state-saved"
+printf 'not [ a key file\n' >"$list"
+run --make-default
+expect "not a key file: make-default status" "$status" 1
+expect "not a key file: make-default error" "$err" \
+  "Could not read $list: it is not a valid mimeapps.list"
+expect "not a key file: nothing changed" \
+  "$(cmp -s "$state" "$root/state-saved"; echo $?) $(cat "$list")" "0 not [ a key file"
+cp "$root/list-saved" "$list"
+
 # A state.ini that cannot be written (a file in place of its folder): nothing else changes.
 rm -rf "$XDG_STATE_HOME/vermilion"
 printf 'x' >"$XDG_STATE_HOME/vermilion"
@@ -152,5 +178,12 @@ expect "not installed: status" "$status" 1
 expect "not installed: error" "$err" \
   "Vermilion is not installed: there is no $own in the applications folders."
 expect "not installed: nothing changed" "$(cmp -s "$list" "$root/list-before"; echo $?)" 0
+
+# No config folder at all: --make-default makes it, readable by the user alone, as GIO made it.
+cp "$entry" "$XDG_DATA_HOME/applications/$own"
+rm -rf "$XDG_CONFIG_HOME"
+run --make-default
+expect "no config folder: make-default" "$status $(grep -cF "=$own;" "$list")" "0 33"
+expect "no config folder: its mode" "$(stat -c %a "$XDG_CONFIG_HOME")" 700
 
 exit "$fail"
