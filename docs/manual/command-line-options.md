@@ -61,6 +61,9 @@ programs are still installed, gives the remaining such types back to the system'
 that a later `--make-default` records your choices again. Both options change only your own choices, in
 `~/.config/mimeapps.list`, and whenever they change something they end with "A file manager that is already open may
 need a restart to see the change.", because a file manager reads the default programs only once, when it starts.
+Everything else in that file stays as it was: its permissions, its comments, the settings of other programs and, when
+the file is a link to a copy kept elsewhere, the link. When the file cannot be read as a list of default programs,
+`--make-default` reports an error and changes nothing.
 
 ## Options
 - `--help` or `-h` prints a brief usage summary and exits without opening a window.

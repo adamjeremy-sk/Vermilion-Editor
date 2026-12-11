@@ -3,6 +3,15 @@
 # Changelog
 `vermilion`, `vermilion-ide` and `ctxmon` share one version. Newest first.
 
+## 0.1.3 (2026-12-10)
+### Fixed
+- `--make-default` and `--revert-default` keep the rest of `~/.config/mimeapps.list` as it was: its permissions, its comments, other programs' settings and, when the file is a link, the link.
+- `--make-default` changes nothing when `mimeapps.list` cannot be read as a list of default programs.
+- A recovery copy larger than any the editor writes, about 400 MB, is no longer read.
+### Added
+- Search keywords in the menu entry, so a menu search for "code" or "plain text" finds the editor.
+- `debian/watch`, so `uscan` finds new releases.
+
 ## 0.1.2 (2026-12-09)
 ### Fixed
 - `vermilion *` no longer changes your default programs when the folder holds a file named `--make-default` or `--revert-default`: the two options count only as the sole argument.
