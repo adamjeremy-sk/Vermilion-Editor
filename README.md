@@ -25,18 +25,19 @@
   <br><em>The editor with its Help window, About, and the Compare window.</em>
 </p>
 
-## What it is
-- **Native:** a text and source-code editor written in C++17 directly on GTK 4 and GtkSourceView 5, whose window
-  appears about 0.2 seconds after the launch.
-- **Careful with your files:** every edited document is copied a moment after you stop typing and offered back after
+## Why Vermilion
+- **Starts in about 0.2 seconds:** a native text and source-code editor written in C++17 directly on GTK 4 and
+  GtkSourceView 5.
+- **Small and light:** the program is about 1 MB and its download under 500 kB, and with three files open it needs only
+  about 20 MB of memory beyond what an empty GTK 4 window takes.
+- **Your work survives a crash:** every edited document is copied a moment after you stop typing and offered back after
   a crash, and saving never leaves a damaged file behind.
-- **Aware of the disk:** a file that another program changes reloads automatically or, when you have unsaved edits,
-  offers to reload, and the status bar shows each file's encoding and line endings, which a save writes back unchanged.
-- **Built to compare:** a side-by-side view compares a document with its file on disk, or two separate files with
-  `vermilion --diff`, and F3 moves between the differences.
-- **Documented inside:** the [user manual](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/manual/index.md)
-  describes everything the editor does today and opens inside the program under Help → Index (F1), with a search of
-  its own.
+- **Side-by-side compare:** a document beside its file on disk, or two files with `vermilion --diff`, and F3 moves
+  between the differences.
+
+The [features](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/features.md) are listed in brief, and
+the [user manual](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/manual/index.md) describes each in
+full and opens inside the program under Help → Index (F1), with a search of its own.
 
 ## What it isn't
 - **Not a web app:** it contains no Electron, no browser engine and no language binding, since it calls the C interfaces

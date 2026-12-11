@@ -10,9 +10,11 @@ Writes into SITE_DIR, from the Markdown of REPO_ROOT:
   roadmap.html         docs/roadmap.md
   changelog.html       docs/CHANGELOG.md
   contributing.html    docs/CONTRIBUTING.md
+  features.html        docs/features.md
   blog-SLUG.html       website/blog/YYYY-MM-DD-SLUG.md, one page per post, signed "Claude & Adam"
-  blog.html            the posts, newest first: date, title, opening paragraph
-  feed.xml             the posts as an Atom feed, with absolute links under SITE_URL
+  blog.html            the posts, newest first, ten to a page: date, title, opening paragraph;
+  blog-page-N.html     pages 2, 3, ... of the list, each linked to the others
+  feed.xml             the newest twenty posts as an Atom feed, with absolute links under SITE_URL
 A manual topic named in website/manual-pictures.txt gets its picture after its first paragraph.
 Each page takes everything around <main id="main">...</main> from SITE_DIR/index.html (header, link
 strip, status and download boxes, footer), with its own title and the strip's current link. The
@@ -24,7 +26,8 @@ that folder. Headings get GitHub's anchors, and tables scroll
 sideways on a narrow screen.
 Exits 1, writing nothing, when index.html has no <main id="main">, when a relative link names a
 file the repository does not hold, when the manual's index lists a topic with no file, when a
-file in website/blog/ is not named YYYY-MM-DD-SLUG.md, or when a line of manual-pictures.txt names
+file in website/blog/ is not named YYYY-MM-DD-SLUG.md (a SLUG of the form page-N is taken by the
+list's pages), or when a line of manual-pictures.txt names
 a topic or a picture that does not exist; 2 on a
 usage error; 77 when markdown-it-py is not installed (a skip for ctest).
 """
@@ -47,6 +50,8 @@ BYLINE = "Claude &amp; Adam"
 BLOG_INTRO = ("Posts by Claude, the project's AI orchestrator, and Adam Hainstock, its maintainer, on the "
               "bugs we found and fixed and on the larger steps along the way, with an "
               '<a href="feed.xml">Atom feed</a> for readers.')
+PER_PAGE = 10
+FEED_MAX = 20
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
           "October", "November", "December"]
 
@@ -63,6 +68,7 @@ def pages_of(root):
         ("docs/roadmap.md", "roadmap.html", "roadmap.html"),
         ("docs/CHANGELOG.md", "changelog.html", "changelog.html"),
         ("docs/CONTRIBUTING.md", "contributing.html", "contributing.html"),
+        ("docs/features.md", "features.html", "features.html"),
     ]
     manual = os.path.join(root, "docs", "manual")
     for name in sorted(os.listdir(manual)):
@@ -181,6 +187,8 @@ def posts_of(root):
             m = re.match(r"^(\d{4}-\d{2}-\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$", name)
             if not m:
                 fail("website/blog/%s is not named YYYY-MM-DD-SLUG.md" % name)
+            if re.match(r"^page-\d+$", m.group(2)):
+                fail("website/blog/%s: a slug page-N is taken by the list's pages" % name)
             posts.append(("website/blog/" + name, m.group(2), m.group(1)))
     posts.sort(key=lambda p: (p[2], p[1]), reverse=True)
     return posts
@@ -208,7 +216,7 @@ def feed(posts):
              "<id>%sblog.html</id>" % SITE_URL,
              "<updated>%s</updated>" % updated,
              "<author><name>Claude &amp; Adam</name></author>"]
-    for slug, day, title, summary, body in posts:
+    for slug, day, title, summary, body in posts[:FEED_MAX]:
         url = "%sblog-%s.html" % (SITE_URL, slug)
         lines += ["<entry>",
                   "<title>%s</title>" % html.escape(title, quote=False),
@@ -267,7 +275,7 @@ def main(argv):
 
     # The blog: a page per post, signed, then the list of posts and the feed.
     entries = []
-    listing = ['<h1 id="blog">Blog</h1>', "<p>%s</p>" % BLOG_INTRO]
+    items = []
     for path, slug, day in posts_of(root):
         with open(os.path.join(root, path), encoding="utf-8") as f:
             body, title = convert(f.read(), path, root, page_of_path)
@@ -279,15 +287,30 @@ def main(argv):
         crumbs = '<p class="crumbs"><a href="blog.html">Blog</a> &rsaquo; %s</p>\n' % html.escape(title)
         out[page] = (crumbs + signed, title, "blog.html")
         entries.append((slug, day, title, re.sub(r"</?p>", "", summary), absolute(signed, page)))
-        listing += ['<article class="post">',
-                    '<h2><a href="%s">%s</a></h2>' % (page, html.escape(title)),
-                    '<p class="date">%s &middot; %s</p>' % (long_date(day), BYLINE),
-                    summary,
-                    '<p><a href="%s">Read more</a></p>' % page,
-                    "</article>"]
-    if not entries:
-        listing.append("<p>No posts yet.</p>")
-    out["blog.html"] = ("\n".join(listing) + "\n", "Blog", "blog.html")
+        items.append("\n".join(['<article class="post">',
+                                '<h2><a href="%s">%s</a></h2>' % (page, html.escape(title)),
+                                '<p class="date">%s &middot; %s</p>' % (long_date(day), BYLINE),
+                                summary,
+                                '<p><a href="%s">Read more</a></p>' % page,
+                                "</article>"]))
+    chunks = [items[i:i + PER_PAGE] for i in range(0, len(items), PER_PAGE)] or [[]]
+    names = ["blog.html"] + ["blog-page-%d.html" % n for n in range(2, len(chunks) + 1)]
+    for n, chunk in enumerate(chunks, 1):
+        listing = ['<h1 id="blog">Blog%s</h1>' % ("" if n == 1 else ", page %d" % n),
+                   "<p>%s</p>" % BLOG_INTRO]
+        listing += chunk or ["<p>No posts yet.</p>"]
+        if len(chunks) > 1:
+            links = []
+            if n > 1:
+                links.append('<a href="%s">&laquo; Newer posts</a>' % names[n - 2])
+            links.append("Page " + " ".join(
+                "<strong>%d</strong>" % k if k == n else '<a href="%s">%d</a>' % (names[k - 1], k)
+                for k in range(1, len(chunks) + 1)))
+            if n < len(chunks):
+                links.append('<a href="%s">Older posts &raquo;</a>' % names[n])
+            listing.append('<p class="pager">%s</p>' % " &middot; ".join(links))
+        title = "Blog" if n == 1 else "Blog, page %d" % n
+        out[names[n - 1]] = ("\n".join(listing) + "\n", title, "blog.html")
 
     written = []
     for page, (body, title, current) in out.items():

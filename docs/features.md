@@ -1,0 +1,14 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) -->
+# Features
+What the light editor `vermilion` does today, in brief: the [manual](manual/index.md) describes every feature in full, and the [roadmap](roadmap.md) lists the ones still to come.
+
+- **Starts in about 0.2 seconds:** the editor is native C++17, written directly on GTK 4 and GtkSourceView 5, with no Electron, browser engine or language binding between it and your desktop.
+- **Small and light:** the program itself is about 1 MB and its download under 500 kB, and with three files open it needs only about 20 MB of memory beyond what an empty GTK 4 window takes on the same desktop.
+- **[Your work survives a crash](manual/crash-recovery.md):** every edited document is copied a moment after you stop typing and offered back at the next start, and a failed save cannot damage your file, because the text goes into a new file that replaces the old one only once it is complete.
+- **[Your files stay as they were](manual/encodings-and-line-endings.md):** encodings and line endings are kept as found, and a file that another program changes [reloads by itself](manual/files-changed-on-disk.md), or asks first when you have unsaved edits.
+- **[Side-by-side compare](manual/comparing-with-disk.md):** a document beside its file on disk, or two files with `vermilion --diff`, with the changed lines coloured and F3 moving between the differences.
+- **The editing essentials:** tabs, syntax colours for every language that GtkSourceView recognises, automatic indentation, matching brackets, and [Find and Replace](manual/search-and-replace.md) with regular expressions and their groups.
+- **[Keyboard first](manual/shortcuts.md):** every command sits in a menu that displays its shortcut, so the editor needs no toolbar and your hands can stay on the keyboard.
+- **[A classic look](manual/settings.md):** one style in the manner of Windows 2000, in a light or a dark palette, or following your desktop's choice.
+- **[The manual inside](manual/help.md):** F1 opens the whole manual in its own window, with contents, a search and Back and Forward.
