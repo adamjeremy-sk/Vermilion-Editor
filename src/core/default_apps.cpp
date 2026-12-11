@@ -14,6 +14,7 @@
 
 #include "core/default_choices.h"
 #include "core/default_messages.h"
+#include "core/file_rewrite.h"
 #include "core/last_tabs.h"
 #include "core/make_default.h"
 #include "core/settings_file.h"
@@ -130,10 +131,9 @@ DefaultsOutcome revert_default(const std::string& own_id, const char* group) {
     // so no steps: the text as it is.
     const std::string edited = apply_revert(*text, steps, own_id).value_or(*text);
     if (edited != *text) {
-        g_autoptr(GError) failure = nullptr;
-        if (!g_file_set_contents(path.c_str(), edited.data(), static_cast<gssize>(edited.size()),
-                                 &failure)) {
-            outcome.err = "Could not write " + path + ": " + failure->message + "\n";
+        const Status written = rewrite_file(path, edited);
+        if (!written) {
+            outcome.err = "Could not write " + path + ": " + written.error().message + "\n";
             outcome.status = 1;
             return outcome;
         }

@@ -35,9 +35,10 @@ DefaultsOutcome make_default(const std::string& own_id, const char* group);
 
 // --revert-default for the same program: plan_revert over the record in state.ini and the user's
 // mimeapps.list (a program counts as installed when GIO finds its entry), apply_revert to the
-// file's text, the file written once and only when its text changed, then the record emptied in
-// state.ini when it held anything. The output is revert_default_report() with the number of
-// PutBack and Remove steps.
+// file's text, the file written once and only when its text changed, through rewrite_file
+// (core/file_rewrite.h: its mode kept and, when it is a symbolic link, the link; LB-8), then the
+// record emptied in state.ini when it held anything. The output is revert_default_report() with the
+// number of PutBack and Remove steps.
 // When the file cannot be read (other than missing) or written, or state.ini cannot be written,
 // the error says which and the status is 1; a failed write of the file leaves the record as it
 // was.

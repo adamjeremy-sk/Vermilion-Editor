@@ -88,6 +88,13 @@ expect "second make-default: output, nothing changed" "$out" \
 "
 expect "second make-default: the record stays" "$(cmp -s "$state" "$root/state-after-first"; echo $?)" 0
 
+# The user's file kept elsewhere behind a link, as dotfile managers keep it, and readable by the
+# user alone: the revert writes through the link and keeps the mode (LB-8).
+mkdir "$root/dotfiles"
+mv "$list" "$root/dotfiles/mimeapps.list"
+chmod 600 "$root/dotfiles/mimeapps.list"
+ln -s ../dotfiles/mimeapps.list "$list"
+
 run --revert-default
 expect "revert-default: status" "$status" 0
 expect "revert-default: output" "$out" "Your earlier programs are back for 2 types.
@@ -99,6 +106,8 @@ expect "revert-default: the editor is gone" "$(grep -cF "$own" "$list")" 0
 expect "revert-default: gedit is back" "$(grep -cxF 'text/plain=gedit.desktop' "$list")" 1
 expect "revert-default: mousepad is back" "$(grep -cxF 'text/x-python=mousepad.desktop' "$list")" 1
 expect "revert-default: the record is empty" "$(grep -cx 'previous_defaults=' "$state")" 1
+expect "revert-default: the link stays" "$(readlink "$list")" "../dotfiles/mimeapps.list"
+expect "revert-default: the mode stays" "$(stat -c %a "$root/dotfiles/mimeapps.list")" 600
 
 run --revert-default
 expect "second revert-default: output" "$out" \
