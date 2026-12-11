@@ -12,11 +12,13 @@ on:
     # main and the release branches run CI on every push; a gate branch only when asked (below).
     branches: [main, 'release/**']
     # A push that changes only these documents runs nothing: neither the build nor the tests read
-    # them. The manual (docs/manual) is compiled into the program, so it is not listed.
+    # them. The manual (docs/manual) is compiled into the program, so it is not listed. Nor do they
+    # read the website (website/), which the Pages workflow publishes.
     paths-ignore:
       - '*.md'
       - 'docs/*.md'
       - 'docs/about/**'
+      - 'website/**'
   pull_request:
     # A contributed feature comes as a pull request into a gate branch of its own
     # (docs/CONTRIBUTING.md).

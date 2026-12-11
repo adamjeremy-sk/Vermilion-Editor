@@ -7,11 +7,12 @@ set -u -o pipefail
 # Usage: release_test.sh SOURCE_DIR
 # A bare clone of SOURCE_DIR plays GitHub's repository, a key made for the test signs, and stand-ins
 # on PATH play gh (pull request, CI, merge, the Release run and its draft, publishing), curl (the
-# public files, the keyserver, Launchpad), CMake, CTest and gpg-agent's passphrase prompt; the PPA
-# upload is a stand-in committed in the throw-away repository. The first run fails at CI and must
-# stop after the version stage; the second must skip that stage and finish. Then 9.9.10 meets a
-# failed build of 9.9.9, wrong files in its draft and its upload, a wrong passphrase and a rejected
-# upload. Exits 77 (a skip) without git, gpg or dpkg-deb, or outside a git work tree.
+# public files, the keyserver, Launchpad, the website), CMake, CTest and gpg-agent's passphrase
+# prompt; the PPA upload is a stand-in committed in the throw-away repository. The first run fails
+# at CI and must stop after the version stage; the second must skip that stage and finish. Then
+# 9.9.10 meets a failed build of 9.9.9, a website not yet updated, GitHub Pages not set to Actions,
+# wrong files in its draft and its upload, a wrong passphrase, a rejected upload, a failed Pages run
+# and a stale live page. Exits 77 (a skip) without git, gpg or dpkg-deb, or outside a git work tree.
 
 if [ "$#" -ne 1 ]; then
   printf 'usage: release_test.sh SOURCE_DIR\n'
@@ -82,6 +83,15 @@ git -C "$work" switch --quiet -c gate/test
 cp "$source"/tools/*.sh "$work/tools/" || exit 2
 awk '!done && /^## / { print "## 9.9.9 (2099-01-02)\n### Fixed\n- A fix.\n"; done = 1 } { print }' \
   "$source/docs/CHANGELOG.md" >"$work/docs/CHANGELOG.md"
+# The website names a release, as the docs sweep before it leaves the site: the source's version
+# becomes the test's everywhere in its pages.
+cp "$source"/website/*.html "$work/website/" || exit 2
+site_to() {
+  local old
+  old=$(sed -n 's/.*data-release="v\([^"]*\)".*/\1/p' "$work/website/download.html" | head -n 1)
+  sed -i "s/${old//./\\.}/$1/g" "$work"/website/*.html
+}
+site_to 9.9.9
 cat >"$work/tools/ppa_upload.sh" <<'EOF'
 #!/usr/bin/env bash
 # The PPA upload's stand-in: the orig tarball line and the source packages, as the real script
@@ -99,8 +109,8 @@ done
 if [ -f "$STUB/forget" ]; then gpgconf --reload gpg-agent && sleep 3; fi
 printf 'uploaded 2 source packages\n'
 EOF
-git -C "$work" add -A tools docs/CHANGELOG.md &&
-  git -C "$work" commit --quiet -m 'The notes of 9.9.9, the scripts and the test PPA' || exit 2
+git -C "$work" add -A tools docs/CHANGELOG.md website &&
+  git -C "$work" commit --quiet -m 'The notes of 9.9.9, the site, the scripts and the test PPA' || exit 2
 git -C "$work" push --quiet -u origin gate/test || exit 2
 
 # Stand-ins. gh keeps the pull request's state and the release's files under $STUB.
@@ -125,8 +135,23 @@ case "$1 ${2-}" in
   m="$STUB/merge"; rm -rf "$m"
   git clone --quiet --branch main "$ORIGIN" "$m" && cd "$m" && git config user.name GitHub && git config user.email gh@example.invalid &&
     git merge --quiet --no-ff "origin/$branch" -m "$subject" -m "$body" && git push --quiet origin main && echo MERGED >"$STUB/pr" ;;
-"run list") echo 4242 ;;
+"run list")
+  # The Pages run, once started; otherwise the Release run.
+  case "$*" in *pages.yml*) [ -f "$STUB/pages-started" ] && echo 4343 ;; *) echo 4242 ;; esac ;;
+"workflow run") [ "$3" = pages.yml ] && touch "$STUB/pages-started" ;;
+"api "*/pages)
+  case "$*" in
+  *build_type*) cat "$STUB/pages-build" 2>/dev/null || echo workflow ;;
+  *html_url*) echo https://pages.example.invalid/Vermilion-Editor/ ;;
+  esac ;;
 "run watch")
+  # The Pages run: the live site shows the release, unless it fails.
+  if [ "$3" = 4343 ]; then
+    rm -f "$STUB/pages-started"
+    [ -f "$STUB/pages-fails" ] && exit 1
+    cp "$STUB/tag-name" "$STUB/site-live"
+    exit 0
+  fi
   # The Release workflow: the three files and their sums, from the tag.
   tag=$(cat "$STUB/tag-name"); v=${tag#v}; d="$STUB/store"; rm -rf "$d"/* "$STUB/deb"
   "$WORK/tools/source_tarball.sh" "$tag" "$v" "$d/vermilion-$v-source.tar.gz" >/dev/null || exit 1
@@ -156,6 +181,16 @@ case "$url" in
   if [ ! -f "$STUB/lp-reject" ] && grep -qxF "${v%%&*}" "$STUB/lp-uploaded" 2>/dev/null; then echo 1; else echo 0; fi ;;
 *api.launchpad.net*getPublishedSources*) cat "$STUB/lp-sources.json" 2>/dev/null || echo '{"entries": []}' ;;
 *api.launchpad.net*getBuildRecords*) cat "$STUB/lp-builds.json" 2>/dev/null || echo '{"entries": []}' ;;
+*pages.example.invalid/Vermilion-Editor/download.html*)
+  # The live page: the release the last Pages run published, its files with their sizes; a stale
+  # one still shows the placeholder for the .tar.gz, a half-filled one for the .deb.
+  [ -f "$STUB/site-live" ] || exit 22
+  t=$(cat "$STUB/site-live"); f="vermilion-${t#v}-linux-x86_64.tar.gz"; d="vermilion-${t#v}-amd64.deb"
+  printf '<table class="files" data-release="%s">\n' "$t"
+  if [ -f "$STUB/site-stale" ]; then printf '<span data-size-of="%s">&ndash;</span>\n' "$f"
+  else printf '<span data-size-of="%s">496 kB</span>\n' "$f"; fi
+  if [ -f "$STUB/site-half" ]; then printf '<span data-size-of="%s">&ndash;</span>\n' "$d"
+  else printf '<span data-size-of="%s">387 kB</span>\n' "$d"; fi ;;
 *) exit 22 ;;
 esac
 EOF
@@ -202,7 +237,10 @@ status=$?
 expect "second run: exit 0" "$status" 0
 [ "$status" -eq 0 ] || sed 's/^/  | /' "$tmp/run2.txt"
 expect "second run: every stage done" "$(tr '\n' ' ' <"$work/evidence/v9.9.9/stages.done")" \
-  "version pr merge tag draft publish ppa accepted "
+  "version pr merge tag draft publish ppa accepted site "
+expect "the Pages run is started on main" "$(grep -cx 'workflow run pages.yml --ref main' "$STUB/gh.log")" 1
+expect "the live Download page is checked" \
+  "$(grep -cx 'website checked: https://pages.example.invalid/Vermilion-Editor/download.html' "$tmp/run2.txt")" 1
 expect "the passphrase is checked" "$(grep -cx 'passphrase accepted' "$tmp/run2.txt")" 1
 expect "Launchpad holds the upload" "$(grep -c '^accepted by Launchpad: 9.9.9-1~ubuntu' "$tmp/run2.txt")" 2
 expect "the version stage is not run again" "$(grep -c '== [0-9:]* version$' "$tmp/run2.txt")" 0
@@ -240,6 +278,17 @@ expect "a failed build of 9.9.9: the dry run stops" \
 expect "a failed build of 9.9.9: the run stops before the passphrase and the stages" \
   "$? $(grep -c 'STOPPED: a PPA build' "$tmp/run4b.txt") $(grep -c 'passphrase' "$tmp/run4b.txt") $(cat "$work/evidence/v9.9.10/stages.done" 2>/dev/null | wc -l)" \
   "1 1 0 0"
+# The website still names 9.9.9: the dry run stops before anything changes. Then GitHub Pages is not
+# set to publish through Actions: the same. Then the site is updated, and Pages set.
+(cd "$work" && VERMILION_ALLOW_FAILED_BUILDS=1 tools/release.sh --dry-run 9.9.10 2099-01-03 </dev/null >"$tmp/run4c.txt" 2>&1)
+expect "a website not yet updated: the dry run stops" \
+  "$? $(grep -c 'STOPPED: website/ does not name v9.9.10 yet' "$tmp/run4c.txt") $(grep -c 'names the release v9.9.9, not v9.9.10' "$tmp/run4c.txt")" "1 1 1"
+site_to 9.9.10 && git -C "$work" commit --quiet -a -m 'The site of 9.9.10' && git -C "$work" push --quiet || exit 2
+echo legacy >"$STUB/pages-build"
+(cd "$work" && VERMILION_ALLOW_FAILED_BUILDS=1 tools/release.sh --dry-run 9.9.10 2099-01-03 </dev/null >"$tmp/run4d.txt" 2>&1)
+expect "GitHub Pages not set to Actions: the dry run stops" \
+  "$? $(grep -c "STOPPED: GitHub Pages does not publish through GitHub Actions (Settings, Pages, Source): 'legacy'" "$tmp/run4d.txt")" "1 1"
+rm "$STUB/pages-build"
 (cd "$work" && VERMILION_ALLOW_FAILED_BUILDS=1 tools/release.sh 9.9.10 2099-01-03 </dev/null >"$tmp/run4.txt" 2>&1)
 expect "a foreign source tarball: exit 1" "$?" 1
 expect "no notes file: the changelog section alone" \
@@ -276,10 +325,27 @@ echo right >"$STUB/pin" && : >"$STUB/pinentry.log" && touch "$STUB/forget" "$STU
 expect "the right passphrase: accepted" "$? $(grep -cx 'passphrase accepted' "$tmp/run7b.txt")" "1 1"
 expect "the keep-alive says once that the cache is gone" "$(grep -c 'no longer cached' "$tmp/run7b.txt")" 1
 expect "the keep-alive never asks" "$(grep -c GETPIN "$STUB/pinentry.log")" 1
-expect "a rejected upload: stopped at the last stage" \
+expect "a rejected upload: stopped at Launchpad's stage" \
   "$(grep -c 'STOPPED: Launchpad does not hold 9.9.10-1~ubuntu' "$tmp/run7b.txt") $(tail -n 1 "$work/evidence/v9.9.10/stages.done")" \
   "1 ppa"
 rm "$STUB/forget" "$STUB/lp-reject"
+# The Pages run fails: the release stops at the site's stage, everything else done.
+touch "$STUB/pages-fails"
 (cd "$work" && tools/release.sh 9.9.10 2099-01-03 </dev/null >"$tmp/run8.txt" 2>&1)
-expect "9.9.10 at last" "$? $(tail -n 1 "$work/evidence/v9.9.10/stages.done")" "0 accepted"
+expect "a failed Pages run: stopped at the site's stage" \
+  "$? $(grep -c 'STOPPED: the Pages run failed: gh run view 4343' "$tmp/run8.txt") $(tail -n 1 "$work/evidence/v9.9.10/stages.done")" \
+  "1 1 accepted"
+# Then the live page keeps showing a placeholder: stopped again.
+rm "$STUB/pages-fails" && touch "$STUB/site-stale"
+(cd "$work" && tools/release.sh 9.9.10 2099-01-03 </dev/null >"$tmp/run9.txt" 2>&1)
+expect "a stale live page: stopped" \
+  "$? $(grep -c 'STOPPED: the live Download page does not show v9.9.10 with its sizes' "$tmp/run9.txt") $(tail -n 1 "$work/evidence/v9.9.10/stages.done")" \
+  "1 1 accepted"
+rm "$STUB/site-stale" && touch "$STUB/site-half"
+(cd "$work" && tools/release.sh 9.9.10 2099-01-03 </dev/null >"$tmp/run9b.txt" 2>&1)
+expect "a half-filled live page: stopped" \
+  "$? $(grep -c 'STOPPED: the live Download page does not show v9.9.10 with its sizes' "$tmp/run9b.txt")" "1 1"
+rm "$STUB/site-half"
+(cd "$work" && tools/release.sh 9.9.10 2099-01-03 </dev/null >"$tmp/run10.txt" 2>&1)
+expect "9.9.10 at last" "$? $(tail -n 1 "$work/evidence/v9.9.10/stages.done")" "0 site"
 exit "$fail"

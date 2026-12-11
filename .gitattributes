@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+# git archive leaves the website out of the source tarball (tools/source_tarball.sh) and out of
+# GitHub's own source archives: nothing builds from it, and the Pages workflow publishes it.
+/website export-ignore
