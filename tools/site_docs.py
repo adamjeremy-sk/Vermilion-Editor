@@ -18,7 +18,8 @@ Writes into SITE_DIR, from the Markdown of REPO_ROOT:
 A manual topic named in website/manual-pictures.txt gets its picture after its first paragraph.
 Each page takes everything around <main id="main">...</main> from SITE_DIR/index.html (header, link
 strip, status and download boxes, footer), with its own title and the strip's current link. The
-Markdown is CommonMark with tables (markdown-it-py, Ubuntu's python3-markdown-it), as GitHub shows it.
+Markdown is CommonMark with tables (markdown-it-py, Ubuntu's python3-markdown-it), as GitHub shows it;
+each table cell carries its column's heading (data-label), which a narrow screen shows beside it.
 A link to one of these documents, relative or to its page on GitHub, leads to its page here; a post's
 relative link to a page of website/ stays one; any other relative link leads to the file on GitHub.
 The posts' Markdown stays in website/blog/: the Pages workflow publishes a copy of website/ without
@@ -110,6 +111,20 @@ def target_of(href, source, root, page_of_path):
     return BLOB + rel + fragment
 
 
+def label_cells(table):
+    """A table with each body cell labelled by its column's heading, for narrow screens."""
+    heads = [re.sub(r"<[^>]+>", "", h).strip()
+             for h in re.findall(r"<th[^>]*>(.*?)</th>", table, flags=re.S)]
+
+    def row(match):
+        cells = iter(heads)
+        return re.sub(r"<td(?=[ >])",
+                      lambda m: '<td data-label="%s"' % html.escape(next(cells, ""), quote=True),
+                      match.group(0))
+
+    return re.sub(r"<tr>(?:(?!</tr>).)*<td.*?</tr>", row, table, flags=re.S)
+
+
 def convert(text, source, root, page_of_path):
     """The page's body and its first heading."""
     text = re.sub(r"<!--.*?-->\s*", "", text, flags=re.S)
@@ -129,8 +144,8 @@ def convert(text, source, root, page_of_path):
                     child.attrSet("href", target_of(child.attrGet("href"), source, root,
                                                     page_of_path))
     body = md.renderer.render(tokens, md.options, {})
-    body = body.replace("<table>", '<div class="scroll"><table>').replace("</table>",
-                                                                        "</table></div>")
+    body = re.sub(r"<table>.*?</table>", lambda m: '<div class="scroll">%s</div>'
+                  % label_cells(m.group(0)), body, flags=re.S)
     if title is None:
         fail("%s has no heading of the first level" % source)
     return body, title

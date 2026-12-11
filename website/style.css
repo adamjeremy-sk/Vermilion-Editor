@@ -26,7 +26,7 @@ html {
 
 body {
   margin: 0 auto;
-  max-width: 960px;
+  max-width: 1080px;
   padding: 16px;
   color: var(--text);
   font: 14px/1.55 Verdana, "DejaVu Sans", "Bitstream Vera Sans", Geneva, sans-serif;
@@ -130,7 +130,7 @@ a:visited {
 /* Two columns: the page's own text, and the boxes on the right. */
 .cols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 230px;
+  grid-template-columns: minmax(0, 1fr) 210px;
   gap: 18px;
   padding: 16px 18px 20px;
 }
@@ -230,6 +230,13 @@ figure.shot figcaption {
   padding: 3px 7px;
   border-bottom: 1px solid #dddddd;
   vertical-align: top;
+}
+
+/* Code in a table cell may wrap, so a column never forces the table wider than the page. */
+.scroll td code,
+.scroll th code {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 main h3 {
@@ -593,6 +600,41 @@ footer p {
   .cols {
     grid-template-columns: minmax(0, 1fr);
     padding: 12px;
+  }
+
+  /* Code in running text may wrap on a phone, so no line is wider than the screen. */
+  code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* The documents' tables: one block per row, each cell with its column's heading. */
+  .scroll table,
+  .scroll tbody,
+  .scroll tr,
+  .scroll td {
+    display: block;
+    width: 100%;
+  }
+
+  .scroll thead {
+    position: absolute;
+    left: -9999px;
+  }
+
+  .scroll tr {
+    border-bottom: 1px solid #cccccc;
+    padding: 4px 0;
+  }
+
+  .scroll td {
+    border: none;
+    padding: 1px 7px;
+  }
+
+  .scroll td[data-label]:not([data-label=""])::before {
+    content: attr(data-label) ": ";
+    font-weight: bold;
   }
 
   /* The download table: one block per file, its name on a line of its own. */
