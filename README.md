@@ -4,7 +4,7 @@
 
 <h1 align="center">Vermilion Editor</h1>
 
-<p align="center"><em>A small IDE for small people</em></p>
+<p align="center"><em>All of the editor, none of the platform</em></p>
 
 <p align="center">
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md"><strong>Progress</strong></a>: <code>███████░░░░░░░░░░░░░</code> 37%
