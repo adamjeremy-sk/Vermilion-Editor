@@ -1,0 +1,542 @@
+/* Vermilion Editor's website: one stylesheet for every page, in the manner of a 2005 project page.
+   Light palette only; nothing is loaded from another server. */
+
+:root {
+  color-scheme: light;
+  --vermilion: #e34234;
+  --header: #c9382a; /* the icon's vermilion, a shade darker so white text on it stays readable */
+  --ink: #1a0a08;
+  --navy: #0a246a;
+  --page: #e5e5e5;
+  --line: #999999;
+  --text: #222222;
+  --muted: #555555;
+  --link: #0000cc;
+  --visited: #551a8b;
+  --code: #f4f4f4;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--page);
+}
+
+body {
+  margin: 0 auto;
+  max-width: 960px;
+  padding: 16px;
+  color: var(--text);
+  font: 14px/1.55 Verdana, "DejaVu Sans", "Bitstream Vera Sans", Geneva, sans-serif;
+}
+
+a {
+  color: var(--link);
+}
+
+a:visited {
+  color: var(--visited);
+}
+
+.sheet {
+  background: #ffffff;
+  border: 1px solid var(--line);
+}
+
+/* The header: the icon on a cream disc, the name and the tagline. */
+.top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  background: var(--header);
+  color: #ffffff;
+}
+
+.top .disc {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #fff3ea;
+  border: 2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.top .disc img {
+  display: block;
+}
+
+.top .name {
+  margin: 0;
+  font-size: 26px;
+  font-weight: bold;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+
+.top .name a,
+.top .name a:visited {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.top .tagline {
+  margin: 2px 0 0;
+  font-size: 15px;
+}
+
+/* The strip of links under the header, separated by bars. */
+.strip {
+  background: var(--ink);
+  padding: 5px 18px;
+  font-size: 13px;
+}
+
+.strip ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.strip li:not(:last-child)::after {
+  content: "|";
+  color: #8a7f7d;
+  padding: 0 8px;
+}
+
+.strip a,
+.strip a:visited {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.strip a:hover,
+.strip a:focus {
+  text-decoration: underline;
+}
+
+.strip a[aria-current="page"] {
+  color: #ffd2c8;
+  font-weight: bold;
+}
+
+/* Two columns: the page's own text, and the boxes on the right. */
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 18px;
+  padding: 16px 18px 20px;
+}
+
+main h1 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  border-bottom: 1px dotted var(--line);
+  padding-bottom: 3px;
+}
+
+main h2 {
+  margin: 22px 0 8px;
+  font-size: 16px;
+  border-bottom: 1px dotted var(--line);
+  padding-bottom: 2px;
+}
+
+main p {
+  margin: 0 0 10px;
+}
+
+/* The news: a date, then the item. */
+.news {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.news li {
+  margin: 0 0 9px;
+}
+
+.news .date {
+  font-weight: bold;
+}
+
+.news-full article {
+  margin: 0 0 18px;
+}
+
+.news-full h2 {
+  margin-top: 0;
+}
+
+.news-full .date {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* A screenshot thumbnail with its caption. */
+figure.shot {
+  margin: 4px 0 14px;
+}
+
+figure.shot img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  padding: 3px;
+  background: #ffffff;
+}
+
+figure.shot figcaption {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+/* The boxes on the right: a navy heading over a bordered body. */
+.box {
+  border: 1px solid var(--line);
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+
+.box h2 {
+  margin: 0;
+  padding: 2px 7px;
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 13px;
+}
+
+.box .body {
+  padding: 7px 8px;
+}
+
+.box dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+}
+
+.box dt {
+  color: var(--muted);
+}
+
+.box dd {
+  margin: 0;
+}
+
+.box dd.barrow {
+  grid-column: 1 / -1;
+}
+
+.bar {
+  display: block;
+  font-family: "DejaVu Sans Mono", "Courier New", monospace;
+  font-size: 10px;
+  line-height: 1.2;
+  color: #333333;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.box.get {
+  border-color: #99cc99;
+  background: #eeffee;
+}
+
+.box.get h2 {
+  background: #3d7a2a;
+}
+
+.box.get .big {
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.box.get p {
+  margin: 0 0 4px;
+}
+
+/* Commands in grey boxes; the script adds a bar with a Copy button above each. */
+.cmd {
+  margin: 0 0 12px;
+}
+
+.cmd .cmdbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #e4e4e4;
+  border: 1px solid #cccccc;
+  border-bottom: none;
+  padding: 2px 4px 2px 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.cmd pre {
+  margin: 0;
+  padding: 8px 10px;
+  background: var(--code);
+  border: 1px solid #cccccc;
+  font: 13px/1.45 "DejaVu Sans Mono", "Courier New", monospace;
+  overflow-x: auto;
+}
+
+.cmd button {
+  font: 11px Verdana, "DejaVu Sans", sans-serif;
+  padding: 1px 8px;
+  background: #d4d0c8;
+  color: #000000;
+  border: 2px outset #ffffff;
+  cursor: pointer;
+}
+
+.cmd button:active {
+  border-style: inset;
+}
+
+code {
+  font-family: "DejaVu Sans Mono", "Courier New", monospace;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* The download table, in the manner of a 2005 file list. */
+table.files {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+table.files th {
+  text-align: left;
+  background: var(--navy);
+  color: #ffffff;
+  padding: 3px 7px;
+  font-weight: bold;
+}
+
+table.files td {
+  padding: 4px 7px;
+  border-bottom: 1px solid #dddddd;
+  vertical-align: top;
+}
+
+table.files tr:nth-child(even) td {
+  background: #f5f5f0;
+}
+
+table.files .size {
+  white-space: nowrap;
+}
+
+table.files td:first-child {
+  white-space: nowrap;
+}
+
+table.files .note {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* The footer: small two-tone buttons and the copyright line. */
+footer {
+  border-top: 1px solid #cccccc;
+  padding: 8px 18px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 6px;
+}
+
+a.b80,
+a.b80:visited {
+  display: inline-flex;
+  width: 80px;
+  height: 15px;
+  border: 1px solid #000000;
+  font: bold 9px/13px Verdana, "DejaVu Sans", sans-serif;
+  text-decoration: none;
+  overflow: hidden;
+}
+
+a.b80 span {
+  display: block;
+  padding: 0 3px;
+}
+
+a.b80 span:first-child {
+  background: #000000;
+  color: #ffffff;
+}
+
+a.b80 span:last-child {
+  flex: 1;
+  text-align: center;
+  background: var(--vermilion);
+  color: #ffffff;
+}
+
+a.b80.gtk span:last-child {
+  background: #4a86cf;
+}
+
+a.b80.cpp span:last-child {
+  background: #659ad2;
+  color: #000000;
+}
+
+a.b80.hub span:last-child {
+  background: #ffcc33;
+  color: #000000;
+}
+
+footer p {
+  margin: 0;
+}
+
+/* The screenshot viewer that the script opens over the page. */
+.viewer {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 10;
+  cursor: zoom-out;
+}
+
+.viewer img {
+  max-width: 100%;
+  max-height: calc(100% - 40px);
+  border: 3px solid #ffffff;
+  background: #ffffff;
+}
+
+.viewer p {
+  color: #ffffff;
+  margin: 8px 0 0;
+  font-size: 13px;
+  text-align: center;
+}
+
+.skip {
+  position: absolute;
+  left: -9999px;
+}
+
+.skip:focus {
+  left: 16px;
+  top: 4px;
+  background: #ffffff;
+  padding: 2px 6px;
+}
+
+/* On a phone: one column, the boxes under the page's text. */
+@media (max-width: 720px) {
+  body {
+    padding: 0;
+  }
+
+  .sheet {
+    border: none;
+  }
+
+  .top {
+    padding: 10px 12px;
+  }
+
+  .top .disc {
+    width: 46px;
+    height: 46px;
+  }
+
+  .top .disc img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .top .name {
+    font-size: 21px;
+  }
+
+  .top .tagline {
+    font-size: 13px;
+  }
+
+  .strip {
+    padding: 5px 12px;
+  }
+
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+
+  /* The download table: one block per file, its name on a line of its own. */
+  table.files thead {
+    position: absolute;
+    left: -9999px;
+  }
+
+  table.files,
+  table.files tbody,
+  table.files tr,
+  table.files td {
+    display: block;
+    width: 100%;
+  }
+
+  table.files tr {
+    border-bottom: 1px solid #dddddd;
+    padding: 4px 0;
+  }
+
+  table.files td {
+    border: none;
+    padding: 1px 7px;
+  }
+
+  table.files td:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-weight: bold;
+  }
+
+  table.files .size {
+    white-space: normal;
+  }
+
+  table.files .note {
+    display: inline;
+  }
+
+  table.files .note::before {
+    content: ", ";
+  }
+
+  footer {
+    padding: 8px 12px 10px;
+  }
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-# Cuts a release in one command: version, pull request, merge, signed tag, GitHub release, PPA.
+# Cuts a release in one command: version, pull request, merge, signed tag, GitHub release, PPA, site.
 set -u -o pipefail
 
 # Usage: tools/release.sh [--dry-run] VERSION [DATE]
@@ -21,17 +21,22 @@ set -u -o pipefail
 #   publish  SHA256SUMS.asc, the release published, its public files and signature checked
 #   ppa      tools/ppa_upload.sh --dry-run, then the upload, its tarball the release's
 #   accepted Launchpad holds every source package of the upload (it waits at most 15 minutes)
+#   site     the Pages workflow run on main (website/, its sizes filled from this release), then the
+#            live Download page, which must show this release with its sizes (at most 5 minutes)
 # Before the first stage, and in a dry run, the PPA builds of the release before are checked: one
 # that failed stops the run, unless VERMILION_ALLOW_FAILED_BUILDS=1 (for a release that fixes it).
+# There too, website/ must name this release (tools/site_sizes.sh --names), and GitHub Pages must
+# publish through GitHub Actions; each stops the run before anything changes.
 # --dry-run checks the tools and the key, sets the version in a throw-away copy of HEAD and lists
 # the stages left; it changes nothing. Logs: evidence/<tag>/release.log and times.txt.
 # VERMILION_RELEASE_KEY names another signing key; VERMILION_RELEASE_KEEP and _POLL, the seconds
-# between the signatures that keep the passphrase cached (240) and between Launchpad's checks (30).
+# between the signatures that keep the passphrase cached (240) and between Launchpad's and the
+# website's checks (30).
 
 key=${VERMILION_RELEASE_KEY:-BD192105D1EA9F985672CA36270B03703093AFC7}
 gh_version=2.106.1
 appstream=src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.metainfo.xml
-stages='version pr merge tag draft publish ppa accepted'
+stages='version pr merge tag draft publish ppa accepted site'
 keep=${VERMILION_RELEASE_KEEP:-240}
 poll=${VERMILION_RELEASE_POLL:-30}
 
@@ -253,6 +258,51 @@ stage_accepted() {
   printf 'accepted by Launchpad: %s\n' "${versions[@]}"
 }
 
+# The website: the Pages workflow run on main, which fills in the sizes of this release's files, then
+# the live Download page, read as a visitor reads it, which must show this release with its sizes.
+stage_site() {
+  local since run try url page
+  since=$(date -u -d '-30 seconds' +%Y-%m-%dT%H:%M:%SZ)
+  gh workflow run pages.yml --ref main || die "the Pages run was not started"
+  run=
+  for try in $(seq 1 30); do
+    run=$(gh run list --workflow=pages.yml --branch main --event workflow_dispatch --limit 5 \
+      --json databaseId,createdAt -q "[.[] | select(.createdAt >= \"$since\")][0].databaseId // empty" \
+      2>/dev/null)
+    [ -n "$run" ] && break
+    sleep 10
+  done
+  [ -n "$run" ] || die "no Pages run after $try tries"
+  gh run watch "$run" --exit-status --interval 15 ||
+    die "the Pages run failed: gh run view $run --log-failed"
+  url=$(gh api "repos/$repo/pages" -q .html_url) && [ -n "$url" ] || die "GitHub Pages has no address"
+  url="${url%/}/download.html"
+  for try in $(seq 1 11); do
+    [ "$try" -le 10 ] || die "the live Download page does not show $tag with its sizes: $url"
+    # A query of its own each time, so no cache answers with an older copy.
+    page=$(curl -fsSL "$url?release=$tag-$try") && live_site_shows "$page" && break
+    sleep "$poll"
+  done
+  printf 'website checked: %s\n' "$url"
+}
+
+# Whether a Download page shows this release: its table names it, and the .tar.gz has a size.
+live_site_shows() {
+  grep -qF "data-release=\"$tag\"" <<<"$1" &&
+    grep -qE "data-size-of=\"$name-linux-x86_64\.tar\.gz\"[^>]*>[0-9]" <<<"$1" &&
+    ! grep -E 'data-(program-)?size-of=' <<<"$1" | grep -qF '&ndash;'
+}
+
+# Before anything changes: website/ names this release, and GitHub Pages publishes through Actions.
+check_site() {
+  local build
+  tools/site_sizes.sh --names "$tag" website ||
+    die "website/ does not name $tag yet: the site's part of the docs sweep is missing"
+  build=$(gh api "repos/$repo/pages" -q .build_type 2>/dev/null)
+  [ "$build" = workflow ] ||
+    die "GitHub Pages does not publish through GitHub Actions (Settings, Pages, Source): '$build'"
+}
+
 # The PPA builds of the release before this one: a failed one stops the run before anything changes.
 check_previous_builds() {
   local lines failed ok='Successfully built|Needs building|Currently building'
@@ -345,6 +395,9 @@ main() {
   done
   if [[ " $remaining " == *" version "* ]]; then
     check_previous_builds
+  fi
+  if [[ " $remaining " == *" site "* ]]; then
+    check_site
   fi
   if [ "$dry" -eq 1 ]; then
     local copy

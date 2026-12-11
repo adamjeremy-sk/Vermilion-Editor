@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+# Pages: publishes the website (website/) to GitHub Pages, with the sizes of the release's files
+# that its download table names filled in by tools/site_sizes.sh. tools/release.sh starts it on main
+# once a release is published (its stage `site`); it can also be run by hand:
+# `gh workflow run pages.yml --ref main`, or Run workflow on the Actions page.
+name: Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One publication at a time; a second waits rather than cancel one that is deploying.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+      - name: Fill in the sizes of the release's files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: tools/site_sizes.sh website
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: website
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
