@@ -13,6 +13,7 @@ Writes into SITE_DIR, from the Markdown of REPO_ROOT:
   blog-SLUG.html       website/blog/YYYY-MM-DD-SLUG.md, one page per post, signed "Claude & Adam"
   blog.html            the posts, newest first: date, title, opening paragraph
   feed.xml             the posts as an Atom feed, with absolute links under SITE_URL
+A manual topic named in website/manual-pictures.txt gets its picture after its first paragraph.
 Each page takes everything around <main id="main">...</main> from SITE_DIR/index.html (header, link
 strip, status and download boxes, footer), with its own title and the strip's current link. The
 Markdown is CommonMark with tables (markdown-it-py, Ubuntu's python3-markdown-it), as GitHub shows it.
@@ -22,13 +23,15 @@ The posts' Markdown stays in website/blog/: the Pages workflow publishes a copy 
 that folder. Headings get GitHub's anchors, and tables scroll
 sideways on a narrow screen.
 Exits 1, writing nothing, when index.html has no <main id="main">, when a relative link names a
-file the repository does not hold, when the manual's index lists a topic with no file, or when a
-file in website/blog/ is not named YYYY-MM-DD-SLUG.md; 2 on a
+file the repository does not hold, when the manual's index lists a topic with no file, when a
+file in website/blog/ is not named YYYY-MM-DD-SLUG.md, or when a line of manual-pictures.txt names
+a topic or a picture that does not exist; 2 on a
 usage error; 77 when markdown-it-py is not installed (a skip for ctest).
 """
 import html
 import os
 import re
+import struct
 import sys
 
 try:
@@ -127,6 +130,48 @@ def convert(text, source, root, page_of_path):
     return body, title
 
 
+def png_size(path):
+    """A PNG's width and height, from its header."""
+    with open(path, "rb") as f:
+        head = f.read(24)
+    if head[:8] != b"\x89PNG\r\n\x1a\n":
+        fail("%s is not a PNG" % path)
+    return struct.unpack(">II", head[16:24])
+
+
+def pictures_of(root):
+    """The manual's pictures for the website: {topic page: figure HTML}."""
+    figures = {}
+    path = os.path.join(root, "website", "manual-pictures.txt")
+    if not os.path.exists(path):
+        return figures
+    with open(path, encoding="utf-8") as f:
+        for number, line in enumerate(f, 1):
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split(None, 2)
+            if len(parts) != 3:
+                fail("manual-pictures.txt line %d is not TOPIC IMAGE CAPTION" % number)
+            topic, image, caption = parts
+            if not os.path.exists(os.path.join(root, "docs", "manual", topic + ".md")):
+                fail("manual-pictures.txt line %d names no topic %s" % (number, topic))
+            full = os.path.join(root, "website", "images", image)
+            if not os.path.exists(full):
+                fail("manual-pictures.txt line %d names no picture %s" % (number, image))
+            small = image[:-4] + "-small.png" if image.endswith(".png") else image
+            if not os.path.exists(os.path.join(root, "website", "images", small)):
+                small = image
+            width, height = png_size(os.path.join(root, "website", "images", small))
+            text = html.escape(caption)
+            figures["manual-%s.html" % topic] = (
+                '<figure class="shot">\n<a class="view" href="images/%s" data-caption="%s.">'
+                '<img src="images/%s" width="%d" height="%d" alt="%s"></a>\n'
+                "<figcaption>%s</figcaption>\n</figure>\n"
+                % (image, text, small, width, height, text, text))
+    return figures
+
+
 def posts_of(root):
     """The blog's posts, newest first: (repository path, slug, date)."""
     folder = os.path.join(root, "website", "blog")
@@ -205,8 +250,12 @@ def main(argv):
         topic_title[page] = title
         out[page] = (body, title, current)
 
-    # Every topic the manual's index lists is one of the pages, and every topic page links back.
+    # Every topic the manual's index lists is one of the pages, and every topic page links back;
+    # a topic with a picture shows it after its first paragraph.
+    figures = pictures_of(root)
     for page, (body, title, current) in out.items():
+        if page in figures:
+            body = re.sub(r"(</p>\n)", lambda m: m.group(1) + figures[page], body, count=1)
         if page.startswith("manual-"):
             crumbs = ('<p class="crumbs"><a href="manual.html">Manual</a> &rsaquo; %s</p>\n'
                       % html.escape(title))
