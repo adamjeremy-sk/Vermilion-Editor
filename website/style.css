@@ -127,6 +127,11 @@ a:visited {
   font-weight: bold;
 }
 
+/* The Menu bar that site.js adds; shown on a phone only. */
+.strip .menubar {
+  display: none;
+}
+
 /* Two columns: the page's own text, and the boxes on the right. */
 .cols {
   display: grid;
@@ -593,8 +598,75 @@ footer p {
     font-size: 13px;
   }
 
+  /* The links: a grid of buttons, folded behind a Menu button when site.js runs. */
   .strip {
-    padding: 5px 12px;
+    padding: 6px;
+  }
+
+  .strip ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .strip li:not(:last-child)::after {
+    content: none;
+  }
+
+  .strip a,
+  .strip a:visited,
+  .strip .menu {
+    display: block;
+    color: #ffffff;
+    font: inherit;
+    font-size: 14px;
+    text-align: center;
+    background: #3a2826;
+    border: 1px solid;
+    border-color: #6a5754 #0d0504 #0d0504 #6a5754;
+  }
+
+  .strip a,
+  .strip a:visited {
+    padding: 9px 2px;
+  }
+
+  .strip a:hover,
+  .strip a:focus {
+    text-decoration: none;
+    background: #4a3532;
+  }
+
+  .strip a[aria-current="page"] {
+    color: #ffffff;
+    background: var(--header);
+    border-color: #f07a6c #7a1a10 #7a1a10 #f07a6c;
+  }
+
+  .strip.foldable .menubar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px;
+  }
+
+  .strip.foldable:not(.open) ul {
+    display: none;
+  }
+
+  .strip.foldable.open ul {
+    margin-top: 6px;
+  }
+
+  .strip .here {
+    color: #ffd2c8;
+    font-size: 15px;
+    font-weight: bold;
+  }
+
+  .strip .menu {
+    padding: 7px 14px;
+    cursor: pointer;
   }
 
   .cols {
