@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Vermilion Editor's website: a Copy button on each command box, and a viewer that opens a
-// screenshot over the page. Every page works without this file.
+// Vermilion Editor's website: a Copy button on each command box, a viewer that opens a
+// screenshot over the page, and the Menu button on a phone. Every page works without this file.
 (function () {
   "use strict";
 
@@ -104,4 +104,33 @@
       viewer.focus();
     });
   });
+
+  // The Menu button: on a phone the links fold behind a bar that names the current page. The
+  // stylesheet shows the bar on narrow screens only; without the script the links stay open.
+  const strip = document.querySelector(".strip");
+  const links = strip ? strip.querySelector("ul") : null;
+  if (links) {
+    links.id = "site-links";
+    const current = links.querySelector('a[aria-current="page"]');
+    const bar = document.createElement("div");
+    bar.className = "menubar";
+    const here = document.createElement("span");
+    here.className = "here";
+    here.textContent = current ? current.textContent : "";
+    const menu = document.createElement("button");
+    menu.type = "button";
+    menu.className = "menu";
+    menu.textContent = "Menu ▾";
+    menu.setAttribute("aria-controls", "site-links");
+    menu.setAttribute("aria-expanded", "false");
+    menu.addEventListener("click", function () {
+      const open = strip.classList.toggle("open");
+      menu.setAttribute("aria-expanded", open ? "true" : "false");
+      menu.textContent = open ? "Menu ▴" : "Menu ▾";
+    });
+    bar.appendChild(here);
+    bar.appendChild(menu);
+    strip.insertBefore(bar, links);
+    strip.classList.add("foldable");
+  }
 })();

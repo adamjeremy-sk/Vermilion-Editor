@@ -26,7 +26,7 @@ html {
 
 body {
   margin: 0 auto;
-  max-width: 960px;
+  max-width: 1080px;
   padding: 16px;
   color: var(--text);
   font: 14px/1.55 Verdana, "DejaVu Sans", "Bitstream Vera Sans", Geneva, sans-serif;
@@ -127,10 +127,15 @@ a:visited {
   font-weight: bold;
 }
 
+/* The Menu bar that site.js adds; shown on a phone only. */
+.strip .menubar {
+  display: none;
+}
+
 /* Two columns: the page's own text, and the boxes on the right. */
 .cols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 230px;
+  grid-template-columns: minmax(0, 1fr) 210px;
   gap: 18px;
   padding: 16px 18px 20px;
 }
@@ -232,6 +237,13 @@ figure.shot figcaption {
   vertical-align: top;
 }
 
+/* Code in a table cell may wrap, so a column never forces the table wider than the page. */
+.scroll td code,
+.scroll th code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 main h3 {
   margin: 16px 0 6px;
   font-size: 14px;
@@ -265,7 +277,19 @@ main > pre {
 }
 
 .post {
-  margin: 0 0 18px;
+  margin: 0 0 16px;
+}
+
+.post + .post {
+  border-top: 1px dotted var(--line);
+  padding-top: 14px;
+}
+
+.pager {
+  margin: 18px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid #cccccc;
+  font-size: 13px;
 }
 
 .post h2 {
@@ -574,13 +598,115 @@ footer p {
     font-size: 13px;
   }
 
+  /* The links: a grid of buttons, folded behind a Menu button when site.js runs. */
   .strip {
-    padding: 5px 12px;
+    padding: 6px;
+  }
+
+  .strip ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .strip li:not(:last-child)::after {
+    content: none;
+  }
+
+  .strip a,
+  .strip a:visited,
+  .strip .menu {
+    display: block;
+    color: #ffffff;
+    font: inherit;
+    font-size: 14px;
+    text-align: center;
+    background: #3a2826;
+    border: 1px solid;
+    border-color: #6a5754 #0d0504 #0d0504 #6a5754;
+  }
+
+  .strip a,
+  .strip a:visited {
+    padding: 9px 2px;
+  }
+
+  .strip a:hover,
+  .strip a:focus {
+    text-decoration: none;
+    background: #4a3532;
+  }
+
+  .strip a[aria-current="page"] {
+    color: #ffffff;
+    background: var(--header);
+    border-color: #f07a6c #7a1a10 #7a1a10 #f07a6c;
+  }
+
+  .strip.foldable .menubar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px;
+  }
+
+  .strip.foldable:not(.open) ul {
+    display: none;
+  }
+
+  .strip.foldable.open ul {
+    margin-top: 6px;
+  }
+
+  .strip .here {
+    color: #ffd2c8;
+    font-size: 15px;
+    font-weight: bold;
+  }
+
+  .strip .menu {
+    padding: 7px 14px;
+    cursor: pointer;
   }
 
   .cols {
     grid-template-columns: minmax(0, 1fr);
     padding: 12px;
+  }
+
+  /* Code in running text may wrap on a phone, so no line is wider than the screen. */
+  code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* The documents' tables: one block per row, each cell with its column's heading. */
+  .scroll table,
+  .scroll tbody,
+  .scroll tr,
+  .scroll td {
+    display: block;
+    width: 100%;
+  }
+
+  .scroll thead {
+    position: absolute;
+    left: -9999px;
+  }
+
+  .scroll tr {
+    border-bottom: 1px solid #cccccc;
+    padding: 4px 0;
+  }
+
+  .scroll td {
+    border: none;
+    padding: 1px 7px;
+  }
+
+  .scroll td[data-label]:not([data-label=""])::before {
+    content: attr(data-label) ": ";
+    font-weight: bold;
   }
 
   /* The download table: one block per file, its name on a line of its own. */
