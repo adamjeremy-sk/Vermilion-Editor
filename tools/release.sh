@@ -19,14 +19,20 @@ set -u -o pipefail
 #            the .deb's version, the build attestations (GitHub's own gh, fetched when needed)
 #   publish  SHA256SUMS.asc, the release published, its public files and signature checked
 #   ppa      tools/ppa_upload.sh --dry-run, then the upload, its tarball the release's
+#   accepted Launchpad holds every source package of the upload (it waits at most 15 minutes)
+# Before the first stage, and in a dry run, the PPA builds of the release before are checked: one
+# that failed stops the run, unless VERMILION_ALLOW_FAILED_BUILDS=1 (for a release that fixes it).
 # --dry-run checks the tools and the key, sets the version in a throw-away copy of HEAD and lists
 # the stages left; it changes nothing. Logs: evidence/<tag>/release.log and times.txt.
-# VERMILION_RELEASE_KEY names another signing key (tools/release_test.sh uses one of its own).
+# VERMILION_RELEASE_KEY names another signing key; VERMILION_RELEASE_KEEP and _POLL, the seconds
+# between the signatures that keep the passphrase cached (240) and between Launchpad's checks (30).
 
 key=${VERMILION_RELEASE_KEY:-BD192105D1EA9F985672CA36270B03703093AFC7}
 gh_version=2.106.1
 appstream=src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.metainfo.xml
-stages='version pr merge tag draft publish ppa'
+stages='version pr merge tag draft publish ppa accepted'
+keep=${VERMILION_RELEASE_KEEP:-240}
+poll=${VERMILION_RELEASE_POLL:-30}
 
 say() { printf '\n== %s %s\n' "$(date +%T)" "$*"; }
 die() {
@@ -228,6 +234,78 @@ stage_ppa() {
   [ "$sum" = "$want" ] || die "the PPA's tarball ($sum) is not the release's ($want)"
 }
 
+stage_accepted() {
+  local versions try missing
+  mapfile -t versions < <(sed -n 's/^source package vermilion_\(.*\)_source\.changes$/\1/p' \
+    "$out/ppa.txt")
+  [ "${#versions[@]}" -gt 0 ] || die "$out/ppa.txt names no source package"
+  for try in $(seq 1 31); do
+    missing=$(tools/launchpad_state.sh accepted "${versions[@]}") && break
+    [ "$try" -le 30 ] || die "Launchpad does not hold ${missing:-anything it answered} after" \
+      "15 minutes: its mail says why an upload was rejected"
+    sleep "$poll"
+  done
+  printf 'accepted by Launchpad: %s\n' "${versions[@]}"
+}
+
+# The PPA builds of the release before this one: a failed one stops the run before anything changes.
+check_previous_builds() {
+  local lines failed ok='Successfully built|Needs building|Currently building'
+  ok="$ok|Gathering build output|Uploading build|Build for superseded Source"
+  lines=$(tools/launchpad_state.sh previous-builds "$version") || {
+    printf 'Launchpad did not answer: the builds of the release before are not checked\n'
+    return 0
+  }
+  [ -n "$lines" ] || return 0
+  printf 'the PPA builds of %s:\n' "$(head -n 1 <<<"$lines")"
+  tail -n +2 <<<"$lines" | sed 's/^/  /'
+  failed=$(tail -n +2 <<<"$lines" | grep -v -E "^($ok)"$'\t')
+  [ -n "$failed" ] || return 0
+  [ "${VERMILION_ALLOW_FAILED_BUILDS-}" != 1 ] ||
+    { printf 'going on anyway: VERMILION_ALLOW_FAILED_BUILDS=1\n' && return 0; }
+  die "a PPA build of $(head -n 1 <<<"$lines") did not succeed:" \
+    "https://launchpad.net/~adamjeremy-sk/+archive/ubuntu/vermilion/+builds" \
+    "(VERMILION_ALLOW_FAILED_BUILDS=1 goes on anyway)"
+}
+
+# The passphrase, once: a signature made and checked here, so a wrong one stops the run before any
+# stage. The key's fingerprint or its primary key's must be the signer.
+check_passphrase() {
+  local probe
+  GPG_TTY=$(tty)
+  export GPG_TTY
+  say "the signing key: gpg asks for its passphrase once"
+  probe=$(mktemp -d) || die "mktemp"
+  printf 'release %s\n' "$version" >"$probe/text"
+  if ! gpg --local-user "$key" --armor --detach-sign --output "$probe/text.asc" "$probe/text"; then
+    rm -rf "$probe"
+    die "the key did not sign: the passphrase was not accepted"
+  fi
+  if ! gpg --status-fd 1 --verify "$probe/text.asc" "$probe/text" 2>/dev/null |
+    awk -v k="$key" '$2 == "VALIDSIG" && ($3 == k || $NF == k) { ok = 1 } END { exit !ok }'; then
+    rm -rf "$probe"
+    die "the test signature does not verify as $key's"
+  fi
+  rm -rf "$probe"
+  printf 'passphrase accepted\n'
+}
+
+# A signature every $keep seconds keeps gpg-agent's cache warm (it forgets after ten minutes unused,
+# and after two hours in any case). It never asks: when the cache is gone it says so once, and the
+# next real signature asks openly.
+keep_cached() {
+  local warned=0
+  while sleep "$keep"; do
+    if printf 'keep\n' | gpg --batch --pinentry-mode error --local-user "$key" --detach-sign \
+      >/dev/null 2>&1; then
+      warned=0
+    elif [ "$warned" -eq 0 ]; then
+      say "the passphrase is no longer cached: gpg asks for it at the next signature"
+      warned=1
+    fi
+  done
+}
+
 main() {
   local dry=0 stage remaining
   if [ "${1-}" = --dry-run ]; then
@@ -254,12 +332,15 @@ main() {
   mkdir -p "$out" || exit 2
   exec > >(tee -a "$out/release.log") 2>&1
   say "Vermilion Editor $version ($tag), $repo, $(git branch --show-current)"
-  need git gh gpg curl sha256sum cmp dpkg-deb dput dpkg-buildpackage cmake ctest
+  need git gh gpg curl python3 sha256sum cmp dpkg-deb dput dpkg-buildpackage cmake ctest
   gh auth status >/dev/null 2>&1 || die "gh is not logged in: gh auth login"
   remaining=
   for stage in $stages; do
     done_already "$stage" || remaining="$remaining $stage"
   done
+  if [[ " $remaining " == *" version "* ]]; then
+    check_previous_builds
+  fi
   if [ "$dry" -eq 1 ]; then
     local copy
     copy=$(mktemp -d) || exit 2
@@ -276,16 +357,8 @@ main() {
     exit 0
   }
   printf 'start %s\n' "$(date -Is)" >>"$out/times.txt"
-  # The passphrase, once: gpg asks for it here, and a signature every four minutes keeps it cached
-  # (gpg-agent forgets it after ten minutes unused, and after two hours in any case).
-  GPG_TTY=$(tty)
-  export GPG_TTY
-  say "the signing key: gpg asks for its passphrase once"
-  printf 'release %s\n' "$version" | gpg --local-user "$key" --armor --detach-sign >/dev/null ||
-    die "the key did not sign"
-  (while sleep 240; do
-    printf 'keep\n' | gpg --batch --local-user "$key" --detach-sign >/dev/null 2>&1
-  done) &
+  check_passphrase
+  keep_cached &
   warm=$!
   trap 'kill "$warm" 2>/dev/null' EXIT
   for stage in $remaining; do

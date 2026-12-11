@@ -7,10 +7,11 @@ set -u -o pipefail
 # Usage: release_test.sh SOURCE_DIR
 # A bare clone of SOURCE_DIR plays GitHub's repository, a key made for the test signs, and stand-ins
 # on PATH play gh (pull request, CI, merge, the Release run and its draft, publishing), curl (the
-# public files, the keyserver), CMake and CTest; the PPA upload is a stand-in committed in the
-# throw-away repository. The first run fails at CI and must stop after the version stage; the
-# second must skip that stage and finish. Exits 77 (a skip) without git, gpg or dpkg-deb, or
-# outside a git work tree.
+# public files, the keyserver, Launchpad), CMake, CTest and gpg-agent's passphrase prompt; the PPA
+# upload is a stand-in committed in the throw-away repository. The first run fails at CI and must
+# stop after the version stage; the second must skip that stage and finish. Then 9.9.10 meets a
+# failed build of 9.9.9, wrong files in its draft and its upload, a wrong passphrase and a rejected
+# upload. Exits 77 (a skip) without git, gpg or dpkg-deb, or outside a git work tree.
 
 if [ "$#" -ne 1 ]; then
   printf 'usage: release_test.sh SOURCE_DIR\n'
@@ -33,6 +34,20 @@ export GIT_CONFIG_GLOBAL="$tmp/gitconfig" GIT_CONFIG_NOSYSTEM=1
 printf '[user]\n\tname = Release Test\n\temail = test@example.invalid\n' >"$tmp/gitconfig"
 trap 'gpgconf --kill gpg-agent 2>/dev/null; rm -rf "$tmp"' EXIT
 mkdir -m 700 "$GNUPGHOME" && mkdir -p "$STUB/store" "$tmp/bin" || exit 2
+# gpg-agent's passphrase prompt: it answers with the passphrase in $STUB/pin and logs each question.
+cat >"$tmp/bin/pinentry-test" <<'EOF'
+#!/usr/bin/env bash
+echo 'OK Pleased to meet you'
+while IFS= read -r line; do
+  case "$line" in
+  GETPIN*) echo GETPIN >>"$STUB/pinentry.log" && printf 'D %s\nOK\n' "$(cat "$STUB/pin" 2>/dev/null)" ;;
+  BYE*) echo OK && exit 0 ;;
+  *) echo OK ;;
+  esac
+done
+EOF
+chmod +x "$tmp/bin/pinentry-test"
+printf 'pinentry-program %s\n' "$tmp/bin/pinentry-test" >"$GNUPGHOME/gpg-agent.conf"
 fail=0
 expect() {
   if [ "$2" = "$3" ]; then
@@ -46,6 +61,11 @@ expect() {
 gpg --batch --quiet --passphrase '' --quick-gen-key 'Release Test <test@example.invalid>' \
   ed25519 sign never || exit 2
 key=$(gpg --list-secret-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }')
+# A second key, with the passphrase "right"; the agent forgets it before the runs.
+gpg --batch --quiet --pinentry-mode loopback --passphrase right \
+  --quick-gen-key 'Release Test Two <two@example.invalid>' ed25519 sign never || exit 2
+key2=$(gpg --list-secret-keys --with-colons two@example.invalid | awk -F: '$1 == "fpr" { print $10; exit }')
+gpgconf --reload gpg-agent
 
 # GitHub: a bare clone whose main is the source's HEAD; the gate branch adds the release's notes.
 git clone --quiet --bare --no-local "$source" "$tmp/origin.git" || exit 2
@@ -64,13 +84,20 @@ awk '!done && /^## / { print "## 9.9.9 (2099-01-02)\n### Fixed\n- A fix.\n"; don
   "$source/docs/CHANGELOG.md" >"$work/docs/CHANGELOG.md"
 cat >"$work/tools/ppa_upload.sh" <<'EOF'
 #!/usr/bin/env bash
-# The PPA upload's stand-in: the orig tarball line, as the real script prints it.
+# The PPA upload's stand-in: the orig tarball line and the source packages, as the real script
+# prints them; Launchpad's stand-in then holds the packages.
 root=$(git rev-parse --show-toplevel)
 if [ "${1-}" = --dry-run ]; then printf 'dry run: nothing uploaded\n'; exit 0; fi
 v=$(head -n 1 "$root/debian/changelog" | sed 's/^vermilion (\(.*\)-1).*/\1/')
 "$root/tools/source_tarball.sh" HEAD "$v" "$STUB/orig.tar.gz" | sed "s/orig.tar.gz\$/vermilion_$v.orig.tar.gz/"
 if [ -f "$STUB/bad-ppa" ]; then printf '%064d  vermilion_%s.orig.tar.gz\n' 0 "$v"; exit 0; fi
-printf 'uploaded 3 source packages\n'
+for n in 24.04 26.04; do
+  printf 'source package vermilion_%s-1~ubuntu%s.1_source.changes\n' "$v" "$n"
+  printf '%s-1~ubuntu%s.1\n' "$v" "$n" >>"$STUB/lp-uploaded"
+done
+# gpg-agent forgets the passphrase while the upload runs: the keep-alive must say so, never ask.
+if [ -f "$STUB/forget" ]; then gpgconf --reload gpg-agent && sleep 3; fi
+printf 'uploaded 2 source packages\n'
 EOF
 git -C "$work" add -A tools docs/CHANGELOG.md &&
   git -C "$work" commit --quiet -m 'The notes of 9.9.9, the scripts and the test PPA' || exit 2
@@ -122,6 +149,11 @@ while [ "$#" -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done
 case "$url" in
 *keyserver*) gpg --armor --export "$RELEASE_KEY" ;;
 */releases/download/*) [ -f "$STUB/published" ] && cp "$STUB/store/${url##*/}" "$out" ;;
+*api.launchpad.net*version=*)
+  v=${url##*version=}
+  if [ ! -f "$STUB/lp-reject" ] && grep -qxF "${v%%&*}" "$STUB/lp-uploaded" 2>/dev/null; then echo 1; else echo 0; fi ;;
+*api.launchpad.net*getPublishedSources*) cat "$STUB/lp-sources.json" 2>/dev/null || echo '{"entries": []}' ;;
+*api.launchpad.net*getBuildRecords*) cat "$STUB/lp-builds.json" 2>/dev/null || echo '{"entries": []}' ;;
 *) exit 22 ;;
 esac
 EOF
@@ -135,7 +167,7 @@ printf '#!/usr/bin/env bash\nexit 0\n' >"$tmp/bin/dput"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$tmp/bin/dpkg-buildpackage"
 chmod +x "$tmp/bin"/* "$work/tools/ppa_upload.sh"
 export PATH="$tmp/bin:$PATH" ORIGIN="$tmp/origin.git" WORK="$work" RELEASE_KEY="$key"
-export VERMILION_RELEASE_KEY="$key"
+export VERMILION_RELEASE_KEY="$key" VERMILION_RELEASE_POLL=0
 echo v9.9.9 >"$STUB/tag-name"
 
 # A run whose tests skip one: it stops in the version stage, leaving the version files changed.
@@ -164,7 +196,9 @@ status=$?
 expect "second run: exit 0" "$status" 0
 [ "$status" -eq 0 ] || sed 's/^/  | /' "$tmp/run2.txt"
 expect "second run: every stage done" "$(tr '\n' ' ' <"$work/evidence/v9.9.9/stages.done")" \
-  "version pr merge tag draft publish ppa "
+  "version pr merge tag draft publish ppa accepted "
+expect "the passphrase is checked" "$(grep -cx 'passphrase accepted' "$tmp/run2.txt")" 1
+expect "Launchpad holds the upload" "$(grep -c '^accepted by Launchpad: 9.9.9-1~ubuntu' "$tmp/run2.txt")" 2
 expect "the version stage is not run again" "$(grep -c '== [0-9:]* version$' "$tmp/run2.txt")" 0
 merge=$(git -C "$tmp/origin.git" rev-parse main)
 expect "main's newest commit is the merge" "$(git -C "$tmp/origin.git" log -1 --format=%s main)" \
@@ -189,8 +223,21 @@ git -C "$work" switch --quiet -c gate/test2 &&
     "$work/docs/CHANGELOG.md" >"$tmp/notes" && mv "$tmp/notes" "$work/docs/CHANGELOG.md" &&
   git -C "$work" commit --quiet -a -m 'The notes of 9.9.10' && git -C "$work" push --quiet -u origin gate/test2 &&
   rm -f "$STUB/pr" "$STUB/published" && touch "$STUB/bad-source" && echo v9.9.10 >"$STUB/tag-name" || exit 2
-(cd "$work" && tools/release.sh 9.9.10 2099-01-03 </dev/null >"$tmp/run4.txt" 2>&1)
+# A build of 9.9.9 failed in the PPA: the dry run and the run stop before anything changes. The
+# PPA already holds a 9.9.10 too, which is not the release before.
+printf '{"entries": [{"source_package_version": "9.9.10-1~ubuntu24.04.1", "status": "Pending", "date_created": "2099-01-03T00:00:00"}, {"source_package_version": "9.9.9-1~ubuntu24.04.1", "status": "Published", "date_created": "2099-01-02T00:00:00"}]}\n' >"$STUB/lp-sources.json"
+printf '{"entries": [{"source_package_version": "9.9.9-1~ubuntu24.04.1", "buildstate": "Failed to build", "title": "build of 9.9.9 on 24.04"}, {"source_package_version": "9.9.9-1~ubuntu26.04.1", "buildstate": "Successfully built", "title": "build of 9.9.9 on 26.04"}]}\n' >"$STUB/lp-builds.json"
+(cd "$work" && tools/release.sh --dry-run 9.9.10 2099-01-03 </dev/null >"$tmp/run4a.txt" 2>&1)
+expect "a failed build of 9.9.9: the dry run stops" \
+  "$? $(grep -c 'STOPPED: a PPA build of 9.9.9 did not succeed' "$tmp/run4a.txt")" "1 1"
+(cd "$work" && tools/release.sh 9.9.10 2099-01-03 </dev/null >"$tmp/run4b.txt" 2>&1)
+expect "a failed build of 9.9.9: the run stops before the passphrase and the stages" \
+  "$? $(grep -c 'STOPPED: a PPA build' "$tmp/run4b.txt") $(grep -c 'passphrase' "$tmp/run4b.txt") $(cat "$work/evidence/v9.9.10/stages.done" 2>/dev/null | wc -l)" \
+  "1 1 0 0"
+(cd "$work" && VERMILION_ALLOW_FAILED_BUILDS=1 tools/release.sh 9.9.10 2099-01-03 </dev/null >"$tmp/run4.txt" 2>&1)
 expect "a foreign source tarball: exit 1" "$?" 1
+expect "a failed build of 9.9.9: VERMILION_ALLOW_FAILED_BUILDS=1 goes on" \
+  "$(grep -c 'going on anyway' "$tmp/run4.txt")" 1
 expect "a foreign source tarball: stopped at the draft" \
   "$(tr '\n' ' ' <"$work/evidence/v9.9.10/stages.done")" "version pr merge tag "
 expect "a foreign source tarball: the reason" \
@@ -207,6 +254,24 @@ expect "a PPA tarball of other bytes: stopped" \
   "$? $(grep -c "STOPPED: the PPA's tarball" "$tmp/run6.txt") $(tail -n 1 "$work/evidence/v9.9.10/stages.done")" \
   "1 1 publish"
 rm "$STUB/bad-ppa"
-(cd "$work" && tools/release.sh 9.9.10 2099-01-03 </dev/null >"$tmp/run7.txt" 2>&1)
-expect "9.9.10 at last" "$? $(tail -n 1 "$work/evidence/v9.9.10/stages.done")" "0 ppa"
+# A wrong passphrase stops the run before the stage that is left.
+echo wrong >"$STUB/pin"
+(cd "$work" && VERMILION_RELEASE_KEY="$key2" tools/release.sh 9.9.10 2099-01-03 </dev/null >"$tmp/run7a.txt" 2>&1)
+expect "a wrong passphrase: stopped before the stage" \
+  "$? $(grep -c 'STOPPED: the key did not sign' "$tmp/run7a.txt") $(grep -c '== [0-9:]* ppa$' "$tmp/run7a.txt") $(tail -n 1 "$work/evidence/v9.9.10/stages.done")" \
+  "1 1 0 publish"
+# The right one: accepted, asked once; the cache lost during the upload is reported, never asked
+# for; then Launchpad holds no package of the upload, so the run stops at the last stage.
+echo right >"$STUB/pin" && : >"$STUB/pinentry.log" && touch "$STUB/forget" "$STUB/lp-reject"
+(cd "$work" && VERMILION_RELEASE_KEY="$key2" VERMILION_RELEASE_KEEP=1 tools/release.sh 9.9.10 2099-01-03 \
+  </dev/null >"$tmp/run7b.txt" 2>&1)
+expect "the right passphrase: accepted" "$? $(grep -cx 'passphrase accepted' "$tmp/run7b.txt")" "1 1"
+expect "the keep-alive says once that the cache is gone" "$(grep -c 'no longer cached' "$tmp/run7b.txt")" 1
+expect "the keep-alive never asks" "$(grep -c GETPIN "$STUB/pinentry.log")" 1
+expect "a rejected upload: stopped at the last stage" \
+  "$(grep -c 'STOPPED: Launchpad does not hold 9.9.10-1~ubuntu' "$tmp/run7b.txt") $(tail -n 1 "$work/evidence/v9.9.10/stages.done")" \
+  "1 ppa"
+rm "$STUB/forget" "$STUB/lp-reject"
+(cd "$work" && tools/release.sh 9.9.10 2099-01-03 </dev/null >"$tmp/run8.txt" 2>&1)
+expect "9.9.10 at last" "$? $(tail -n 1 "$work/evidence/v9.9.10/stages.done")" "0 accepted"
 exit "$fail"
