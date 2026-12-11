@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-# Pages: publishes the website (website/) to GitHub Pages, with the pages of the manual, roadmap,
-# changelog and contributing guide made from their Markdown by tools/site_docs.py, and the sizes of
-# the release's files that its download table names filled in by tools/site_sizes.sh.
+# Pages: publishes the website to GitHub Pages: a copy of website/ without the blog's Markdown
+# (website/blog/), the pages of the manual, roadmap, changelog, contributing guide and blog made from
+# their Markdown by tools/site_docs.py, and the sizes of the release's files that its download table
+# names filled in by tools/site_sizes.sh.
 # tools/release.sh starts it on main once a release is published (its stage `site`); it can also
 # be run by hand:
 # `gh workflow run pages.yml --ref main`, or Run workflow on the Actions page.
@@ -27,17 +28,19 @@ jobs:
         uses: actions/checkout@v5
       - name: Install the Markdown converter
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-markdown-it
-      - name: Make the documentation's pages
-        run: python3 tools/site_docs.py . website
+      - name: Copy the site, without the blog's Markdown
+        run: cp -r website _site && rm -rf _site/blog
+      - name: Make the documentation's and the blog's pages
+        run: python3 tools/site_docs.py . _site
       - name: Fill in the sizes of the release's files
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: tools/site_sizes.sh website
+        run: tools/site_sizes.sh _site
       - name: Upload the site
         uses: actions/upload-pages-artifact@v5
         with:
-          path: website
+          path: _site
 
   deploy:
     needs: build

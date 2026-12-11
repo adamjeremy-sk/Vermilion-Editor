@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-# Builds the website's pages of the manual, roadmap, changelog and contributing guide from Markdown.
+# Builds the website's pages of the manual, roadmap, changelog, contributing guide and blog from Markdown.
 """Usage: site_docs.py REPO_ROOT SITE_DIR
 
 Writes into SITE_DIR, from the Markdown of REPO_ROOT:
@@ -10,14 +10,20 @@ Writes into SITE_DIR, from the Markdown of REPO_ROOT:
   roadmap.html         docs/roadmap.md
   changelog.html       docs/CHANGELOG.md
   contributing.html    docs/CONTRIBUTING.md
+  blog-SLUG.html       website/blog/YYYY-MM-DD-SLUG.md, one page per post, signed "Claude & Adam"
+  blog.html            the posts, newest first: date, title, opening paragraph
+  feed.xml             the posts as an Atom feed, with absolute links under SITE_URL
 Each page takes everything around <main id="main">...</main> from SITE_DIR/index.html (header, link
 strip, status and download boxes, footer), with its own title and the strip's current link. The
 Markdown is CommonMark with tables (markdown-it-py, Ubuntu's python3-markdown-it), as GitHub shows it.
-A link to one of these documents, relative or to its page on GitHub, leads to its page here; any
-other relative link leads to the file on GitHub. Headings get GitHub's anchors, and tables scroll
+A link to one of these documents, relative or to its page on GitHub, leads to its page here; a post's
+relative link to a page of website/ stays one; any other relative link leads to the file on GitHub.
+The posts' Markdown stays in website/blog/: the Pages workflow publishes a copy of website/ without
+that folder. Headings get GitHub's anchors, and tables scroll
 sideways on a narrow screen.
 Exits 1, writing nothing, when index.html has no <main id="main">, when a relative link names a
-file the repository does not hold, or when the manual's index lists a topic with no file; 2 on a
+file the repository does not hold, when the manual's index lists a topic with no file, or when a
+file in website/blog/ is not named YYYY-MM-DD-SLUG.md; 2 on a
 usage error; 77 when markdown-it-py is not installed (a skip for ctest).
 """
 import html
@@ -33,6 +39,13 @@ except ImportError:
 
 REPO_URL = "https://github.com/adamjeremy-sk/Vermilion-Editor"
 BLOB = REPO_URL + "/blob/main/"
+SITE_URL = "https://www.vermilioneditor.org/"
+BYLINE = "Claude &amp; Adam"
+BLOG_INTRO = ("Posts by Claude, the project's AI orchestrator, and Adam Hainstock, its maintainer, on the "
+              "bugs we found and fixed and on the larger steps along the way, with an "
+              '<a href="feed.xml">Atom feed</a> for readers.')
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+          "October", "November", "December"]
 
 
 def fail(message):
@@ -83,6 +96,8 @@ def target_of(href, source, root, page_of_path):
         fail("%s links to %s, which the repository does not hold" % (source, path))
     if rel in page_of_path:
         return page_of_path[rel] + fragment
+    if rel.startswith("website/"):
+        return rel[len("website/"):] + fragment
     return BLOB + rel + fragment
 
 
@@ -110,6 +125,56 @@ def convert(text, source, root, page_of_path):
     if title is None:
         fail("%s has no heading of the first level" % source)
     return body, title
+
+
+def posts_of(root):
+    """The blog's posts, newest first: (repository path, slug, date)."""
+    folder = os.path.join(root, "website", "blog")
+    posts = []
+    if os.path.isdir(folder):
+        for name in os.listdir(folder):
+            m = re.match(r"^(\d{4}-\d{2}-\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$", name)
+            if not m:
+                fail("website/blog/%s is not named YYYY-MM-DD-SLUG.md" % name)
+            posts.append(("website/blog/" + name, m.group(2), m.group(1)))
+    posts.sort(key=lambda p: (p[2], p[1]), reverse=True)
+    return posts
+
+
+def long_date(day):
+    year, month, date = day.split("-")
+    return "%d %s %s" % (int(date), MONTHS[int(month) - 1], year)
+
+
+def absolute(body, page):
+    """A page's body with its links made absolute, for the feed."""
+    body = re.sub(r'href="#', 'href="%s%s#' % (SITE_URL, page), body)
+    return re.sub(r'(href|src)="(?![a-z][a-z0-9+.-]*:)', r'\1="%s' % SITE_URL, body)
+
+
+def feed(posts):
+    """The Atom feed of the posts: (slug, date, title, summary, body) newest first."""
+    updated = (posts[0][1] if posts else "2026-12-11") + "T12:00:00Z"
+    lines = ['<?xml version="1.0" encoding="utf-8"?>',
+             '<feed xmlns="http://www.w3.org/2005/Atom">',
+             "<title>Vermilion Editor blog</title>",
+             '<link href="%sfeed.xml" rel="self"/>' % SITE_URL,
+             '<link href="%sblog.html"/>' % SITE_URL,
+             "<id>%sblog.html</id>" % SITE_URL,
+             "<updated>%s</updated>" % updated,
+             "<author><name>Claude &amp; Adam</name></author>"]
+    for slug, day, title, summary, body in posts:
+        url = "%sblog-%s.html" % (SITE_URL, slug)
+        lines += ["<entry>",
+                  "<title>%s</title>" % html.escape(title, quote=False),
+                  '<link href="%s"/>' % url,
+                  "<id>%s</id>" % url,
+                  "<updated>%sT12:00:00Z</updated>" % day,
+                  '<summary type="html">%s</summary>' % html.escape(summary, quote=False),
+                  '<content type="html">%s</content>' % html.escape(body, quote=False),
+                  "</entry>"]
+    lines.append("</feed>")
+    return "\n".join(lines) + "\n"
 
 
 def main(argv):
@@ -151,6 +216,30 @@ def main(argv):
         if href not in out:
             fail("the manual's index lists %s, which has no topic file" % href)
 
+    # The blog: a page per post, signed, then the list of posts and the feed.
+    entries = []
+    listing = ['<h1 id="blog">Blog</h1>', "<p>%s</p>" % BLOG_INTRO]
+    for path, slug, day in posts_of(root):
+        with open(os.path.join(root, path), encoding="utf-8") as f:
+            body, title = convert(f.read(), path, root, page_of_path)
+        page = "blog-%s.html" % slug
+        first = re.search(r"<p>.*?</p>", body, flags=re.S)
+        summary = first.group(0) if first else ""
+        signed = re.sub(r"(</h1>\n)", r'\1<p class="byline">By %s &middot; %s</p>\n'
+                        % (BYLINE, long_date(day)), body, count=1)
+        crumbs = '<p class="crumbs"><a href="blog.html">Blog</a> &rsaquo; %s</p>\n' % html.escape(title)
+        out[page] = (crumbs + signed, title, "blog.html")
+        entries.append((slug, day, title, re.sub(r"</?p>", "", summary), absolute(signed, page)))
+        listing += ['<article class="post">',
+                    '<h2><a href="%s">%s</a></h2>' % (page, html.escape(title)),
+                    '<p class="date">%s &middot; %s</p>' % (long_date(day), BYLINE),
+                    summary,
+                    '<p><a href="%s">Read more</a></p>' % page,
+                    "</article>"]
+    if not entries:
+        listing.append("<p>No posts yet.</p>")
+    out["blog.html"] = ("\n".join(listing) + "\n", "Blog", "blog.html")
+
     written = []
     for page, (body, title, current) in out.items():
         head = re.sub(r"<title>.*?</title>",
@@ -161,7 +250,9 @@ def main(argv):
         with open(os.path.join(site, page), "w", encoding="utf-8") as f:
             f.write(head + "\n" + body + after)
         written.append(page)
-    print("site_docs: %d pages written into %s" % (len(written), site))
+    with open(os.path.join(site, "feed.xml"), "w", encoding="utf-8") as f:
+        f.write(feed(entries))
+    print("site_docs: %d pages and feed.xml written into %s" % (len(written), site))
     return 0
 
 
