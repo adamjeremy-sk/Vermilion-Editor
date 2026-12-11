@@ -113,7 +113,9 @@ case "$1 ${2-}" in
 "attestation --help") exit 0 ;;
 "attestation verify") [ -f "$3" ] ;;
 "pr view") [ -f "$STUB/pr" ] || exit 1; cat "$STUB/pr" ;;
-"pr create") echo OPEN >"$STUB/pr" ;;
+"pr create")
+  echo OPEN >"$STUB/pr"
+  while [ "$#" -gt 0 ]; do [ "$1" = --body ] && printf '%s\n' "$2" >"$STUB/pr-body"; shift; done ;;
 "pr checks")
   if [ ! -f "$STUB/checks-seen" ]; then touch "$STUB/checks-seen"; echo "no checks reported on the '$3' branch"; exit 1; fi
   if [ -f "$STUB/ci-fails" ]; then echo 'X  CI/Ubuntu 24.04'; exit 1; fi
@@ -178,14 +180,18 @@ expect "a skipped test: the reason" "$(grep -c 'STOPPED: a test was skipped' "$t
 expect "a skipped test: no stage done" "$(cat "$work/evidence/v9.9.9/stages.done" 2>/dev/null)" ""
 rm "$STUB/skip"
 
-# First run: CI fails after the version stage.
+# First run: CI fails after the version stage. The pull request carries a longer account too.
 touch "$STUB/ci-fails"
+mkdir -p "$work/evidence/v9.9.9" && printf '## Why\nA longer story.\n' >"$work/evidence/v9.9.9/pr-notes.md"
 (cd "$work" && tools/release.sh 9.9.9 2099-01-02 </dev/null >"$tmp/run1.txt" 2>&1)
 expect "CI fails: exit 1" "$?" 1
 expect "CI fails: only the version stage is done" "$(cat "$work/evidence/v9.9.9/stages.done")" version
 expect "CI fails: it says how to go on" \
   "$(grep -c 'Run the same command again' "$tmp/run1.txt")" 1
 expect "the version commit" "$(git -C "$tmp/origin.git" log -1 --format=%s gate/test)" "Version 9.9.9"
+expect "the pull request: the changelog section, then the notes" \
+  "$(grep -n -x -e '- A fix.' -e 'A longer story.' "$STUB/pr-body" | cut -d: -f2 | tr '\n' '|')" \
+  "- A fix.|A longer story.|"
 expect "the version commit is signed off" \
   "$(git -C "$tmp/origin.git" log -1 --format=%b gate/test | grep -c '^Signed-off-by: Release Test')" 1
 
@@ -236,6 +242,8 @@ expect "a failed build of 9.9.9: the run stops before the passphrase and the sta
   "1 1 0 0"
 (cd "$work" && VERMILION_ALLOW_FAILED_BUILDS=1 tools/release.sh 9.9.10 2099-01-03 </dev/null >"$tmp/run4.txt" 2>&1)
 expect "a foreign source tarball: exit 1" "$?" 1
+expect "no notes file: the changelog section alone" \
+  "$(grep -c -x -e '- Another fix.' -e 'A longer story.' "$STUB/pr-body")" 1
 expect "a failed build of 9.9.9: VERMILION_ALLOW_FAILED_BUILDS=1 goes on" \
   "$(grep -c 'going on anyway' "$tmp/run4.txt")" 1
 expect "a foreign source tarball: stopped at the draft" \

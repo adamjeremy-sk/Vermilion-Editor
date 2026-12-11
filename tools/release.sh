@@ -11,7 +11,8 @@ set -u -o pipefail
 # is written to evidence/<tag>/stages.done when it ends, and a second run after a failure skips
 # the stages already done:
 #   version  tools/release_version.sh, a build, the full test run, a signed-off commit, the push
-#   pr       the pull request into main, and CI on it
+#   pr       the pull request into main, and CI on it; its description is the changelog section,
+#            then evidence/<tag>/pr-notes.md when that file is there (a longer account of the fixes)
 #   merge    the merge commit made on GitHub, main pulled, the gate branch deleted on GitHub;
 #            checked: its tree is the gate's, the version files pass their checks, no such tag yet
 #   tag      the signed tag on the merge commit, pushed, and the Release workflow's run
@@ -77,11 +78,15 @@ stage_version() {
 }
 
 stage_pr() {
-  local branch try checks
+  local branch try checks body
   branch=$(cat "$out/branch")
   if [ "$(gh pr view "$branch" --json state -q .state 2>/dev/null)" != OPEN ]; then
+    body=$(notes)
+    if [ -f "$out/pr-notes.md" ]; then
+      body="$body"$'\n\n'"$(cat "$out/pr-notes.md")"
+    fi
     gh pr create --base main --head "$branch" --title "Vermilion Editor $version" \
-      --body "$(notes)" || die "the pull request was not made"
+      --body "$body" || die "the pull request was not made"
   fi
   # CI's checks show up some seconds after the pull request.
   for try in $(seq 1 31); do
