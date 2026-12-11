@@ -499,6 +499,13 @@ add_test(NAME Changelog.Sections
 # The PPA upload, dry: the three source packages of the work tree, unsigned, one tarball (M2.9b).
 add_test(NAME PpaUpload.DryRun COMMAND ${CMAKE_SOURCE_DIR}/tools/ppa_upload.sh --dry-run)
 set_tests_properties(PpaUpload.DryRun PROPERTIES SKIP_RETURN_CODE 77)
+# The release's version set in copies of the version files, then the whole release script against
+# a throw-away repository with stand-ins for GitHub and the PPA (M3.0).
+add_test(NAME ReleaseVersion.Edit
+    COMMAND ${CMAKE_SOURCE_DIR}/tools/release_version_test.sh ${CMAKE_SOURCE_DIR})
+set_tests_properties(ReleaseVersion.Edit PROPERTIES SKIP_RETURN_CODE 77)
+add_test(NAME Release.Flow COMMAND ${CMAKE_SOURCE_DIR}/tools/release_test.sh ${CMAKE_SOURCE_DIR})
+set_tests_properties(Release.Flow PROPERTIES SKIP_RETURN_CODE 77)
 # The light editor answers --version, --help and -h without a display (M2.9b).
 add_test(NAME EarlyOptions.Vermilion
     COMMAND ${CMAKE_SOURCE_DIR}/tools/check_early_options.sh $<TARGET_FILE:vermilion>
