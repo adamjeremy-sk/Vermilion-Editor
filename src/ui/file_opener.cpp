@@ -7,7 +7,9 @@
 #include <optional>
 #include <utility>
 
+#include "core/open_arguments.h"
 #include "core/open_messages.h"
+#include "core/recent_files.h"
 #include "ui/close_dialog.h"
 #include "ui/gtkx/string.h"
 
@@ -84,6 +86,12 @@ bool FileOpener::start(const std::string& path) {
         return false;
     }
     std::string title = gtkx::take_string(g_filename_display_basename(path.c_str()));
+    const PathKind kind = classify_path(path);
+    if (kind != PathKind::File) {
+        callbacks_.message("Could not open " + quoted(title) + ".");
+        callbacks_.error("Could not open " + quoted(title), recent_gone_message(path, kind));
+        return false;
+    }
     check_started_us_ = g_get_monotonic_time();
     probe_ = std::make_unique<FileProbe>(
         path, FileProbe::Callbacks{[this, title](int percent) {

@@ -47,9 +47,11 @@ public:
     void choose();
 
     // Checks the files at paths (absolute), one after the other in this order, and opens them,
-    // asking first when one looks binary or has a very long line. Files asked for while one is
-    // being checked wait their turn. `remember` is handed to Callbacks::open for each of them (the
-    // tabs reopened at a start pass false: they do not go on the recent list).
+    // asking first when one looks binary or has a very long line. A path that is missing, a folder
+    // or not a regular file (classify_path in core/open_arguments.h) is refused at once with a
+    // status line and an error, and the next file goes on. Files asked for while one is being
+    // checked wait their turn. `remember` is handed to Callbacks::open for each of them (the tabs
+    // reopened at a start pass false: they do not go on the recent list).
     void open_paths(const std::vector<std::string>& paths, bool remember = true);
 
     // The same for one file.
@@ -72,7 +74,8 @@ private:
                     const FileProbe::Result& result);
     // Starts the next waiting file, until one needs time (a check) or none is left.
     void pump();
-    // Starts the check of one file; false when nothing is left to do for it (already open).
+    // Starts the check of one file; false when nothing is left to do for it (already open, or
+    // refused).
     bool start(const std::string& path);
     // The file that was started is done; goes on with the next.
     void file_done();

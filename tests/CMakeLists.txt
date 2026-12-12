@@ -422,6 +422,16 @@ target_link_libraries(vermilion_file_opener_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_file_opener_tests)
 
+# FileProbe on a real GIO thread pool and main loop, no window and no display (GTK4 is linked for
+# the GIO headers only; no widget is created).
+add_executable(vermilion_file_probe_tests file_probe_test.cpp)
+target_link_libraries(vermilion_file_probe_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_warnings
+    PkgConfig::GTK4)
+gtest_discover_tests(vermilion_file_probe_tests)
+
 # The lines of a file's open (OpenReport) on a real display (the tests skip without one).
 add_executable(vermilion_open_report_tests open_report_test.cpp)
 target_link_libraries(vermilion_open_report_tests PRIVATE
