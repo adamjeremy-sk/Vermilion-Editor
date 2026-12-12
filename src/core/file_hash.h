@@ -49,10 +49,12 @@ private:
 // same bytes.
 std::uint64_t hash_bytes(const char* data, std::size_t size);
 
-// Reads the file at `path` in blocks of 64 KiB and returns its size and hash. Blocks the calling
-// thread: call it from a worker thread when the file can be large. An error (the file is missing,
-// not readable, a directory, or a read fails half way) is returned with the path and the system's
-// reason in its message; nothing is thrown and nothing is written.
+// Reads the file at `path` in blocks of 64 KiB through RegularFile (core/regular_file.h) and
+// returns its size and hash: the size and hash of its first bytes, up to its size when it was
+// opened. Blocks the calling thread: call it from a worker thread when the file can be large. An
+// error (the file is missing, not readable, a directory, a FIFO, a device or anything else that is
+// not a regular file, or a read fails half way) is returned with the path and the reason in its
+// message (RegularFile's errors); nothing is thrown and nothing is written.
 Result<FileHash> hash_file_blocking(const std::string& path);
 
 } // namespace vermilion

@@ -4,12 +4,9 @@
 
 #include "core/file_hash.h"
 
-#include <fcntl.h>
-#include <glib.h>
-#include <unistd.h>
-
-#include <cerrno>
 #include <vector>
+
+#include "core/regular_file.h"
 
 namespace vermilion {
 
@@ -124,45 +121,25 @@ std::uint64_t hash_bytes(const char* data, std::size_t size) {
 }
 
 Result<FileHash> hash_file_blocking(const std::string& path) {
-    int fd = -1;
-    while (true) {
-        fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
-        if (fd >= 0) {
-            break;
-        }
-        if (errno != EINTR) {
-            return Result<FileHash>::err(
-                Error{"Could not read " + path + ": " + g_strerror(errno)});
-        }
+    RegularFile file;
+    Status opened = file.open(path);
+    if (!opened) {
+        return Result<FileHash>::err(opened.error());
     }
-
     std::vector<char> block(kBlockSize);
     StreamHasher hasher;
     std::uint64_t size = 0;
     for (;;) {
-        ssize_t n = -1;
-        while (true) {
-            n = ::read(fd, block.data(), block.size());
-            if (n >= 0) {
-                break;
-            }
-            if (errno != EINTR) {
-                break;
-            }
+        Result<std::size_t> n = file.read(block.data(), block.size());
+        if (!n) {
+            return Result<FileHash>::err(n.error());
         }
-        if (n < 0) {
-            std::string reason = g_strerror(errno);
-            ::close(fd);
-            return Result<FileHash>::err(Error{"Could not read " + path + ": " + reason});
-        }
-        if (n == 0) {
+        if (n.value() == 0) {
             break;
         }
-        hasher.update(block.data(), static_cast<std::size_t>(n));
-        size += static_cast<std::uint64_t>(n);
+        hasher.update(block.data(), n.value());
+        size += n.value();
     }
-    ::close(fd);
-
     FileHash out;
     out.size = size;
     out.hash = hasher.digest();
