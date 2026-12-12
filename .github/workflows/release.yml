@@ -142,7 +142,7 @@ jobs:
           apt-get install -y --no-install-recommends ca-certificates ./dist/vermilion-*-amd64.deb
 
       # Both options are answered before GTK starts, so they need no display. apt must read the
-      # PPA's lists with the key the package wrote.
+      # PPA's lists with the key the package wrote, and the package's pin must be beside them.
       - name: Check the installed program and the PPA's source
         run: |
           line=$(vermilion --version)
@@ -154,6 +154,7 @@ jobs:
           . /etc/os-release
           entry="adamjeremy-sk-ubuntu-vermilion-$UBUNTU_CODENAME.sources"
           head -n 1 "/etc/apt/sources.list.d/$entry"
+          head -n 1 /etc/apt/preferences.d/adamjeremy-sk-ubuntu-vermilion.pref
           apt-get update
           policy=$(apt-cache policy vermilion)
           printf '%s\n' "$policy"

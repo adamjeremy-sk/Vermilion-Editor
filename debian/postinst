@@ -1,9 +1,11 @@
 #!/bin/sh
 # Adds or removes the PPA's source after the answer to debian/config's question. The source is one
 # file, as add-apt-repository writes it, with the PPA's key inside (so apt trusts that key for this
-# PPA only) and a first line that marks it as the package's own. Nothing is added on a release the
-# PPA does not build for, or when another source lists the PPA (apt would then stop reading every
-# source); No removes the package's own file.
+# PPA only) and a first line that marks it as the package's own. An apt pin, marked the same way,
+# goes with it, so that apt takes only vermilion from the PPA: every other package there gets
+# priority 1, which never replaces an installed package. Nothing is added on a release the PPA does
+# not build for, or when another source lists the PPA (apt would then stop reading every source);
+# No removes the package's own files.
 set -e
 
 if [ "$1" = configure ]; then
@@ -11,6 +13,7 @@ if [ "$1" = configure ]; then
 
     mark='# Added by the vermilion package; purging the package removes this file.'
     key=/usr/share/vermilion/ppa-signing-key.asc
+    pin=/etc/apt/preferences.d/adamjeremy-sk-ubuntu-vermilion.pref
 
     release() {
         (
@@ -32,9 +35,10 @@ if [ "$1" = configure ]; then
         return 1
     }
 
-    # Every file the package added, for any release (a system upgraded since keeps the old one).
+    # Every file the package added, for any release (a system upgraded since keeps the old one): the
+    # sources first, then the pin, so that no source is ever left without its pin.
     remove_ours() {
-        for file in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources; do
+        for file in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources "$pin"; do
             if [ -f "$file" ] && [ "$(head -n 1 "$file")" = "$mark" ]; then
                 rm -f "$file"
             fi
@@ -50,6 +54,18 @@ if [ "$1" = configure ]; then
         if [ "$answer" = true ] && ! listed_elsewhere; then
             file=/etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-$codename.sources
             umask 022
+            # The pin first, for the same reason. The PPA's Release file names its origin.
+            {
+                printf '%s\n' "$mark"
+                printf 'Package: *\n'
+                printf 'Pin: release o=LP-PPA-adamjeremy-sk-vermilion\n'
+                printf 'Pin-Priority: 1\n'
+                printf '\n'
+                printf 'Package: vermilion\n'
+                printf 'Pin: release o=LP-PPA-adamjeremy-sk-vermilion\n'
+                printf 'Pin-Priority: 500\n'
+            } >"$pin.new"
+            mv "$pin.new" "$pin"
             {
                 printf '%s\n' "$mark"
                 printf 'Types: deb\n'
