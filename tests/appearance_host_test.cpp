@@ -160,6 +160,27 @@ TEST_F(HostTest, TheLimitGoesToTheCallback) {
     EXPECT_EQ(limits[0], std::uint64_t{20000});
 }
 
+TEST_F(HostTest, TheLargeFileLimitGoesToItsOwnCallback) {
+    std::vector<std::uint64_t> limits;
+    std::vector<std::uint64_t> large;
+    AppearanceHost host(
+        nullptr, nullptr, *tabs_, [&limits](std::uint64_t limit) { limits.push_back(limit); }, {},
+        [&large](std::uint64_t limit_mb) { large.push_back(limit_mb); });
+    host.apply_large_file_limit(250);
+    EXPECT_EQ(large, std::vector<std::uint64_t>{250});
+    EXPECT_TRUE(limits.empty());
+    host.apply_long_line_limit(20000);
+    EXPECT_EQ(large, std::vector<std::uint64_t>{250});
+}
+
+TEST_F(HostTest, WithoutItsCallbackTheLargeFileLimitIsLeftAlone) {
+    std::vector<std::uint64_t> limits;
+    AppearanceHost host(nullptr, nullptr, *tabs_,
+                        [&limits](std::uint64_t limit) { limits.push_back(limit); });
+    host.apply_large_file_limit(250);
+    EXPECT_TRUE(limits.empty());
+}
+
 TEST_F(HostTest, TheLookAlsoGoesToTheLookCallbackAfterTheTabs) {
     std::vector<EditorLook> looks;
     bool tabs_had_it = false;

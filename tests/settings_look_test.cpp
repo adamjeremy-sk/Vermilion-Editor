@@ -211,7 +211,7 @@ TEST_F(SettingsLookTest, EveryControlStartsAtTheSameXOnEveryTab) {
             xs.push_back(at.x);
         }
     }
-    ASSERT_EQ(xs.size(), 6u);
+    ASSERT_EQ(xs.size(), 7u);
     for (float x : xs) {
         EXPECT_FLOAT_EQ(x, xs.front());
     }

@@ -48,6 +48,7 @@ void AppearanceController::flush() {
     const bool dark = resolve_dark(settings_.colour_mode, hints_);
     const EditorLook look = make_look(settings_, dark);
     const std::uint64_t limit = settings_.long_line_limit;
+    const std::uint64_t large = settings_.large_file_limit;
 
     if (!applied_dark_ || *applied_dark_ != dark) {
         applied_dark_ = dark;
@@ -62,6 +63,11 @@ void AppearanceController::flush() {
     if (!applied_limit_ || *applied_limit_ != limit) {
         applied_limit_ = limit;
         host_.apply_long_line_limit(limit);
+    }
+
+    if (!applied_large_ || *applied_large_ != large) {
+        applied_large_ = large;
+        host_.apply_large_file_limit(large);
     }
 }
 
