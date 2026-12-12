@@ -27,10 +27,6 @@ using vermilion::Result;
 using vermilion::ScanResult;
 using vermilion::TextScanner;
 
-// vh64 of the empty input and of "abc", pinned as in file_hash_test.cpp.
-constexpr std::uint64_t kEmptyHash = 0x1E6FA24F2CCC275AULL;
-constexpr std::uint64_t kAbcHash = 0x750B3DA70B731150ULL;
-
 ScanResult scan(const std::string& bytes) {
     TextScanner scanner;
     scanner.feed(bytes.data(), bytes.size());
@@ -75,13 +71,13 @@ std::vector<std::string> samples() {
 
 TEST(TextScanHash, EmptyInput) {
     ScanResult result = scan("");
-    EXPECT_EQ(result.hash, kEmptyHash);
+    EXPECT_EQ(result.hash, hash_of(""));
     EXPECT_EQ(result.size, 0u);
 }
 
-TEST(TextScanHash, AbcHasThePinnedValue) {
+TEST(TextScanHash, AbcHasTheBufferHash) {
     ScanResult result = scan("abc");
-    EXPECT_EQ(result.hash, kAbcHash);
+    EXPECT_EQ(result.hash, hash_of("abc"));
     EXPECT_EQ(result.size, 3u);
 }
 
@@ -91,7 +87,7 @@ TEST(TextScanHash, ByteOrderMarkIsPartOfTheHash) {
     ScanResult result = scan(bytes);
     EXPECT_EQ(result.size, 6u);
     EXPECT_EQ(result.hash, hash_of(bytes));
-    EXPECT_NE(result.hash, kAbcHash);
+    EXPECT_NE(result.hash, hash_of("abc"));
 }
 
 TEST(TextScanHash, EveryTwoBlockSplitGivesTheWholeHash) {

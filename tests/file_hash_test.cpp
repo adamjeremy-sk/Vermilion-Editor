@@ -12,6 +12,7 @@
 #include <string>
 
 #include "core/file_hash.h"
+#include "core/hash_key.h"
 #include "core/result.h"
 
 namespace {
@@ -19,12 +20,18 @@ namespace {
 using vermilion::FileHash;
 using vermilion::hash_bytes;
 using vermilion::hash_file_blocking;
+using vermilion::process_hash_key;
 using vermilion::Result;
 using vermilion::StreamHasher;
 
-// vh64 of the empty input and of "abc", pinned (vh64 is our own: no published values exist).
-constexpr std::uint64_t kEmptyHash = 0x1E6FA24F2CCC275AULL;
-constexpr std::uint64_t kAbcHash = 0x750B3DA70B731150ULL;
+// The hash of `bytes` with this process's key, from a hasher given that key. The key is new at
+// every start (LB-2), so no value can be pinned here: file_hash_siphash_test.cpp checks SipHash
+// itself against its published reference values.
+std::uint64_t keyed_hash(const std::string& bytes) {
+    StreamHasher hasher(process_hash_key().key);
+    hasher.update(bytes.data(), bytes.size());
+    return hasher.digest();
+}
 
 // A sample that is not periodic: byte i is (i * 7 + i / 13) % 251.
 std::string sample_bytes(std::size_t length) {
@@ -57,17 +64,17 @@ protected:
     std::string folder_;
 };
 
-TEST(StreamHasher, EmptyInputHasThePinnedValue) {
+TEST(StreamHasher, EmptyInputHasTheKeyedValue) {
     StreamHasher hasher;
-    EXPECT_EQ(hasher.digest(), kEmptyHash);
-    EXPECT_EQ(hash_bytes("", 0), kEmptyHash);
+    EXPECT_EQ(hasher.digest(), keyed_hash(""));
+    EXPECT_EQ(hash_bytes("", 0), keyed_hash(""));
 }
 
-TEST(StreamHasher, AbcHasThePinnedValue) {
+TEST(StreamHasher, AbcHasTheKeyedValue) {
     StreamHasher hasher;
     hasher.update("abc", 3);
-    EXPECT_EQ(hasher.digest(), kAbcHash);
-    EXPECT_EQ(hash_bytes("abc", 3), kAbcHash);
+    EXPECT_EQ(hasher.digest(), keyed_hash("abc"));
+    EXPECT_EQ(hash_bytes("abc", 3), keyed_hash("abc"));
 }
 
 TEST(StreamHasher, EmptyBlocksChangeNothing) {
@@ -75,7 +82,7 @@ TEST(StreamHasher, EmptyBlocksChangeNothing) {
     hasher.update("", 0);
     hasher.update("abc", 3);
     hasher.update("", 0);
-    EXPECT_EQ(hasher.digest(), kAbcHash);
+    EXPECT_EQ(hasher.digest(), keyed_hash("abc"));
 }
 
 TEST(StreamHasher, EverySingleSplitGivesTheOneShotValue) {
@@ -121,7 +128,7 @@ TEST_F(FileHashFiles, EmptyFile) {
     Result<FileHash> result = hash_file_blocking(path);
     ASSERT_TRUE(result.is_ok());
     EXPECT_EQ(result.value().size, 0u);
-    EXPECT_EQ(result.value().hash, kEmptyHash);
+    EXPECT_EQ(result.value().hash, keyed_hash(""));
     g_unlink(path.c_str());
 }
 
@@ -131,7 +138,7 @@ TEST_F(FileHashFiles, SmallFile) {
     Result<FileHash> result = hash_file_blocking(path);
     ASSERT_TRUE(result.is_ok());
     EXPECT_EQ(result.value().size, 3u);
-    EXPECT_EQ(result.value().hash, kAbcHash);
+    EXPECT_EQ(result.value().hash, keyed_hash("abc"));
     g_unlink(path.c_str());
 }
 

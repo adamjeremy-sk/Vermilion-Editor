@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// StreamHasher and hash_file_blocking: vh64, Vermilion's own 64-bit hash of a file's bytes.
+// StreamHasher and hash_file_blocking: SipHash-2-4 with a secret key, over a file's bytes.
 
 #include "core/file_hash.h"
 
@@ -17,54 +17,59 @@ namespace {
 
 constexpr std::size_t kBlockSize = 64 * 1024;
 
-// The lanes' start values: the first 64 bits of the fractional parts of the square roots of 2, 3,
-// 5 and 7 (SHA-512's first four starting values; the first made odd).
-constexpr std::uint64_t kLane0 = 0x6A09E667F3BCC909ULL;
-constexpr std::uint64_t kLane1 = 0xBB67AE8584CAA73BULL;
-constexpr std::uint64_t kLane2 = 0x3C6EF372FE94F82BULL;
-constexpr std::uint64_t kLane3 = 0xA54FF53A5F1D36F1ULL;
-// The multipliers: 2^64 divided by the golden ratio, and the square roots of 13 and 11 as above.
-constexpr std::uint64_t kMultiplier1 = 0x9E3779B97F4A7C15ULL;
-constexpr std::uint64_t kMultiplier2 = 0x9B05688C2B3E6C1FULL;
-constexpr std::uint64_t kMultiplier3 = 0x510E527FADE682D1ULL;
+// SipHash's start values: the ASCII text "somepseudorandomlygeneratedbytes" in four words.
+constexpr std::uint64_t kStart0 = 0x736F6D6570736575ULL;
+constexpr std::uint64_t kStart1 = 0x646F72616E646F6DULL;
+constexpr std::uint64_t kStart2 = 0x6C7967656E657261ULL;
+constexpr std::uint64_t kStart3 = 0x7465646279746573ULL;
 
 std::uint64_t rotate_left(std::uint64_t value, int bits) {
     return (value << bits) | (value >> (64 - bits));
 }
 
-// Byte 0 is the lowest byte, so the value is the same on every machine.
-std::uint64_t read_word(const unsigned char* bytes, std::size_t count) {
-    std::uint64_t value = 0;
-    for (std::size_t i = 0; i < count; ++i) {
-        value |= static_cast<std::uint64_t>(bytes[i]) << (8 * i);
-    }
-    return value;
+// The eight bytes as one word, the first byte lowest: the compiler makes it one load at -O2.
+std::uint64_t load_word(const unsigned char* bytes) {
+    return static_cast<std::uint64_t>(bytes[0]) | (static_cast<std::uint64_t>(bytes[1]) << 8) |
+           (static_cast<std::uint64_t>(bytes[2]) << 16) |
+           (static_cast<std::uint64_t>(bytes[3]) << 24) |
+           (static_cast<std::uint64_t>(bytes[4]) << 32) |
+           (static_cast<std::uint64_t>(bytes[5]) << 40) |
+           (static_cast<std::uint64_t>(bytes[6]) << 48) |
+           (static_cast<std::uint64_t>(bytes[7]) << 56);
 }
 
-std::uint64_t mix(std::uint64_t lane, std::uint64_t word) {
-    return rotate_left(lane ^ (word * kMultiplier1), 31) * kMultiplier2;
+// One SipRound of SipHash.
+void sip_round(std::uint64_t v[4]) {
+    v[0] += v[1];
+    v[1] = rotate_left(v[1], 13);
+    v[1] ^= v[0];
+    v[0] = rotate_left(v[0], 32);
+    v[2] += v[3];
+    v[3] = rotate_left(v[3], 16);
+    v[3] ^= v[2];
+    v[0] += v[3];
+    v[3] = rotate_left(v[3], 21);
+    v[3] ^= v[0];
+    v[2] += v[1];
+    v[1] = rotate_left(v[1], 17);
+    v[1] ^= v[2];
+    v[2] = rotate_left(v[2], 32);
 }
 
-// SplitMix64's final scramble (Sebastiano Vigna, 2015, public domain).
-std::uint64_t scramble(std::uint64_t h) {
-    h ^= h >> 30;
-    h *= 0xBF58476D1CE4E5B9ULL;
-    h ^= h >> 27;
-    h *= 0x94D049BB133111EBULL;
-    h ^= h >> 31;
-    return h;
-}
-
-// One 32-byte stripe: word i is mixed into lane i, for i from 0 to 3.
-void mix_stripe(std::uint64_t lanes[4], const unsigned char* bytes) {
-    for (int i = 0; i < 4; ++i) {
-        lanes[i] = mix(lanes[i], read_word(bytes + 8 * i, 8));
-    }
+// One word of the message, with two rounds (the 2 of SipHash-2-4).
+void mix_word(std::uint64_t v[4], std::uint64_t word) {
+    v[3] ^= word;
+    sip_round(v);
+    sip_round(v);
+    v[0] ^= word;
 }
 
 } // namespace
 
-StreamHasher::StreamHasher() : lanes_{kLane0, kLane1, kLane2, kLane3} {}
+StreamHasher::StreamHasher() : StreamHasher(process_hash_key().key) {}
+
+StreamHasher::StreamHasher(const HashKey& key)
+    : v_{key.k0 ^ kStart0, key.k1 ^ kStart1, key.k0 ^ kStart2, key.k1 ^ kStart3} {}
 
 void StreamHasher::update(const char* data, std::size_t size) {
     if (size == 0) {
@@ -74,25 +79,20 @@ void StreamHasher::update(const char* data, std::size_t size) {
     length_ += size;
     std::size_t at = 0;
     if (waiting_count_ > 0) {
-        std::size_t take = size;
-        const std::size_t space = 32 - waiting_count_;
-        if (take > space) {
-            take = space;
+        while (waiting_count_ < 8 && at < size) {
+            waiting_[waiting_count_] = bytes[at];
+            ++waiting_count_;
+            ++at;
         }
-        for (std::size_t i = 0; i < take; ++i) {
-            waiting_[waiting_count_ + i] = bytes[i];
-        }
-        waiting_count_ += take;
-        at = take;
-        if (waiting_count_ < 32) {
+        if (waiting_count_ < 8) {
             return;
         }
-        mix_stripe(lanes_, waiting_);
+        mix_word(v_, load_word(waiting_));
         waiting_count_ = 0;
     }
-    while (size - at >= 32) {
-        mix_stripe(lanes_, bytes + at);
-        at += 32;
+    while (size - at >= 8) {
+        mix_word(v_, load_word(bytes + at));
+        at += 8;
     }
     const std::size_t left = size - at;
     for (std::size_t i = 0; i < left; ++i) {
@@ -102,21 +102,19 @@ void StreamHasher::update(const char* data, std::size_t size) {
 }
 
 std::uint64_t StreamHasher::digest() const {
-    std::uint64_t lanes[4] = {lanes_[0], lanes_[1], lanes_[2], lanes_[3]};
-    const std::size_t whole_words = waiting_count_ / 8;
-    for (std::size_t i = 0; i < whole_words; ++i) {
-        lanes[i] = mix(lanes[i], read_word(waiting_ + 8 * i, 8));
+    std::uint64_t v[4] = {v_[0], v_[1], v_[2], v_[3]};
+    // The last word: the length's lowest byte in the top byte, the waiting bytes below it.
+    std::uint64_t last = (length_ & 0xFF) << 56;
+    for (std::size_t i = 0; i < waiting_count_; ++i) {
+        last |= static_cast<std::uint64_t>(waiting_[i]) << (8 * i);
     }
-    const std::size_t leftover = waiting_count_ % 8;
-    if (leftover > 0) {
-        lanes[whole_words] =
-            mix(lanes[whole_words], read_word(waiting_ + 8 * whole_words, leftover));
-    }
-    std::uint64_t h = length_ * kMultiplier3;
+    mix_word(v, last);
+    v[2] ^= 0xFF;
+    // Four rounds to finish (the 4 of SipHash-2-4).
     for (int i = 0; i < 4; ++i) {
-        h = rotate_left((h ^ lanes[i]) * kMultiplier2, 29);
+        sip_round(v);
     }
-    return scramble(h);
+    return v[0] ^ v[1] ^ v[2] ^ v[3];
 }
 
 std::uint64_t hash_bytes(const char* data, std::size_t size) {

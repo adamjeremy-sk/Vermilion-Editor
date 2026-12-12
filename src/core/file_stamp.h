@@ -14,7 +14,7 @@ namespace vermilion {
 struct FileStamp {
     std::int64_t mtime_us = 0;
     std::uint64_t size = 0;
-    std::optional<std::uint64_t> hash; // vh64 of the file's bytes; empty until it is known
+    std::optional<std::uint64_t> hash; // the hash of the file's bytes; empty until it is known
 
     // A document restored by crash recovery knows only its file's time (the time stored with the
     // copy). Its size and hash are not known, so `size` and `hash` mean nothing while this is true.
