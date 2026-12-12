@@ -28,6 +28,12 @@ std::string quoted(const std::string& title);
 OpenQuestion open_question(const std::string& title, OpenWarning warning,
                            std::uint64_t longest_line);
 
+// The question before opening a file over the large-file limit (over_large_file_limit in
+// core/text_scan.h): "\u201cT\u201d is S." / "Files this large can use several times their size in
+// memory and make the editor slow." S is size_in_megabytes(size) (core/external_messages.h), as
+// "393.2 MB".
+OpenQuestion large_file_question(const std::string& title, std::uint64_t size);
+
 // "Checking \u201cT\u201d\u2026 P%" while the file is read before opening.
 std::string checking_message(const std::string& title, int percent);
 

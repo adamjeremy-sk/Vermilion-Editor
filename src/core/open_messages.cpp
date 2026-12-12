@@ -4,6 +4,7 @@
 
 #include "core/open_messages.h"
 
+#include "core/external_messages.h"
 #include "core/text_format.h"
 
 namespace vermilion {
@@ -28,6 +29,14 @@ OpenQuestion open_question(const std::string& title, OpenWarning warning,
     case OpenWarning::None:
         break;
     }
+    return question;
+}
+
+OpenQuestion large_file_question(const std::string& title, std::uint64_t size) {
+    OpenQuestion question;
+    question.message = quoted(title) + " is " + size_in_megabytes(size) + ".";
+    question.detail = "Files this large can use several times their size in memory and make the "
+                      "editor slow.";
     return question;
 }
 
