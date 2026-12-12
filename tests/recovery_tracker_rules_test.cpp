@@ -17,16 +17,12 @@
 namespace {
 
 using tracker_test::kCeiling;
-using tracker_test::kCopied;
 using tracker_test::nothing;
 using tracker_test::RecoveryTrackerTest;
 using vermilion::DocumentId;
-using vermilion::LineEnding;
 using vermilion::Millis;
 using vermilion::RecoveryEffects;
-using vermilion::RecoveryJob;
 using vermilion::RecoveryTracker;
-using vermilion::TextEncoding;
 using vermilion::TextFormat;
 using Ids = std::vector<std::string>;
 

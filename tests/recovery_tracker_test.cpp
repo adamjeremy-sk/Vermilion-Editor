@@ -7,7 +7,6 @@
 #include <cstdint>
 #include <optional>
 #include <string>
-#include <vector>
 
 #include "core/document_list.h"
 #include "core/recovery_file.h"
@@ -16,19 +15,15 @@
 
 namespace {
 
-using tracker_test::kCeiling;
 using tracker_test::kCopied;
 using tracker_test::nothing;
 using tracker_test::RecoveryTrackerTest;
 using vermilion::DocumentId;
 using vermilion::LineEnding;
 using vermilion::Millis;
-using vermilion::RecoveryEffects;
 using vermilion::RecoveryJob;
-using vermilion::RecoveryTracker;
 using vermilion::TextEncoding;
 using vermilion::TextFormat;
-using Ids = std::vector<std::string>;
 
 TEST_F(RecoveryTrackerTest, NothingHappensBeforeAnEdit) {
     EXPECT_FALSE(tracker_.wake_at().has_value());
