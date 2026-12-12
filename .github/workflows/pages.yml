@@ -4,13 +4,16 @@
 # (website/blog/), the pages of the manual, roadmap, changelog, contributing guide and blog made from
 # their Markdown by tools/site_docs.py, and the sizes of the release's files that its download table
 # names filled in by tools/site_sizes.sh.
-# tools/release.sh starts it on main once a release is published (its stage `site`); it can also
-# be run by hand:
+# tools/release.sh starts it on main once a release is published (its stage `site`); GitHub runs
+# it on main every Friday at 18:17 UTC (12:17 in Regina), so that a blog post dated that day appears
+# (tools/site_docs.py leaves a post out until its date and time); it can also be run by hand:
 # `gh workflow run pages.yml --ref main`, or Run workflow on the Actions page.
 name: Pages
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 18 * * 5'
 
 permissions:
   contents: read
