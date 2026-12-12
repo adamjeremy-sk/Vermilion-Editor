@@ -20,7 +20,7 @@ Hangs, slowness and wrong display are ordinary bugs, so please report them in a 
 
 ## Supported versions
 
-Only the newest release receives security fixes, and every fix arrives as a new release. An alpha, such as the IDE's first, `0.2.0~alpha1`, counts as a release, so once it is published the earlier release line stops receiving fixes, while a release candidate stops being supported once the release it leads to is published. The three programs (the light editor, the IDE and the model monitor) share one version number, so this applies to all of them together.
+Only the newest release receives security fixes, and every fix arrives as a new release. So once the IDE's first release, 0.2.0, is published, the 0.1 releases stop receiving fixes, while a release candidate stops being supported once the release it leads to is published. The three programs (the light editor, the IDE and the model monitor) share one version number, so this applies to all of them together.
 
 ## What happens next
 

@@ -1,57 +1,75 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Reads a file once, block by block on the main loop, through a TextScanner before it is opened.
+// Reads a file once, block by block on a worker thread, through a TextScanner before it is opened.
 
 #pragma once
 
-#include <gio/gio.h>
-
+#include <atomic>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <string>
 
 #include "core/text_scan.h"
-#include "ui/gtkx/async_guard.h"
-#include "ui/gtkx/object_ptr.h"
+#include "ui/background_task.h"
+#include "ui/glib_timer.h"
 
 namespace vermilion::ui {
 
+// Reads a file once through a TextScanner before it is opened or reloaded. The reading runs on a
+// worker thread through RegularFile (core/regular_file.h): a FIFO, a device or a folder is refused
+// at once with RegularFile's error, nothing waits on it, and the read ends at the size the file
+// had when it was opened (LB-3). The main loop only looks at the progress now and then. Main
+// thread only.
 class FileProbe {
 public:
     struct Result {
         bool ok = false;
         ScanResult scan;   // valid when ok
-        std::string error; // the reason, when not ok
+        std::string error; // the reason, when not ok ("Could not read PATH: REASON")
     };
 
     struct Callbacks {
-        std::function<void(int)> progress;           // percent read, only when it changes
+        // Percent read, only when it changes, looked at every progress_ms while the worker reads;
+        // never for an empty file. It must not destroy the probe.
+        std::function<void(int)> progress;
         std::function<void(const Result&)> finished; // once; never after this object is gone
     };
 
-    // Starts reading the file at path (absolute). The object may be destroyed at any time; that
-    // cancels the reading and no callback runs afterwards.
-    FileProbe(const std::string& path, Callbacks callbacks);
+    // How often the main loop looks at the progress, in milliseconds.
+    static constexpr unsigned kProgressMs = 100;
+
+    // The percent of `total` that `read` is, rounded down, at most 100; 0 when total is 0.
+    static int percent_of(std::uint64_t read, std::uint64_t total);
+
+    // Starts reading the file at path (absolute) on a worker thread. The object may be destroyed
+    // at any time, also from `finished`; that cancels the reading (the worker stops before its
+    // next block) and no callback runs afterwards. Tests pass a shorter progress_ms.
+    FileProbe(const std::string& path, Callbacks callbacks, unsigned progress_ms = kProgressMs);
     ~FileProbe();
 
     FileProbe(const FileProbe&) = delete;
     FileProbe& operator=(const FileProbe&) = delete;
 
 private:
-    static void on_opened(GObject* source, GAsyncResult* result, gpointer ticket);
-    static void on_info(GObject* source, GAsyncResult* result, gpointer ticket);
-    static void on_read(GObject* source, GAsyncResult* result, gpointer ticket);
-    void read_next();
+    // What the worker has read: written by the worker only, read by the main thread.
+    struct Progress {
+        std::atomic<std::uint64_t> total{0}; // the size at the open; 0 before it
+        std::atomic<std::uint64_t> read{0};  // bytes read so far
+    };
+
+    // The worker's whole job: open, read and scan the file. Runs on the worker thread.
+    static Result read_file(const std::string& path, Progress& progress,
+                            const CancelCheck& cancelled);
+    void tick();
     void finish(Result result);
 
     Callbacks callbacks_;
-    gtkx::ObjectPtr<GCancellable> cancellable_;
-    gtkx::ObjectPtr<GFileInputStream> stream_;
-    TextScanner scanner_;
-    std::uint64_t total_ = 0; // file size in bytes, 0 when unknown
-    std::uint64_t read_ = 0;
-    int percent_ = -1;
-    gtkx::AsyncGuard<FileProbe> guard_{this}; // last member: it goes first
+    std::shared_ptr<Progress> progress_; // shared with the worker
+    unsigned progress_ms_;
+    int percent_ = -1; // the last percent reported
+    GlibTimer ticker_;
+    BackgroundScope scope_; // last member: it goes first, so no answer reaches a dead probe
 };
 
 } // namespace vermilion::ui

@@ -5,6 +5,7 @@
 #include "core/text_scan.h"
 
 #include <algorithm>
+#include <limits>
 
 namespace vermilion {
 
@@ -208,6 +209,14 @@ ScanResult TextScanner::finish() {
     result.size = size_;
     result.hash = hasher_.digest();
     return result;
+}
+
+bool over_large_file_limit(std::uint64_t size, std::uint64_t limit_mb) {
+    constexpr std::uint64_t megabyte = 1048576;
+    if (limit_mb > std::numeric_limits<std::uint64_t>::max() / megabyte) {
+        return false;
+    }
+    return size > limit_mb * megabyte;
 }
 
 OpenWarning open_warning(const ScanResult& result, std::uint64_t long_line_limit) {

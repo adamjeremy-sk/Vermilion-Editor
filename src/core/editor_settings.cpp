@@ -39,6 +39,9 @@ EditorSettings normalise_settings(EditorSettings settings) {
     const std::uint64_t lowest = static_cast<std::uint64_t>(settings::kLongLineLimitMin);
     const std::uint64_t highest = static_cast<std::uint64_t>(settings::kLongLineLimitMax);
     settings.long_line_limit = std::min(std::max(settings.long_line_limit, lowest), highest);
+    const std::uint64_t smallest = static_cast<std::uint64_t>(settings::kLargeFileLimitMin);
+    const std::uint64_t largest = static_cast<std::uint64_t>(settings::kLargeFileLimitMax);
+    settings.large_file_limit = std::min(std::max(settings.large_file_limit, smallest), largest);
     settings.window_width =
         std::clamp(settings.window_width, settings::kWindowWidthMin, settings::kWindowWidthMax);
     settings.window_height =
@@ -67,6 +70,9 @@ EditorSettings load_settings(const SettingsFile& file) {
     const int limit = file.get_int(settings::kFilesGroup, settings::kLongLineLimit,
                                    settings::kLongLineLimitDefault);
     result.long_line_limit = limit < 0 ? 0u : static_cast<std::uint64_t>(limit);
+    const int megabytes = file.get_int(settings::kFilesGroup, settings::kLargeFileLimit,
+                                       settings::kLargeFileLimitDefault);
+    result.large_file_limit = megabytes < 0 ? 0u : static_cast<std::uint64_t>(megabytes);
     result.start_choice = parse_start_choice(
         file.get_string(settings::kFilesGroup, settings::kOnStart, settings::kOnStartDefault));
     result.start_maximized = file.get_bool(settings::kWindowGroup, settings::kStartMaximized,
@@ -109,6 +115,10 @@ void store_settings(const EditorSettings& settings, SettingsFile& file) {
     if (next.long_line_limit != now.long_line_limit) {
         file.set_int(settings::kFilesGroup, settings::kLongLineLimit,
                      static_cast<int>(next.long_line_limit));
+    }
+    if (next.large_file_limit != now.large_file_limit) {
+        file.set_int(settings::kFilesGroup, settings::kLargeFileLimit,
+                     static_cast<int>(next.large_file_limit));
     }
     if (next.start_choice != now.start_choice) {
         file.set_string(settings::kFilesGroup, settings::kOnStart,

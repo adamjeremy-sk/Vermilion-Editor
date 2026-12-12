@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The Files tab: lays out its drop-down, number box and check box and maps them to the settings.
+// The Files tab: lays out its drop-down, number boxes and check box and maps them to the settings.
 
 #include "ui/settings_page_files.h"
 
@@ -14,6 +14,8 @@ namespace {
 
 constexpr double kLimitStep = 10000.0;
 constexpr double kLimitPageStep = 100000.0;
+constexpr double kLargeStep = 10.0;
+constexpr double kLargePageStep = 100.0;
 
 } // namespace
 
@@ -47,6 +49,15 @@ FilesSettingsPage::FilesSettingsPage() {
     gtk_box_append(GTK_BOX(box), gtk_label_new("characters")); // the box takes it over
     add_row(GTK_GRID(grid_), settings_label("Long _line limit:", limit_), box);
 
+    large_ = gtk_spin_button_new_with_range(settings::kLargeFileLimitMin,
+                                            settings::kLargeFileLimitMax, kLargeStep); // floating
+    gtk_spin_button_set_increments(GTK_SPIN_BUTTON(large_), kLargeStep, kLargePageStep);
+    gtk_spin_button_set_numeric(GTK_SPIN_BUTTON(large_), TRUE);
+    GtkWidget* large_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kSettingsSpacing); // floating
+    gtk_box_append(GTK_BOX(large_box), large_);              // the box takes it over
+    gtk_box_append(GTK_BOX(large_box), gtk_label_new("MB")); // the box takes it over
+    add_row(GTK_GRID(grid_), settings_label("Large _file limit:", large_), large_box);
+
     confirm_ =
         gtk_check_button_new_with_mnemonic("Ask before _reloading files over 10 MB"); // floating
     settings_grid_wide_row(GTK_GRID(grid_), confirm_);
@@ -55,6 +66,8 @@ FilesSettingsPage::FilesSettingsPage() {
         confirm_, "toggled", [this](GtkCheckButton*) { notify_changed(); }));
     signals_.push_back(gtkx::connect<void(GtkSpinButton*)>(
         limit_, "value-changed", [this](GtkSpinButton*) { notify_changed(); }));
+    signals_.push_back(gtkx::connect<void(GtkSpinButton*)>(
+        large_, "value-changed", [this](GtkSpinButton*) { notify_changed(); }));
     signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
         start_, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
 }
@@ -63,6 +76,8 @@ void FilesSettingsPage::show_settings(const EditorSettings& settings) {
     gtk_check_button_set_active(GTK_CHECK_BUTTON(confirm_), settings.confirm_large_reload);
     gtk_spin_button_set_value(GTK_SPIN_BUTTON(limit_),
                               static_cast<double>(settings.long_line_limit));
+    gtk_spin_button_set_value(GTK_SPIN_BUTTON(large_),
+                              static_cast<double>(settings.large_file_limit));
     gtk_drop_down_set_selected(GTK_DROP_DOWN(start_), start_choice_index(settings.start_choice));
 }
 
@@ -71,6 +86,8 @@ void FilesSettingsPage::store(EditorSettings& settings) const {
         gtk_check_button_get_active(GTK_CHECK_BUTTON(confirm_)) != FALSE;
     settings.long_line_limit =
         static_cast<std::uint64_t>(gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(limit_)));
+    settings.large_file_limit =
+        static_cast<std::uint64_t>(gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(large_)));
     settings.start_choice = start_choice_at(gtk_drop_down_get_selected(GTK_DROP_DOWN(start_)));
 }
 

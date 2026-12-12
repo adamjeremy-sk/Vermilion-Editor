@@ -55,6 +55,13 @@ inline constexpr int kLongLineLimitDefault = 350000;
 inline constexpr int kLongLineLimitMin = 10000;
 inline constexpr int kLongLineLimitMax = 5000000;
 
+// Above this many megabytes (1,048,576 bytes each, as everywhere in the program), opening a file
+// asks first. Integer, kept between the two bounds.
+inline constexpr const char* kLargeFileLimit = "large_file_limit";
+inline constexpr int kLargeFileLimitDefault = 100;
+inline constexpr int kLargeFileLimitMin = 10;
+inline constexpr int kLargeFileLimitMax = 10000;
+
 // What the main window shows at a start: "blank_page" or "reopen_tabs" (start_choice.h).
 inline constexpr const char* kOnStart = "on_start";
 inline constexpr const char* kOnStartDefault = "blank_page";

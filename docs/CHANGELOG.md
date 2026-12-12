@@ -3,6 +3,17 @@
 # Changelog
 `vermilion`, `vermilion-ide` and `ctxmon` share one version. Newest first.
 
+## 0.1.4 (2026-12-11)
+### Fixed
+- A file changed on purpose so that it keeps its old hash is now noticed: the file hash is SipHash-2-4, with a secret key made at every start, in place of `vh64`.
+- A named pipe, a device or a folder opened as a file no longer hangs the editor: File > Open refuses them at once, and the editor reads only regular files, no further than their size.
+- Closing a tab or quitting no longer waits on a file that cannot be read: after 5 seconds the usual question is asked.
+- The PPA that the package adds now serves only `vermilion`: an apt pin gives every other package from it the lowest priority.
+### Added
+- A question before opening a file over the large-file limit, 100 MB unless changed in Settings, Files tab.
+### Changed
+- The manual's crash-recovery topic says that recovery copies are not encrypted.
+
 ## 0.1.3 (2026-12-10)
 ### Fixed
 - `--make-default` and `--revert-default` keep the rest of `~/.config/mimeapps.list` as it was: its permissions, its comments, other programs' settings and, when the file is a link, the link.

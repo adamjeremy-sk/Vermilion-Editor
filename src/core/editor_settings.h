@@ -29,6 +29,8 @@ struct EditorSettings {
     bool confirm_large_reload = settings::kConfirmLargeReloadDefault;
     // Characters on one line above which opening a file asks first.
     std::uint64_t long_line_limit = settings::kLongLineLimitDefault;
+    // Megabytes (1,048,576 bytes each) above which opening a file asks first.
+    std::uint64_t large_file_limit = settings::kLargeFileLimitDefault;
     // What the main window shows at a start.
     StartChoice start_choice = StartChoice::BlankPage;
     // The main window opens maximized.
@@ -43,9 +45,9 @@ inline bool operator==(const EditorSettings& a, const EditorSettings& b) {
            a.font == b.font && a.tab_width == b.tab_width && a.auto_indent == b.auto_indent &&
            a.highlight_matching_brackets == b.highlight_matching_brackets &&
            a.confirm_large_reload == b.confirm_large_reload &&
-           a.long_line_limit == b.long_line_limit && a.start_choice == b.start_choice &&
-           a.start_maximized == b.start_maximized && a.window_width == b.window_width &&
-           a.window_height == b.window_height;
+           a.long_line_limit == b.long_line_limit && a.large_file_limit == b.large_file_limit &&
+           a.start_choice == b.start_choice && a.start_maximized == b.start_maximized &&
+           a.window_width == b.window_width && a.window_height == b.window_height;
 }
 
 inline bool operator!=(const EditorSettings& a, const EditorSettings& b) {
@@ -57,6 +59,7 @@ EditorSettings default_settings();
 
 // Brings every field into its allowed range: a tab width other than 4 or 8 becomes 4; the
 // long-line limit is kept between settings::kLongLineLimitMin and settings::kLongLineLimitMax, the
+// large-file limit between settings::kLargeFileLimitMin and settings::kLargeFileLimitMax, the
 // window width between settings::kWindowWidthMin and settings::kWindowWidthMax and the window
 // height between settings::kWindowHeightMin and settings::kWindowHeightMax; blanks (space, tab)
 // around the font are cut. Nothing else changes. Applying it twice gives the same result as
@@ -66,8 +69,9 @@ EditorSettings normalise_settings(EditorSettings settings);
 // Reads every setting from `file` (already load()ed). A missing key, a value of the wrong type or
 // a number too large for an int gives the key's default; a colour mode that is not "light",
 // "dark" or "system" gives System; a start choice that is not "blank_page" or "reopen_tabs" gives
-// BlankPage; a tab width other than 4 or 8 gives 4; a long-line limit, window width or window
-// height outside its bounds is moved to the nearest bound. The result is always normalised.
+// BlankPage; a tab width other than 4 or 8 gives 4; a long-line limit, large-file limit, window
+// width or window height outside its bounds is moved to the nearest bound. The result is always
+// normalised.
 EditorSettings load_settings(const SettingsFile& file);
 
 // Remembers in `file` (set_bool, set_int, set_string; the caller calls save()) the settings that

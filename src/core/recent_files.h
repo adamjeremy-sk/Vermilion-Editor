@@ -89,7 +89,8 @@ std::vector<RecentEntry> recent_entries(const RecentFiles& list);
 // relative name, an empty text).
 std::optional<std::string> recent_path(const std::string& uri);
 
-// The status line for a file of the list that is gone, naming it by its full path as
+// The status line for a file of the list that is gone, and the detail of the message when a file
+// chosen to open is not a regular file (ui/file_opener.cpp), naming it by its full path as
 // g_filename_display_name shows it, in the command line's words (core/open_arguments.h):
 // Missing "/home/me/notes.txt does not exist", Directory "/home/me/old is a directory, not a file",
 // Other "/home/me/pipe is not a regular file"; File gives an empty text.

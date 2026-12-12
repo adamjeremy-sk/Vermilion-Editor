@@ -51,6 +51,8 @@ The window reads the settings file again whenever it opens.
   "Open Anyway" or "Cancel" ahead of opening its file (see [Opening and saving files](open-and-save.md)): any number
   from 10,000 to 5,000,000, with 350,000 as the default. The Compare window applies the identical limit and refuses to
   compare a side with a longer line.
+- **Large file limit** is the size, in megabytes, above which Vermilion asks "Open Anyway" or "Cancel" before it opens
+  a file (see [Opening and saving files](open-and-save.md)): any number from 10 to 10,000, with 100 as the default.
 - **Ask before reloading files over 10 MB** is the same setting as "Do not ask again" in the confirmation that File →
   Reload from Disk displays for an enormous file; see [Files changed on disk](files-changed-on-disk.md).
 
@@ -68,6 +70,7 @@ it preserves every key and group that it does not recognise.
 | `[editor]` | `auto_indent` | `true`, `false` | `true` |
 | `[editor]` | `highlight_matching_brackets` | `true`, `false` | `false` |
 | `[files]` | `confirm_large_reload` | `true`, `false` | `true` |
+| `[files]` | `large_file_limit` | 10 to 10000 | 100 |
 | `[files]` | `long_line_limit` | 10000 to 5000000 | 350000 |
 | `[files]` | `on_start` | `blank_page`, `reopen_tabs` | `blank_page` |
 | `[window]` | `start_maximized` | `true`, `false` | `false` |

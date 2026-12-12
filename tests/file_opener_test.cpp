@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests of FileOpener's check time on a real main loop and real files (no window and no display):
-// how long the check of the file being opened took.
+// Tests of FileOpener on a real main loop and real files (no window and no display): how long the
+// check of the file being opened took, and the paths refused before any check (LB-3).
 
 #include <glib.h>
 #include <gtest/gtest.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -16,6 +18,7 @@
 #include <system_error>
 #include <vector>
 
+#include "core/open_messages.h"
 #include "core/text_scan.h"
 #include "ui/file_opener.h"
 
@@ -135,6 +138,50 @@ TEST_F(FileOpenerCheckTest, AFileThatIsAlreadyOpenIsNotChecked) {
     ASSERT_TRUE(pump_until([this] { return idle_ == 2; }));
     EXPECT_EQ(open_already.check_us(), 0);
     EXPECT_EQ(opener_->check_us(), first);
+}
+
+TEST_F(FileOpenerCheckTest, WhatIsNotARegularFileIsRefusedAtOnce) {
+    // LB-3: File > Open on a FIFO waited for ever. The path is looked at first, as the command
+    // line does, and the next file of the queue still opens.
+    const std::string pipe = (fs::path(root_) / "pipe").string();
+    ASSERT_EQ(mkfifo(pipe.c_str(), 0600), 0);
+    const std::string zero = (fs::path(root_) / "zero").string();
+    ASSERT_EQ(symlink("/dev/zero", zero.c_str()), 0);
+    const std::string folder = (fs::path(root_) / "folder").string();
+    ASSERT_TRUE(fs::create_directory(folder));
+    const std::string missing = (fs::path(root_) / "missing.txt").string();
+    const std::string text = write_file("after.txt", 100);
+    std::vector<std::string> messages;
+    std::vector<std::string> errors;
+    std::vector<std::string> opened;
+    FileOpener opener(nullptr,
+                      FileOpener::Callbacks{
+                          [&messages](const std::string& message) { messages.push_back(message); },
+                          [&errors](const std::string& message, const std::string& detail) {
+                              errors.push_back(message + " / " + detail);
+                          },
+                          [](const std::string&) { return false; },
+                          [&opened](const std::string&, const std::string& title, const ScanResult&,
+                                    bool) { opened.push_back(title); },
+                          [this] { ++idle_; }});
+    opener.open_paths({pipe, zero, folder, missing, text});
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    ASSERT_GE(messages.size(), 4u);
+    using vermilion::quoted;
+    EXPECT_EQ(
+        errors,
+        (std::vector<std::string>{
+            "Could not open " + quoted("pipe") + " / " + pipe + " is not a regular file",
+            "Could not open " + quoted("zero") + " / " + zero + " is not a regular file",
+            "Could not open " + quoted("folder") + " / " + folder + " is a directory, not a file",
+            "Could not open " + quoted("missing.txt") + " / " + missing + " does not exist"}));
+    EXPECT_EQ(std::vector<std::string>(messages.begin(), messages.begin() + 4),
+              (std::vector<std::string>{"Could not open " + quoted("pipe") + ".",
+                                        "Could not open " + quoted("zero") + ".",
+                                        "Could not open " + quoted("folder") + ".",
+                                        "Could not open " + quoted("missing.txt") + "."}));
+    EXPECT_EQ(opened, std::vector<std::string>{"after.txt"});
+    EXPECT_GT(opener.check_us(), 0);
 }
 
 } // namespace

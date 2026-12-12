@@ -26,8 +26,8 @@ struct ScanResult {
     // A NUL character, or a UTF-16 file with an odd number of bytes: the file looks binary.
     bool binary = false;
     std::uint64_t size = 0; // bytes fed, byte-order mark included
-    // vh64 (file_hash.h) of every byte fed, byte-order mark included: the file's content hash, from
-    // the same pass that decided the format. It does not depend on where the blocks are split.
+    // The hash (file_hash.h) of every byte fed, byte-order mark included: the file's content hash,
+    // from the same pass that decided the format. It does not depend on where the blocks are split.
     std::uint64_t hash = 0;
 };
 
@@ -84,5 +84,10 @@ enum class OpenWarning { None, Binary, LongLine };
 
 // Binary wins over a long line; a line longer than long_line_limit characters is a long line.
 OpenWarning open_warning(const ScanResult& result, std::uint64_t long_line_limit);
+
+// True when a file of `size` bytes is larger than `limit_mb` megabytes of 1,048,576 bytes each
+// (the large-file limit of the settings): opening it asks first. A limit too large to be counted
+// in bytes (above UINT64_MAX / 1,048,576) is never exceeded.
+bool over_large_file_limit(std::uint64_t size, std::uint64_t limit_mb);
 
 } // namespace vermilion

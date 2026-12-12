@@ -16,12 +16,14 @@
 
 namespace vermilion::ui {
 
-// The fields start_choice (design of M2.7; it acts at the next start), long_line_limit and
-// confirm_large_reload of EditorSettings, in two columns (M2.8): the row "On start:" with a
-// drop-down of "Blank page" and "Reopen last tabs"; the row "Long line limit:" with a number box
-// for the length of a line, in characters, above which opening a file asks first (it runs from
-// settings::kLongLineLimitMin to settings::kLongLineLimitMax), and "characters"; then the check
-// box "Ask before reloading files over 10 MB" alone on its row.
+// The fields start_choice (design of M2.7; it acts at the next start), long_line_limit,
+// large_file_limit and confirm_large_reload of EditorSettings, in two columns (M2.8): the row
+// "On start:" with a drop-down of "Blank page" and "Reopen last tabs"; the row "Long line limit:"
+// with a number box for the length of a line, in characters, above which opening a file asks first
+// (it runs from settings::kLongLineLimitMin to settings::kLongLineLimitMax), and "characters"; the
+// row "Large file limit:" with a number box for the size of a file, in megabytes, above which
+// opening it asks first (settings::kLargeFileLimitMin to settings::kLargeFileLimitMax), and "MB";
+// then the check box "Ask before reloading files over 10 MB" alone on its row.
 class FilesSettingsPage : public SettingsPage {
 public:
     FilesSettingsPage();
@@ -37,6 +39,7 @@ public:
     // The controls (borrowed), for the tests.
     GtkWidget* confirm_check() const { return confirm_; }
     GtkWidget* limit_spin() const { return limit_; }
+    GtkWidget* large_spin() const { return large_; }
     GtkWidget* start_dropdown() const { return start_; }
 
 protected:
@@ -46,6 +49,7 @@ private:
     GtkWidget* grid_ = nullptr; // the widgets are borrowed; the page's widget owns them
     GtkWidget* confirm_ = nullptr;
     GtkWidget* limit_ = nullptr;
+    GtkWidget* large_ = nullptr;
     GtkWidget* start_ = nullptr;
     std::vector<gtkx::SignalConnection> signals_;
 };

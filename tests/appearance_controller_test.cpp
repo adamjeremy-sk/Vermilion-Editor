@@ -83,7 +83,13 @@ public:
         calls.push_back("limit:" + std::to_string(limit));
     }
 
+    // Kept apart from `calls`, so that the tests of the other parts count only theirs.
+    void apply_large_file_limit(std::uint64_t limit_mb) override {
+        large_limits.push_back(limit_mb);
+    }
+
     std::vector<std::string> calls;
+    std::vector<std::uint64_t> large_limits;
     std::vector<EditorLook> looks;
 };
 
@@ -302,6 +308,41 @@ TEST_F(AppearanceControllerTest, DestroyingTheControllerStopsTheTimer) {
     EXPECT_FALSE(static_cast<bool>(state->fire));
     EXPECT_GE(state->stops, 1);
     EXPECT_EQ(host.calls.size(), std::size_t{3});
+}
+
+TEST_F(AppearanceControllerTest, StartGivesTheHostTheLargeFileLimit) {
+    controller_.start(default_settings());
+    EXPECT_EQ(host_.large_limits, std::vector<std::uint64_t>{100});
+}
+
+TEST_F(AppearanceControllerTest, AChangedLargeFileLimitIsAppliedAloneAfterTheWait) {
+    controller_.start(default_settings());
+    host_.calls.clear();
+    EditorSettings next = default_settings();
+    next.large_file_limit = 250;
+    controller_.apply(next);
+    EXPECT_EQ(host_.large_limits, std::vector<std::uint64_t>{100});
+    timer_.expire();
+    EXPECT_EQ(host_.large_limits, (std::vector<std::uint64_t>{100, 250}));
+    EXPECT_TRUE(host_.calls.empty());
+}
+
+TEST_F(AppearanceControllerTest, AnUnchangedLargeFileLimitIsNotAppliedAgain) {
+    controller_.start(default_settings());
+    EditorSettings next = default_settings();
+    next.tab_width = 8;
+    controller_.apply(next);
+    timer_.expire();
+    controller_.start(next);
+    EXPECT_EQ(host_.large_limits, std::vector<std::uint64_t>{100});
+}
+
+TEST_F(AppearanceControllerTest, TheLargeFileLimitIsNormalisedBeforeItIsApplied) {
+    EditorSettings odd = default_settings();
+    odd.large_file_limit = 3;
+    controller_.start(odd);
+    EXPECT_EQ(host_.large_limits, std::vector<std::uint64_t>{10});
+    EXPECT_EQ(controller_.settings().large_file_limit, std::uint64_t{10});
 }
 
 } // namespace

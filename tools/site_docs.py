@@ -12,6 +12,11 @@ Writes into SITE_DIR, from the Markdown of REPO_ROOT:
   contributing.html    docs/CONTRIBUTING.md
   features.html        docs/features.md
   blog-SLUG.html       website/blog/YYYY-MM-DD-SLUG.md, one page per post, signed "Claude & Adam"
+A post may start with header lines, each an HTML comment: <!-- byline: NAME --> signs it with NAME
+alone, and <!-- time: HH:MM --> gives its time in UTC (12:00 when absent), which orders the posts of
+one day and dates its feed entry. A post appears from its date and time on: until then it is left
+out of the pages, the list and the feed, so a post can be committed before its day. "Now" is the
+time of the build, or SITE_NOW (YYYY-MM-DDTHH:MMZ) when it is set.
   blog.html            the posts, newest first, ten to a page: date, title, opening paragraph;
   blog-page-N.html     pages 2, 3, ... of the list, each linked to the others
   feed.xml             the newest twenty posts as an Atom feed, with absolute links under SITE_URL
@@ -28,10 +33,11 @@ sideways on a narrow screen.
 Exits 1, writing nothing, when index.html has no <main id="main">, when a relative link names a
 file the repository does not hold, when the manual's index lists a topic with no file, when a
 file in website/blog/ is not named YYYY-MM-DD-SLUG.md (a SLUG of the form page-N is taken by the
-list's pages), or when a line of manual-pictures.txt names
+list's pages), when a post's time is not HH:MM or SITE_NOW is not YYYY-MM-DDTHH:MMZ, or when a line of manual-pictures.txt names
 a topic or a picture that does not exist; 2 on a
 usage error; 77 when markdown-it-py is not installed (a skip for ctest).
 """
+import datetime
 import html
 import os
 import re
@@ -209,6 +215,32 @@ def posts_of(root):
     return posts
 
 
+def header_of(text, path):
+    """A post's signature, its time and its Markdown without the header lines (see the usage)."""
+    byline, time = BYLINE, "12:00"
+    while True:
+        m = re.match(r"<!--\s*(byline|time):\s*([^<>\n]*?)\s*-->[ \t]*\n", text)
+        if not m:
+            return byline, time, text
+        if m.group(1) == "byline" and m.group(2):
+            byline = html.escape(m.group(2))
+        elif m.group(1) == "time":
+            if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", m.group(2)):
+                fail("%s: the time %r is not HH:MM" % (path, m.group(2)))
+            time = m.group(2)
+        text = text[m.end():]
+
+
+def now_utc():
+    """The build's time as YYYY-MM-DDTHH:MMZ, or SITE_NOW."""
+    given = os.environ.get("SITE_NOW")
+    if given is None:
+        return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    if not re.match(r"^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\dZ$", given):
+        fail("SITE_NOW %r is not YYYY-MM-DDTHH:MMZ" % given)
+    return given
+
+
 def long_date(day):
     year, month, date = day.split("-")
     return "%d %s %s" % (int(date), MONTHS[int(month) - 1], year)
@@ -221,8 +253,8 @@ def absolute(body, page):
 
 
 def feed(posts):
-    """The Atom feed of the posts: (slug, date, title, summary, body) newest first."""
-    updated = (posts[0][1] if posts else "2026-12-11") + "T12:00:00Z"
+    """The Atom feed of the posts: (slug, date, time, title, summary, body, byline) newest first."""
+    updated = ("%sT%s:00Z" % (posts[0][1], posts[0][2])) if posts else "2026-12-11T12:00:00Z"
     lines = ['<?xml version="1.0" encoding="utf-8"?>',
              '<feed xmlns="http://www.w3.org/2005/Atom">',
              "<title>Vermilion Editor blog</title>",
@@ -231,13 +263,14 @@ def feed(posts):
              "<id>%sblog.html</id>" % SITE_URL,
              "<updated>%s</updated>" % updated,
              "<author><name>Claude &amp; Adam</name></author>"]
-    for slug, day, title, summary, body in posts[:FEED_MAX]:
+    for slug, day, time, title, summary, body, byline in posts[:FEED_MAX]:
         url = "%sblog-%s.html" % (SITE_URL, slug)
         lines += ["<entry>",
                   "<title>%s</title>" % html.escape(title, quote=False),
                   '<link href="%s"/>' % url,
                   "<id>%s</id>" % url,
-                  "<updated>%sT12:00:00Z</updated>" % day,
+                  "<updated>%sT%s:00Z</updated>" % (day, time),
+                  "<author><name>%s</name></author>" % byline,
                   '<summary type="html">%s</summary>' % html.escape(summary, quote=False),
                   '<content type="html">%s</content>' % html.escape(body, quote=False),
                   "</entry>"]
@@ -291,20 +324,28 @@ def main(argv):
     # The blog: a page per post, signed, then the list of posts and the feed.
     entries = []
     items = []
+    now = now_utc()
+    posts = []
     for path, slug, day in posts_of(root):
         with open(os.path.join(root, path), encoding="utf-8") as f:
-            body, title = convert(f.read(), path, root, page_of_path)
+            byline, time, text = header_of(f.read(), path)
+        if "%sT%sZ" % (day, time) <= now:
+            posts.append((path, slug, day, time, byline, text))
+    posts.sort(key=lambda p: (p[2], p[3], p[1]), reverse=True)
+    for path, slug, day, time, byline, text in posts:
+        body, title = convert(text, path, root, page_of_path)
         page = "blog-%s.html" % slug
         first = re.search(r"<p>.*?</p>", body, flags=re.S)
         summary = first.group(0) if first else ""
         signed = re.sub(r"(</h1>\n)", r'\1<p class="byline">By %s &middot; %s</p>\n'
-                        % (BYLINE, long_date(day)), body, count=1)
+                        % (byline, long_date(day)), body, count=1)
         crumbs = '<p class="crumbs"><a href="blog.html">Blog</a> &rsaquo; %s</p>\n' % html.escape(title)
         out[page] = (crumbs + signed, title, "blog.html")
-        entries.append((slug, day, title, re.sub(r"</?p>", "", summary), absolute(signed, page)))
+        entries.append((slug, day, time, title, re.sub(r"</?p>", "", summary),
+                        absolute(signed, page), byline))
         items.append("\n".join(['<article class="post">',
                                 '<h2><a href="%s">%s</a></h2>' % (page, html.escape(title)),
-                                '<p class="date">%s &middot; %s</p>' % (long_date(day), BYLINE),
+                                '<p class="date">%s &middot; %s</p>' % (long_date(day), byline),
                                 summary,
                                 '<p><a href="%s">Read more</a></p>' % page,
                                 "</article>"]))

@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+// A regular file opened for reading without waiting, and read no further than its size at the
+// open, so that a FIFO, a device or a folder never hangs a reader.
+
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
+
+#include "core/result.h"
+
+namespace vermilion {
+
+// A regular file open for reading, and never anything else (LB-3: a FIFO, a link to a device or
+// a folder, opened as a file, hung the editor). open() opens the path without waiting (a FIFO
+// with no writer would block an ordinary open), asks the open file what it is (fstat on the
+// descriptor, so the answer is about the file actually opened, even when the path changes at the
+// same moment), refuses anything but a regular file, and only then lets reads wait as usual. The
+// size fstat gave is where reading ends: a file that grows while it is read is read only up to
+// that size, so a read always ends. Main thread or worker thread; one object, one thread. Not
+// copyable; the file is closed when the object goes.
+class RegularFile {
+public:
+    RegularFile() = default;
+    ~RegularFile();
+
+    RegularFile(const RegularFile&) = delete;
+    RegularFile& operator=(const RegularFile&) = delete;
+
+    // Opens the file at `path` (a symbolic link is followed to its target). Call it once. Every
+    // error reads "Could not read PATH: REASON", PATH as given: REASON is the system's reason
+    // when the open or fstat fails ("No such file or directory", "Permission denied"), "Is a
+    // directory" for a folder, and kNotRegularReason for anything else that is not a regular file
+    // (a FIFO, a device, a socket); the file is closed again then.
+    Status open(const std::string& path);
+
+    // The size fstat gave at the open: the most that read() returns in all. 0 before open().
+    std::uint64_t size() const { return size_; }
+
+    // Reads at most `capacity` bytes into `buffer`, never past size(): the number of bytes read,
+    // or 0 at the end (the file ended, or size() bytes were read, or nothing is open). A read cut
+    // short by a signal is tried again. An error reads "Could not read PATH: REASON".
+    Result<std::size_t> read(char* buffer, std::size_t capacity);
+
+    // REASON for a path that is neither a regular file nor a folder.
+    static constexpr const char* kNotRegularReason = "Not a regular file";
+
+private:
+    int fd_ = -1;            // the open file, or -1
+    std::string path_;       // as given to open(), for the messages
+    std::uint64_t size_ = 0; // fstat's size at the open
+    std::uint64_t done_ = 0; // bytes read so far
+};
+
+} // namespace vermilion

@@ -34,6 +34,9 @@ public:
 
         // The longest line, in characters, above which opening a file asks first.
         virtual void apply_long_line_limit(std::uint64_t limit) = 0;
+        // The size, in megabytes of 1,048,576 bytes, above which opening a file asks first. Does
+        // nothing unless the host needs it (the diff window does not).
+        virtual void apply_large_file_limit(std::uint64_t /*limit_mb*/) {}
     };
 
     // The wait after the last apply() or set_hints().
@@ -50,7 +53,7 @@ public:
     // The first call, at start-up: normalises the values (normalise_settings), drops a change that
     // is waiting and applies at once, so the first window never shows the wrong look. Later calls
     // do the same. Whatever has not changed since the last application is not applied again; the
-    // first application gives the Host all three parts.
+    // first application gives the Host all four parts.
     void start(const EditorSettings& values);
 
     // Normalises the values and applies them 100 ms later, unless apply() or set_hints() comes
@@ -73,9 +76,9 @@ private:
     // Starts the wait, if start() has been called.
     void schedule();
 
-    // Works out the palette, the look and the limit for the values and the hints, and gives the
-    // Host the parts that differ from what it was given before, in this order: palette, look,
-    // limit.
+    // Works out the palette, the look and the two limits for the values and the hints, and gives
+    // the Host the parts that differ from what it was given before, in this order: palette, look,
+    // long-line limit, large-file limit.
     void flush();
 
     Host& host_;
@@ -87,6 +90,7 @@ private:
     std::optional<bool> applied_dark_;
     std::optional<EditorLook> applied_look_;
     std::optional<std::uint64_t> applied_limit_;
+    std::optional<std::uint64_t> applied_large_;
 };
 
 } // namespace vermilion::ui

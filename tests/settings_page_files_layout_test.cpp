@@ -61,13 +61,14 @@ protected:
     std::unique_ptr<FilesSettingsPage> page_;
 };
 
-TEST_F(FilesLayoutTest, TheTwoLabelledRowsComeFirstAndTheBoxFollows) {
+TEST_F(FilesLayoutTest, TheThreeLabelledRowsComeFirstAndTheBoxFollows) {
     GtkWidget* grid = page_->widget();
     ASSERT_TRUE(GTK_IS_GRID(grid));
     const std::vector<GtkWidget*>& left = page_->left_cells();
-    ASSERT_EQ(left.size(), 2u);
+    ASSERT_EQ(left.size(), 3u);
     ASSERT_TRUE(GTK_IS_LABEL(left[0]));
     ASSERT_TRUE(GTK_IS_LABEL(left[1]));
+    ASSERT_TRUE(GTK_IS_LABEL(left[2]));
     EXPECT_EQ(label_text(left[0]), std::string("On _start:"));
     EXPECT_EQ(gtk_label_get_mnemonic_widget(GTK_LABEL(left[0])), page_->start_dropdown());
     EXPECT_EQ(label_text(left[1]), std::string("Long _line limit:"));
@@ -77,7 +78,12 @@ TEST_F(FilesLayoutTest, TheTwoLabelledRowsComeFirstAndTheBoxFollows) {
     EXPECT_EQ(cell_of(grid, left[1]), std::vector<int>({0, 1, 1}));
     EXPECT_EQ(cell_of(grid, gtk_widget_get_parent(page_->limit_spin())),
               std::vector<int>({1, 1, 1}));
-    EXPECT_EQ(cell_of(grid, page_->confirm_check()), std::vector<int>({0, 2, 2}));
+    EXPECT_EQ(label_text(left[2]), std::string("Large _file limit:"));
+    EXPECT_EQ(gtk_label_get_mnemonic_widget(GTK_LABEL(left[2])), page_->large_spin());
+    EXPECT_EQ(cell_of(grid, left[2]), std::vector<int>({0, 2, 1}));
+    EXPECT_EQ(cell_of(grid, gtk_widget_get_parent(page_->large_spin())),
+              std::vector<int>({1, 2, 1}));
+    EXPECT_EQ(cell_of(grid, page_->confirm_check()), std::vector<int>({0, 3, 2}));
 }
 
 TEST_F(FilesLayoutTest, TheBoxHasAShortLabelWithItsAccessLetter) {
@@ -87,13 +93,13 @@ TEST_F(FilesLayoutTest, TheBoxHasAShortLabelWithItsAccessLetter) {
     EXPECT_TRUE(gtk_check_button_get_use_underline(check));
 }
 
-TEST_F(FilesLayoutTest, TheGridHoldsFiveWidgets) {
+TEST_F(FilesLayoutTest, TheGridHoldsSevenWidgets) {
     int children = 0;
     for (GtkWidget* child = gtk_widget_get_first_child(page_->widget()); child != nullptr;
          child = gtk_widget_get_next_sibling(child)) {
         ++children;
     }
-    EXPECT_EQ(children, 5);
+    EXPECT_EQ(children, 7);
 }
 
 TEST_F(FilesLayoutTest, TheLimitBoxHoldsTheNumberBoxAndItsUnit) {
@@ -104,6 +110,17 @@ TEST_F(FilesLayoutTest, TheLimitBoxHoldsTheNumberBoxAndItsUnit) {
     EXPECT_EQ(child, page_->limit_spin());
     child = gtk_widget_get_next_sibling(child);
     EXPECT_EQ(label_text(child), std::string("characters"));
+    EXPECT_EQ(gtk_widget_get_next_sibling(child), nullptr);
+}
+
+TEST_F(FilesLayoutTest, TheLargeFileBoxHoldsTheNumberBoxAndItsUnit) {
+    GtkWidget* box = gtk_widget_get_parent(page_->large_spin());
+    ASSERT_TRUE(GTK_IS_BOX(box));
+    EXPECT_EQ(gtk_orientable_get_orientation(GTK_ORIENTABLE(box)), GTK_ORIENTATION_HORIZONTAL);
+    GtkWidget* child = gtk_widget_get_first_child(box);
+    EXPECT_EQ(child, page_->large_spin());
+    child = gtk_widget_get_next_sibling(child);
+    EXPECT_EQ(label_text(child), std::string("MB"));
     EXPECT_EQ(gtk_widget_get_next_sibling(child), nullptr);
 }
 

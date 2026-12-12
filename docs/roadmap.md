@@ -12,27 +12,28 @@ The plan to 1.0.0, in milestones made of gates, each gate one row of work: ☑ m
 | Lines changed, about | under 300 | 300 to 1,000 | 1,000 to 2,500 | 2,500 to 5,000 | 5,000 to 8,000 | 8,000 to 12,000 | over 12,000 |
 
 - **Formula**: progress is the points of the finished gates divided by the points of all gates, shown as a bar of 20 cells of 5% each, with the bar and the percentage rounded down.
-- **Shares** (359 points): M0 15 (4%) · M1 19 (5%) · M2 100 (28%) · M3 48 (13%) · M4 39 (11%) · M5 28 (8%) · M6 40 (11%) · M7 26 (7%) · M8 34 (9%) · M9 10 (3%)
-- **Now**: 134 of 359 points done (M0 15, M1 19, M2 100), 37.3%, shown as 37%.
+- **Shares** (417 points): M0 15 (4%) · M1 19 (5%) · M2 100 (24%) · M3 48 (12%) · M4 39 (9%) · M5 36 (9%) · M5b 50 (12%) · M6 40 (10%) · M7 26 (6%) · M8 34 (8%) · M9 10 (2%)
+- **Now**: 134 of 417 points done (M0 15, M1 19, M2 100), 32.1%, shown as 32%.
 
-**Progress**: `███████░░░░░░░░░░░░░` 37% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 next
+**Progress**: `██████░░░░░░░░░░░░░░` 32% of the work to 1.0 · M0, M1 and M2 (Editor, v0.1.0) done; M3 next
 
 ## Versions
 | Version | Contents | Milestones |
 |---|---|---|
-| 0.1.0 | The first release, the light editor `vermilion` alone, at the end of M2: the editor, search, settings, crash recovery, the diff view, start settings, Open Recent, auto-indent, bracket matching, a short README and its pages; a `.deb` (PPA and GitHub) and a `.tar.gz`; the ctxmon logic built and tested (no window yet) | M0 to M2 |
-| 0.2.0 | The IDE `vermilion-ide`: projects, the Panel and Explorer; build and run with gcc and clang problems; Find in Files; code intelligence through clangd, Format File and Go to File; Vermilion builds itself (DOGFOOD 2 and 3); the snap of both editors (M4.6); a first alpha, `0.2.0~alpha1`, at M3's end | M3 and M4 |
-| 0.3.0 | The Agent tab: outside coding agents through ACP (OpenCode first), an MCP server giving them the editor, sessions and slash commands | M5 |
-| 0.4.0 | ctxmon with the PC readings: the servers' cards and graphs, CPU, GPUs, fans, memory and swap, the terminal, the standalone `ctxmon` and the ctxmon tab; all Python removed | M6 |
-| 0.5.0 | Debugger: gdb, with breakpoints and their conditions, stepping, the call stack and variables, threads and keyboard input | M7 |
-| 0.6.0 | Cost display, the New Project wizard, the gate framework, and code checks: build configurations with sanitizers, Run Tests, coverage, static checks, fuzz tests, `/review` and `/mutate` | M8 |
-| 0.9.0 | Packaging, documentation, notices | M9 |
+| 0.1.x | The light editor `vermilion` alone, 0.1.0 at the end of M2: the editor, search, settings, crash recovery, the diff view, start settings, Open Recent, auto-indent, bracket matching, a short README and its pages; a `.deb` (PPA and GitHub) and a `.tar.gz`; the ctxmon logic built and tested (no window yet) | M0 to M2 |
+| 0.2.x | The IDE `vermilion-ide`: projects, the Panel and Explorer; build and run with gcc and clang problems; Find in Files; code intelligence through clangd, Format File and Go to File; Vermilion builds itself (DOGFOOD 2 and 3); the snap of both editors (M4.6); 0.2.0 at M3's end, with projects, the Panel and Explorer | M3 and M4 |
+| 0.3.x | The Agent tab, 0.3.0 at M5's end: outside coding agents through ACP (OpenCode first), an MCP server giving them the editor and editing through its tabs, sessions and slash commands; then Vermilion's own agent (M5b) | M5 and M5b |
+| 0.4.x | ctxmon with the PC readings: the servers' cards and graphs, CPU, GPUs, fans, memory and swap, the terminal, the standalone `ctxmon` and the ctxmon tab; all Python removed | M6 |
+| 0.5.x | Debugger: gdb, with breakpoints and their conditions, stepping, the call stack and variables, threads and keyboard input | M7 |
+| 0.6.x | Cost display, the New Project wizard, the gate framework, and code checks: build configurations with sanitizers, Run Tests, coverage, static checks, fuzz tests, `/review` and `/mutate` | M8 |
+| 0.9.x | Packaging, documentation, notices | M9 |
 | 1.0.0 | After 0.9.0, `1.0.0-beta.N` builds run as a beta for 8 weeks, then `1.0.0-stable` is released; from then on there are `-stable` and `-beta` branches | after M9 |
 
-- **Tags**: a version of the table is tagged when the last milestone of its row closes, a release between them takes the next free number, and each round of fixes uploaded to the PPA before a tag is a pre-release.
+- **Versions**: Vermilion keeps to semantic versioning as it was used in the 2000s, so 1.0.0 means that the whole plan is built, and each row of the table is one minor number.
+  A row's x.y.0 is tagged when its first milestone closes, and every release after it in the row, a further milestone or a round of fixes, takes the next patch number, with no alpha releases (Adam, 2026-12-11).
 - **Releases**: a release is a tag on `main` with the code as it stands, cut whenever a gate adds something worth shipping or a bug is fixed; no older release is kept up with fixes, so a fix comes in the next release.
-- **Dogfooding (◆)**: five gates mark where Adam starts building Vermilion with Vermilion, as the light editor from the PPA replaces gedit and Mousepad at M2.9b, Vermilion builds itself at M4.3 and becomes the primary editor of its own repository at M4.5.
-  At M5.6 OpenCode in the Agent tab is tried against local llama.cpp, while OpenCode in a terminal stays primary until Adam judges the tab good enough, and at M7.7 Adam debugs Vermilion with its own debugger.
+- **Dogfooding (◆)**: six gates mark where Adam starts building Vermilion with Vermilion, as the light editor from the PPA replaces gedit and Mousepad at M2.9b, Vermilion builds itself at M4.3 and becomes the primary editor of its own repository at M4.5.
+  At M5.6 OpenCode in the Agent tab is tried against local llama.cpp, while OpenCode in a terminal stays primary until Adam judges the tab good enough, at M5b.9 Vermilion's own agent is tried the same way, and at M7.7 Adam debugs Vermilion with its own debugger.
 - **ctxmon**: its logic came first (M1), ported from its Python original, which stays the tests' oracle until M6.1 removes every Python file, and M6 adds its window and the PC readings.
 
 ## M0: Reset and foundation
@@ -73,7 +74,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M1.7c | `vram` `read_file` reads only ordinary files of at most 64 bytes, found by reading (sysfs reports 4096 for every file); anything else counts as missing; four `vram` tests on a temporary tree; two `log_tokens` and two `timing` tests (1 MB lines, huge numbers) | 117 tests passing | Tiny | ☑ 2026/11/10 |
 
 ## M2: Editor (v0.1.0, the first release: the light editor)
-**Status**: ☑ 2026/12/08, closed by its review and the v0.1.0 tag · Size: 100 points, 28% of the work
+**Status**: ☑ 2026/12/08, closed by its review and the v0.1.0 tag · Size: 100 points, 24% of the work
 
 | Gate | Work | Done when | Size | Done |
 |---|---|---|---|---|
@@ -100,8 +101,8 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M2.10 | README and pages for visitors: `docs/about/` takes what the README cuts, one home per fact; the README a front page of at most 120 lines | The pages are in `docs/about/`; `wc -l README.md` is 120 or less | Tiny | ☑ 2026/12/07 |
 | M2.11 | Governance, security reporting and contributions: the community files, `CONTRIBUTING.md` with its pages, sign-off and header checks, issue forms, GitHub settings | A security report can be filed privately; the README links the files | Small | ☑ 2026/12/07 |
 
-## M3: Projects, the Panel and Explorer (v0.2.0~alpha1; v0.2.0 with M4)
-**Status**: ☐ · Size: 48 points, 13% of the work
+## M3: Projects, the Panel and Explorer (v0.2.0)
+**Status**: ☐ · Size: 48 points, 12% of the work
 
 - The design, decided on 2026-12-08, replaced the directory sidebar planned on 2026-11-05.
 
@@ -119,10 +120,10 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M3.9 | Copy or Move…: the window, the drag that opens it, our own walk for folders and other disks with progress and Cancel | Tests of the walk, with Cancel and failures halfway | Large | ☐ |
 | M3.10 | Flush: Delete moves an item into `.vermilion/flush/`, Flushed Items…, the list shown when a project closes | Tests of the flush folder and its record | Large | ☐ |
 | M3.11 | Export Project… and Import Project…: a `.tar.gz` through the system's `tar`, the list of secret-looking names, safe unpacking, only `project.vpf` kept of `.vermilion/` | Tests with hostile archives | Large | ☐ |
-| M3.12 | Review of M3 and `0.2.0~alpha1` to the PPA | `0.2.0~alpha1` is on the PPA | Tiny | ☐ |
+| M3.12 | Review of M3 and the v0.2.0 tag | v0.2.0 is on the PPA | Tiny | ☐ |
 
-## M4: Build and code intelligence (v0.2.0 with M3)
-**Status**: ☐ · Size: 39 points, 11% of the work
+## M4: Build and code intelligence (0.2.x)
+**Status**: ☐ · Size: 39 points, 9% of the work
 
 | Gate | Work | Done when | Size | Done |
 |---|---|---|---|---|
@@ -139,13 +140,13 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M4.4h | Errors as you type: underlines, gutter marks, the message on hover | Errors appear and clear as the text changes | Medium | ☐ |
 | M4.4i | Completion through GtkSourceView's completion, as you type and on Ctrl+Space | Members and names complete | Medium | ☐ |
 | M4.4j | Go to Definition (F12), Find References (Shift+F12) in the Search tab's list, information on hover | A name can be followed across files | Medium | ☐ |
-| M4.5 | Review of M4 and the v0.2.0 tag (versions follow the milestones) | The v0.2.0 tag. **◆ DOGFOOD 3: Vermilion, with code intelligence, is Adam's primary editor for this repo** | Tiny | ☐ |
+| M4.5 | Review of M4 and its 0.2 release | The release is on the PPA. **◆ DOGFOOD 3: Vermilion, with code intelligence, is Adam's primary editor for this repo** | Tiny | ☐ |
 | M4.6 | The snap: one `vermilion` snap holding both editors, with classic confinement requested as an IDE | It installs from the Snap Store and opens files anywhere | Tiny | ☐ |
 
 ## M5: The Agent tab (v0.3.0)
-**Status**: ☐ · Size: 28 points, 8% of the work
+**Status**: ☐ · Size: 36 points, 9% of the work
 
-- Vermilion hosts an outside coding agent through ACP, OpenCode first, and gives agents the editor through an MCP server of its own.
+- Vermilion hosts an outside coding agent through ACP, OpenCode first, and gives agents the editor through an MCP server of its own, whose tools also edit from M5.8, so that an agent's changes wait in the tabs as unsaved edits until someone reviews and saves them.
 
 | Gate | Work | Done when | Size | Done |
 |---|---|---|---|---|
@@ -156,9 +157,33 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M5.5 | The Agent tab: the conversation streamed, the reasoning collapsed, Processing, Stop, Copy | A conversation with OpenCode runs in the tab | Large | ☐ |
 | M5.6 | Tool calls and permissions: tool rows, permission answers, diffs in the diff view, the agent's modes and model | Edits can be approved and rejected. **◆ DOGFOOD 4: OpenCode in the Agent tab, against local llama.cpp, on small tasks** | Large | ☐ |
 | M5.7 | Agent settings (the command, the missing-agent message) and the editor commands `/clear`, `/copy`, `/history` | The agent can be changed and a session reopened | Medium | ☐ |
+| M5.8 | The MCP tools that edit: insert or replace text in a tab, kept there as an unsaved edit | Tests per tool, a tab with unsaved changes of its own included | Large | ☐ |
+| M5.9 | OpenCode through the tabs: started with its own write and edit tools denied, so every change it makes waits in a tab for review | An OpenCode session changes files only through the tabs | Medium | ☐ |
+
+## M5b: Vermilion's own agent (0.3.x)¹
+**Status**: ☐ · Size: 50 points, 12% of the work
+
+- Our own coding agent works in the Agent tab beside OpenCode, as an ACP agent in a separate process that talks to llama.cpp through its OpenAI-compatible interface, reaches the editor through Vermilion's MCP server and edits only through the tabs, so every change waits for review.
+- The gates below are a preliminary sketch, and their division and sizes are settled at M5b's plan, once OpenCode working through the tabs has shown which tools matter.
+
+| Gate | Work | Done when | Size | Done |
+|---|---|---|---|---|
+| M5b.1 | Spike: Qwen through llama.cpp's OpenAI-compatible API (streaming, usage, tool calls) and a bare ACP agent that the Agent tab runs | Each question answered, the sessions recorded | Small | ☐ |
+| M5b.2 | The agent's process and its ACP side: sessions, prompts, updates, permission requests, Stop; the model connection and its settings, keys only as `env:NAME` | Tests with a scripted client and a scripted model | Large | ☐ |
+| M5b.3 | The loop: turns and tool calls, limits on tool output, a stop for a repeated call, OpenCode's prompts with its MIT notice, `AGENTS.md` read into the prompt | Tests on the recorded sessions | Large | ☐ |
+| M5b.4 | The permission engine: presets, rules with path patterns, hard guards (never `sudo`, `pkexec`, `su` or `doas`, never its own rules or a key) | Tests for each rule and guard | Large | ☐ |
+| M5b.5 | The read tools, through Vermilion's MCP server: files and folders, search over the tabs' unsaved text, the editor's state, git read-only | Tests per tool | Large | ☐ |
+| M5b.6 | The edit tools, through the tabs: replace text with OpenCode's matching strategies, ported with their notices; create, delete, rename and save | Tests per tool and per strategy | Large | ☐ |
+| M5b.7 | The build tools: build, run tests and format, an always-ask command, and the build's problems sent back after each edit | Tests with a sample build | Large | ☐ |
+| M5b.8 | Change sets in core: a snapshot before each turn's first edit of a file, the whole turn reverted, a single hunk reverted or kept | Tests on the edge cases: adjacent hunks, CRLF, the end of a file | Large | ☐ |
+| M5b.9 | The pending-changes bar (Review, Accept all, Revert all), with the review in the diff view | A turn's changes are reviewed and reverted. **◆ DOGFOOD 4b: our own agent in the Agent tab, against local llama.cpp, on small tasks** | Large | ☐ |
+| M5b.10 | Plan mode, a todo list for work in several steps, and command files in Markdown | Each works in a session | Medium | ☐ |
+| M5b.11 | The agent's settings, the request log, the privacy indicator (local, network or remote) and the chat archive | A session reopens from the archive | Large | ☐ |
+
+¹ Our own agent was moved past 1.0 on 2026-12-09, when the Agent tab was planned around outside agents. It returned on 2026-12-11, because the agent we want reads the unsaved text of the tabs and edits there instead of on disk, which an outside agent does only as far as its own design allows.
 
 ## M6: ctxmon with the PC readings (v0.4.0)
-**Status**: ☐ · Size: 40 points, 11% of the work
+**Status**: ☐ · Size: 40 points, 10% of the work
 
 - One monitor program, `ctxmon`, shows the llama.cpp servers and this PC (processor, every GPU, fans, memory and swap), as does the IDE's ctxmon tab, with the PC readings from a C sensor library that joins the repository at M6.2.
 
@@ -175,7 +200,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M6.9 | v0.4.0 review and tag: ctxmon in both forms with the PC readings, the terminal, all Python removed | The v0.4.0 tag | Tiny | ☐ |
 
 ## M7: Debugger (v0.5.0)
-**Status**: ☐ · Size: 26 points, 7% of the work
+**Status**: ☐ · Size: 26 points, 6% of the work
 
 | Gate | Work | Done when | Size | Done |
 |---|---|---|---|---|
@@ -188,7 +213,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M7.7 | Threads: the Debug tab lists the threads, a choice shows its stack | A program with two threads can be stepped through. **◆ DOGFOOD 5: Adam debugs Vermilion with its own debugger** | Medium | ☐ |
 
 ## M8: The wizard, the gate framework and code checks (v0.6.0)
-**Status**: ☐ · Size: 34 points, 9% of the work
+**Status**: ☐ · Size: 34 points, 8% of the work
 
 | Gate | Work | Done when | Size | Done |
 |---|---|---|---|---|
@@ -204,7 +229,7 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 | M8.10 | `/review` and `/mutate` as agent command files: the checklist in a new session; mutants in a temporary git worktree, the survivors listed | Both run on a change and report | Small | ☐ |
 
 ## M9: Release (v0.9.0, then 1.0.0)
-**Status**: ☐ · Size: Huge (10 points, one gate), 3% of the work
+**Status**: ☐ · Size: Huge (10 points, one gate), 2% of the work
 
 - The three programs (`vermilion`, `vermilion-ide`, `ctxmon`) ship through the PPA and the GitHub release, with its `.deb` and its `.tar.gz` holding `install.sh`, as the light editor has since v0.1.0, and through the snap of M4.6, with Depends and Suggests tying the packages together.
 - There is no AppImage, and the `.rpm` packages, with the Fedora virtual machine they need, are parked (2026-11-13).
@@ -216,4 +241,4 @@ Revised at the M0 review (2026-11-07), M1 holds pure logic only, in `src/ctxmon/
 
 ## Backlog (not scheduled)
 Multi-cursor editing, a theme system, SSH, session restore beyond the file tabs that M2.7 reopens, and indexed search were considered and dropped from the first scope on 2026-11-05.
-The MCP server, which lets outside agents use Vermilion's tools, moved into M5 on 2026-12-09, while spell checking, printing and git integration wait unscheduled, and a plugin system is open to a contributor through an accepted issue.
+The MCP server, which lets outside agents use Vermilion's tools, moved into M5 on 2026-12-09, its editing tools and Vermilion's own agent joined the work to 1.0 on 2026-12-11, and spell checking, printing and git integration wait unscheduled, and a plugin system is open to a contributor through an accepted issue.
