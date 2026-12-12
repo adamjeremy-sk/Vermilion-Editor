@@ -12,7 +12,9 @@
 #include <string>
 #include <vector>
 
+#include "core/open_messages.h"
 #include "core/open_queue.h"
+#include "core/settings_keys.h"
 #include "core/text_scan.h"
 #include "ui/file_probe.h"
 #include "ui/gtkx/async_guard.h"
@@ -47,7 +49,9 @@ public:
     void choose();
 
     // Checks the files at paths (absolute), one after the other in this order, and opens them,
-    // asking first when one looks binary or has a very long line. A path that is missing, a folder
+    // asking first when one is over the large-file limit (before its check, which then runs only
+    // after Open Anyway) or, once it is checked, looks binary or has a very long line, so a large
+    // binary file is asked about twice. A path that is missing, a folder
     // or not a regular file (classify_path in core/open_arguments.h) is refused at once with a
     // status line and an error, and the next file goes on. Files asked for while one is being
     // checked wait their turn. `remember` is handed to Callbacks::open for each of them (the tabs
@@ -62,6 +66,21 @@ public:
     // kDefaultLongLineLimit. The settings give it (ui/appearance_host.h).
     void set_long_line_limit(std::uint64_t limit) { long_line_limit_ = limit; }
 
+    // The size, in megabytes of 1,048,576 bytes, above which opening a file asks first, before
+    // its check (over_large_file_limit in core/text_scan.h). Files started after the call use it;
+    // until the first call it is settings::kLargeFileLimitDefault. The settings give it
+    // (ui/appearance_host.h).
+    void set_large_file_limit(std::uint64_t limit_mb) { large_file_limit_ = limit_mb; }
+
+    // How a question is put: its message, its detail, its buttons (the last is Cancel) and what to
+    // do with the index of the chosen button. Without one, a dialog over the parent asks
+    // (ask in ui/close_dialog.h).
+    using Asker = std::function<void(const std::string&, const std::string&,
+                                     const std::vector<std::string>&, std::function<void(int)>)>;
+
+    // For the tests: every question goes to `asker` instead of a dialog.
+    void set_asker(Asker asker) { asker_ = std::move(asker); }
+
     // How long the check of the latest file checked took, from its start to
     // its end, in microseconds; 0 before the first check. Callbacks::open reads it for the file
     // it opens: the next check starts only after that file is done. A file that is already
@@ -74,9 +93,13 @@ private:
                     const FileProbe::Result& result);
     // Starts the next waiting file, until one needs time (a check) or none is left.
     void pump();
-    // Starts the check of one file; false when nothing is left to do for it (already open, or
-    // refused).
+    // Starts one file: refuses it, asks first when it is over the large-file limit, or starts its
+    // check; false when nothing is left to do for it (already open, or refused).
     bool start(const std::string& path);
+    // Starts the check of a file that may be opened.
+    void begin_check(const std::string& path, const std::string& title);
+    // Puts a question with Open Anyway and Cancel through asker_, or a dialog over parent_.
+    void put_question(const OpenQuestion& question, std::function<void(int)> on_answer);
     // The file that was started is done; goes on with the next.
     void file_done();
 
@@ -88,6 +111,8 @@ private:
     std::int64_t check_started_us_ = 0; // when the check of the current file began
     std::int64_t check_us_ = 0;         // check_us()
     std::uint64_t long_line_limit_ = kDefaultLongLineLimit;
+    std::uint64_t large_file_limit_ = static_cast<std::uint64_t>(settings::kLargeFileLimitDefault);
+    Asker asker_;                              // set_asker(); empty: a dialog
     gtkx::AsyncGuard<FileOpener> guard_{this}; // last member: it goes first
 };
 

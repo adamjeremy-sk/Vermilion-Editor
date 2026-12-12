@@ -4,6 +4,8 @@
 
 #include "ui/file_opener.h"
 
+#include <glib/gstdio.h>
+
 #include <optional>
 #include <utility>
 
@@ -92,6 +94,29 @@ bool FileOpener::start(const std::string& path) {
         callbacks_.error("Could not open " + quoted(title), recent_gone_message(path, kind));
         return false;
     }
+    // The size comes from the same look at the file: a file over the limit is asked about before
+    // its check reads it, and a file that cannot be measured now goes to its check, which reports
+    // it.
+    GStatBuf info;
+    const bool measured = g_stat(path.c_str(), &info) == 0;
+    const std::uint64_t size = measured ? static_cast<std::uint64_t>(info.st_size) : 0;
+    if (measured && over_large_file_limit(size, large_file_limit_)) {
+        OpenQuestion question = large_file_question(title, size);
+        callbacks_.message(question.message);
+        put_question(question, [this, path, title](int answer) {
+            if (answer == 0) {
+                begin_check(path, title);
+            } else {
+                file_done();
+            }
+        });
+        return true;
+    }
+    begin_check(path, title);
+    return true;
+}
+
+void FileOpener::begin_check(const std::string& path, const std::string& title) {
     check_started_us_ = g_get_monotonic_time();
     probe_ = std::make_unique<FileProbe>(
         path, FileProbe::Callbacks{[this, title](int percent) {
@@ -100,7 +125,15 @@ bool FileOpener::start(const std::string& path) {
                                    [this, path, title](const FileProbe::Result& result) {
                                        on_checked(path, title, result);
                                    }});
-    return true;
+}
+
+void FileOpener::put_question(const OpenQuestion& question, std::function<void(int)> on_answer) {
+    const std::vector<std::string> buttons{"Open Anyway", "Cancel"};
+    if (asker_) {
+        asker_(question.message, question.detail, buttons, std::move(on_answer));
+        return;
+    }
+    ask(parent_, question.message, question.detail, buttons, std::move(on_answer));
 }
 
 void FileOpener::file_done() {
@@ -131,14 +164,13 @@ void FileOpener::on_checked(const std::string& path, const std::string& title,
     }
     OpenQuestion question = open_question(file_title, warning, checked.scan.longest_line);
     callbacks_.message(question.message);
-    ask(parent_, question.message, question.detail, {"Open Anyway", "Cancel"},
-        [this, file_path, file_title, scan = checked.scan,
-         remember = queue_.remember()](int answer) {
-            if (answer == 0) {
-                callbacks_.open(file_path, file_title, scan, remember);
-            }
-            file_done();
-        });
+    put_question(question, [this, file_path, file_title, scan = checked.scan,
+                            remember = queue_.remember()](int answer) {
+        if (answer == 0) {
+            callbacks_.open(file_path, file_title, scan, remember);
+        }
+        file_done();
+    });
 }
 
 } // namespace vermilion::ui

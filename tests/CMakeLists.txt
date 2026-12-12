@@ -414,7 +414,7 @@ gtest_discover_tests(vermilion_start_report_tests)
 
 # FileOpener's check time on a real main loop and real files; no window and no display (GTK4
 # is linked for the GIO headers only; no widget is created).
-add_executable(vermilion_file_opener_tests file_opener_test.cpp)
+add_executable(vermilion_file_opener_tests file_opener_test.cpp file_opener_large_test.cpp)
 target_link_libraries(vermilion_file_opener_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
