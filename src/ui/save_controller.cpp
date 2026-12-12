@@ -33,7 +33,8 @@ void report(const std::function<void(bool)>& done, bool saved) {
 SaveController::SaveController(GtkWindow* parent, DocumentList& list, DocumentTabs& tabs,
                                Callbacks callbacks)
     : parent_(parent), list_(list), tabs_(tabs), callbacks_(std::move(callbacks)),
-      cancellable_(gtkx::ObjectPtr<GCancellable>::adopt(g_cancellable_new())) {}
+      cancellable_(gtkx::ObjectPtr<GCancellable>::adopt(g_cancellable_new())),
+      look_limit_(callbacks_.look, kLookLimitMs) {}
 
 SaveController::~SaveController() {
     g_cancellable_cancel(cancellable_.get());
@@ -190,13 +191,10 @@ void SaveController::quit_looked(DocumentId id, FileLook look) {
     }
 }
 
-// Without a look to ask, the answer is Unknown, so the usual question is asked.
+// Without a look to ask, or when the look takes longer than kLookLimitMs, the answer is Unknown,
+// so the usual question is asked.
 void SaveController::look_at(DocumentId id, std::function<void(FileLook)> done) {
-    if (callbacks_.look) {
-        callbacks_.look(id, std::move(done));
-    } else {
-        done(FileLook::Unknown);
-    }
+    look_limit_.start(id, std::move(done));
 }
 
 // The quit itself is deferred: it destroys the window, and with it this object.

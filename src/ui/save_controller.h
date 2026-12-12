@@ -19,6 +19,7 @@
 #include "ui/document_tabs.h"
 #include "ui/gtkx/async_guard.h"
 #include "ui/gtkx/object_ptr.h"
+#include "ui/look_limit.h"
 
 namespace vermilion::ui {
 
@@ -51,9 +52,10 @@ public:
     // File > Save As: asks for a name, then saves there.
     void save_as(DocumentId id, std::function<void(bool)> done = {});
 
-    // Closing a tab: looks at the document's file first, then closes a document that needs no
-    // save at once, or asks Save / Close Without Saving / Cancel for one with unsaved changes or a
-    // file gone from disk (the wording follows close_case()).
+    // Closing a tab: looks at the document's file first (for at most kLookLimitMs,
+    // ui/look_limit.h), then closes a document that needs no save at once, or asks Save / Close
+    // Without Saving / Cancel for one with unsaved changes or a file gone from disk (the wording
+    // follows close_case()).
     void request_close(DocumentId id);
 
     // Quitting: looks at the file of every document first; then asks about each document that
@@ -99,6 +101,7 @@ private:
     std::function<void()> quit_;
     std::vector<std::function<void()>> deferred_;
     bool idle_pending_ = false;
+    LookLimit look_limit_;                         // callbacks_.look with its time limit
     gtkx::AsyncGuard<SaveController> guard_{this}; // last member: it goes first
 };
 
