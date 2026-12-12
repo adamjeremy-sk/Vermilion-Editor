@@ -7,12 +7,12 @@
 <p align="center"><em>All of the editor, none of the platform</em></p>
 
 <p align="center">
-  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md"><strong>Progress</strong></a>: <code>███████░░░░░░░░░░░░░</code> 37%
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md"><strong>Progress</strong></a>: <code>██████░░░░░░░░░░░░░░</code> 32%
 </p>
 
 <p align="center">
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml"><img src="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests"><img src="https://img.shields.io/badge/Tests-2317-brightgreen" alt="Tests: 2317"></a>
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests"><img src="https://img.shields.io/badge/Tests-2398-brightgreen" alt="Tests: 2398"></a>
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md#versions"><img src="https://img.shields.io/badge/Light_editor-alpha-orange" alt="Light editor: alpha"></a>
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/plans.md"><img src="https://img.shields.io/badge/IDE-planned-lightgrey" alt="IDE: planned"></a>
   <a href="https://hub.xerj.org/contributors/adamjeremy-sk"><img src="https://hub.xerj.org/contributors/adamjeremy-sk/badge.svg" alt="XERJ Corpus Hub contributor"></a>
@@ -46,7 +46,7 @@ full and opens inside the program under Help → Index (F1), with a search of it
 - **Not a platform:** no plugin system or extension store is planned, and its appearance is one classic style, in a
   light or a dark palette.
 - **Not a cloud client:** it sends no telemetry and requires no account, and the planned Agent tab hosts a coding agent
-  such as OpenCode, which can run on a local llama.cpp server.
+  such as OpenCode or Vermilion's own, which can run on a local llama.cpp server.
 - **Not an IDE yet:** the 0.1 releases are the light editor alone, and the IDE, with projects, a file explorer, a build, code
   intelligence, an AI agent tab and a debugger, follows from version 0.2.0 onwards.
 

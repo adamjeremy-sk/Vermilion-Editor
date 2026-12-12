@@ -11,6 +11,11 @@
   determine its encoding, its line endings and whether it resembles a text file. Only then does it load the file
   ("Loading “name”… 40%"). The tab is not editable until the load ends, and syntax colouring begins afterwards, which
   keeps enormous files responsive.
+- A file larger than 100 MB (Large file limit, a setting; see [Settings](settings.md)) can take several times its size
+  in memory, so Vermilion asks "Open Anyway" or "Cancel" before it reads such a file at all, and Cancel leaves it
+  unread.
+- Only regular files open: a folder, a named pipe, a device or a missing path is refused with a message, from File →
+  Open… just as from the command line or Open Recent.
 - A file that contains NUL characters resembles a binary file, and a file with a line longer than 350,000 characters
   (Long line limit, a setting; see [Settings](settings.md)) can make any text editor slow or unresponsive. For either,
   Vermilion first asks "Open Anyway" or "Cancel", and a binary file opened anyway is read-only.
@@ -67,3 +72,6 @@
   Enter keeps the tab.
 - Quitting (File → Quit, Ctrl+Q, or the window's close button) asks about every modified document in turn, displaying
   its tab; Save and Close Without Saving proceed to the next one, and Cancel stops the quit.
+- Before either question, Vermilion checks whether the document's file has changed or vanished on disk, which decides
+  how the question is worded; when that check takes longer than 5 seconds, as on a network drive that has stopped
+  responding, it asks the usual question without waiting for the result.
