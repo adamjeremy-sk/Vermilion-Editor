@@ -18,6 +18,9 @@ a terminated process never costs you your text.
 - The copies reside in your state folder, under `~/.local/state/vermilion/recovery/light/` (or under `$XDG_STATE_HOME`
   when that variable is set); every copy is a file with a random name, so that the name reveals nothing about what you
   were editing, and its permissions let only you read it.
+- Vermilion does not encrypt the copies: a document from an encrypted or removable drive also receives an ordinary
+  copy in your home folder, which remains until Vermilion deletes it as described above, and a copy kept by Decide
+  Later remains indefinitely.
 
 ## The question at the next start
 - When the previous run did not end normally, Vermilion asks about every copy it finds, one at a time, once the window
