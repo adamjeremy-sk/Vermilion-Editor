@@ -12,7 +12,7 @@ export LC_ALL=C
 # the SPDX line, then Adam's copyright line, then up to four more copyright lines in the form
 # Copyright (C) <year> <name> (@<handle>), then the docs/AUTHORS.md line only after the fifth, then
 # the purpose comment. Exit: 0; 1 for a bad header, a missing purpose comment or a file over its
-# limit; 2 for a missing file.
+# limit (tools/release.sh has none); 2 for a missing file.
 
 if [ "$#" -eq 0 ]; then
   cd "$(dirname "$0")/.." || exit 2
@@ -111,6 +111,9 @@ while IFS= read -r f; do
   fi
   lines=$(awk 'END {print NR}' "$f")
   case "$f" in
+  # One script that cuts a whole release: it stays in one piece, whatever its length (Adam,
+  # 2026-12-25).
+  tools/release.sh) review_limit=$lines fail_limit=$lines ;;
   tests/*) review_limit=500 fail_limit=800 ;;
   *) review_limit=300 fail_limit=500 ;;
   esac

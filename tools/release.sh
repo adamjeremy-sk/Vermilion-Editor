@@ -18,6 +18,10 @@ set -u -o pipefail
 #   tag      the signed tag on the merge commit, pushed, and the Release workflow's run
 #   draft    the draft's files: their sums, the source tarball equal to tools/source_tarball.sh's,
 #            the .deb's version, the build attestations (GitHub's own gh, fetched when needed)
+#   systems  the packages of the other systems that keep their libraries (packages.yml's lines with
+#            a "file:"), from the Packages workflow's run for the tag, which it starts when there is
+#            none: sums and attestations checked, then added to the release and to SHA256SUMS. On a
+#            release that is public already the sums are signed and checked again
 #   publish  SHA256SUMS.asc, the release published, its public files and signature checked
 #   ppa      tools/ppa_upload.sh --dry-run, then the upload, its tarball the release's
 #   accepted Launchpad holds every source package of the upload (it waits at most 15 minutes)
@@ -42,7 +46,7 @@ gh_version=2.106.1
 # place. A new gh_version needs a new sum.
 gh_sha256=1bbab1a7006c882dcfb729ea48dd592958b0a681b38da26692018f941955266d
 appstream=src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.metainfo.xml
-stages='version pr merge tag draft publish ppa accepted site packages'
+stages='version pr merge tag draft systems publish ppa accepted site packages'
 keep=${VERMILION_RELEASE_KEEP:-240}
 poll=${VERMILION_RELEASE_POLL:-30}
 soon=${VERMILION_RELEASE_SOON:-10}
@@ -210,20 +214,98 @@ stage_draft() {
   done
 }
 
-stage_publish() {
-  local public try keyring gh_new url
+# The run of the Packages workflow for this tag, by its title; the newest when there are several.
+packages_run() {
+  gh run list --workflow=packages.yml --limit 30 --json databaseId,displayTitle \
+    -q "[.[] | select(.displayTitle == \"Packages $tag\")][0].databaseId // empty" 2>/dev/null
+}
+
+stage_systems() {
+  local run try gh_new file dir draft again
+  local -a names files
+  mapfile -t names < <(sed -n "s/.*, file: \([^ ]*\) }$/$name-\1/p" .github/workflows/packages.yml |
+    LC_ALL=C sort)
+  [ "${#names[@]}" -gt 0 ] || die "packages.yml names no file for a release"
   gh_new=$(attesting_gh) || die "no gh with 'gh attestation' (GitHub's gh $gh_version not fetched)"
+  # Asked before anything is uploaded: a public release needs its sums signed again at once.
+  draft=$("$gh_new" release view "$tag" --json isDraft -q .isDraft)
+  [ "$draft" = true ] || [ "$draft" = false ] || die "GitHub does not say whether $tag is a draft"
+  run=$(packages_run)
+  if [ -z "$run" ]; then
+    gh workflow run packages.yml --ref main -f "tag=$tag" || die "the Packages run was not started"
+    for try in $(seq 1 30); do
+      run=$(packages_run)
+      [ -n "$run" ] && break
+      sleep "$soon"
+    done
+  fi
+  [ -n "$run" ] || die "no Packages run for $tag after $try tries"
+  again="gh run rerun $run --failed, or a new run: gh workflow run packages.yml --ref main -f tag=$tag"
+  # Built by the workflow of the tag or of main, not by one that a branch changed.
+  case "$(gh run view "$run" --json headBranch -q .headBranch)" in
+  main | "$tag") ;;
+  *) die "the Packages run $run is of another branch; start one: ${again#*new run: }" ;;
+  esac
+  gh run watch "$run" --exit-status --interval 30 ||
+    die "the Packages run failed: gh run view $run --log-failed, then $again"
+  dir="$out/systems"
+  rm -rf "$dir" && mkdir -p "$dir" || die "mkdir $dir"
+  gh run download "$run" --name release-packages --dir "$dir" ||
+    die "the packages were not downloaded (kept for 14 days): $again"
+  (cd "$dir" && sha256sum --check SHA256SUMS) || die "a package does not match its sum"
+  [ "$(sed 's/^[0-9a-f]*  //' "$dir/SHA256SUMS" | LC_ALL=C sort)" = "$(printf '%s\n' "${names[@]}")" ] ||
+    die "the run's packages are not those of packages.yml: ${names[*]}"
+  for file in "${names[@]}"; do
+    "$gh_new" attestation verify "$dir/$file" --repo "$repo" \
+      --signer-workflow "$repo/.github/workflows/packages.yml" >/dev/null ||
+      die "the attestation of $file does not verify"
+    if [[ "$file" == *.deb ]] && [ "$(dpkg-deb -f "$dir/$file" Version)" != "$version-1~debian.1" ]; then
+      die "the version of $file is not $version-1~debian.1"
+    fi
+    printf 'attestation verified: %s\n' "$file"
+    files+=("$dir/$file")
+  done
+  # The release's own three files, then the packages; a second run does not list them twice.
+  awk -v p="$name-" 'index($2, p) == 1 && $2 ~ /-(amd64\.deb|linux-x86_64\.tar\.gz|source\.tar\.gz)$/ &&
+    $2 !~ /-debian[0-9]+-/' "$out/SHA256SUMS" >"$dir/first"
+  [ "$(grep -c . "$dir/first")" -eq 3 ] || die "$out/SHA256SUMS does not list the release's three files"
+  cat "$dir/first" "$dir/SHA256SUMS" >"$out/SHA256SUMS"
+  "$gh_new" release upload "$tag" "${files[@]}" --clobber || die "the packages were not uploaded"
+  if [ "$draft" = false ]; then
+    sign_sums "$gh_new"
+    check_public
+  else
+    "$gh_new" release upload "$tag" "$out/SHA256SUMS" --clobber || die "SHA256SUMS was not uploaded"
+  fi
+}
+
+# Signs the sums, then uploads them with their signature in one call, so that a public release is
+# without a matching pair for a moment only.
+sign_sums() {
   gpg --local-user "$key" --detach-sign --armor --yes "$out/SHA256SUMS" || die "signing failed"
   gpg --verify "$out/SHA256SUMS.asc" "$out/SHA256SUMS" || die "the signature does not verify"
-  "$gh_new" release upload "$tag" "$out/SHA256SUMS.asc" --clobber ||
-    die "SHA256SUMS.asc not uploaded"
+  "$1" release upload "$tag" "$out/SHA256SUMS" "$out/SHA256SUMS.asc" --clobber ||
+    die "SHA256SUMS and its signature were not uploaded: until they are, they may not match"
+}
+
+stage_publish() {
+  local gh_new
+  gh_new=$(attesting_gh) || die "no gh with 'gh attestation' (GitHub's gh $gh_version not fetched)"
+  sign_sums "$gh_new"
   "$gh_new" release edit "$tag" --draft=false || die "the release was not published"
-  # As a user sees it: the public files, and the key from the keyserver in a keyring of its own.
+  check_public
+}
+
+# As a user sees it: the public files, and the key from the keyserver in a keyring of its own.
+check_public() {
+  local public try keyring url
   public=$(mktemp -d) || die "mktemp"
   url="https://github.com/$repo/releases/download/$tag"
   for try in $(seq 1 12); do
     curl -fsSL -o "$public/SHA256SUMS" "$url/SHA256SUMS" &&
-      curl -fsSL -o "$public/SHA256SUMS.asc" "$url/SHA256SUMS.asc" && break
+      curl -fsSL -o "$public/SHA256SUMS.asc" "$url/SHA256SUMS.asc" &&
+      cmp -s "$public/SHA256SUMS" "$out/SHA256SUMS" &&
+      cmp -s "$public/SHA256SUMS.asc" "$out/SHA256SUMS.asc" && break
     sleep "$soon"
   done
   if ! cmp "$public/SHA256SUMS" "$out/SHA256SUMS" ||

@@ -4,20 +4,38 @@
 # (`gh workflow run packages.yml --ref BRANCH`), builds every one from its recipe in a container of
 # its system, with every test, installs it, starts it and removes it (tools/build_package.sh). The
 # weekly run finds what a new library of a rolling system breaks before its users do. It is no check
-# of a pull request: a mirror that is down would hold a release up.
+# of a pull request: a mirror that is down would hold it up.
+#
+# For a release, at the push of its tag or by hand for a tag (`-f tag=vX.Y.Z`), it also puts the
+# packages of the systems that keep their libraries (those with a `file:` below) into the artifact
+# "release-packages", under the names they have on the release, with their SHA-256 sums and GitHub's
+# attestation. tools/release.sh (its stage "systems") finds the run by its title, adds the files to
+# the release and signs the sums. When a mirror was down: `gh run rerun ID --failed`.
 name: Packages
+run-name: Packages ${{ inputs.tag || github.ref_name }}
 
 on:
+  push:
+    tags: ['v*']
   schedule:
     - cron: '17 9 * * 1' # Monday, 03:17 in Saskatchewan
   workflow_dispatch:
+    inputs:
+      tag:
+        description: A release's tag (vX.Y.Z), for its files; empty builds the branch
+        required: false
+        default: ''
 
 permissions:
   contents: read
 
 concurrency:
-  group: packages-${{ github.ref }}
+  group: packages-${{ inputs.tag || github.ref }}
   cancel-in-progress: true
+
+env:
+  # The release whose files are wanted; empty for a weekly run and for a branch.
+  TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
 
 jobs:
   sources:
@@ -26,6 +44,8 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }} # empty: the branch or the tag of the run
       # The version of debian/changelog's newest entry, from the tree as it is here.
       - name: Fill the recipes in
         run: |
@@ -39,6 +59,7 @@ jobs:
           name: sources
           path: sources
           retention-days: 5
+          overwrite: true
 
   build:
     needs: sources
@@ -46,19 +67,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { system: Debian 13, image: 'debian:13' }
-          - { system: Fedora 44, image: 'registry.fedoraproject.org/fedora:44' }
-          - { system: Fedora 45, image: 'registry.fedoraproject.org/fedora:45' }
-          - { system: Rocky Linux 10, image: 'rockylinux/rockylinux:10' }
-          - { system: openSUSE Leap 16, image: 'registry.opensuse.org/opensuse/leap:16.0' }
+          # `file:` is the end of the package's name on a release, after "vermilion-VERSION-";
+          # tools/release.sh reads the names from these lines. A rolling system has none: its next
+          # library would break a file that nobody builds again.
+          - { system: Debian 13, image: 'debian:13', file: debian13-amd64.deb }
+          - { system: Fedora 44, image: 'registry.fedoraproject.org/fedora:44', file: fedora44-x86_64.rpm }
+          - { system: Fedora 45, image: 'registry.fedoraproject.org/fedora:45', file: fedora45-x86_64.rpm }
+          - { system: Rocky Linux 10, image: 'rockylinux/rockylinux:10', file: rhel10-x86_64.rpm }
+          - { system: openSUSE Leap 16, image: 'registry.opensuse.org/opensuse/leap:16.0', file: opensuse-leap16-x86_64.rpm }
           - { system: openSUSE Tumbleweed, image: 'registry.opensuse.org/opensuse/tumbleweed' }
           - { system: Arch Linux, image: 'archlinux:latest' }
     name: ${{ matrix.system }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    # A rolling system that fails holds no release up: none of its files goes there.
+    continue-on-error: ${{ (inputs.tag != '' || github.ref_type == 'tag') && !matrix.file }}
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }} # empty: the branch or the tag of the run
       - name: Get the recipes
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -77,3 +105,62 @@ jobs:
           name: ${{ matrix.system }}
           path: out
           retention-days: 14
+          overwrite: true
+      # The program's own package, not the ones with its debugging symbols or its source.
+      - name: Name the package as on the release
+        if: env.TAG != '' && matrix.file
+        run: |
+          sudo chown -R "$USER" out
+          found=(out/vermilion[_-][0-9]*_amd64.deb out/vermilion[_-][0-9]*.x86_64.rpm)
+          for f in "${found[@]}"; do [ ! -f "$f" ] || files+=("$f"); done
+          if [ "${#files[@]}" -ne 1 ]; then
+            echo "Expected one package, found: ${files[*]}"
+            exit 1
+          fi
+          mkdir named
+          cp "${files[0]}" "named/vermilion-${TAG#v}-${{ matrix.file }}"
+      - name: Keep it for the release
+        if: env.TAG != '' && matrix.file
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: named-${{ matrix.file }}
+          path: named
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  release-files:
+    name: Files for the release
+    needs: build
+    if: inputs.tag != '' || github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Get the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: named-*
+          merge-multiple: true
+          path: dist
+      - name: Write their sums
+        run: |
+          cd dist || exit 1
+          sha256sum -- vermilion-* >SHA256SUMS
+          cat SHA256SUMS
+      # GitHub's signed record that this workflow built each file of SHA256SUMS.
+      - name: Attest them
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: dist/SHA256SUMS
+      - name: Keep them for tools/release.sh
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-packages
+          path: dist
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
