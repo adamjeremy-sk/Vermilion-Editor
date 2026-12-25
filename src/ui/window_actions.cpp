@@ -69,13 +69,13 @@ void on_redo(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->edit("text.redo");
 }
 void on_cut(GSimpleAction*, GVariant*, gpointer data) {
-    self(data)->edit("clipboard.cut");
+    self(data)->use_clipboard("cut-clipboard");
 }
 void on_copy(GSimpleAction*, GVariant*, gpointer data) {
-    self(data)->edit("clipboard.copy");
+    self(data)->use_clipboard("copy-clipboard");
 }
 void on_paste(GSimpleAction*, GVariant*, gpointer data) {
-    self(data)->edit("clipboard.paste");
+    self(data)->use_clipboard("paste-clipboard");
 }
 void on_select_all(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->edit("selection.select-all");

@@ -10,6 +10,7 @@
 #include <string_view>
 
 #include "core/start_choice.h"
+#include "core/translate.h"
 
 namespace vermilion {
 
@@ -20,6 +21,8 @@ struct EditorProgram {
     std::string short_name = "Vermilion";
     // Its version (--version, About); empty for the version of this build (core/version.h).
     std::string version;
+    // What it is, in a sentence, in About; English, translated where it is shown.
+    std::string description = tr_later("A native Linux text and code editor.");
     // Its website, in About.
     std::string website = "https://github.com/adamjeremy-sk/Vermilion-Editor";
     // The command that starts it.

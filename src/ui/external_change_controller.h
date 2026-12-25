@@ -270,6 +270,7 @@ private:
     std::set<DocumentId> wanted_;  // checks that wait for a quiet page
     std::set<DocumentId> running_; // documents with a check, scan or answer under way
     std::map<DocumentId, std::size_t> merged_places_; // open places right after a merge
+    std::map<DocumentId, FileStamp> shown_;           // the version of the file that a bar told of
     std::set<DocumentId> by_hand_; // documents whose scan under way is a File > Reload from Disk
     std::map<DocumentId, std::unique_ptr<FileProbe>> probes_;
     BackgroundScope merges_;                                 // the merges being worked out

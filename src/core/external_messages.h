@@ -90,14 +90,19 @@ std::string merge_failed_message(const std::string& title, const std::string& re
 // "This file also changed on disk."
 std::string quit_changed_line();
 
-// The question before a document closes, for the three cases of close_case():
+// "\u201cT\u201d changed on disk and cannot be read"
+std::string changed_unreadable_message(const std::string& title);
+
+// The question before a document closes, for the four cases of close_case():
 // Edited:            close_question(T) unchanged (save_messages.h).
 // EditedFileChanged: the message of Edited; the detail of Edited, a line feed and
 //                    quit_changed_line().
 // FileGone:          "Save \u201cT\u201d before closing?" /
 //                    "The file was deleted or moved on disk. If you don't save, its text will be
 //                    lost."
-// With `undecided` places a line feed and undecided_line() follow, but for FileGone.
+// FileUnreadable:    "Save \u201cT\u201d before closing?" /
+//                    "The file can no longer be read. If you don't save, its text may be lost."
+// With `undecided` places a line feed and undecided_line() follow, but for the last two.
 OpenQuestion close_question_for(const std::string& title, CloseCase kind,
                                 std::size_t undecided = 0);
 

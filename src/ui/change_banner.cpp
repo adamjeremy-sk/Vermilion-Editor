@@ -15,6 +15,7 @@ ChangeBanner::ChangeBanner(Callbacks callbacks) : callbacks_(std::move(callbacks
     label_ = gtk_label_new("");
     gtk_label_set_xalign(GTK_LABEL(label_), 0.0f);
     gtk_label_set_wrap(GTK_LABEL(label_), TRUE);
+    gtk_label_set_wrap_mode(GTK_LABEL(label_), PANGO_WRAP_WORD_CHAR); // a long file name too
     gtk_widget_set_hexpand(label_, TRUE);
     merge_ = gtk_button_new_with_label("");
     primary_ = gtk_button_new_with_label("");
@@ -61,6 +62,7 @@ ChangeBanner::ChangeBanner(Callbacks callbacks) : callbacks_(std::move(callbacks
 void ChangeBanner::show(const std::string& text, const std::string& primary_label,
                         const std::string& secondary_label, const std::string& third_label,
                         const std::string& merge_label) {
+    stay();
     text_ = text;
     gtk_label_set_text(GTK_LABEL(label_), text.c_str());
     gtk_button_set_label(GTK_BUTTON(primary_), primary_label.c_str());
@@ -72,14 +74,49 @@ void ChangeBanner::show(const std::string& text, const std::string& primary_labe
     gtk_widget_set_visible(box_.get(), TRUE);
 }
 
+ChangeBanner::~ChangeBanner() {
+    stay();
+}
+
 void ChangeBanner::hide() {
+    stay();
     gtk_widget_set_visible(box_.get(), FALSE);
     text_.clear();
     gtk_label_set_text(GTK_LABEL(label_), "");
 }
 
+void ChangeBanner::hide_after_drawing() {
+    if (gtk_widget_get_mapped(box_.get()) == FALSE) {
+        hide(); // nothing is drawn, and nothing is laid out
+        return;
+    }
+    stay();
+    text_.clear();
+    frames_left_ = 3;
+    leaving_ = gtk_widget_add_tick_callback(
+        box_.get(),
+        [](GtkWidget*, GdkFrameClock*, gpointer data) -> gboolean {
+            auto* self = static_cast<ChangeBanner*>(data);
+            if (--self->frames_left_ > 0) {
+                return G_SOURCE_CONTINUE;
+            }
+            self->leaving_ = 0; // it ends by what this returns
+            self->hide();
+            return G_SOURCE_REMOVE;
+        },
+        this, nullptr);
+}
+
+// Drops a hide_after_drawing() that is on its way.
+void ChangeBanner::stay() {
+    if (leaving_ != 0) {
+        gtk_widget_remove_tick_callback(box_.get(), leaving_);
+        leaving_ = 0;
+    }
+}
+
 bool ChangeBanner::visible() const {
-    return gtk_widget_get_visible(box_.get()) != FALSE;
+    return leaving_ == 0 && gtk_widget_get_visible(box_.get()) != FALSE;
 }
 
 } // namespace vermilion::ui

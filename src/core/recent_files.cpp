@@ -3,6 +3,7 @@
 // The files of File > Open Recent: the list, its place in state.ini and the texts it shows.
 
 #include "core/recent_files.h"
+#include "core/shown_name.h"
 
 #include <glib.h>
 
@@ -50,11 +51,6 @@ std::string doubled_underscores(const std::string& text) {
         }
     }
     return out;
-}
-
-std::string display_path(const std::string& path) {
-    g_autofree char* display = g_filename_display_name(path.c_str());
-    return std::string(display);
 }
 
 } // namespace
@@ -143,7 +139,7 @@ std::vector<RecentEntry> recent_entries(const RecentFiles& list) {
         if (!uri.has_value()) {
             continue;
         }
-        g_autofree char* name = g_filename_display_basename(path.c_str());
+        const std::string name = shown_basename(path);
         entries.push_back(RecentEntry{doubled_underscores(std::string(name)), *uri});
     }
     return entries;
@@ -162,11 +158,11 @@ std::optional<std::string> recent_path(const std::string& uri) {
 std::string recent_gone_message(const std::string& path, PathKind kind) {
     switch (kind) {
     case PathKind::Missing:
-        return missing_no_terminal_message(display_path(path));
+        return missing_no_terminal_message(shown_path(path));
     case PathKind::Directory:
-        return directory_message(display_path(path));
+        return directory_message(shown_path(path));
     case PathKind::Other:
-        return not_regular_message(display_path(path));
+        return not_regular_message(shown_path(path));
     case PathKind::File:
         break;
     }

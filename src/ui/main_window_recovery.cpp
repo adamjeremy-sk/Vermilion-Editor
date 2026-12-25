@@ -33,6 +33,7 @@ void MainWindow::offer_recovery() {
     host.add_document = [this](RecoveryPrompt::Document document) {
         return add_recovered_document(std::move(document));
     };
+    host.claim = [this](const std::string& recovery_id) { return recovery_.claim(recovery_id); };
     host.adopt = [this](DocumentId id, const std::string& recovery_id,
                         std::optional<std::int64_t> file_mtime_us) {
         return recovery_.adopt(id, recovery_id, file_mtime_us);

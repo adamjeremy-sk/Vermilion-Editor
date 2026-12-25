@@ -330,4 +330,29 @@ TEST_F(MergeTest, AReloadEndsTheAsking) {
     EXPECT_EQ(read_file(path_), "1\ntyped\n3\n4\nfive\n6\n7\n8\nnine\n");
 }
 
+// The Undo comes while the merged text is being saved, and that save fails: the page knows again
+// that the file is not what its text started from. The next save took the other program's lines
+// out of the file without a word.
+TEST_F(MergeTest, AnUndoDuringASaveThatFailsIsNotForgotten) {
+    type_over(1, "\xE6\xBC\xA2");
+    const std::string disk = "1\n2\n3\n4\nfive\n6\n7\n8\nnine\n";
+    others_write(disk);
+    merge();
+    const vermilion::TextFormat good = list_.find(id_)->format;
+    vermilion::TextFormat bad = good;
+    bad.encoding = vermilion::TextEncoding::Windows1252;
+    list_.set_format(id_, bad, false);
+    outcomes_.clear();
+    saves_->save(id_);
+    ASSERT_TRUE(page()->saving());
+    gtk_text_buffer_undo(buffer());
+    ASSERT_TRUE(pump_until([this] { return !page()->busy() && !outcomes_.empty(); }));
+    EXPECT_EQ(outcomes_.back(), vermilion::ui::DocumentSaver::Outcome::Failed);
+    spin(100);
+    list_.set_format(id_, good, false);
+    saves_->save(id_);
+    ASSERT_TRUE(pump_until([] { return question_button("Save Anyway") != nullptr; }));
+    EXPECT_EQ(read_file(path_), disk);
+}
+
 } // namespace

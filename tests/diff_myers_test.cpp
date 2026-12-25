@@ -208,7 +208,8 @@ TEST(MyersScript, AnInsertionInTheMiddleCostsThreeSteps) {
 
 TEST(MyersScript, AReplacementIsOneDeletionAndOneInsertion) {
     // Start: two comparisons. End: two. The search of the one line left on each side: one
-    // comparison forwards and one backwards in round 0, and none in round 1.
+    // comparison forwards and one backwards in round 0. Round 1 compares nothing, but the three
+    // diagonals it visits cost a step each.
     const Lines a = {1, 2, 3};
     const Lines b = {1, 4, 3};
     MyersWork work;
@@ -216,7 +217,7 @@ TEST(MyersScript, AReplacementIsOneDeletionAndOneInsertion) {
     EXPECT_TRUE(is_proper(a, whole(a), b, whole(b), result));
     EXPECT_EQ(runs_text(result), "0,0,1 2,2,1");
     EXPECT_EQ(result.distance, std::size_t{2});
-    EXPECT_EQ(work.used, std::uint64_t{6});
+    EXPECT_EQ(work.used, std::uint64_t{9});
 }
 
 TEST(MyersScript, MatchesTheLongestCommonSubsequenceOnManyRandomPairs) {
@@ -424,6 +425,26 @@ TEST(MyersCancel, ASpentBudgetComesBeforeTheQuestion) {
     EXPECT_EQ(diff_all(a, b, one_more).status, MyersStatus::Cancelled);
     EXPECT_EQ(asked, 1);
     EXPECT_EQ(one_more.used, vermilion::kMyersCancelInterval);
+}
+
+// A short text against a long one leaves most of the search outside of the short one. That took
+// seconds and counted as nothing.
+TEST(MyersBudget, CountsTheWorkOutsideOfTheTexts) {
+    Lines a;
+    Lines b;
+    for (LineNumber i = 0; i < 100; ++i) {
+        a.push_back(3 * i + 10);
+        a.push_back(1);
+        a.push_back(2);
+        b.push_back(3 * i + 10);
+    }
+    a.push_back(1);
+    a.push_back(2);
+    b.insert(b.end(), 9900, 3);
+    MyersWork work;
+    work.limit = 1000000;
+    EXPECT_EQ(diff_all(a, b, work).status, MyersStatus::BudgetUsedUp);
+    EXPECT_EQ(work.used, work.limit);
 }
 
 } // namespace

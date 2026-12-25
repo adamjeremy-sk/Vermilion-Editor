@@ -12,6 +12,7 @@
 #include <memory>
 #include <string>
 
+#include "core/text_codec.h"
 #include "core/text_format.h"
 #include "ui/glib_timer.h"
 #include "ui/gtkx/async_guard.h"
@@ -37,14 +38,19 @@ public:
     // read from memory and the file is never opened, so the text is exactly these bytes (F1) and
     // nothing put in the file's place can hold the load up (F2). GtkSourceView clears the file's
     // location while it loads from memory; it is set again before `finished` runs. The progress is
-    // the share of the bytes read so far, looked at every progress_ms. Bytes that are not valid in
-    // `encoding` are shown as escapes (core/invalid_text.h). A null `bytes` loads as empty. buffer
-    // and file must outlive this object (borrowed). Destroying the object cancels the load; no
-    // callback runs afterwards. Tests pass a shorter progress_ms.
+    // the share of the text read so far, looked at every progress_ms. The buffer gets the text with
+    // LF alone and without a byte-order mark (core/text_codec.h); what stood in the bytes instead
+    // is in read(). Bytes that are not valid in `encoding` are shown as escapes
+    // (core/invalid_text.h). A null `bytes` loads as empty. buffer and file must outlive this
+    // object (borrowed). Destroying the object cancels the load; no callback runs afterwards. Tests
+    // pass a shorter progress_ms.
     DocumentLoader(GtkSourceBuffer* buffer, GtkSourceFile* file,
                    std::shared_ptr<const std::string> bytes, TextEncoding encoding,
                    Callbacks callbacks, unsigned progress_ms = kProgressMs);
     ~DocumentLoader();
+
+    // The text that is loaded, and what of the file's format does not stand in it.
+    const EditorText& read() const { return read_; }
 
     // How often the progress of a load is looked at, in milliseconds.
     static constexpr unsigned kProgressMs = 100;
@@ -58,12 +64,13 @@ private:
     static void on_loaded(GObject* source, GAsyncResult* result, gpointer ticket);
 
     Callbacks callbacks_;
+    EditorText read_;
     gtkx::ObjectPtr<GCancellable> cancellable_;
     gtkx::ObjectPtr<GtkSourceFileLoader> loader_;
     GtkSourceFile* file_ = nullptr;        // borrowed
     gtkx::ObjectPtr<GFile> location_;      // the file's location, set again at the end
-    gtkx::ObjectPtr<GInputStream> stream_; // the bytes, read by the loader
-    std::uint64_t total_ = 0;              // the number of bytes
+    gtkx::ObjectPtr<GInputStream> stream_; // the text, read by the loader
+    std::uint64_t total_ = 0;              // the number of the text's bytes
     unsigned progress_ms_ = kProgressMs;
     GlibTimer ticker_; // looks at the progress
     int percent_ = -1;

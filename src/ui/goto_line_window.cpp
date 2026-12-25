@@ -165,8 +165,8 @@ void GotoLineWindow::go() {
         return;
     }
     scroll_to_cursor(view);
-    if (result.kind == JumpKind::PastEnd && host_.message) {
-        host_.message(result.message);
+    if (host_.message) {
+        host_.message(result.message); // none for a jump that went well: what was there goes
     }
     close();
 }

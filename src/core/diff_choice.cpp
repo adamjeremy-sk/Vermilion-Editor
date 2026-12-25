@@ -30,8 +30,12 @@ MergeEdit choice_edit(std::string_view left, std::string_view right, const DiffC
     edit.begin = choice == DiffChoice::UseBoth ? change.b_end : change.b_begin;
     edit.end = change.b_end;
     edit.text = std::string(lines_of(left, starts, change.a_begin, change.a_end));
+    const std::size_t right_lines = line_starts(right).size() - 1;
+    if (!edit.text.empty() && edit.text.back() != '\n' && change.b_end < right_lines) {
+        edit.text.push_back('\n'); // the left text ends here, the document goes on
+    }
     if (choice == DiffChoice::UseBoth && !right.empty() && right.back() != '\n' &&
-        change.b_end == line_starts(right).size() - 1) {
+        change.b_end == right_lines) {
         edit.text.insert(edit.text.begin(), '\n'); // the document's last line has no end of its own
     }
     return edit;

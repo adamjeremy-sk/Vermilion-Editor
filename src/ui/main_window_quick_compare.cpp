@@ -125,15 +125,26 @@ void MainWindow::compare_with_clipboard() {
     request.left_label = std::string(tr(kClipboardLabel));
     request.right_label = passage->selection() ? selection_label(title) : editor_label(title);
     request.prepare = [clipboard = clipboard_, held](std::function<void()> ready) {
+        if (!has_text(clipboard)) { // a GTK program gives an empty text for its picture
+            held->text.reset();
+            ready();
+            return;
+        }
         auto read = std::make_unique<ClipboardRead>(ClipboardRead{held, std::move(ready)});
         gdk_clipboard_read_text_async(clipboard, nullptr, &on_clipboard_text, read.release());
     };
     auto target = std::make_shared<CompareTarget>(tabs_, *active, passage,
                                                   [this](DocumentId at) { places_changed(at); });
     target->join(request, std::string(), std::nullopt);
-    request.take = [this, id = *active, passage, held, target]() -> std::optional<DiffRequest> {
+    // A load puts a new text in the place of the old one, and with it the marks of the passage lose
+    // what was between them.
+    const auto lost = std::make_shared<bool>(false);
+    request.take = [this, id = *active, passage, held, target, lost,
+                    loads = editor->loads()]() -> std::optional<DiffRequest> {
         const DocumentRecord* record = list_.find(id);
-        if (record == nullptr || !held->text) {
+        const EditorPage* page = tabs_.editor(id);
+        *lost = page != nullptr && passage->selection() && page->loads() != loads;
+        if (record == nullptr || !held->text || *lost) {
             return std::nullopt;
         }
         DiffRequest sides = clipboard_request(*held->text, *record, passage->text(),
@@ -141,7 +152,10 @@ void MainWindow::compare_with_clipboard() {
         target->taken(sides, false);
         return sides;
     };
-    request.gone = [held] {
+    request.gone = [held, lost] {
+        if (*lost) {
+            return std::string(tr(kSelectionGoneMessage));
+        }
         return std::string(tr(held->text ? kDiffGoneMessage : kNoClipboardTextMessage));
     };
     diff_.compare(std::move(request));

@@ -47,8 +47,7 @@ TEST(SaveMessages, SaveError) {
 }
 
 TEST(SaveMessages, StatusLines) {
-    EXPECT_EQ(vermilion::saving_message("a.txt", 7),
-              std::string("Saving \u201ca.txt\u201d\u2026 7%"));
+    EXPECT_EQ(vermilion::saving_message("a.txt"), std::string("Saving \u201ca.txt\u201d\u2026"));
     EXPECT_EQ(vermilion::saved_message("a.txt"), std::string("Saved \u201ca.txt\u201d."));
 }
 

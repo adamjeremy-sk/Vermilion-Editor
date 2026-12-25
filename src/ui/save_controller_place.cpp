@@ -3,10 +3,14 @@
 // Save As once a name is chosen: the look at the name off the main loop, the refusal of a name
 // inside an encrypted project or shown by another tab, then the save.
 
+#include <optional>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include "core/encrypted_messages.h"
 #include "core/save_messages.h"
+#include "core/shown_name.h"
 #include "ui/gtkx/string.h"
 #include "ui/recent_forget.h"
 #include "ui/save_controller.h"
@@ -15,20 +19,39 @@ namespace vermilion::ui {
 
 void SaveController::save_to(DocumentId id, const std::string& path,
                              std::function<void(bool)> done) {
-    looks_.run<PathLook>(
-        [path, looker = looker_](const CancelCheck&) { return looker(path); },
-        [this, id, path, done](PathLook look) { save_looked(id, path, look, done); },
+    struct Place {
+        PathLook look;
+        std::optional<std::string> open_as; // another tab's file, which this name leads to
+    };
+    std::vector<std::string> others;
+    for (const DocumentRecord& record : list_.records()) {
+        if (record.id != id && !record.path.empty()) {
+            others.push_back(record.path);
+        }
+    }
+    looks_.run<Place>(
+        [path, others = std::move(others), looker = looker_](const CancelCheck&) {
+            Place place;
+            place.look = looker(path);
+            if (!place.look.place && place.look.kind == PathKind::File) {
+                place.open_as = same_file_among(path, others);
+            }
+            return place;
+        },
+        [this, id, path, done](Place place) {
+            save_looked(id, path, place.look, place.open_as.value_or(path), done);
+        },
         BackgroundPriority::Normal);
 }
 
 // Another tab may have taken the name while the look ran, so it is asked only now; a document
 // that closed meanwhile is not saved (start).
 void SaveController::save_looked(DocumentId id, const std::string& path, const PathLook& look,
-                                 std::function<void(bool)> done) {
+                                 const std::string& open_as, std::function<void(bool)> done) {
     if (look.place) {
         forget_recent_file(path);
-        const OpenQuestion refusal = encrypted_save_refusal(
-            gtkx::take_string(g_filename_display_basename(path.c_str())), look.place->digits);
+        const OpenQuestion refusal =
+            encrypted_save_refusal(shown_basename(path), look.place->digits);
         callbacks_.message(refusal.message + ".");
         callbacks_.error(refusal.message, refusal.detail);
         if (done) {
@@ -38,6 +61,10 @@ void SaveController::save_looked(DocumentId id, const std::string& path, const P
     }
     // A name that a save gives another document counts before that save has ended.
     const DocumentRecord* other = list_.find_by_path(path);
+    if (other == nullptr || other->id == id) {
+        const DocumentRecord* same = list_.find_by_path(open_as);
+        other = same != nullptr ? same : other;
+    }
     for (const auto& [saving, pending] : pending_) {
         if (saving != id && pending.path == path && list_.find(saving) != nullptr) {
             other = list_.find(saving);

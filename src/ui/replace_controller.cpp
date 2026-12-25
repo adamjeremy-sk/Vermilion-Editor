@@ -69,9 +69,15 @@ void ReplaceController::remember_range(const GtkTextIter& start, const GtkTextIt
     GtkTextMark* end_mark = gtk_text_buffer_create_mark(buffer, nullptr, &end_iter, FALSE);
     range_start_ = gtkx::ObjectPtr<GtkTextMark>::ref(start_mark);
     range_end_ = gtkx::ObjectPtr<GtkTextMark>::ref(end_mark);
+    emptied_ = gtkx::connect<void(GtkTextBuffer*)>(buffer, "changed", [this](GtkTextBuffer* text) {
+        if (gtk_text_buffer_get_char_count(text) == 0 && !job_.has_value() && !replacing_) {
+            drop_range(); // the marks would take the whole of the new text between them
+        }
+    });
 }
 
 void ReplaceController::drop_range() {
+    emptied_.disconnect();
     if (range_start_) {
         GtkTextBuffer* owner = gtk_text_mark_get_buffer(range_start_.get());
         if (owner != nullptr) {
@@ -165,13 +171,6 @@ bool ReplaceController::choose_scope(ReplaceScope scope) {
 }
 
 ReplaceScope ReplaceController::scope() const {
-    if (scope_ == ReplaceScope::SelectionOnly) {
-        int from;
-        int to;
-        if (!range_offsets(&from, &to)) {
-            return ReplaceScope::WholeDocument;
-        }
-    }
     return scope_;
 }
 
@@ -197,7 +196,9 @@ ReplaceResult ReplaceController::replace() {
     if (session == nullptr) {
         return ReplaceResult();
     }
+    replacing_ = true;
     ReplaceResult result = session->replace(replacement_);
+    replacing_ = false;
     if (result.refused) {
         return result;
     }

@@ -141,6 +141,15 @@ TEST_F(RegularFileTest, EmptyFileGivesNothing) {
     EXPECT_EQ(reads, 1);
 }
 
+// The kernel makes such a file up as it is read. It opened as an empty document.
+TEST_F(RegularFileTest, AFileWithBytesAndNoSizeIsRefused) {
+    RegularFile file;
+    const Status opened = file.open("/proc/version");
+    ASSERT_FALSE(opened.is_ok());
+    EXPECT_EQ(opened.error().message,
+              std::string("Could not read /proc/version: ") + RegularFile::kNoSizeReason);
+}
+
 TEST_F(RegularFileTest, SmallCapacityReadsInPieces) {
     const std::string p = write_file("ten.txt", "0123456789");
     RegularFile file;

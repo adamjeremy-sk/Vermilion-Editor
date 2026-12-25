@@ -49,12 +49,13 @@ struct ExternalAction {
 // What a read-only look at a document's file found, for the questions before a tab closes and at
 // quit (nothing is reloaded or shown by a look).
 enum class FileLook {
-    Unknown, // nothing could be decided (no page, the page is busy, the file is unreadable, or the
+    Unknown, // nothing could be decided (no page, the page is busy, the look took too long, or the
              // document changed while the look was under way)
     Same,    // the file holds what the document last saw (a touch counts as the same)
     Changed, // the file's bytes differ from the document's baseline, or it came back after it was
              // deleted or moved
-    Gone,    // the file is missing
+    Gone,    // the file is missing, or something else than a file has its name
+    Unreadable, // it is there, but it cannot be read
 };
 
 // The wording of the question before a document closes.
@@ -62,6 +63,8 @@ enum class CloseCase {
     Edited,            // the usual "Save changes?" question
     EditedFileChanged, // the same, with the extra line that the file also changed on disk
     FileGone,          // the file was deleted or moved: "Save before closing?"
+    FileUnreadable,    // an unedited document whose file cannot be read: the same question
+    StillSaving,       // its save has not ended (save_controller.cpp): wait, or close all the same
 };
 
 // What File > Reload from Disk must ask before it replaces the document's text.

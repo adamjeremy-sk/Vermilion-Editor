@@ -169,4 +169,15 @@ TEST_F(ChangeBannerTest, HideHidesTheBannerAndClearsItsText) {
     EXPECT_STREQ(gtk_label_get_text(GTK_LABEL(child(banner, 0))), "");
 }
 
+// A banner names its file, and a name can be 250 letters without a blank: it made the window as
+// wide as the name.
+TEST_F(ChangeBannerTest, ALongNameDoesNotWidenTheWindow) {
+    ChangeBanner banner(ChangeBanner::Callbacks{});
+    banner.show(std::string(250, 'W') + " changed on disk.", "Reload", "Keep mine", "Show diff");
+    int least = 0;
+    gtk_widget_measure(banner.widget(), GTK_ORIENTATION_HORIZONTAL, -1, &least, nullptr, nullptr,
+                       nullptr);
+    EXPECT_LT(least, 600);
+}
+
 } // namespace

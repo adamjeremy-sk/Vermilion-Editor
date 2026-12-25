@@ -115,7 +115,8 @@ public:
     void compare_with_clipboard();
     void close_active();
     void quit();
-    void edit(const char* widget_action); // runs e.g. "clipboard.copy" on the active editor
+    void edit(const char* widget_action);   // runs e.g. "text.undo" on the active editor
+    void use_clipboard(const char* signal); // "cut-clipboard", "copy-clipboard", "paste-clipboard"
     // Edit > Move Line Up (Alt+Up) and Down: the cursor's line, or the lines of the selection,
     // change places with the line above or below. Insert Page Break (Ctrl+Enter): a form feed at
     // the cursor, where printing begins a page (core/print_pages.h).

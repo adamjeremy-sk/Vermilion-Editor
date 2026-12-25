@@ -168,6 +168,19 @@ std::string side_problem(const SnapshotSide& side, std::uint64_t long_line_limit
     return side_problem_message(side.side, side.name, long_line_limit);
 }
 
+// GTK ends a line at a paragraph separator (U+2029) too, and row r would no longer be line r of the
+// pane. It is shown as another character, so that every place in the line stays the same.
+void append_line(std::string& out, std::string_view line) {
+    constexpr std::string_view separator = "\xE2\x80\xA9";
+    for (std::size_t at = line.find(separator); at != std::string_view::npos;
+         at = line.find(separator)) {
+        out += line.substr(0, at);
+        out += "\xC2\xB6"; // the pilcrow
+        line.remove_prefix(at + separator.size());
+    }
+    out += line;
+}
+
 // The pane of one side: its rows joined by LF, fillers empty, a Marker row its fold's text, any
 // other row this side's line without its final LF, appended in place.
 std::string pane_text(const DiffLayout& layout, const DiffSide& side, bool left_side) {
@@ -194,7 +207,7 @@ std::string pane_text(const DiffLayout& layout, const DiffSide& side, bool left_
         if (end > begin && side.text[end - 1] == '\n') {
             --end;
         }
-        out.append(side.text, begin, end - begin);
+        append_line(out, std::string_view(side.text).substr(begin, end - begin));
     }
     return out;
 }

@@ -14,6 +14,7 @@
 #include <string>
 
 #include "core/document_list.h"
+#include "core/recovery_run.h"
 #include "core/recovery_store.h"
 #include "core/recovery_tracker.h"
 #include "ui/document_observer.h"
@@ -52,12 +53,18 @@ public:
     // Stops the timer, waits until the worker has done every write and delete it was given, and
     // then deletes the copy of every document still open: this is a clean end of the program, so
     // every document has been answered (saved, or closed without saving). A crash never gets here.
+    // While a save is still under way the copies stay until it has ended (after_saves()).
     ~RecoveryController() override;
 
     RecoveryController(const RecoveryController&) = delete;
     RecoveryController& operator=(const RecoveryController&) = delete;
 
     bool active() const { return pool_ != nullptr; }
+
+    // A copy of a program that has ended is about to be recovered here: it becomes this program's
+    // (RecoveryRun::claim), so that no other one offers it again. The id to adopt() it by, or an
+    // empty text when another program was first.
+    std::string claim(const std::string& recovery_id);
 
     // The document was recovered from the copy with this id (the start-up question): the
     // controller takes the id over, so the document's next copy replaces that file, and the file
@@ -73,6 +80,7 @@ public:
     void document_edited(DocumentId id, std::uint64_t chars) override;
     void document_modified(DocumentId id, bool modified) override;
     void document_saved(DocumentId id) override;
+    void document_at_risk(DocumentId id, std::function<void()> go_on) override;
     void document_reloading(DocumentId id) override;
     void document_synced(DocumentId id, std::optional<std::int64_t> file_mtime_us) override;
     void document_deleted_on_disk(DocumentId id, std::uint64_t chars) override;
@@ -97,15 +105,15 @@ private:
     void finish(const Task& task);
 
     static gboolean on_timer(gpointer ticket);
-    static void run_task(gpointer data, gpointer store);
+    static void run_task(gpointer data, gpointer controller);
     static void on_task_done(gpointer data);
 
     const DocumentList& list_; // borrowed: a document whose file is gone is never cleaned
     Callbacks callbacks_;
     RecoveryStore store_;
+    std::shared_ptr<RecoveryRun> run_; // whose copies the files are; after store_
     RecoveryTracker tracker_;
-    bool failure_shown_ = false; // a failure message is on the status bar; no copy written since
-    std::unique_ptr<GThreadPool, PoolDeleter> pool_;   // after store_: it is freed first
+    std::unique_ptr<GThreadPool, PoolDeleter> pool_;   // after store_ and run_: freed first
     RecoveryClock own_clock_;                          // the real one, used unless given another
     RecoveryClock* clock_;                             // own_clock_ or the one given (borrowed)
     guint timer_ = 0;                                  // the clock's timer, 0 when not armed

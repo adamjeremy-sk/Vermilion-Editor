@@ -8,6 +8,7 @@
 #include <algorithm>
 
 #include "ui/document_tabs_page.h"
+#include "ui/gtkx/soon.h"
 
 namespace vermilion::ui {
 
@@ -28,6 +29,7 @@ void DocumentTabs::close(DocumentId id) {
     close_press_.reset();
     reloads_.erase(id);
     reopens_.erase(id);
+    const auto text = gtkx::ObjectPtr<GtkSourceBuffer>::ref((*it)->editor.buffer());
     // The page's load, connections and label go first, then the notebook page itself.
     pages_.erase(it);
     list_.close(id);
@@ -43,6 +45,14 @@ void DocumentTabs::close(DocumentId id) {
     }
     select_active();
     callbacks_.changed();
+    // GtkSourceView 5.12 keeps the buffer of every view that showed line numbers until the program
+    // ends: what it keeps is empty.
+    gtk_text_buffer_set_enable_undo(GTK_TEXT_BUFFER(text.get()), FALSE);
+    // It is no edit: a comparison of the text would say that it had changed.
+    g_signal_handlers_block_matched(text.get(), G_SIGNAL_MATCH_ID,
+                                    g_signal_lookup("changed", GTK_TYPE_TEXT_BUFFER), 0, nullptr,
+                                    nullptr, nullptr);
+    gtk_text_buffer_set_text(GTK_TEXT_BUFFER(text.get()), "", 0);
 }
 
 void DocumentTabs::select_next() {
@@ -129,7 +139,7 @@ void DocumentTabs::request_close(DocumentId id) {
         pending_closes_.push_back(id);
     }
     if (idle_id_ == 0) {
-        idle_id_ = g_idle_add_once(&DocumentTabs::run_pending_closes, this);
+        idle_id_ = gtkx::run_soon(&DocumentTabs::run_pending_closes, this);
     }
 }
 

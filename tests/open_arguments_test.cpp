@@ -130,4 +130,18 @@ TEST(OpenArgumentsMessages, TheTexts) {
                           "opened."));
 }
 
+TEST(ArgumentFile, AnEmptyNameIsCalledByItsQuotes) {
+    EXPECT_EQ(vermilion::argument_file("", "/home/a").name, "''");
+    EXPECT_EQ(vermilion::argument_file("a.txt", "/home/a/a.txt").name, "a.txt");
+    EXPECT_EQ(vermilion::argument_file("a.txt", "/home/a/a.txt").path, "/home/a/a.txt");
+    EXPECT_FALSE(vermilion::argument_file("sftp://x/a", "").path.has_value());
+}
+
+// GIO passes over the computer in the address and gives this one's file of the same path.
+TEST(ArgumentFile, AFileOfAnotherComputerHasNoPathHere) {
+    EXPECT_FALSE(vermilion::argument_file("file://elsewhere/etc/hosts", "/etc/hosts").path);
+    EXPECT_TRUE(vermilion::argument_file("file:///etc/hosts", "/etc/hosts").path);
+    EXPECT_TRUE(vermilion::argument_file("file://localhost/etc/hosts", "/etc/hosts").path);
+}
+
 } // namespace

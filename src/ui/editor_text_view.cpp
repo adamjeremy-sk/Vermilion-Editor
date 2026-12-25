@@ -4,6 +4,8 @@
 
 #include "ui/editor_text_view.h"
 
+#include <algorithm>
+
 G_DECLARE_FINAL_TYPE(VermilionEditorTextView, vermilion_editor_text_view, VERMILION,
                      EDITOR_TEXT_VIEW, GtkSourceView)
 
@@ -37,58 +39,96 @@ void dot_row(GtkSnapshot* snapshot, const GdkRGBA& colour, int x, int width, int
     gtk_snapshot_pop(snapshot);
 }
 
-// Dots [start, end) one display line at a time: the characters are walked, and a row ends where
-// the next character starts on another line (word wrap).
-void dot_range(GtkTextView* view, GtkSnapshot* snapshot, const GdkRGBA& colour,
-               const GtkTextIter& start, const GtkTextIter& end) {
-    GtkTextIter at = start;
-    GdkRectangle first;
-    gtk_text_view_get_iter_location(view, &at, &first);
-    int left = first.x;
-    int right = first.x + first.width;
-    int top = first.y;
-    int height = first.height;
-    while (gtk_text_iter_forward_char(&at) && gtk_text_iter_compare(&at, &end) < 0) {
-        GdkRectangle place;
-        gtk_text_view_get_iter_location(view, &at, &place);
-        if (place.y != top) {
-            dot_row(snapshot, colour, left, right - left, top, height);
-            left = place.x;
-            top = place.y;
-            height = place.height;
-        }
-        right = place.x + place.width;
+// A row of this many characters is one very long line without word wrap: only its part between the
+// edges of the view is looked at.
+constexpr int kLongRow = 2000;
+
+// Where the character at `at` stands. GTK gives a width below 0 where the text runs from right to
+// left.
+GdkRectangle place_of(GtkTextView* view, const GtkTextIter& at) {
+    GdkRectangle place;
+    gtk_text_view_get_iter_location(view, &at, &place);
+    if (place.width < 0) {
+        place.x += place.width;
+        place.width = -place.width;
     }
-    dot_row(snapshot, colour, left, right - left, top, height);
+    return place;
 }
 
-// Every range of `tag` that is in view, cut to the lines in view.
-void dot_tag(GtkTextView* view, GtkTextTag* tag, const GdkRGBA& colour, GtkSnapshot* snapshot) {
-    GdkRectangle visible;
-    gtk_text_view_get_visible_rect(view, &visible);
-    GtkTextIter at;
-    GtkTextIter last;
-    gtk_text_view_get_line_at_y(view, &at, visible.y, nullptr);
-    gtk_text_view_get_line_at_y(view, &last, visible.y + visible.height, nullptr);
-    if (!gtk_text_iter_ends_line(&last)) {
-        gtk_text_iter_forward_to_line_end(&last);
-    }
+// Dots [start, end), which lies in one row. Only its two ends are measured: each measuring takes
+// longer the longer the line is.
+void dot_range(GtkTextView* view, GtkSnapshot* snapshot, const GdkRGBA& colour,
+               const GtkTextIter& start, const GtkTextIter& end, const GdkRectangle& visible) {
+    GtkTextIter last = end;
+    gtk_text_iter_backward_char(&last);
+    const GdkRectangle first = place_of(view, start);
+    const GdkRectangle final = place_of(view, last);
+    // Whole periods are left out, so that the dots stand still while the text moves sideways.
+    int left = std::min(first.x, final.x);
+    left += std::max(visible.x - left, 0) / vermilion::ui::kMisspeltPeriod *
+            vermilion::ui::kMisspeltPeriod;
+    const int right =
+        std::min(std::max(first.x + first.width, final.x + final.width), visible.x + visible.width);
+    dot_row(snapshot, colour, left, right - left, first.y, first.height);
+}
+
+// The ranges of `tag` in [from, to), a part of one row.
+void dot_part(GtkTextView* view, GtkTextTag* tag, const GdkRGBA& colour, GtkSnapshot* snapshot,
+              const GtkTextIter& from, const GtkTextIter& to, const GdkRectangle& visible) {
+    GtkTextIter at = from;
     if (!gtk_text_iter_has_tag(&at, tag) && !gtk_text_iter_forward_to_tag_toggle(&at, tag)) {
         return;
     }
-    while (gtk_text_iter_compare(&at, &last) < 0) {
+    while (gtk_text_iter_compare(&at, &to) < 0) {
         GtkTextIter stop = at;
         gtk_text_iter_forward_to_tag_toggle(&stop, tag);
-        if (gtk_text_iter_compare(&stop, &last) > 0) {
-            stop = last;
+        if (gtk_text_iter_compare(&stop, &to) > 0) {
+            stop = to;
         }
-        if (gtk_text_iter_compare(&at, &stop) < 0) {
-            dot_range(view, snapshot, colour, at, stop);
-        }
+        dot_range(view, snapshot, colour, at, stop, visible);
         at = stop;
         if (!gtk_text_iter_forward_to_tag_toggle(&at, tag)) {
             break;
         }
+    }
+}
+
+// The first and the last character of the row at `y`, or of what the view shows of a long one.
+// Returns the end of the row in buffer coordinates.
+int row_at(GtkTextView* view, const GdkRectangle& visible, int y, GtkTextIter* from,
+           GtkTextIter* to) {
+    gtk_text_view_get_iter_at_location(view, from, visible.x, y);
+    gtk_text_view_get_iter_at_location(view, to, visible.x + visible.width, y);
+    const GdkRectangle place = place_of(view, *from);
+    GtkTextIter start = *from;
+    gtk_text_view_backward_display_line_start(view, &start);
+    GtkTextIter end = start;
+    gtk_text_view_forward_display_line_end(view, &end);
+    if (gtk_text_iter_get_offset(&end) - gtk_text_iter_get_offset(&start) <= kLongRow) {
+        *from = start;
+        *to = end;
+    } else {
+        gtk_text_iter_order(from, to);
+        gtk_text_iter_forward_char(to);
+    }
+    return place.y + place.height;
+}
+
+// Every range of `tag` that is in view, row by row.
+void dot_tag(GtkTextView* view, GtkTextTag* tag, const GdkRGBA& colour, GtkSnapshot* snapshot) {
+    GdkRectangle visible;
+    gtk_text_view_get_visible_rect(view, &visible);
+    GtkTextIter document_end;
+    gtk_text_buffer_get_end_iter(gtk_text_view_get_buffer(view), &document_end);
+    for (int y = visible.y; y < visible.y + visible.height;) {
+        GtkTextIter from;
+        GtkTextIter to;
+        const int below = row_at(view, visible, y, &from, &to);
+        dot_part(view, tag, colour, snapshot, from, to, visible);
+        if (below <= y || gtk_text_iter_equal(&to, &document_end)) {
+            break; // the last line
+        }
+        y = below;
     }
 }
 

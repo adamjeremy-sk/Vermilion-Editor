@@ -46,9 +46,12 @@ void ExternalChangeController::on_looked(DocumentId id, const std::string& path,
     const DocumentRecord* record = list_.find(id);
     std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
     if (record == nullptr || !state || record->path != path || !state->quiet || !state->baseline ||
-        state->baseline->path != path || !unchanged_stamp(state->baseline->stamp, used) ||
-        !seen.readable) {
+        state->baseline->path != path || !unchanged_stamp(state->baseline->stamp, used)) {
         done(FileLook::Unknown);
+        return;
+    }
+    if (!seen.readable) {
+        done(FileLook::Unreadable);
         return;
     }
     if (!hashed && needs_hash(used, seen.disk, record->deleted_on_disk)) {

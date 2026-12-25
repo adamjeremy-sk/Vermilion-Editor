@@ -38,10 +38,13 @@ void run(GTask* task, gpointer /*source_object*/, gpointer task_data,
     GFile* file = g_file_new_for_path(job->path.c_str());
     GFileInfo* info =
         g_file_query_info(file,
-                          G_FILE_ATTRIBUTE_STANDARD_SIZE "," G_FILE_ATTRIBUTE_TIME_MODIFIED
+                          G_FILE_ATTRIBUTE_STANDARD_TYPE "," G_FILE_ATTRIBUTE_STANDARD_SIZE
+                                                         "," G_FILE_ATTRIBUTE_TIME_MODIFIED
                                                          "," G_FILE_ATTRIBUTE_TIME_MODIFIED_USEC,
                           G_FILE_QUERY_INFO_NONE, nullptr, &raw);
-    if (info != nullptr) {
+    // For a link that leads nowhere GIO gives what it knows of the link itself.
+    const bool other = info != nullptr && g_file_info_get_file_type(info) != G_FILE_TYPE_REGULAR;
+    if (info != nullptr && !other) {
         job->result.readable = true;
         job->result.disk.exists = true;
         job->result.disk.size = g_file_info_get_size(info);
@@ -52,11 +55,13 @@ void run(GTask* task, gpointer /*source_object*/, gpointer task_data,
             g_file_info_get_attribute_uint32(info, G_FILE_ATTRIBUTE_TIME_MODIFIED_USEC));
         if (job->with_hash) {
             Result<FileHash> hashed = hash_file_blocking(job->path);
+            job->result.readable = hashed.is_ok();
             if (hashed.is_ok() && hashed.value().size == job->result.disk.size) {
                 job->result.hash = hashed.value().hash;
             }
         }
-    } else if (g_error_matches(raw, G_IO_ERROR, G_IO_ERROR_NOT_FOUND)) {
+    } else if (other || g_error_matches(raw, G_IO_ERROR, G_IO_ERROR_NOT_FOUND) ||
+               g_error_matches(raw, G_IO_ERROR, G_IO_ERROR_NOT_DIRECTORY)) {
         job->result.readable = true;
         // exists stays false; the time and size stay zero.
     } else {

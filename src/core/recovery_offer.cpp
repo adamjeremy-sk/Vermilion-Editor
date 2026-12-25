@@ -6,9 +6,12 @@
 
 #include <algorithm>
 #include <iterator>
+#include <map>
+#include <string>
 #include <utility>
 
 #include "core/log.h"
+#include "core/recovery_run.h"
 
 namespace vermilion {
 
@@ -20,7 +23,15 @@ std::vector<RecoveryItem> scan_recovery(const RecoveryStore& store) {
     }
     std::vector<RecoveryItem> valid;
     std::vector<RecoveryItem> damaged;
+    std::map<std::string, bool> in_use; // by the owner, so that each is looked at once
     for (const std::string& id : listed.value()) {
+        const std::string owner(recovery_owner(id));
+        if (!owner.empty() && in_use.emplace(owner, false).second) {
+            in_use[owner] = store.in_use(id);
+        }
+        if (!owner.empty() && in_use[owner]) {
+            continue; // another editor that runs has this document open
+        }
         RecoveryItem item;
         item.id = id;
         Result<RecoveryParse> parsed = store.read_header(id);

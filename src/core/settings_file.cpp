@@ -12,6 +12,7 @@
 #include <utility>
 
 #include "core/editor_program.h"
+#include "core/file_rewrite.h"
 #include "core/path_error.h"
 #include "core/regular_file.h"
 #include "core/translate.h"
@@ -159,7 +160,12 @@ Status SettingsFile::save() {
             Error{fill(tr("Could not read {path} before saving the settings"), {{"path", path_}})});
     }
 
-    g_autofree char* folder = g_path_get_dirname(path_.c_str());
+    // The file itself, which a link leads to: the link stays (dotfiles kept in another folder).
+    const Result<std::string> target = link_target(path_);
+    if (!target.is_ok()) {
+        return Status::err(target.error());
+    }
+    g_autofree char* folder = g_path_get_dirname(target.value().c_str());
     if (g_mkdir_with_parents(folder, 0700) != 0) {
         const char* reason = g_strerror(errno);
         return Status::err(Error{
@@ -167,7 +173,7 @@ Status SettingsFile::save() {
     }
 
     if (on_disk == SettingsLoad::Damaged) {
-        if (g_rename(path_.c_str(), (path_ + ".bad").c_str()) != 0) {
+        if (g_rename(target.value().c_str(), (target.value() + ".bad").c_str()) != 0) {
             const char* reason = g_strerror(errno);
             return Status::err(Error{fill(tr("Could not move {path} aside: {reason}"),
                                           {{"path", path_}, {"reason", reason}})});
@@ -182,10 +188,9 @@ Status SettingsFile::save() {
 
     gsize length = 0;
     g_autofree char* text = g_key_file_to_data(merged.get(), &length, nullptr);
-    GError* raw = nullptr;
-    if (!g_file_set_contents(path_.c_str(), text, static_cast<gssize>(length), &raw)) {
-        std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
-        return Status::err(write_error(path_, error->message));
+    const Status written = rewrite_file(target.value(), std::string(text, length));
+    if (!written.is_ok()) {
+        return Status::err(write_error(path_, written.error().message));
     }
 
     keys_ = std::move(merged);

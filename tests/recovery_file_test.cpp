@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <string>
 #include <vector>
@@ -137,9 +138,42 @@ TEST(RecoveryFile, EncodeRefusesAHeaderThatCannotBeRead) {
     RecoveryHeader early = untitled_header(1);
     early.copied_us = -1;
     EXPECT_FALSE(vermilion::encode_header(early).has_value());
-    RecoveryHeader old = file_header(1);
-    old.file_mtime_us = -1;
-    EXPECT_FALSE(vermilion::encode_header(old).has_value());
+}
+
+// A document whose file was that old never got a copy.
+TEST(RecoveryFile, AFileFromBefore1970KeepsItsTime) {
+    RecoveryHeader header = file_header(1);
+    for (const std::int64_t time_us : {std::int64_t{-1}, std::int64_t{-2682000000000}}) {
+        header.file_mtime_us = time_us;
+        const std::optional<std::string> text = vermilion::encode_header(header);
+        ASSERT_TRUE(text.has_value());
+        const auto read = vermilion::parse_header(*text, text->size() + 1);
+        ASSERT_TRUE(read.is_ok());
+        EXPECT_EQ(read.value().header.file_mtime_us, time_us);
+    }
+}
+
+// A time that no copy can hold is left out: the copy is worth more than it.
+TEST(RecoveryFile, AnImpossibleFileTimeIsLeftOut) {
+    RecoveryHeader header = file_header(1);
+    for (const std::int64_t time_us :
+         {std::numeric_limits<std::int64_t>::max(), std::numeric_limits<std::int64_t>::min()}) {
+        header.file_mtime_us = time_us;
+        const std::optional<std::string> text = vermilion::encode_header(header);
+        ASSERT_TRUE(text.has_value());
+        const auto read = vermilion::parse_header(*text, text->size() + 1);
+        ASSERT_TRUE(read.is_ok());
+        EXPECT_FALSE(read.value().header.file_mtime_us.has_value());
+    }
+}
+
+// Handed to GTK as a name, such text ended the program under a screen reader at every start.
+TEST(RecoveryFile, AHeaderThatIsNotUtf8IsDamaged) {
+    RecoveryHeader header = untitled_header(1);
+    std::string text = vermilion::encode_header(header).value();
+    const std::size_t title = text.find("title: ") + 7;
+    text[title] = static_cast<char>(text[title] | 0x80);
+    EXPECT_FALSE(vermilion::parse_header(text, text.size() + 1).is_ok());
 }
 
 TEST(RecoveryFile, EncodeKeepsALongestPathAndRefusesOneMoreByte) {

@@ -13,6 +13,7 @@
 #include <utility>
 
 #include "core/print_options.h"
+#include "core/shown_name.h"
 #include "core/translate.h"
 #include "ui/gtkx/signal.h"
 #include "ui/gtkx/string.h"
@@ -37,7 +38,7 @@ std::string written_file(GtkPrintSettings* settings) {
         return "";
     }
     const std::string path = gtkx::take_string(g_filename_from_uri(uri, nullptr, nullptr));
-    return path.empty() ? uri : gtkx::take_string(g_filename_display_name(path.c_str()));
+    return path.empty() ? uri : shown_path(path);
 }
 
 } // namespace
@@ -96,6 +97,7 @@ void PrintJob::connect_signals() {
         [this](GtkPrintOperation*, GtkPrintContext*) { return paginate() ? TRUE : FALSE; }));
     signals_.push_back(gtkx::connect<void(GtkPrintOperation*, GtkPrintContext*, int)>(
         operation, "draw-page", [this](GtkPrintOperation*, GtkPrintContext* context, int page) {
+            drawn_.insert(page);
             if (layout_) {
                 layout_->draw(gtk_print_context_get_cairo_context(context),
                               static_cast<std::size_t>(page));
@@ -211,7 +213,7 @@ void PrintJob::done(GtkPrintOperationResult result) {
     if (previewing_) {
         outcome.end = End::Previewed;
     } else if (result == GTK_PRINT_OPERATION_RESULT_APPLY) {
-        outcome.pages = layout_ ? layout_->pages() : 0;
+        outcome.pages = drawn_.size();
         outcome.detail = written_file(gtk_print_operation_get_print_settings(operation_.get()));
         outcome.end = outcome.detail.empty() ? End::Printed : End::Written;
         on_its_way_ = outcome;

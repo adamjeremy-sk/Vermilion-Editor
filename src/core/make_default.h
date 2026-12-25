@@ -21,9 +21,11 @@ namespace vermilion {
 // files; C and C++; Python; shell scripts; Markdown, JSON, YAML and TOML; CMake and makefiles; logs
 // and patches; Java, C#, Go, Rust, JavaScript, CSS, Perl, Ruby, Lua, PHP, SQL and XML; Meson,
 // systemd units, READMEs and change logs. Each is shared-mime-info's own name for the type (not an
-// alias) and, but for empty files, a kind of text/plain. Not HTML, SVG, CSV or .desktop launchers,
-// which other programs open.
-inline constexpr std::array<std::string_view, 33> kDefaultTypes = {
+// alias) and, but for empty files, a kind of text/plain. Shell scripts stand under two names:
+// shared-mime-info 2.5 calls them text/x-shellscript and keeps the older name as an alias, and a
+// default is looked up under the name of the system's own version alone. Not HTML, SVG, CSV or
+// .desktop launchers, which other programs open.
+inline constexpr std::array<std::string_view, 34> kDefaultTypes = {
     "text/plain",
     "application/x-zerosize",
     "text/x-csrc",
@@ -33,6 +35,7 @@ inline constexpr std::array<std::string_view, 33> kDefaultTypes = {
     "text/x-python",
     "text/x-python3",
     "application/x-shellscript",
+    "text/x-shellscript",
     "text/markdown",
     "application/json",
     "application/yaml",
@@ -66,22 +69,24 @@ inline constexpr const char* kStatePreviousDefaults = "previous_defaults";
 // One line of the record: a type the editor took over and the program the user had chosen for it.
 struct PreviousDefault {
     std::string type;
-    // The desktop ID of the user's earlier choice; empty when they had chosen none.
-    std::string desktop_id;
+    // The desktop IDs of the user's earlier choice, the first one first and with ";" between them,
+    // as mimeapps.list has them; empty when they had chosen none. Before 0.9.1 it was the first
+    // alone.
+    std::string desktop_ids;
 };
 
 inline bool operator==(const PreviousDefault& a, const PreviousDefault& b) {
-    return a.type == b.type && a.desktop_id == b.desktop_id;
+    return a.type == b.type && a.desktop_ids == b.desktop_ids;
 }
 
 // The record, in the order of kDefaultTypes when --make-default wrote it.
 using PreviousDefaults = std::vector<PreviousDefault>;
 
-// The record's text: one line per entry, the type alone or the type, a space and the desktop ID;
+// The record's text: one line per entry, the type alone or the type, a space and the desktop IDs;
 // the lines joined by line feeds, with none after the last. No entries give an empty text.
 std::string format_previous_defaults(const PreviousDefaults& record);
 
-// The record from its text: a line's type runs to its first space, and the desktop ID is the rest
+// The record from its text: a line's type runs to its first space, and the desktop IDs are the rest
 // of the line (empty when there is no space). An empty line, a line that starts with a space, and
 // a line whose type came earlier are dropped.
 PreviousDefaults parse_previous_defaults(const std::string& text);
@@ -96,34 +101,34 @@ void store_previous_defaults(const PreviousDefaults& record, SettingsFile& file,
 
 // The record --make-default keeps, from the record of an earlier run (`earlier`) and the user's
 // choices `now`, read before anything changes: one entry per type of kDefaultTypes, in that order.
-// Where the user's first choice is a program other than `own_id`, that program. Where it is
-// `own_id` already (an earlier run, or the user's own doing), the program `earlier` names for the
-// type, so that a second run never records the editor itself; none when `earlier` names no
-// program or names `own_id`. Where the user has no choice, none.
+// Where the user's first choice is a program other than `own_id`, their whole list. Where it is
+// `own_id` already (an earlier run, or the user's own doing), the programs `earlier` names for the
+// type, so that a second run never records the editor itself, or else the others in their list.
+// Where the user has no choice, none.
 PreviousDefaults record_before_make_default(const PreviousDefaults& earlier,
                                             const DefaultChoices& now, const std::string& own_id);
 
 // One thing --revert-default does.
 struct RevertStep {
     enum class Action {
-        PutBack, // make `desktop_id` the user's choice for `type` again
+        PutBack, // make `desktop_ids` the user's choice for `type` again
         Remove, // take the editor out of the user's choice for `type`: the system's default applies
     };
     std::string type;
     Action action = Action::Remove;
-    // The program put back; empty for Remove.
-    std::string desktop_id;
+    // The list put back; empty for Remove.
+    std::string desktop_ids;
 };
 
 inline bool operator==(const RevertStep& a, const RevertStep& b) {
-    return a.type == b.type && a.action == b.action && a.desktop_id == b.desktop_id;
+    return a.type == b.type && a.action == b.action && a.desktop_ids == b.desktop_ids;
 }
 
 // What --revert-default does, from the record and the user's choices `now`, in the order of
 // kDefaultTypes. Nothing for a type whose first choice is not `own_id` (the user has chosen
 // another program since, or none). PutBack for a type whose record names a program other than
 // `own_id` that `installed` says is still there; Remove for the rest. `installed` is asked only
-// about such recorded programs, once for each type that names one.
+// about such recorded programs, up to the first one that is there.
 std::vector<RevertStep> plan_revert(const PreviousDefaults& record, const DefaultChoices& now,
                                     const std::string& own_id,
                                     const std::function<bool(const std::string&)>& installed);

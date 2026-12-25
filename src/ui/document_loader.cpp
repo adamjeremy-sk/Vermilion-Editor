@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Runs GtkSourceFileLoader on bytes in memory with a single candidate encoding and sorts its result
-// into an Outcome.
+// Runs GtkSourceFileLoader on a file's text in memory and sorts its result into an Outcome.
 
 #include "ui/document_loader.h"
 
 #include <memory>
-#include <optional>
 #include <utility>
 
-#include "core/invalid_text.h"
 #include "core/translate.h"
 #include "ui/gtkx/bytes.h"
 
@@ -19,8 +16,9 @@ namespace vermilion::ui {
 // at the end of every load and logs a critical warning when it has none. It reports no progress
 // for a stream, whose size it does not know, so a timer looks at how far the stream has been read
 // (a memory stream is read on the main loop). The candidate list is copied by the loader, so a
-// one-element list on the stack is enough. Bytes that are not valid in the encoding would end the
-// whole load, so the loader gets them as UTF-8 instead, in which it shows them as escapes (LB-17).
+// one-element list on the stack is enough. Every text is converted before the loader sees it: bytes
+// that are not valid in another encoding would end its whole load, and in UTF-8 it shows them as
+// escapes (LB-17).
 DocumentLoader::DocumentLoader(GtkSourceBuffer* buffer, GtkSourceFile* file,
                                std::shared_ptr<const std::string> bytes, TextEncoding encoding,
                                Callbacks callbacks, unsigned progress_ms)
@@ -28,22 +26,16 @@ DocumentLoader::DocumentLoader(GtkSourceBuffer* buffer, GtkSourceFile* file,
       cancellable_(gtkx::ObjectPtr<GCancellable>::adopt(g_cancellable_new())), file_(file),
       location_(gtkx::ObjectPtr<GFile>::ref(gtk_source_file_get_location(file))),
       progress_ms_(progress_ms) {
-    if (bytes) {
-        if (std::optional<std::string> text = text_with_invalid_parts(*bytes, encoding)) {
-            bytes = std::make_shared<const std::string>(std::move(*text));
-            encoding = TextEncoding::Utf8;
-        }
-        total_ = bytes->size();
-    }
-    std::unique_ptr<GBytes, decltype(&g_bytes_unref)> shared(gtkx::share_bytes(std::move(bytes)),
+    read_ = text_for_editor(std::move(bytes), encoding);
+    total_ = read_.text->size();
+    std::unique_ptr<GBytes, decltype(&g_bytes_unref)> shared(gtkx::share_bytes(read_.text),
                                                              &g_bytes_unref);
     stream_ =
         gtkx::ObjectPtr<GInputStream>::adopt(g_memory_input_stream_new_from_bytes(shared.get()));
     loader_ = gtkx::ObjectPtr<GtkSourceFileLoader>::adopt(GTK_SOURCE_FILE_LOADER(
         g_object_new(GTK_SOURCE_TYPE_FILE_LOADER, "buffer", buffer, "file", file, "location",
                      location_.get(), "input-stream", stream_.get(), nullptr)));
-    const GtkSourceEncoding* source_encoding =
-        gtk_source_encoding_get_from_charset(charset_name(encoding)); // borrowed, static
+    const GtkSourceEncoding* source_encoding = gtk_source_encoding_get_utf8(); // borrowed, static
     GSList candidates = {const_cast<GtkSourceEncoding*>(source_encoding), nullptr};
     if (source_encoding != nullptr) {
         gtk_source_file_loader_set_candidate_encodings(loader_.get(), &candidates);

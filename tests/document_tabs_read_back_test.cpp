@@ -344,7 +344,7 @@ TEST_F(TabsReadBackTest, TheSaveLastsUntilTheFileIsReadBack) {
         wait_for(*go);
     });
     page->save(list.find(id)->path, list.find(id)->format, true);
-    EXPECT_FALSE(gtk_text_view_get_editable(GTK_TEXT_VIEW(page->view())));
+    EXPECT_TRUE(gtk_text_view_get_editable(GTK_TEXT_VIEW(page->view())));
     ASSERT_TRUE(pump_until([written] { return written->load(); }));
     EXPECT_TRUE(page->saving());
     EXPECT_FALSE(page->quiet());

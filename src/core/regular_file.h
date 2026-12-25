@@ -36,7 +36,9 @@ public:
     // error reads "Could not read PATH: REASON", PATH as given: REASON is the system's reason
     // when the stat, the open or the fstat fails ("No such file or directory", "Permission
     // denied"), "Is a directory" for a folder, and kNotRegularReason for anything else that is not
-    // a regular file (a FIFO, a device, a socket); a file already open is closed again then.
+    // a regular file (a FIFO, a device, a socket); a file already open is closed again then. A file
+    // that has bytes although its size is 0 (/proc/version) is refused with kNoSizeReason: read up
+    // to its size it would look empty.
     Status open(const std::string& path);
 
     // The size fstat gave at the open: the most that read() returns in all. 0 before open().
@@ -46,6 +48,9 @@ public:
     // epoch (UTC), by file_time_us() (core/file_stamp.h), as every other look at a file's time.
     // 0 before open().
     std::int64_t mtime_us() const { return mtime_us_; }
+
+    // The file's type and permission bits (st_mode) at the open.
+    unsigned mode() const { return mode_; }
 
     // Reads at most `capacity` bytes into `buffer`, never past size(): the number of bytes read,
     // or 0 at the end (the file ended, or size() bytes were read, or nothing is open). A read cut
@@ -59,10 +64,14 @@ public:
     // REASON for a path that is neither a regular file nor a folder.
     static constexpr const char* kNotRegularReason = tr_later("Not a regular file");
 
+    // REASON for a file that the kernel makes up as it is read.
+    static constexpr const char* kNoSizeReason = tr_later("The system does not know its size");
+
 private:
-    int fd_ = -1;               // the open file, or -1
-    std::string path_;          // as given to open(), for the messages
-    std::uint64_t size_ = 0;    // fstat's size at the open
+    int fd_ = -1;            // the open file, or -1
+    std::string path_;       // as given to open(), for the messages
+    std::uint64_t size_ = 0; // fstat's size at the open
+    unsigned mode_ = 0;
     std::int64_t mtime_us_ = 0; // fstat's modified time at the open, in microseconds
     std::uint64_t done_ = 0;    // bytes read so far
 };

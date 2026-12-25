@@ -53,4 +53,19 @@ inline void settings_grid_wide_row(GtkGrid* grid, GtkWidget* check) {
     gtk_grid_attach_next_to(grid, check, nullptr, GTK_POS_BOTTOM, 2, 1);
 }
 
+// The number in a number box as it is typed, kept within its range. The box's own value is the old
+// one until Enter, Tab or a click elsewhere, and Apply stayed grey until then.
+inline int typed_number(GtkWidget* spin) {
+    GtkSpinButton* box = GTK_SPIN_BUTTON(spin);
+    const char* text = gtk_editable_get_text(GTK_EDITABLE(spin)); // borrowed
+    gint64 number = 0;
+    if (!g_ascii_string_to_signed(text, 10, G_MININT, G_MAXINT, &number, nullptr)) {
+        return gtk_spin_button_get_value_as_int(box);
+    }
+    double lowest = 0;
+    double highest = 0;
+    gtk_spin_button_get_range(box, &lowest, &highest);
+    return static_cast<int>(CLAMP(static_cast<double>(number), lowest, highest));
+}
+
 } // namespace vermilion::ui

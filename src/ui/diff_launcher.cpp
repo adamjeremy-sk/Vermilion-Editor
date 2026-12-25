@@ -87,7 +87,7 @@ void DiffLauncher::font_changed() {
 
 void DiffLauncher::open_window(GtkWindow* parent) {
     DiffWindow::Host host;
-    host.refresh = [this] { start(); };
+    host.refresh = [this] { refresh(); };
     host.take_back = [this] { take_back(); };
     window_ = std::make_unique<DiffWindow>(app_, parent, std::move(host));
     parent_ = parent;
@@ -100,7 +100,31 @@ void DiffLauncher::open_window(GtkWindow* parent) {
                                                       [this](GtkWidget*) { on_destroyed(); });
 }
 
+// A held F5 asks thirty times a second. One comparison at a time, and one more when it is done; one
+// that takes long (a program that never gives its clipboard) is given up.
+void DiffLauncher::refresh() {
+    if (busy_ && g_get_monotonic_time() - busy_since_us_ < kPatienceUs) {
+        refresh_wanted_ = true;
+        return;
+    }
+    start();
+}
+
+void DiffLauncher::set_busy(bool busy) {
+    if (busy && !busy_) {
+        busy_since_us_ = g_get_monotonic_time();
+    }
+    busy_ = busy;
+    if (!busy && refresh_wanted_) {
+        refresh_wanted_ = false;
+        refresh_soon_.start(0, [this] { refresh(); }); // the panes are still ending their fill
+    }
+}
+
 void DiffLauncher::start() {
+    refresh_wanted_ = false;
+    refresh_soon_.stop();
+    busy_ = false; // the one in progress is over
     // The old scope goes, so the comparison in progress never delivers.
     scope_ = std::make_unique<BackgroundScope>();
     prepared_.reset();
@@ -110,7 +134,7 @@ void DiffLauncher::start() {
         return;
     }
     prepared_ = std::make_shared<bool>(true);
-    busy_ = true;
+    set_busy(true);
     window_->view().show_message(std::string(tr(kDiffComparingMessage)));
     current_.prepare([this, wanted = std::weak_ptr<bool>(prepared_)] {
         if (!wanted.expired()) {
@@ -173,7 +197,7 @@ void DiffLauncher::take_sides() {
     DiffView& view = window_->view();
     view.set_note(std::string());
     if (!sides) {
-        busy_ = false;
+        set_busy(false);
         view.offer_choices(false, false);
         view.show_message(current_.gone ? current_.gone() : std::string(tr(kDiffGoneMessage)));
         release_read();
@@ -194,7 +218,7 @@ void DiffLauncher::take_sides() {
         });
     }
     view.set_syntax_files(sides->left.syntax_file, sides->right.syntax_file);
-    busy_ = true;
+    set_busy(true);
     auto request = std::make_shared<DiffRequest>(std::move(*sides));
     scope_->run<DiffSnapshot>(
         [request](const CancelCheck& cancelled) { return read_sides(*request, cancelled); },
@@ -213,7 +237,7 @@ void DiffLauncher::on_read(DiffSnapshot snapshot) {
 
 void DiffLauncher::on_report(DiffReport report) {
     if (!again_) {
-        window_->view().show(report, [this] { busy_ = false; });
+        window_->view().show(report, [this] { set_busy(false); });
         return;
     }
     const Again again = std::move(*again_);
@@ -224,7 +248,7 @@ void DiffLauncher::on_report(DiffReport report) {
     if (message.empty() && again.had_place && !place) {
         message = std::string(tr(kDiffAllDecidedMessage));
     }
-    window_->view().show_again(report, again.right_line, message, [this] { busy_ = false; });
+    window_->view().show_again(report, again.right_line, message, [this] { set_busy(false); });
 }
 
 void DiffLauncher::on_destroyed() {
@@ -244,6 +268,8 @@ void DiffLauncher::on_destroyed() {
     window_.reset();
     parent_ = nullptr;
     busy_ = false;
+    refresh_wanted_ = false;
+    refresh_soon_.stop();
     if (read) {
         read();
     }

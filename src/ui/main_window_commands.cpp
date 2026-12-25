@@ -80,6 +80,15 @@ void MainWindow::edit(const char* widget_action) {
     }
 }
 
+// By the signals that GTK's own keys use. The view's actions of the same names are on or off as the
+// view last opened its own menu: after a right click without a selection Copy stayed off.
+void MainWindow::use_clipboard(const char* signal) {
+    EditorPage* editor = tabs_.active_editor(); // borrowed
+    if (editor != nullptr) {
+        g_signal_emit_by_name(editor->view(), signal);
+    }
+}
+
 void MainWindow::move_line(bool down) {
     EditorPage* editor = tabs_.active_editor(); // borrowed
     if (editor != nullptr) {
@@ -145,10 +154,10 @@ void MainWindow::about() {
     GtkApplication* app = gtk_window_get_application(window_);
     const char* icon = g_application_get_application_id(G_APPLICATION(app));
     gtk_show_about_dialog(window_, "program-name", shown_name(), "logo-icon-name", icon, "version",
-                          program_version().c_str(), "comments",
-                          tr("A native Linux text and code editor."), "copyright",
-                          "Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)", "license-type",
-                          GTK_LICENSE_GPL_3_0, "website", program().website.c_str(), nullptr);
+                          program_version().c_str(), "comments", tr(program().description.c_str()),
+                          "copyright", "Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)",
+                          "license-type", GTK_LICENSE_GPL_3_0, "website", program().website.c_str(),
+                          nullptr);
 }
 
 // One help window at a time: a second Help > Index brings the open one forward. The window is

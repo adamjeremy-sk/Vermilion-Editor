@@ -46,7 +46,7 @@ void MainWindow::open_settings() {
             const bool other_language = load_settings(settings_).language != chosen.language;
             const Status saved = save_settings(chosen, settings_);
             if (!saved.is_ok()) {
-                status_.show_message(settings_save_failed_message(saved.error().message));
+                status_.show_message(settings_save_failed_message(saved.error().message), true);
             } else if (other_language) {
                 status_.show_message(fill(tr("The language changes when {program} starts again."),
                                           {{"program", program().short_name}}));

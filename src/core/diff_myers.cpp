@@ -32,7 +32,23 @@ public:
            MyersWork& work)
         : a_(a), b_(b), cap_(cap), work_(work) {}
 
-    // The one place where steps are counted. Compares `most` pairs of lines, forwards (when
+    // The one place where steps are counted: false, with the status set, when the work is used up
+    // or cancelled.
+    bool take_step() {
+        if (work_.used >= work_.limit) {
+            status_ = MyersStatus::BudgetUsedUp;
+            return false;
+        }
+        if (work_.used > 0 && work_.used % kMyersCancelInterval == 0 && work_.cancelled &&
+            work_.cancelled()) {
+            status_ = MyersStatus::Cancelled;
+            return false;
+        }
+        ++work_.used;
+        return true;
+    }
+
+    // Compares `most` pairs of lines, forwards (when
     // `back` is false) or backwards, and gives back how many equal pairs it passed. Before every
     // comparison it asks the budget and the cancel question; a stop sets the status and ends the
     // search. With `most` 0 it compares nothing and takes no step.
@@ -40,16 +56,9 @@ public:
     std::ptrdiff_t counted(std::ptrdiff_t a_pos, std::ptrdiff_t b_pos, std::ptrdiff_t most) {
         std::ptrdiff_t equal = 0;
         for (; most > 0; --most) {
-            if (work_.used >= work_.limit) {
-                status_ = MyersStatus::BudgetUsedUp;
+            if (!take_step()) {
                 break;
             }
-            if (work_.used > 0 && work_.used % kMyersCancelInterval == 0 && work_.cancelled &&
-                work_.cancelled()) {
-                status_ = MyersStatus::Cancelled;
-                break;
-            }
-            ++work_.used;
             const std::ptrdiff_t i = equal;
             const LineNumber av = back ? a_[a_pos - i] : a_[a_pos + i];
             const LineNumber bv = back ? b_[b_pos - i] : b_[b_pos + i];
@@ -92,6 +101,8 @@ public:
                     }
                     x += e;
                     y += e;
+                } else if (!take_step()) { // a diagonal that has left the text costs time too
+                    return false;
                 }
                 forward_[offset + k] = x;
                 if (odd) {
@@ -123,6 +134,8 @@ public:
                     }
                     x += e;
                     y += e;
+                } else if (!take_step()) { // a diagonal that has left the text costs time too
+                    return false;
                 }
                 backward_[offset + k] = x;
                 if (!odd) {

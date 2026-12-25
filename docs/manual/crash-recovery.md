@@ -7,12 +7,15 @@ a terminated process never costs you your text.
 - Every document with unsaved modifications, untitled documents included, is copied approximately 5 seconds after you
   stop typing, and at the latest 30 seconds after the first unsaved modification since the previous copy; Vermilion
   writes the copies in the background, without interrupting your editing.
+- Before a save that has to write into the existing file (see [Opening and saving files](open-and-save.md)), Vermilion
+  makes a copy at once.
 - A document that is currently loading receives no copy, and neither does a read-only document or a document of more
   than 100,000,000 characters, for which the status bar reports "Too large for recovery copies".
 - Vermilion deletes a copy immediately when you save its document or close it without saving, and every remaining copy
   whenever you quit normally.
 - If a copy cannot be written (the disk is full, the folder is unusable), the status bar reports "Could not write a
-  recovery copy." once, and "Recovery copies are working again." as soon as copying functions properly again.
+  recovery copy." once, and "Recovery copies are working again." as soon as every modified document has its copy
+  again.
 
 ## Where the copies are kept
 - The copies reside in your state folder, under `~/.local/state/vermilion/recovery/light/` (or under `$XDG_STATE_HOME`
@@ -27,7 +30,8 @@ a terminated process never costs you your text.
 
 ## The question at the next start
 - When the previous run did not end normally, Vermilion asks about every copy it finds, one at a time, once the window
-  is visible. The question names the document, displays "(2 of 3)" when several are waiting, indicates when the copy
+  is visible. Copies that belong to another Vermilion that is still running, for example in a second session on the
+  same account, are left alone. The question names the document, displays "(2 of 3)" when several are waiting, indicates when the copy
   was made and, for a document that belongs to a file, identifies that file and whether it has changed since.
 - **Recover** opens the recovered text in a new tab, already marked as modified, so that the following Save writes it.
 - **Compare** displays the copy beside its file in the Compare window (see [Comparing

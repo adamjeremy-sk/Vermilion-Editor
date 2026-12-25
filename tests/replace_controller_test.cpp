@@ -480,11 +480,63 @@ TEST_F(ReplaceControllerTest, AnotherBufferDropsTheRange) {
     select_range(GTK_TEXT_BUFFER(other.get()), 0, 0);
     search_->set_buffer(other.get());
     EXPECT_FALSE(replace_->selection_available());
-    EXPECT_EQ(replace_->scope(), ReplaceScope::WholeDocument);
     search("ab");
     replace_->set_replacement("X");
+    // The other document is not replaced in because of a choice that was made for this one.
+    EXPECT_EQ(replace_->start_replace_all(), ReplaceStart::Refused);
+    EXPECT_EQ(replace_->status(), vermilion::replace_selection_gone_message());
+    EXPECT_EQ(buffer_text(GTK_TEXT_BUFFER(other.get())), "ab ab");
+    EXPECT_EQ(replace_->scope(), ReplaceScope::WholeDocument);
     EXPECT_EQ(replace_all_now(), 2u);
     EXPECT_EQ(buffer_text(GTK_TEXT_BUFFER(other.get())), "X X");
+}
+
+// Cut, or moved with its lines: the marks stand together where it was.
+TEST_F(ReplaceControllerTest, ADeletedSelectionIsNotTheWholeDocument) {
+    open("ab\nab\nab\nab\n");
+    select(3, 9);
+    replace_->capture_selection();
+    search("ab");
+    replace_->set_replacement("");
+    gtk_text_buffer_delete_selection(text_buffer(), FALSE, TRUE);
+    EXPECT_EQ(replace_->start_replace_all(), ReplaceStart::Refused);
+    EXPECT_EQ(text(), "ab\nab\n");
+    // A replacement that leaves nothing of the selection does the same, at the second click.
+    select(0, 2);
+    replace_->capture_selection();
+    ASSERT_TRUE(replace_->choose_scope(ReplaceScope::SelectionOnly));
+    EXPECT_EQ(replace_all_now(), 1u);
+    EXPECT_EQ(replace_->start_replace_all(), ReplaceStart::Refused);
+    EXPECT_EQ(text(), "\nab\n");
+}
+
+// The document is loaded again under the open window. The marks of the selection stay in the empty
+// text and take all of the new one between them: "in the selection" then changed everything.
+TEST_F(ReplaceControllerTest, ASelectionDoesNotOutliveALoad) {
+    open("ab\nab\nab\nab\n");
+    select(3, 9);
+    replace_->capture_selection();
+    ASSERT_EQ(replace_->scope(), ReplaceScope::SelectionOnly);
+    search("ab");
+    replace_->set_replacement("X");
+    gtk_text_buffer_set_text(text_buffer(), "", -1);
+    gtk_text_buffer_set_text(text_buffer(), "ab\nab\n", -1);
+    EXPECT_EQ(replace_->start_replace_all(), ReplaceStart::Refused);
+    EXPECT_EQ(replace_->status(), vermilion::replace_selection_gone_message());
+    EXPECT_EQ(text(), "ab\nab\n");
+    // It has been said; the scope shows the whole document now.
+    EXPECT_EQ(replace_->scope(), ReplaceScope::WholeDocument);
+    EXPECT_EQ(replace_all_now(), 2u);
+}
+
+TEST_F(ReplaceControllerTest, ASelectionReplacedAsAWholeIsStillTheScope) {
+    open("ab\nab");
+    select(0, 5);
+    replace_->capture_selection();
+    search("ab\nab");
+    replace_->set_replacement("x\ny");
+    EXPECT_TRUE(replace_->replace().replaced);
+    EXPECT_EQ(replace_->scope(), ReplaceScope::SelectionOnly);
 }
 
 } // namespace

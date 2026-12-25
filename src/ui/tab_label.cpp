@@ -26,6 +26,7 @@ TabLabel::TabLabel(Callbacks callbacks)
     gtk_label_set_max_width_chars(GTK_LABEL(title_), kTitleChars);
     gtk_label_set_ellipsize(GTK_LABEL(title_), PANGO_ELLIPSIZE_END);
     gtk_label_set_xalign(GTK_LABEL(title_), 0.0f);
+    gtk_label_set_single_line_mode(GTK_LABEL(title_), TRUE);
     // Fixed width and no hexpand: an expanding child would make the notebook stretch every tab
     // across the strip. The close button follows the title, at the tab's right edge.
     gtk_box_append(GTK_BOX(box_.get()), title_);

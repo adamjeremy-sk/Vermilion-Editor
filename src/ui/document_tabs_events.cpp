@@ -56,10 +56,11 @@ void DocumentTabs::on_loaded(DocumentId id, DocumentLoader::Outcome outcome,
     if (outcome == DocumentLoader::Outcome::LoadedWithInvalidBytes) {
         list_.set_read_only(id, true);
     }
-    // The byte-order mark is whatever the loaded text starts with (also after Reopen as).
-    TextFormat format = record->format;
-    format.bom = page->editor.starts_with_bom();
-    list_.set_format(id, format, record->mixed_line_endings);
+    // Counted in the encoding that the file was read in, which after Reopen as is another one than
+    // the first look at the file took.
+    TextFormat format = page->editor.loaded_format();
+    format.encoding = record->format.encoding;
+    list_.set_format(id, format, page->editor.loaded_mixed());
     page->editor.finish_load(record->path, record->read_only);
     list_.set_modified(id, false);
     refresh_label(*page);
@@ -78,10 +79,10 @@ void DocumentTabs::on_loaded(DocumentId id, DocumentLoader::Outcome outcome,
     report_baseline(id);
 }
 
-void DocumentTabs::on_save_progress(DocumentId id, int percent) {
+void DocumentTabs::on_save_begun(DocumentId id) {
     const DocumentRecord* record = list_.find(id);
     if (record != nullptr) {
-        callbacks_.message(saving_message(record->title, percent));
+        callbacks_.message(saving_message(record->title));
     }
 }
 

@@ -201,6 +201,7 @@ TEST_F(SpellCheckerTest, ThePoolLendsADictionaryToOneThreadAtATime) {
 
 TEST_F(SpellCheckerTest, ThreadsCheckAtTheSameTimeWithADictionaryEach) {
     const auto pool = std::make_shared<SpellPool>();
+    ASSERT_TRUE(pool->take("en_US"));
     std::vector<int> wrong(4, 0);
     std::vector<std::thread> threads;
     for (int t = 0; t < 4; ++t) {

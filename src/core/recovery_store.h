@@ -29,7 +29,8 @@ inline constexpr std::uint64_t kRecoveryMaxFileBytes =
     kRecoveryCeilingChars * 4 + kRecoveryMaxHeaderBytes;
 
 // A copy is written to a temporary file in the same folder first: this prefix and six random
-// characters. A crash during a write can leave one behind.
+// characters, with the copy's owner between the two (core/recovery_run.h). A crash during a write
+// can leave one behind.
 inline constexpr std::string_view kRecoveryTempPrefix = ".vrec-tmp-";
 
 // "<state_dir>/FOLDER/recovery", FOLDER being the running program's (core/editor_program.h): the
@@ -99,10 +100,20 @@ public:
     // An error for an invalid id or when the file cannot be deleted.
     Status remove(std::string_view id) const;
 
+    enum class Renamed { Yes, Gone, Failed };
+    // Gives a copy another id: Gone when it is not there (any more).
+    Renamed rename(std::string_view id, std::string_view to) const;
+
+    // Whether the program that made this copy still runs (core/recovery_run.h): the copy is that
+    // program's then, and nobody else's. False for the copies of versions before 0.9.1.
+    bool in_use(std::string_view id) const;
+
     // For the start of the program: deletes the files in the folder whose names begin with
     // kRecoveryTempPrefix (the leftovers of a write that was cut short; directories are left
-    // alone, a link is deleted and never followed) and returns how many it deleted. Nothing else
-    // is touched. Best effort: a file that cannot be deleted is skipped; no folder on disk gives 0.
+    // alone, a link is deleted and never followed), but not those of a program that still runs, and
+    // the marks of the programs that do not (core/recovery_run.h). Returns how many it deleted.
+    // Nothing else is touched. Best effort: a file that cannot be deleted is skipped; no folder on
+    // disk gives 0.
     std::size_t remove_leftovers() const;
 
 private:

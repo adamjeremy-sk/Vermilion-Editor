@@ -335,4 +335,97 @@ TEST_F(SearchSessionTest, ADestroyedSessionLeavesTheBufferAlone) {
     EXPECT_EQ(calls, before);
 }
 
+// GtkSourceView took a minute for one letter beside 2,000 matches that touch.
+TEST_F(SearchSessionTest, AnEditBesideManyTouchingMatchesTakesNoTime) {
+    set_text(std::string(3000, 'x').c_str());
+    SearchSession session(buffer_.get());
+    session.set_options(plain("x"));
+    wait_for_count(session, 3000);
+    ASSERT_EQ(session.count(), 3000);
+    const gint64 start = g_get_monotonic_time();
+    for (const int at : {0, 1500, 3002}) {
+        GtkTextIter place;
+        gtk_text_buffer_get_iter_at_offset(text_buffer(), &place, at);
+        gtk_text_buffer_insert(text_buffer(), &place, "a", 1);
+        for (int i = 0; i < 50; ++i) {
+            g_main_context_iteration(nullptr, FALSE);
+        }
+    }
+    EXPECT_TRUE(session.find_next().found); // while the count waits, a search does not
+    wait_for_count(session, 3000);
+    EXPECT_EQ(session.count(), 3000);
+    EXPECT_LT(g_get_monotonic_time() - start, 3 * G_USEC_PER_SEC);
+}
+
+// The same beside the end of what is deleted, and before the first search has ended.
+TEST_F(SearchSessionTest, ADeletionUpToTouchingMatchesTakesNoTime) {
+    set_text(("foo\n" + std::string(1200, 'x') + "\n").c_str());
+    SearchSession session(buffer_.get());
+    session.set_options(plain("x"));
+    wait_for_count(session, 1200);
+    const gint64 start = g_get_monotonic_time();
+    GtkTextIter from;
+    GtkTextIter to;
+    gtk_text_buffer_get_iter_at_offset(text_buffer(), &from, 2);
+    gtk_text_buffer_get_iter_at_offset(text_buffer(), &to, 4);
+    gtk_text_buffer_delete(text_buffer(), &from, &to);
+    wait_for_count(session, 1200);
+    EXPECT_EQ(session.count(), 1200);
+    std::string lines = std::string(1200, 'x') + "\n";
+    for (int i = 0; i < 100000; ++i) {
+        lines += "some more words on a line\n";
+    }
+    set_text(lines.c_str());
+    for (int i = 0; i < 20; ++i) {
+        g_main_context_iteration(nullptr, FALSE);
+    }
+    ASSERT_TRUE(session.searching());
+    gtk_text_buffer_get_iter_at_offset(text_buffer(), &from, 600);
+    gtk_text_buffer_insert(text_buffer(), &from, "a", 1);
+    EXPECT_LT(g_get_monotonic_time() - start, 5 * G_USEC_PER_SEC);
+}
+
+// A comment is one long tag, too, but typing in it leaves the highlights and the count alone.
+TEST_F(SearchSessionTest, TypingInALongTagKeepsTheCount) {
+    std::string lines;
+    for (int i = 0; i < 300; ++i) {
+        lines += "a comment\n";
+    }
+    set_text(lines.c_str());
+    GtkTextTag* tag =
+        gtk_text_buffer_create_tag(text_buffer(), nullptr, "foreground", "blue", nullptr);
+    GtkTextIter start;
+    GtkTextIter end;
+    gtk_text_buffer_get_bounds(text_buffer(), &start, &end);
+    gtk_text_buffer_apply_tag(text_buffer(), tag, &start, &end);
+    SearchSession session(buffer_.get());
+    session.set_options(plain("comment"));
+    wait_for_count(session, 300);
+    gtk_text_buffer_get_iter_at_offset(text_buffer(), &start, 1);
+    gtk_text_buffer_insert(text_buffer(), &start, "b", 1);
+    for (int i = 0; i < 100; ++i) {
+        g_main_context_iteration(nullptr, FALSE);
+    }
+    EXPECT_FALSE(session.searching());
+    EXPECT_EQ(session.count(), 300);
+}
+
+TEST_F(SearchSessionTest, APatternForPlacesOnlySaysSo) {
+    set_text("ab\n");
+    SearchSession session(buffer_.get());
+    for (const char* text : {"^", "$", "(?=b)", "$(?=\\n)"}) {
+        session.set_options(regex_of(text));
+        wait_for_count(session, 0);
+        EXPECT_TRUE(session.places_only()) << text;
+    }
+    for (const char* text : {"c", "(?=c)"}) {
+        session.set_options(regex_of(text));
+        wait_for_count(session, 0);
+        EXPECT_FALSE(session.places_only()) << text;
+    }
+    gtk_text_buffer_insert_at_cursor(text_buffer(), "c", 1);
+    wait_for_count(session, 0);
+    EXPECT_TRUE(session.places_only());
+}
+
 } // namespace

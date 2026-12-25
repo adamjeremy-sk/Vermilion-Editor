@@ -2,13 +2,35 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 # Installs Vermilion from its unpacked .tar.gz into ~/.local, or removes that install again.
+if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi # started as `sh install.sh`
 set -u
+unset CDPATH # with it, cd can go elsewhere, and prints where
 
-bin_dir="$HOME/.local/bin"
-data_dir="${XDG_DATA_HOME:-$HOME/.local/share}"
+# The path without its . and .. components; links stay, and nothing needs to exist.
+plain() {
+  realpath -ms -- "$1" 2>/dev/null || printf '%s\n' "$1"
+}
+
+# An XDG folder: the value $1 when it is an absolute path (the specification has a relative one
+# ignored), or else $2.
+folder_of() {
+  case $1 in
+    /*) plain "$1" ;;
+    *) plain "$2" ;;
+  esac
+}
+
+case $HOME in
+  *$'\n'*|'')
+    printf 'install.sh needs a HOME without a line break.\n' >&2
+    exit 1
+    ;;
+esac
+bin_dir=$(plain "$HOME/.local/bin")
+data_dir=$(folder_of "${XDG_DATA_HOME:-}" "$HOME/.local/share")
 keep_dir="$data_dir/vermilion"
 list="$keep_dir/installed-files"
-settings_dir="${XDG_CONFIG_HOME:-$HOME/.config}/vermilion"
+settings_dir=$(folder_of "${XDG_CONFIG_HOME:-}" "$HOME/.config")/vermilion
 here=$(cd "$(dirname "$0")" && pwd -P) || exit 1
 
 # Prints the usage text; its first line is fixed.
@@ -105,41 +127,83 @@ check() {
   return 1
 }
 
-# Copies the source to the destination through destination.new, with its mode, then renames it
-# over the destination: a rename never fails with "Text file busy".
+# Copies the source to a new file beside the destination, with its mode, then renames it over the
+# destination: a rename never fails with "Text file busy". What a first install finds in the way
+# waits until the end in the folder `before`, under its number in the list `kept`. The global `copied`
+# gets each destination, one absolute path per line, just before the new file is there.
+copied=''
+before=''
+kept=()
+new='' # the file that is being written
 copy_file() {
-  local source=$1 destination=$2
-  mkdir -p "$(dirname "$destination")" || return 1
-  cp "$source" "$destination.new" || return 1
+  local source=$1 destination=$2 mode=644
   if [ -x "$source" ]; then
-    chmod 755 "$destination.new" || return 1
-  else
-    chmod 644 "$destination.new" || return 1
+    mode=755
   fi
-  mv -f "$destination.new" "$destination"
+  mkdir -p "$(dirname "$destination")" || return 1
+  if [ -d "$destination" ]; then
+    printf '%s is a folder, where a file of Vermilion belongs.\n' "$destination" >&2
+    return 1
+  fi
+  new=$(mktemp "$destination.XXXXXX") || return 1
+  if cp "$source" "$new" && chmod "$mode" "$new" && keep "$destination"; then
+    copied="$copied$destination
+"
+    mv -fT "$new" "$destination" && return 0
+  fi
+  rm -f "$new"
+  return 1
 }
 
-# Copies every file under here/bin and here/share, and the script itself to keep_dir, and records
-# the destination of each in the global `copied`, one absolute path per line.
-copied=''
+keep() {
+  if [ "$first" = no ] || { [ ! -e "$1" ] && [ ! -L "$1" ]; }; then
+    return 0
+  fi
+  if [ -z "$before" ]; then
+    before=$(mktemp -d "$keep_dir/before.XXXXXX") || return 1
+  fi
+  kept+=("$1") # before the move: an interrupted one is put back too
+  mv -T "$1" "$before/$((${#kept[@]} - 1))"
+}
+
+# After a copy that failed: a first install takes its files away again and puts back what was there.
+# Over an older one the files stay, and the list names the new ones too, for --uninstall.
+undo_copy() {
+  trap '' INT TERM HUP # a second run would take away what the first has put back
+  local path number
+  [ -z "$new" ] || rm -f "$new"
+  if [ "$first" = no ]; then
+    { cat "$list" && printf '%s' "$copied"; } | LC_ALL=C sort -u >"$list.new" \
+      && mv -f "$list.new" "$list"
+    printf 'The new version was not copied completely. Run install.sh again.\n' >&2
+    return
+  fi
+  while IFS= read -r path; do
+    [ -n "$path" ] && rm -f "$path"
+  done <<<"$copied"
+  rm -f "$list.new"
+  for number in "${!kept[@]}"; do
+    if [ -e "$before/$number" ] || [ -L "$before/$number" ]; then
+      mv -fT "$before/$number" "${kept[number]}"
+    fi
+  done
+  [ -z "$before" ] || rmdir "$before"
+  rmdir "$keep_dir" 2>/dev/null
+  printf 'Nothing was installed.\n' >&2
+}
+
+# Copies every file under here/bin and here/share, and the script itself to keep_dir.
 copy_files() {
   local source name
-  copied=''
   for source in "$here"/bin/*; do
     [ -e "$source" ] || continue
     name=${source##*/}
     copy_file "$source" "$bin_dir/$name" || return 1
-    copied="$copied$bin_dir/$name
-"
   done
   while IFS= read -r source; do
     copy_file "$source" "$data_dir/${source#"$here/share/"}" || return 1
-    copied="$copied$data_dir/${source#"$here/share/"}
-"
   done < <(find "$here/share" -type f | LC_ALL=C sort)
-  copy_file "$here/install.sh" "$keep_dir/install.sh" || return 1
-  copied="$copied$keep_dir/install.sh
-"
+  copy_file "$here/install.sh" "$keep_dir/install.sh"
 }
 
 # Removes the old list's paths the new install did not write, but only the ones that are ours,
@@ -161,6 +225,7 @@ write_list() {
     done <<<"$old"
   fi
   printf '%s' "$copied" >"$list.new" || return 1
+  trap '' INT TERM HUP # from here on it is installed
   mv -f "$list.new" "$list"
 }
 
@@ -221,9 +286,16 @@ install() {
     exit 1
   fi
   check || exit 1
+  first=yes
+  [ ! -f "$list" ] || first=no
   mkdir -p "$keep_dir" || exit 1
-  copy_files || exit 1
-  write_list || exit 1
+  trap 'undo_copy; exit 130' INT TERM HUP
+  if ! copy_files || ! write_list; then
+    undo_copy
+    exit 1
+  fi
+  [ -z "$before" ] || rm -rf "$before"
+  trap - INT TERM HUP
   refresh
   warn
   if [ "$make_default_flag" = yes ]; then
@@ -239,7 +311,7 @@ install() {
 
 # Removes the install: the defaults reverted, the list's files, the list and its folder.
 uninstall() {
-  local path
+  local path removed=0 outside=0 left='' self=no
   if [ ! -f "$list" ]; then
     printf 'Vermilion is not installed here: %s is missing.\n' "$list" >&2
     exit 1
@@ -251,9 +323,41 @@ uninstall() {
   fi
   while IFS= read -r path; do
     [ -n "$path" ] || continue
-    ours "$path" || continue
-    rm -f "$path"
+    if ! ours "$path"; then
+      printf 'warning: %s lies outside of %s and %s; it stays.\n' \
+        "$path" "$bin_dir" "$data_dir" >&2
+      outside=$((outside + 1))
+      continue
+    fi
+    # This script goes last: it is needed again when something else stays.
+    if [ "$path" = "$keep_dir/install.sh" ]; then
+      self=yes
+      continue
+    fi
+    if [ -e "$path" ] || [ -L "$path" ]; then
+      if rm -f "$path"; then
+        removed=$((removed + 1))
+      else
+        left="$left$path
+"
+      fi
+    fi
   done < "$list"
+  if [ -n "$left" ]; then
+    [ "$self" = no ] || left="$left$keep_dir/install.sh
+"
+    printf '%s' "$left" >"$list.new" && mv -f "$list.new" "$list"
+    printf 'Vermilion was not removed completely. Run --uninstall again once these can go:\n' >&2
+    printf '%s' "$left" | grep -Fxv -- "$keep_dir/install.sh" >&2
+    exit 1
+  fi
+  if [ "$self" = yes ] && rm -f "$keep_dir/install.sh"; then
+    removed=$((removed + 1))
+  fi
+  if [ "$removed" -eq 0 ] && [ "$outside" -gt 0 ]; then
+    printf 'Nothing was removed; %s names the files.\n' "$list" >&2
+    exit 1
+  fi
   rm -f "$list"
   rmdir "$keep_dir" 2>/dev/null
   refresh

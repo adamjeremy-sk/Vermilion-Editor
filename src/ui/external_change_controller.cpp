@@ -131,7 +131,8 @@ void ExternalChangeController::on_hashed(DocumentId id, const std::string& path,
         wanted_.insert(id);
         return;
     }
-    if (!seen.readable) {
+    if (!seen.readable) { // it changed, and nobody may read it now
+        host_.message(changed_unreadable_message(record->title));
         finish(id);
         return;
     }
@@ -176,6 +177,7 @@ void ExternalChangeController::conclude(DocumentId id, const FileStamp& stamp,
             // Touched only: the next save has nothing to ask.
             host_.set_baseline(id, FileStamp{seen.disk.mtime_us, seen.disk.size, seen.hash, false});
         }
+        shown_[id] = FileStamp{seen.disk.mtime_us, seen.disk.size, seen.hash, false};
         show_banner(id, action.banner, is_large(seen.disk.size));
         finish(id);
         break;
@@ -308,7 +310,8 @@ void ExternalChangeController::on_scanned(DocumentId id, bool silent,
         host_.message(reload_failed_message(record->title));
         return;
     }
-    const OpenWarning warning = open_warning(scanned.scan, long_line_limit_);
+    const OpenWarning warning =
+        reload_warning(scanned.scan, long_line_limit_, record->encoding_chosen);
     if (silent) {
         if (!state->quiet) {
             running_.erase(id);
@@ -359,12 +362,16 @@ void ExternalChangeController::do_reload(DocumentId id, const ScanResult& scan, 
         message = by_hand ? reloaded_by_hand_encoding_message(record->title, label)
                           : reloaded_encoding_message(record->title, label);
     }
-    if (host_.reload(id, scan, message)) {
+    const bool reloaded = host_.reload(id, scan, message);
+    if (reloaded) {
         host_.hide_banner(id);
     } else {
         wanted_.insert(id);
     }
     running_.erase(id);
+    if (reloaded) {
+        settled(id); // the load has ended already, and could not look while this ran
+    }
 }
 
 void ExternalChangeController::on_banner_reload(DocumentId id) {
@@ -412,6 +419,16 @@ void ExternalChangeController::on_banner_secondary(DocumentId id, BannerKind kin
         stamp.mtime_us = seen.disk.mtime_us;
         stamp.size = seen.disk.size;
         stamp.hash = seen.hash;
+        // What the person keeps their text against is the version that the bar told of. One written
+        // since is news: the next look finds it, and a save asks.
+        const auto shown = shown_.find(id);
+        const bool newer = shown != shown_.end() && (shown->second.mtime_us != stamp.mtime_us ||
+                                                     shown->second.size != stamp.size);
+        if (newer) {
+            stamp = shown->second;
+            wanted_.insert(id);
+        }
+        shown_.erase(id);
         const bool was_modified = record->modified;
         host_.set_baseline(id, stamp);
         if (kind == BannerKind::Returned) {
@@ -422,7 +439,7 @@ void ExternalChangeController::on_banner_secondary(DocumentId id, BannerKind kin
             }
         }
         host_.hide_banner(id);
-        running_.erase(id);
+        finish(id);
     });
 }
 

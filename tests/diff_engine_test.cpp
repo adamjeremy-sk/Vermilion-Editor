@@ -259,7 +259,7 @@ TEST(DiffEngine, ManyEditsInALongTextCostOneSmallSearchEach) {
     const DiffResult result = compare(a, b);
     EXPECT_TRUE(is_proper(a, b, result));
     EXPECT_EQ(kept_lines(result), std::size_t{20000 - 200});
-    EXPECT_EQ(result.steps, std::uint64_t{200 * 4}); // one line against one: four steps
+    EXPECT_EQ(result.steps, std::uint64_t{200 * 7}); // one line against one: seven steps
 }
 
 TEST(DiffEngine, TheSameInputGivesTheSameBlocksAndSteps) {

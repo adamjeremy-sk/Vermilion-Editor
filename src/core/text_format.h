@@ -17,8 +17,8 @@ enum class LineEnding { Lf, CrLf, Cr };
 
 struct TextFormat {
     TextEncoding encoding = TextEncoding::Utf8;
-    // The file starts with a byte-order mark. It stays in the text as U+FEFF, so it is written
-    // back as it was read. Always true for UTF-16, never for Windows-1252 and Latin-1.
+    // The file starts with a byte-order mark. The editor's text does not have it: a save
+    // writes it back. Always true for UTF-16, never for Windows-1252 and Latin-1.
     bool bom = false;
     LineEnding line_ending = LineEnding::Lf; // the ending a save writes on every line
 };

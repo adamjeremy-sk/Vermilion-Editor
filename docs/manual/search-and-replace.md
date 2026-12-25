@@ -14,6 +14,8 @@ around, and the window indicates it; Close, or Escape, closes the window.
 - Match whole word only accepts a match exclusively when it is an entire word, not part of a longer word.
 - Regular expression interprets the text as a pattern, in the syntax of GLib (similar to Perl); with it off, every
   character is literal, including a backslash.
+- A pattern that matches places instead of characters, such as `^`, `$` or `\b`, gives Find nothing to select; the
+  window then says "Only places without text: for Replace All".
 - Every match in the document is highlighted, and the window identifies the current match and the total, for example
   "3 of 12 matches"; an invalid pattern is explained in the window, and nothing is searched.
 
@@ -23,7 +25,13 @@ with.
 
 - Replace modifies the current match and advances to the following one.
 - Replace All modifies every match in the scope simultaneously; the scope, selected above the buttons, is either Whole
-  document or Selection only (the text that was selected when you opened the window or chose the scope).
+  document or Selection only (the text that was selected when you opened the window or chose the scope). When that
+  text has gone since, because it was deleted or moved, the document was loaded again, or another tab is in front,
+  Replace All says so once instead of replacing.
+- A replacement is never searched again: which matches there are is determined by the text as it was before the
+  operation, so replacing `^` followed by four spaces with nothing removes exactly one level of indentation.
+- Replace All with `^` or `$` inserts the replacement at the start or the end of every line: `^` replaced with `> `
+  quotes a text. The empty line after the last line break does not count.
 - With Regular expression on, the replacement may contain `\1` to `\9` or `\g<name>` for a group of the pattern, `\0`
   for the entire match, `\n` and `\t`, and the case switches `\U`, `\L`, `\u`, `\l` and `\E`. A replacement that names
   a group the pattern does not define is refused with a message instead of deleting text, and with Regular expression

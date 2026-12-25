@@ -456,7 +456,7 @@ TEST_F(ExternalChangeReloadTest, AnAnswerWhileThePageIsBusyOnlySaysSo) {
     EXPECT_FALSE(controller_->busy());
 }
 
-TEST_F(ExternalChangeReloadTest, APathThatCannotBeLookedAtSaysSo) {
+TEST_F(ExternalChangeReloadTest, APathThroughAFileIsNoFile) {
     write_file(dir_.path("blocker"), "a plain file where a folder should be");
     DocumentId id = list_.add_file(dir_.path("blocker/a.txt"), "a.txt", TextFormat{}, false);
     ExternalChangeHost::PageState state;
@@ -464,7 +464,7 @@ TEST_F(ExternalChangeReloadTest, APathThatCannotBeLookedAtSaysSo) {
     host_.pages[id] = state;
     reload_by_hand(id);
     ASSERT_EQ(host_.messages.size(), 1u);
-    EXPECT_EQ(host_.messages[0], vermilion::reload_failed_message("a.txt"));
+    EXPECT_EQ(host_.messages[0], vermilion::reload_missing_message("a.txt"));
     EXPECT_TRUE(host_.reloads.empty());
     EXPECT_TRUE(host_.questions.empty());
 }

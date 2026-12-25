@@ -91,6 +91,7 @@ DiffView::DiffView()
     note_ = gtk_label_new("");
     gtk_label_set_xalign(GTK_LABEL(note_), 0.0f);
     gtk_label_set_wrap(GTK_LABEL(note_), TRUE);
+    gtk_label_set_wrap_mode(GTK_LABEL(note_), PANGO_WRAP_WORD_CHAR); // a long file name too
     gtk_widget_set_hexpand(note_, TRUE);
     gtk_box_append(GTK_BOX(note_row), note_);
     gtk_widget_set_visible(note_row, FALSE);

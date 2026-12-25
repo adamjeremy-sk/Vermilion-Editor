@@ -10,6 +10,7 @@
 #include <string>
 
 #include "core/translate.h"
+#include "ui/glib_timer.h"
 #include "ui/gtkx/object_ptr.h"
 
 namespace vermilion::ui {
@@ -40,13 +41,21 @@ public:
     // Hides the document panels; only the message panel stays.
     void show_no_document();
 
-    // Replaces the text of the message panel at the left.
-    void show_message(const std::string& message);
+    // Replaces the text of the message panel at the left. It goes after kMessageMs, so that what
+    // was true of another tab or an earlier command does not stay; one that is `lasting` stays
+    // until the next one, and comes back once when that has gone: a start with a file says "Opened"
+    // right after it has said that the settings could not be read.
+    void show_message(const std::string& message, bool lasting = false);
+    static constexpr unsigned kMessageMs = 20000;
+    void set_message_ms(unsigned ms) { message_ms_ = ms; } // for the tests
 
 private:
     std::array<GtkWidget*, 6> panels() const;
 
     gtkx::ObjectPtr<GtkWidget> box_;
+    unsigned message_ms_ = kMessageMs;
+    GlibTimer message_goes_;
+    std::string lasting_;          // the one that is shown, or that comes back
     GtkWidget* message_ = nullptr; // the labels are borrowed; box_ owns them
     GtkWidget* language_ = nullptr;
     GtkWidget* tab_width_ = nullptr;

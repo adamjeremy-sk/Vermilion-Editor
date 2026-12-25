@@ -21,8 +21,8 @@ using Line = std::optional<std::string_view>;
 using Flags = std::vector<bool>;
 
 std::vector<MissingFile> three() {
-    return {MissingFile{"a.txt", "/x/a.txt", 0}, MissingFile{"b.txt", "/x/b.txt", 1},
-            MissingFile{"c.txt", "/x/c.txt", 1}};
+    return {MissingFile{"a.txt", "/x/a.txt"}, MissingFile{"b.txt", "/x/b.txt"},
+            MissingFile{"c.txt", "/x/c.txt"}};
 }
 
 TEST(CreateQuestionsTest, NothingToAskIsFinishedAtOnce) {
@@ -129,21 +129,6 @@ TEST(CreateQuestionsTest, NothingChangesAfterTheEnd) {
     questions.created(true);
     EXPECT_EQ(questions.action(), QuestionAction::Finished);
     EXPECT_EQ(questions.results(), (Flags{false, false, false}));
-}
-
-TEST(CreateQuestionsTest, ResultsFeedPathsToOpen) {
-    std::vector<MissingFile> missing = three();
-    CreateQuestions questions(missing);
-    questions.answer(Line("y"));
-    questions.created(true);
-    questions.answer(Line("n"));
-    questions.answer(Line("y"));
-    questions.created(true);
-    vermilion::OpenRequest request;
-    request.paths = {"/x/p"};
-    request.missing = missing;
-    EXPECT_EQ(vermilion::paths_to_open(request, questions.results()),
-              (std::vector<std::string>{"/x/a.txt", "/x/p", "/x/c.txt"}));
 }
 
 } // namespace

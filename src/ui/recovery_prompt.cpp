@@ -266,6 +266,10 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     // Makes a document from a whole copy and gives it the copy's id. True when the copy was taken
     // over, so it is dealt with; false when it was not, so it stays on disk and counts as kept.
     bool open(RecoveryItem item, RecoveryCopy copy) {
+        const std::string id = host.claim ? host.claim(item.id) : item.id;
+        if (id.empty()) {
+            return false; // another editor has it since
+        }
         if (!blank_closed) {
             blank_closed = true;
             host.close_blank();
@@ -279,7 +283,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
         document.file_mtime_us = copy.header.file_mtime_us;
         document.text = std::move(copy.text);
         Added added = host.add_document(std::move(document));
-        bool adopted = host.adopt(added.id, item.id, copy.header.file_mtime_us);
+        bool adopted = host.adopt(added.id, id, copy.header.file_mtime_us);
         if (had_path && !added.has_path) {
             host.message(recovered_untitled_message(copy.header));
         }

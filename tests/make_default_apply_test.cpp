@@ -153,43 +153,43 @@ TEST(ApplyMakeDefault, TheRevertUndoesIt) {
 
 TEST(DefaultsAfterMakeDefault, NoDesktopListsGiveTheEditorEveryType) {
     Installed installed{{"mousepad.desktop"}};
-    EXPECT_EQ(after({}, installed), 33);
-    EXPECT_EQ(after({DefaultChoices{}, DefaultChoices{}}, installed), 33);
+    EXPECT_EQ(after({}, installed), 34);
+    EXPECT_EQ(after({DefaultChoices{}, DefaultChoices{}}, installed), 34);
     EXPECT_EQ(installed.asked, 0);
 }
 
 TEST(DefaultsAfterMakeDefault, AnInstalledProgramInADesktopListKeepsItsType) {
     Installed installed{{"mousepad.desktop"}};
-    EXPECT_EQ(after({{{"text/css", {"mousepad.desktop"}}}}, installed), 32);
+    EXPECT_EQ(after({{{"text/css", {"mousepad.desktop"}}}}, installed), 33);
 }
 
 TEST(DefaultsAfterMakeDefault, AProgramThatIsNotInstalledIsPassedOver) {
     Installed installed{{"mousepad.desktop"}};
-    EXPECT_EQ(after({{{"text/css", {"gone.desktop"}}}}, installed), 33);
-    EXPECT_EQ(after({{{"text/css", {"gone.desktop", "mousepad.desktop"}}}}, installed), 32);
+    EXPECT_EQ(after({{{"text/css", {"gone.desktop"}}}}, installed), 34);
+    EXPECT_EQ(after({{{"text/css", {"gone.desktop", "mousepad.desktop"}}}}, installed), 33);
 }
 
 TEST(DefaultsAfterMakeDefault, TheEditorBeforeAnotherProgramWins) {
     Installed installed{{"mousepad.desktop"}};
-    EXPECT_EQ(after({{{"text/css", {kOwn, "mousepad.desktop"}}}}, installed), 33);
+    EXPECT_EQ(after({{{"text/css", {kOwn, "mousepad.desktop"}}}}, installed), 34);
     EXPECT_EQ(installed.asked, 0);
 }
 
 TEST(DefaultsAfterMakeDefault, TheFirstListThatDecidesWins) {
     Installed installed{{"mousepad.desktop", "firefox.desktop"}};
-    EXPECT_EQ(after({{{"text/css", {kOwn}}}, {{"text/css", {"mousepad.desktop"}}}}, installed), 33);
+    EXPECT_EQ(after({{{"text/css", {kOwn}}}, {{"text/css", {"mousepad.desktop"}}}}, installed), 34);
     EXPECT_EQ(after({{{"text/html", {"firefox.desktop"}}}, {{"text/css", {"mousepad.desktop"}}}},
                     installed),
-              32);
+              33);
     EXPECT_EQ(
         after({{{"text/css", {"gone.desktop"}}}, {{"text/css", {"mousepad.desktop"}}}}, installed),
-        32);
-    EXPECT_EQ(after({{{"text/css", {"mousepad.desktop"}}}, {{"text/css", {kOwn}}}}, installed), 32);
+        33);
+    EXPECT_EQ(after({{{"text/css", {"mousepad.desktop"}}}, {{"text/css", {kOwn}}}}, installed), 33);
 }
 
 TEST(DefaultsAfterMakeDefault, TypesOutsideTheListDoNotCount) {
     Installed installed{{"firefox.desktop"}};
-    EXPECT_EQ(after({{{"text/html", {"firefox.desktop"}}}}, installed), 33);
+    EXPECT_EQ(after({{{"text/html", {"firefox.desktop"}}}}, installed), 34);
     EXPECT_EQ(installed.asked, 0);
 }
 
@@ -197,6 +197,6 @@ TEST(DefaultsAfterMakeDefault, EachTypeIsDecidedOnItsOwn) {
     Installed installed{{"mousepad.desktop", "gedit.desktop"}};
     EXPECT_EQ(
         after({{{"text/css", {"mousepad.desktop"}}, {"text/plain", {"gedit.desktop"}}}}, installed),
-        31);
+        32);
     EXPECT_EQ(installed.asked, 2);
 }

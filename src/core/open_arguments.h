@@ -38,6 +38,11 @@ struct PathLook {
 
 PathLook look_at_path(const std::string& path);
 
+// The first of `others` that names the same file as `path`: through a link, by another name of the
+// file (hard link), or by another way to its folder. It asks the disk about each (stat).
+std::optional<std::string> same_file_among(const std::string& path,
+                                           const std::vector<std::string>& others);
+
 // look_at_path() with what the kernel shows at `kernel`, for the tests, which make a fake one.
 PathLook look_at_path_in(const std::string& path, const KernelView& kernel);
 
@@ -69,11 +74,15 @@ struct ArgumentFile {
     std::optional<std::string> path; // the absolute native path; empty when it is not a local file
 };
 
+// The argument `name`, whose path GIO gives as `path` (empty for none). An empty name, what an
+// unset shell variable leaves, is called ''. A file:// address with the name of another computer
+// has no path: GIO passes over the computer and gives a file of this one.
+ArgumentFile argument_file(const std::string& name, std::string path);
+
 // A name that does not exist: the caller asks about it and, on yes, creates the file.
 struct MissingFile {
     std::string name;
     std::string path;
-    std::size_t position = 0; // how many entries of OpenRequest::paths come before it
 };
 
 struct OpenRequest {
@@ -94,11 +103,5 @@ struct OpenRequest {
 // merged.
 OpenRequest make_open_request(const std::vector<ArgumentFile>& arguments,
                               const std::vector<std::optional<PathLook>>& looks);
-
-// The paths to open after the questions: `request.paths`, with the path of every missing file
-// whose entry in `created` is true put back at its `position` (argument order). A `created` that
-// is shorter than `request.missing` counts as false for the entries it lacks.
-std::vector<std::string> paths_to_open(const OpenRequest& request,
-                                       const std::vector<bool>& created);
 
 } // namespace vermilion

@@ -135,4 +135,21 @@ TEST_F(FilesPageLargeTest, TheOtherControlsLeaveTheLimitAlone) {
     EXPECT_EQ(stored().large_file_limit, std::uint64_t{700});
 }
 
+// Apply stayed grey until the box was left.
+TEST_F(FilesPageLargeTest, ANumberCountsWhileItIsTyped) {
+    page_->load(EditorSettings{});
+    changes_ = 0;
+    gtk_editable_set_text(GTK_EDITABLE(spin()), "200");
+    EXPECT_GT(changes_, 0);
+    EXPECT_EQ(stored().large_file_limit, 200U);
+    gtk_editable_set_text(GTK_EDITABLE(spin()), "999999999999");
+    EXPECT_EQ(stored().large_file_limit,
+              static_cast<std::uint64_t>(gtk_spin_button_get_value_as_int(spin())));
+    double lowest = 0;
+    double highest = 0;
+    gtk_spin_button_get_range(spin(), &lowest, &highest);
+    gtk_editable_set_text(GTK_EDITABLE(spin()), "0");
+    EXPECT_EQ(static_cast<double>(stored().large_file_limit), lowest);
+}
+
 } // namespace

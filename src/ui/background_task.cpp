@@ -39,7 +39,7 @@ void enter_idle_class() {
 // The work of a job, on a worker thread: no widget, no GTK call, no global state. A job whose
 // scope is already gone does not start.
 void work_of(Job& job) {
-    if (!job.stop->load()) {
+    if (!job.stop->load() || job.priority == BackgroundPriority::Promised) {
         job.work();
     }
 }

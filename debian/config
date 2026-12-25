@@ -45,5 +45,9 @@ esac
 if listed_elsewhere; then
     exit 0
 fi
-db_input high vermilion/add-ppa || true
+# A question that is shown now gets its answer carried out, whatever was there before
+# (debian/postinst): the package may be here since a release that the PPA does not build for.
+if db_input high vermilion/add-ppa; then
+    db_fset vermilion/add-ppa answered true || true
+fi
 db_go || true

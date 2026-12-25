@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 #include <gtksourceview/gtksource.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 
@@ -187,21 +188,25 @@ TEST_F(SearchSessionRunTest, AMatchThatCrossesTheEndOfTheRangeIsLeftAlone) {
     EXPECT_EQ(text(), "X ab ab");
 }
 
-TEST_F(SearchSessionRunTest, ADeadlineThatHasPassedEndsASliceAfterSixteenMatches) {
-    set_text(many_ab(40));
+TEST_F(SearchSessionRunTest, ADeadlineThatHasPassedEndsASliceAfterOneMatch) {
+    set_text(many_ab(3));
     SearchSession session(buffer_.get());
     session.set_options(plain("ab"));
-    ASSERT_TRUE(session.begin_replace_run("X", 0, 120));
-    ReplaceSlice slice = session.replace_run_slice(0, 1);
-    EXPECT_EQ(slice.replaced, 16u);
-    EXPECT_FALSE(slice.finished);
-    slice = session.replace_run_slice(0, 1);
-    EXPECT_EQ(slice.replaced, 16u);
-    EXPECT_FALSE(slice.finished);
-    slice = session.replace_run_slice(0, 1);
-    EXPECT_EQ(slice.replaced, 8u);
-    EXPECT_TRUE(slice.finished);
-    EXPECT_EQ(session.end_replace_run().count, 40u);
+    ASSERT_TRUE(session.begin_replace_run("X", 0, 9));
+    // First every match is found, one in a slice.
+    for (int i = 0; i < 3; ++i) {
+        const ReplaceSlice looking = session.replace_run_slice(0, 1);
+        EXPECT_EQ(looking.replaced, 0u);
+        EXPECT_FALSE(looking.finished);
+        EXPECT_EQ(text(), many_ab(3));
+    }
+    for (int i = 0; i < 3; ++i) {
+        const ReplaceSlice slice = session.replace_run_slice(0, 1);
+        EXPECT_EQ(slice.replaced, 1u);
+        EXPECT_FALSE(slice.finished);
+    }
+    EXPECT_TRUE(session.replace_run_slice(0, 1).finished);
+    EXPECT_EQ(session.end_replace_run().count, 3u);
 }
 
 TEST_F(SearchSessionRunTest, NoLimitAndNoDeadlineFinishInOneSlice) {
@@ -334,6 +339,69 @@ TEST_F(SearchSessionRunTest, DestroyingTheSessionDuringARunClosesTheUndoStep) {
     gtk_text_buffer_undo(text_buffer());
     EXPECT_EQ(text(), "ab ab ab");
     EXPECT_FALSE(can_undo());
+}
+
+// The library's own Find goes back to the first of the touching matches for each of them: 800 took
+// nine seconds.
+TEST_F(SearchSessionRunTest, ThousandsOfTouchingMatchesAreReplacedAtOnce) {
+    set_text(std::string(3000, 'a').c_str());
+    SearchSession session(buffer_.get());
+    session.set_options(plain("A"));
+    const gint64 start = g_get_monotonic_time();
+    ASSERT_TRUE(session.begin_replace_run("bc", 0, 3000));
+    gint64 longest = 0;
+    for (bool finished = false; !finished;) {
+        const gint64 begin = g_get_monotonic_time();
+        finished = session.replace_run_slice(0, begin + 12000).finished;
+        longest = std::max(longest, g_get_monotonic_time() - begin);
+    }
+    EXPECT_EQ(session.end_replace_run().count, 3000u);
+    EXPECT_EQ(gtk_text_buffer_get_char_count(text_buffer()), 6000);
+    EXPECT_LT(g_get_monotonic_time() - start, 5 * G_USEC_PER_SEC);
+    EXPECT_LT(longest, G_USEC_PER_SEC);
+}
+
+// A paste that was asked for before the run comes in between: the places it knows are wrong now.
+TEST_F(SearchSessionRunTest, AnotherEditEndsTheRun) {
+    set_text("ab ab ab ab");
+    SearchSession session(buffer_.get());
+    session.set_options(plain("ab"));
+    ASSERT_TRUE(session.begin_replace_run("X", 0, 11));
+    EXPECT_EQ(session.replace_run_slice(1, 0).replaced, 1u);
+    GtkTextIter top;
+    gtk_text_buffer_get_start_iter(text_buffer(), &top);
+    gtk_text_buffer_insert(text_buffer(), &top, "pasted ", -1);
+    const ReplaceSlice slice = session.replace_run_slice(0, 0);
+    EXPECT_EQ(slice.replaced, 0u);
+    EXPECT_TRUE(slice.finished);
+    EXPECT_TRUE(session.end_replace_run().disturbed);
+    EXPECT_EQ(text(), "pasted X ab ab ab");
+}
+
+// Without its case the ligature is two letters and the sharp s is two: GTK's places were off by one
+// behind them, so the letter after the ligature went, and "Strasse" lost its sharp s to one x.
+TEST_F(SearchSessionRunTest, CharactersThatUnfoldDoNotMoveThePlaces) {
+    const auto replaced = [this](const char* text, const char* search, bool whole_word) {
+        set_text(text);
+        SearchSession session(buffer_.get());
+        SearchOptions options = plain(search);
+        options.whole_word = whole_word;
+        session.set_options(options);
+        EXPECT_TRUE(
+            session.begin_replace_run("\\0!", 0, gtk_text_buffer_get_char_count(text_buffer())));
+        while (!session.replace_run_slice(0, 0).finished) {
+        }
+        session.end_replace_run();
+        return this->text();
+    };
+    EXPECT_EQ(replaced("the \uFB01le", "i", false), "the \uFB01le");
+    EXPECT_EQ(replaced("\uFB01 fi I", "i", false), "\uFB01 f\\0! \\0!");
+    EXPECT_EQ(replaced("\u0149ab n", "n", false), "\u0149ab \\0!");
+    EXPECT_EQ(replaced("Stra\u00DFe.s", "S", false), "\\0!tra\u00DFe.\\0!");
+    EXPECT_EQ(replaced("\u00DF a.b aab", "a.b", false), "\u00DF \\0! aab");
+    EXPECT_EQ(replaced("\u00DF ab abc", "AB", true), "\u00DF \\0! abc");
+    EXPECT_EQ(replaced("\u00DF -foo a-foo", "-foo", true), "\u00DF -foo a-foo");
+    EXPECT_EQ(replaced("\u00DF \u00E9 e\u0301", "\u00C9", false), "\u00DF \\0! \\0!");
 }
 
 } // namespace

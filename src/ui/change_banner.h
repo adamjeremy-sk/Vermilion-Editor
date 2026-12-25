@@ -32,6 +32,7 @@ public:
     // The callbacks may hide the banner or show it again; they must not destroy the banner or the
     // page that owns it (the click is still being handled).
     explicit ChangeBanner(Callbacks callbacks);
+    ~ChangeBanner();
 
     ChangeBanner(const ChangeBanner&) = delete;
     ChangeBanner& operator=(const ChangeBanner&) = delete;
@@ -47,12 +48,21 @@ public:
               const std::string& merge_label = {});
 
     void hide();
+    // Says nothing from now on, and hides once the window has been drawn three times: for the end
+    // of a load. The view below grows with it, and GTK 4.14 lays the lines of a text that it has
+    // not drawn yet out over and over when it changes its height: a file of 6 MB took gigabytes.
+    void hide_after_drawing();
+    // False from either on.
     bool visible() const;
+    // After hide_after_drawing(), until it has gone.
+    bool leaving() const { return leaving_ != 0; }
 
     // The text that is shown; empty after hide().
     const std::string& text() const { return text_; }
 
 private:
+    void stay();
+
     Callbacks callbacks_;
     gtkx::ObjectPtr<GtkWidget> box_; // the page's box owns it too
     GtkWidget* label_ = nullptr;     // borrowed; owned by box_
@@ -61,6 +71,8 @@ private:
     GtkWidget* secondary_ = nullptr; // borrowed; owned by box_
     GtkWidget* third_ = nullptr;     // borrowed; owned by box_
     std::string text_;
+    guint leaving_ = 0; // the tick callback of hide_after_drawing(), or 0
+    int frames_left_ = 0;
     gtkx::SignalConnection merge_clicked_;
     gtkx::SignalConnection primary_clicked_;
     gtkx::SignalConnection secondary_clicked_;

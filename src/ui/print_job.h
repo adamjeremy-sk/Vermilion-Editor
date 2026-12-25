@@ -10,6 +10,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -95,6 +96,7 @@ private:
     std::vector<gtkx::SignalConnection> signals_;
     PrintPart part_;
     std::unique_ptr<PrintLayout> layout_;
+    std::set<int> drawn_;          // the pages printed: a range of pages can be asked for
     GtkWidget* options_ = nullptr; // the dialog's tab with the ticks; null when the dialog is gone
     GtkWidget* colours_ = nullptr; // the ticks, borrowed: alive while the dialog is
     GtkWidget* numbers_ = nullptr;

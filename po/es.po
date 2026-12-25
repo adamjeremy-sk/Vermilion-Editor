@@ -281,6 +281,10 @@ msgstr "Sin título {number}"
 msgid "{program} has no {option}."
 msgstr "{program} no tiene {option}."
 
+#: src/core/editor_program.h
+msgid "A native Linux text and code editor."
+msgstr "Un editor de texto y código nativo para Linux."
+
 #: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp
 #: src/ui/file_drop.cpp src/ui/file_opener.cpp
 #, python-brace-format
@@ -451,6 +455,11 @@ msgid "Could not merge “{title}”. {reason}"
 msgstr "No se pudo combinar «{title}». {reason}"
 
 #: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” changed on disk and cannot be read"
+msgstr "«{title}» cambió en el disco y no se puede leer"
+
+#: src/core/external_messages.cpp
 msgid "This file also changed on disk."
 msgstr "Este archivo también cambió en el disco."
 
@@ -462,6 +471,19 @@ msgstr "¿Guardar «{title}» antes de cerrar?"
 #: src/core/external_messages.cpp
 msgid "The file was deleted or moved on disk. If you don't save, its text will be lost."
 msgstr "El archivo se eliminó o se movió en el disco. Si no guarda, su texto se perderá."
+
+#: src/core/external_messages.cpp
+msgid "The file can no longer be read. If you don't save, its text may be lost."
+msgstr "El archivo ya no se puede leer. Si no guarda, su texto puede perderse."
+
+#: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” is still being saved"
+msgstr "«{title}» aún se está guardando"
+
+#: src/core/external_messages.cpp
+msgid "The disk has not answered yet. If you don't wait, the changes may be lost."
+msgstr "El disco todavía no ha respondido. Si no espera, los cambios pueden perderse."
 
 #: src/core/external_messages.cpp
 msgid "Discard your changes and reload from disk?"
@@ -551,7 +573,7 @@ msgstr "No se pudo leer el enlace {path}: {reason}"
 msgid "Could not find the folder of {path}: {reason}"
 msgstr "No se pudo encontrar la carpeta de {path}: {reason}"
 
-#: src/core/file_rewrite.cpp
+#: src/core/file_rewrite.cpp src/core/file_save.cpp
 #, python-brace-format
 msgid "{path} is not a regular file"
 msgstr "{path} no es un archivo normal"
@@ -560,6 +582,11 @@ msgstr "{path} no es un archivo normal"
 #, python-brace-format
 msgid "Could not keep the mode of {path}: {reason}"
 msgstr "No se pudieron conservar los permisos de {path}: {reason}"
+
+#: src/core/file_save.cpp
+#, python-brace-format
+msgid "{reason}. The file may be incomplete now."
+msgstr "{reason}. Puede que el archivo esté incompleto ahora."
 
 #. Translators: the line numbers that can be typed: "1 to 250".
 #: src/core/goto_line.cpp
@@ -572,8 +599,6 @@ msgstr "1 a {last}"
 msgid "Line {line} does not exist; went to the last line, {last}."
 msgstr "La línea {line} no existe; se fue a la última línea, {last}."
 
-#. Translators: what is typed for Yes and for No, in small letters: the letter that the question
-#. "Create it? (Y/n)" shows, and the word. The English ones are always understood too.
 #: src/core/open_arguments.cpp
 msgctxt "typed answer"
 msgid "y"
@@ -625,8 +650,8 @@ msgid "“{title}” looks like a binary file."
 msgstr "«{title}» parece un archivo binario."
 
 #: src/core/open_messages.cpp
-msgid "It contains NUL characters. If you open it anyway, it opens read-only."
-msgstr "Contiene caracteres NUL. Si lo abre de todos modos, se abre en modo de solo lectura."
+msgid "Some of its bytes are not text. If you open it anyway, it opens read-only."
+msgstr "Algunos de sus bytes no son texto. Si lo abre de todos modos, se abre en modo de solo lectura."
 
 #: src/core/open_messages.cpp
 #, python-brace-format
@@ -771,6 +796,10 @@ msgstr "En el portapapeles"
 msgid "Cannot compare: there is no text on the clipboard."
 msgstr "No se puede comparar: no hay texto en el portapapeles."
 
+#: src/core/quick_compare.h
+msgid "Cannot compare: the document was loaded again, and the selection went with the old text."
+msgstr "No se puede comparar: el documento se cargó de nuevo y la selección se fue con el texto anterior."
+
 #: src/core/recent_files.cpp
 #, python-brace-format
 msgid "Could not keep the recent files: {reason}"
@@ -837,6 +866,10 @@ msgstr "una línea es demasiado larga"
 #: src/core/recovery_file.cpp
 msgid "a line holds a line break or NUL"
 msgstr "una línea contiene un salto de línea o NUL"
+
+#: src/core/recovery_file.cpp
+msgid "a line is not valid UTF-8"
+msgstr "una línea no es UTF-8 válido"
 
 #: src/core/recovery_file.cpp
 msgid "a line has no ': '"
@@ -1043,6 +1076,10 @@ msgstr "no se puede escribir la cabecera"
 msgid "no folder"
 msgstr "no hay carpeta"
 
+#: src/core/regular_file.h
+msgid "The system does not know its size"
+msgstr "El sistema no conoce su tamaño"
+
 #: src/core/reopen_plan.cpp
 #, python-brace-format
 msgid "{count} file over the limit of {limit}"
@@ -1094,13 +1131,8 @@ msgstr "Cierre primero esa pestaña o elija otro nombre."
 
 #: src/core/save_messages.cpp
 #, python-brace-format
-msgid "The text holds a paragraph separator (U+2029), which cannot be saved. The file is as it was. To find the character, search for {pattern} with Regular expression ticked."
-msgstr "El texto contiene un separador de párrafo (U+2029), que no se puede guardar. El archivo está como estaba. Para encontrar el carácter, busque {pattern} con Expresión regular marcada."
-
-#: src/core/save_messages.cpp
-#, python-brace-format
-msgid "Saving “{title}”… {percent}%"
-msgstr "Guardando «{title}»… {percent} %"
+msgid "Saving “{title}”…"
+msgstr "Guardando «{title}»…"
 
 #: src/core/save_messages.cpp
 #, python-brace-format
@@ -1139,6 +1171,14 @@ msgid "{count} match"
 msgid_plural "{count} matches"
 msgstr[0] "{count} coincidencia"
 msgstr[1] "{count} coincidencias"
+
+#: src/core/search_messages.cpp
+msgid "Nothing was replaced: the text that was selected is gone"
+msgstr "No se reemplazó nada: el texto que estaba seleccionado ya no está"
+
+#: src/core/search_messages.cpp
+msgid "Only places without text: for Replace All"
+msgstr "Solo lugares sin texto: para Reemplazar todo"
 
 #: src/core/search_messages.cpp
 msgid "Wrapped to the top"
@@ -1282,7 +1322,7 @@ msgstr "No se pudo leer {path}; se usan las preferencias predeterminadas."
 msgid "Could not read {path} before saving the settings"
 msgstr "No se pudo leer {path} antes de guardar las preferencias"
 
-#: src/core/settings_file.cpp src/ui/command_line.cpp
+#: src/core/settings_file.cpp src/ui/ask_missing.cpp
 #, python-brace-format
 msgid "Could not create {path}: {reason}"
 msgstr "No se pudo crear {path}: {reason}"
@@ -1305,16 +1345,25 @@ msgstr "no es una palabra"
 msgid "the word list is larger than 1 MB"
 msgstr "la lista de palabras supera 1 MB"
 
+#: src/core/text_codec.cpp
+#, python-brace-format
+msgid "Line {line} has the character “{character}”, which {encoding} does not have. The file was not changed."
+msgstr "La línea {line} tiene el carácter «{character}», que no existe en {encoding}. El archivo no se modificó."
+
+#: src/core/text_codec.cpp
+#, python-brace-format
+msgid "The text cannot be written as {encoding}. The file was not changed."
+msgstr "El texto no se puede escribir en {encoding}. El archivo no se modificó."
+
+#: src/ui/ask_missing.cpp src/ui/document_loader.cpp src/ui/print_job.cpp
+msgid "unknown error"
+msgstr "error desconocido"
+
 #: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
 #: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
 #: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
 msgid "Cancel"
 msgstr "Cancelar"
-
-#: src/ui/command_line.cpp src/ui/document_loader.cpp src/ui/document_saver.cpp
-#: src/ui/print_job.cpp
-msgid "unknown error"
-msgstr "error desconocido"
 
 #: src/ui/diff_launcher.h
 msgid "Comparing..."
@@ -1662,10 +1711,6 @@ msgstr "El manual todavía se está cargando."
 msgid "Type a line number, or line:column, for example 120:8."
 msgstr "Escriba un número de línea, o línea:columna, por ejemplo 120:8."
 
-#: src/ui/main_window_commands.cpp
-msgid "A native Linux text and code editor."
-msgstr "Un editor de texto y código nativo para Linux."
-
 #: src/ui/main_window_settings.cpp
 #, python-brace-format
 msgid "The language changes when {program} starts again."
@@ -1851,6 +1896,10 @@ msgstr "Guardar"
 #: src/ui/save_controller.cpp
 msgid "Close Without Saving"
 msgstr "Cerrar sin guardar"
+
+#: src/ui/save_controller.cpp
+msgid "Wait"
+msgstr "Esperar"
 
 #: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
 msgid "Save Anyway"
@@ -2284,3 +2333,10 @@ msgstr "UTF-8 con BOM"
 #: src/ui/resources/menus.ui
 msgid "Convert to"
 msgstr "Convertir a"
+
+#~ msgid "Nothing was replaced: the document was loaded again, and the selection went with the old text"
+#~ msgstr "No se reemplazó nada: el documento se cargó de nuevo y la selección se fue con el texto anterior"
+
+#, python-brace-format
+#~ msgid "The text holds a paragraph separator (U+2029), which cannot be saved. The file is as it was. To find the character, search for {pattern} with Regular expression ticked."
+#~ msgstr "El texto contiene un separador de párrafo (U+2029), que no se puede guardar. El archivo está como estaba. Para encontrar el carácter, busque {pattern} con Expresión regular marcada."

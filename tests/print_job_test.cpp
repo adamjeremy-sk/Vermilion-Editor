@@ -51,8 +51,9 @@ protected:
 
     // Prints to the file `name` in the test's folder, through the dialog.
     void print_to_file(const std::string& name = "out.pdf",
-                       GtkPrintPages pages = GTK_PRINT_PAGES_ALL) {
+                       GtkPrintPages pages = GTK_PRINT_PAGES_ALL, GtkPageRange range = {0, 0}) {
         const auto settings = setup_->settings();
+        gtk_print_settings_set_page_ranges(settings.get(), &range, 1);
         gtk_print_settings_set_printer(settings.get(), "Print to File");
         gtk_print_settings_set_print_pages(settings.get(), pages);
         const std::string uri = vermilion::gtkx::take_string(
@@ -93,6 +94,15 @@ TEST_F(PrintJobTest, AFileIsWholeWhenItsEndIsTold) {
     job_.reset();
     pump_until([] { return false; }, 1);
     EXPECT_EQ(ends_, 1);
+}
+
+// The number told was that of the whole document.
+TEST_F(PrintJobTest, ARangeOfPagesIsCountedAsItWasPrinted) {
+    make(print_test::lines(1000));
+    print_to_file("out.pdf", GTK_PRINT_PAGES_RANGES, {1, 2}); // the pages 2 and 3
+    ASSERT_TRUE(pump_until([this] { return ends_ > 0; }));
+    EXPECT_EQ(outcome_->end, PrintJob::End::Written) << outcome_->detail;
+    EXPECT_EQ(outcome_->pages, 2U);
 }
 
 TEST_F(PrintJobTest, TheSelectionAlone) {

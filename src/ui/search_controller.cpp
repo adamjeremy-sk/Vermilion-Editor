@@ -131,7 +131,10 @@ void SearchController::refresh_status() {
             text = vermilion::search_gave_up_message();
             problem = true;
         } else {
-            text = vermilion::match_count_message(session_->position(), session_->count());
+            const int count = session_->count();
+            text = session_->places_only()
+                       ? vermilion::places_only_message()
+                       : vermilion::match_count_message(session_->position(), count);
         }
     }
     if (text == status_ && problem == problem_) {

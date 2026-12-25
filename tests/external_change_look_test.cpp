@@ -289,18 +289,18 @@ TEST_F(ExternalChangeLookTest, APageThatIsNotQuietOrHasNoBaselineIsUnknown) {
     EXPECT_TRUE(host_.untouched());
 }
 
-TEST_F(ExternalChangeLookTest, AChangedFileThatCannotBeReadIsUnknown) {
+TEST_F(ExternalChangeLookTest, AChangedFileThatCannotBeReadIsUnreadable) {
     if (geteuid() == 0) {
         return; // a superuser reads any file, so the case cannot be made
     }
     DocumentId id = open("a.txt", "one\n");
     write_file(path_of(id), "one\ntwo\n");
     ASSERT_EQ(chmod(path_of(id).c_str(), 0), 0);
-    EXPECT_EQ(look(id), FileLook::Unknown);
+    EXPECT_EQ(look(id), FileLook::Unreadable);
     EXPECT_TRUE(host_.untouched());
 }
 
-TEST_F(ExternalChangeLookTest, AFileTheSystemCannotLookAtIsUnknownNotGone) {
+TEST_F(ExternalChangeLookTest, AFileWhoseFolderBecameAFileIsGone) {
     write_file(dir_.path("plain"), "not a folder\n"); // so "plain/a.txt" runs through a file
     const std::string path = dir_.path("plain/a.txt");
     DocumentId id = list_.add_file(path, "a.txt", TextFormat{}, false);
@@ -308,9 +308,21 @@ TEST_F(ExternalChangeLookTest, AFileTheSystemCannotLookAtIsUnknownNotGone) {
     state.quiet = true;
     state.baseline = Baseline{path, stamp_of(dir_.path("plain"))};
     host_.pages[id] = state;
-    EXPECT_EQ(look(id), FileLook::Unknown);
-    EXPECT_FALSE(list_.find(id)->deleted_on_disk);
-    EXPECT_TRUE(host_.untouched());
+    EXPECT_EQ(look(id), FileLook::Gone);
+    EXPECT_TRUE(list_.find(id)->deleted_on_disk);
+}
+
+TEST_F(ExternalChangeLookTest, ALinkThatLeadsNowhereAndAFolderAreAFileGone) {
+    const DocumentId one = open("a.txt", "one\n");
+    const DocumentId two = open("b.txt", "two\n");
+    fs::remove(path_of(one));
+    fs::create_symlink("nowhere.txt", path_of(one));
+    fs::remove(path_of(two));
+    fs::create_directory(path_of(two));
+    for (const DocumentId id : {one, two}) {
+        EXPECT_EQ(look(id), FileLook::Gone);
+        EXPECT_TRUE(list_.find(id)->needs_save());
+    }
 }
 
 TEST_F(ExternalChangeLookTest, AMissingFileIsNotMarkedWhileThePageIsBusy) {

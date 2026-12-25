@@ -28,7 +28,8 @@ inline constexpr std::int64_t kCopied = 1794452733554000;
 inline constexpr std::uint64_t kCeiling = vermilion::kRecoveryCeilingChars;
 
 inline bool nothing(const RecoveryEffects& effects) {
-    return !effects.delete_id && !effects.announce_too_large && !effects.announce_failure;
+    return !effects.delete_id && !effects.announce_too_large && !effects.announce_failure &&
+           !effects.announce_working;
 }
 
 class RecoveryTrackerTest : public ::testing::Test {

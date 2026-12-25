@@ -3,6 +3,7 @@
 // Builds the texts shown while a file is opened: the question, progress lines and the result.
 
 #include "core/open_messages.h"
+#include "core/shown_name.h"
 
 #include <glib.h>
 
@@ -20,7 +21,7 @@ OpenQuestion open_question(const std::string& title, OpenWarning warning,
     case OpenWarning::Binary:
         question.message = fill(tr("“{title}” looks like a binary file."), {{"title", title}});
         question.detail =
-            tr("It contains NUL characters. If you open it anyway, it opens read-only.");
+            tr("Some of its bytes are not text. If you open it anyway, it opens read-only.");
         break;
     case OpenWarning::LongLine:
         question.message =
@@ -53,7 +54,7 @@ std::string waiting_message(const std::vector<std::string>& paths) {
     if (paths.empty()) {
         return {};
     }
-    g_autofree char* title = g_filename_display_basename(paths.front().c_str());
+    const std::string title = shown_basename(paths.front());
     const std::size_t more = paths.size() - 1;
     if (more == 0) {
         return fill(tr("Waiting for “{title}”: its disk or network share does not answer yet."),

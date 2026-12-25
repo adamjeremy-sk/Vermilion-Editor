@@ -1,106 +1,91 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Runs GtkSourceFileSaver with the document's format and sorts its result into an Outcome.
+// The two attempts of a save: a new file in the old one's place, else the old one written in place.
 
 #include "ui/document_saver.h"
 
-#include <memory>
+#include <glib.h>
+
 #include <utility>
 
+#include "core/file_stamp.h"
 #include "core/log.h"
-#include "core/translate.h"
+#include "core/save_watch.h"
+#include "core/text_codec.h"
 
 namespace vermilion::ui {
 
-namespace {
-
-GtkSourceNewlineType newline_type(LineEnding ending) {
-    switch (ending) {
-    case LineEnding::Lf:
-        return GTK_SOURCE_NEWLINE_TYPE_LF;
-    case LineEnding::CrLf:
-        return GTK_SOURCE_NEWLINE_TYPE_CR_LF;
-    case LineEnding::Cr:
-        return GTK_SOURCE_NEWLINE_TYPE_CR;
-    }
-    return GTK_SOURCE_NEWLINE_TYPE_LF;
+DocumentSaver::DocumentSaver(Request request, Callbacks callbacks)
+    : request_(std::move(request)), callbacks_(std::move(callbacks)),
+      started_(g_get_monotonic_time()) {
+    write(false);
 }
 
-} // namespace
-
-// Full references from _new (not floating); a second reference on file, the page keeps its own.
-DocumentSaver::DocumentSaver(GtkSourceBuffer* buffer, GtkSourceFile* file, GFile* target,
-                             GFile* written, const TextFormat& format, bool overwrite_changes,
-                             Callbacks callbacks)
-    : callbacks_(std::move(callbacks)),
-      cancellable_(gtkx::ObjectPtr<GCancellable>::adopt(g_cancellable_new())),
-      file_(gtkx::ObjectPtr<GtkSourceFile>::ref(file)),
-      target_(gtkx::ObjectPtr<GFile>::ref(target)), started_(g_get_monotonic_time()) {
-    GFile* location = gtk_source_file_get_location(file); // borrowed, may be null
-    bool plain = location != nullptr && g_file_equal(location, written) != FALSE;
-    if (plain) {
-        saver_ =
-            gtkx::ObjectPtr<GtkSourceFileSaver>::adopt(gtk_source_file_saver_new(buffer, file));
-    } else {
-        saver_ = gtkx::ObjectPtr<GtkSourceFileSaver>::adopt(
-            gtk_source_file_saver_new_with_target(buffer, file, written));
-    }
-    const GtkSourceEncoding* encoding =
-        gtk_source_encoding_get_from_charset(charset_name(format.encoding)); // borrowed, static
-    if (encoding != nullptr) {
-        gtk_source_file_saver_set_encoding(saver_.get(), encoding);
-    }
-    gtk_source_file_saver_set_newline_type(saver_.get(), newline_type(format.line_ending));
-    GtkSourceFileSaverFlags flags = overwrite_changes
-                                        ? GTK_SOURCE_FILE_SAVER_FLAGS_IGNORE_MODIFICATION_TIME
-                                        : GTK_SOURCE_FILE_SAVER_FLAGS_NONE;
-    gtk_source_file_saver_set_flags(saver_.get(), flags);
-    gtk_source_file_saver_save_async(saver_.get(), G_PRIORITY_DEFAULT, cancellable_.get(),
-                                     &DocumentSaver::on_progress, guard_.ticket(),
-                                     &gtkx::AsyncGuard<DocumentSaver>::free_ticket,
-                                     &DocumentSaver::on_saved, guard_.ticket());
+// On a thread of its own: a network share may never answer. A write that has begun goes on to its
+// end also when this object is gone: the person has asked for it, and a tab or a window that closes
+// takes nothing of that back. It counts as under way from here on, not only once the thread runs.
+void DocumentSaver::write(bool in_place) {
+    work_.run<FileSaveResult>(
+        [request = request_, in_place,
+         watched = std::make_shared<SaveUnderWay>()](const CancelCheck& /*cancelled*/) mutable {
+            // Let go here, on this thread: the closure itself lives until the main loop has taken
+            // the result, and at the end of the program that loop runs no more.
+            const std::shared_ptr<SaveUnderWay> under_way = std::move(watched);
+            const Result<std::string> bytes = bytes_for_file(*request.text, request.format);
+            if (!bytes) {
+                under_way->not_written();
+                return FileSaveResult{FileSaveEnd::Failed, bytes.error().message, false};
+            }
+            FileSave save;
+            save.path = request.written;
+            save.in_place = in_place;
+            save.mode = request.mode;
+            if (request.baseline) {
+                save.unchanged = [&request](const struct stat& now) {
+                    const DiskState disk{
+                        true, file_time_us(now.st_mtim.tv_sec, now.st_mtim.tv_nsec / 1000),
+                        static_cast<std::uint64_t>(now.st_size)};
+                    return !changed_since_baseline(*request.baseline, disk);
+                };
+            }
+            return save_file(save, bytes.value());
+        },
+        [this](const FileSaveResult& result) { on_written(result); }, BackgroundPriority::Promised);
 }
 
-DocumentSaver::~DocumentSaver() {
-    g_cancellable_cancel(cancellable_.get());
-}
-
-void DocumentSaver::on_progress(goffset current, goffset total, gpointer ticket) {
-    DocumentSaver* self = gtkx::AsyncGuard<DocumentSaver>::peek(ticket);
-    if (self == nullptr || total <= 0) {
+void DocumentSaver::on_written(const FileSaveResult& result) {
+    switch (result.end) {
+    case FileSaveEnd::NeedsInPlace: {
+        std::function<void()> go_on = [this, alive = std::weak_ptr<bool>(alive_)] {
+            if (!alive.expired()) {
+                write(true);
+            }
+        };
+        if (callbacks_.before_in_place) {
+            callbacks_.before_in_place(std::move(go_on));
+        } else {
+            go_on();
+        }
         return;
     }
-    int percent = static_cast<int>(current >= total ? 100 : current * 100 / total);
-    if (percent != self->percent_) {
-        self->percent_ = percent;
-        self->callbacks_.progress(percent);
+    case FileSaveEnd::Written:
+        logging::debug("saved in " + std::to_string((g_get_monotonic_time() - started_) / 1000) +
+                       " ms");
+        finish(Outcome::Saved, std::string());
+        return;
+    case FileSaveEnd::ChangedOnDisk:
+        finish(Outcome::ChangedOnDisk, std::string());
+        return;
+    case FileSaveEnd::Failed:
+        finish(Outcome::Failed, result.error);
+        return;
     }
 }
 
-void DocumentSaver::on_saved(GObject* source, GAsyncResult* result, gpointer ticket) {
-    GError* raw = nullptr;
-    gboolean ok = gtk_source_file_saver_save_finish(GTK_SOURCE_FILE_SAVER(source), result, &raw);
-    std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
-    DocumentSaver* self = gtkx::AsyncGuard<DocumentSaver>::take(ticket);
-    if (self == nullptr) {
-        return;
-    }
-    Outcome outcome = Outcome::Saved;
-    std::string message;
-    if (ok) {
-        gtk_source_file_set_location(self->file_.get(), self->target_.get());
-        std::string ms = std::to_string((g_get_monotonic_time() - self->started_) / 1000);
-        logging::debug("saved in " + ms + " ms");
-    } else {
-        bool changed = error && error->domain == GTK_SOURCE_FILE_SAVER_ERROR &&
-                       error->code == GTK_SOURCE_FILE_SAVER_ERROR_EXTERNALLY_MODIFIED;
-        outcome = changed ? Outcome::ChangedOnDisk : Outcome::Failed;
-        message = error ? error->message : tr("unknown error");
-    }
-    // The callback may destroy this object, so it runs last, from a local copy.
-    std::function<void(Outcome, const std::string&)> finished =
-        std::move(self->callbacks_.finished);
-    finished(outcome, message);
+// The callback may destroy this object, so it runs from a local copy.
+void DocumentSaver::finish(Outcome outcome, const std::string& error) {
+    const std::function<void(Outcome, const std::string&)> finished = callbacks_.finished;
+    finished(outcome, error);
 }
 
 } // namespace vermilion::ui

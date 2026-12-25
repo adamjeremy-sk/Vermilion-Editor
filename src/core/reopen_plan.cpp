@@ -3,6 +3,7 @@
 // At a start, which of the last tabs' files open, which are skipped, and the status line for them.
 
 #include "core/reopen_plan.h"
+#include "core/shown_name.h"
 
 #include <glib.h>
 
@@ -17,11 +18,6 @@
 namespace vermilion {
 
 namespace {
-
-std::string display_path(const std::string& path) {
-    g_autofree char* display = g_filename_display_name(path.c_str());
-    return std::string(display);
-}
 
 // The places in `tabs.paths` that a start looks at, in tab order (plan_reopen).
 std::vector<std::size_t> places_to_look_at(const LastTabs& tabs) {
@@ -87,13 +83,13 @@ void not_reopened(ReopenPlan& plan, const std::string& path, PathKind kind) {
     case PathKind::File:
         return;
     case PathKind::Missing:
-        plan.messages.push_back(missing_no_terminal_message(display_path(path)));
+        plan.messages.push_back(missing_no_terminal_message(shown_path(path)));
         break;
     case PathKind::Directory:
-        plan.messages.push_back(directory_message(display_path(path)));
+        plan.messages.push_back(directory_message(shown_path(path)));
         break;
     case PathKind::Other:
-        plan.messages.push_back(not_regular_message(display_path(path)));
+        plan.messages.push_back(not_regular_message(shown_path(path)));
         break;
     }
     plan.paths.erase(std::remove(plan.paths.begin(), plan.paths.end(), path), plan.paths.end());

@@ -318,8 +318,8 @@ TEST_F(DiffLauncherTest, WhenASideIsGoneRefreshSaysSoAndKeepsTheTitles) {
         return std::nullopt;
     };
     launcher_->compare(std::move(request));
-    EXPECT_TRUE(launcher_->busy());
-    activate("win.refresh"); // while the first comparison runs
+    ASSERT_TRUE(settle());
+    activate("win.refresh");
     EXPECT_EQ(takes_, 2);
     EXPECT_FALSE(launcher_->busy());
     EXPECT_EQ(message(), kDiffGoneMessage);
@@ -613,6 +613,30 @@ TEST_F(DiffLauncherTest, EachPaneTakesTheLanguageOfItsSide) {
     ASSERT_TRUE(settle());
     EXPECT_EQ(language_of(launcher_->window()->view().left()), "");
     EXPECT_EQ(language_of(launcher_->window()->view().right()), "");
+}
+
+// A held F5. The panes got a new text dozens of times a second, and GTK ended the program.
+TEST_F(DiffLauncherTest, ManyRefreshesAreOneComparisonAndOneMore) {
+    std::string left;
+    std::string right;
+    for (int i = 0; i < 5000; ++i) {
+        left += "line " + std::to_string(i) + "\n";
+        right += i % 50 == 0 ? "other\n" : "line " + std::to_string(i) + "\n";
+    }
+    launcher_->compare(text_request(left, right));
+    for (int i = 0; i < 40; ++i) {
+        activate("win.refresh");
+        const gint64 end = g_get_monotonic_time() + 5000;
+        while (g_get_monotonic_time() < end) {
+            g_main_context_iteration(nullptr, FALSE);
+        }
+    }
+    ASSERT_TRUE(settle());
+    drain();
+    ASSERT_TRUE(settle());
+    EXPECT_LT(takes_, 40);
+    EXPECT_GT(takes_, 1);
+    EXPECT_EQ(pane_text(launcher_->window()->view().right()).substr(0, 5), "other");
 }
 
 } // namespace

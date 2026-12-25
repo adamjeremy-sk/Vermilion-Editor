@@ -86,8 +86,8 @@ void FormatCommands::reopen_checked(DocumentId id, const TextFormat& chosen) {
                  });
 }
 
-// The byte-order mark lives in the text, so changing it is an edit; any other change marks the
-// text as changed so that the next save writes the new format.
+// The format is not in the text: marking the text as changed makes the next save write it, and Undo
+// cannot take that away.
 void FormatCommands::save_with_encoding(DocumentId id, const std::string& encoding_id) {
     const DocumentRecord* record = list_.find(id);
     EditorPage* editor = tabs_.editor(id);
@@ -99,11 +99,7 @@ void FormatCommands::save_with_encoding(DocumentId id, const std::string& encodi
         return;
     }
     list_.set_format(id, *format, record->mixed_line_endings);
-    if (format->bom != editor->starts_with_bom()) {
-        editor->set_bom(format->bom);
-    } else {
-        editor->mark_modified();
-    }
+    editor->mark_modified();
     callbacks_.message(next_save_message(*format));
     callbacks_.changed();
 }

@@ -91,10 +91,24 @@ TEST_F(RecoveryTrackerTest, AFailedWriteIsAnnouncedOnceUntilOneWorks) {
     ASSERT_TRUE(begin(10000).has_value());
     EXPECT_FALSE(tracker_.end_copy(10000, 0, false).announce_failure);
     ASSERT_TRUE(begin(15000).has_value());
-    EXPECT_TRUE(nothing(tracker_.end_copy(15000, 0, true)));
+    EXPECT_TRUE(tracker_.end_copy(15000, 0, true).announce_working);
     DocumentId again = edited_untitled(16000);
     ASSERT_EQ(begin(21000)->document, again);
     EXPECT_TRUE(tracker_.end_copy(21000, 0, false).announce_failure);
+}
+
+// One flag for all made it say "working again" as soon as another document's copy was written.
+TEST_F(RecoveryTrackerTest, CopiesWorkAgainWhenEveryDocumentHasOne) {
+    const DocumentId bad = edited_untitled(0);
+    const DocumentId good = edited_untitled(1);
+    ASSERT_EQ(begin(5000)->document, bad);
+    EXPECT_TRUE(tracker_.end_copy(5000, 0, false).announce_failure);
+    ASSERT_EQ(begin(5001)->document, good);
+    EXPECT_FALSE(tracker_.end_copy(5001, 0, true).announce_working);
+    ASSERT_EQ(begin(10000)->document, bad);
+    EXPECT_FALSE(tracker_.end_copy(10000, 0, false).announce_failure);
+    ASSERT_EQ(begin(15000)->document, bad);
+    EXPECT_TRUE(tracker_.end_copy(15000, 0, true).announce_working);
 }
 
 TEST_F(RecoveryTrackerTest, AFailedWriteKeepsAnOlderCopy) {

@@ -351,4 +351,51 @@ TEST(FileWatcher, DestroyedWatcherNeverLooks) {
     EXPECT_EQ(looks, 0);
 }
 
+// The pause after the last event never came for a program that writes ten times a second.
+TEST(FileWatcher, AFileThatIsWrittenWithoutEndIsLookedAt) {
+    TempDir dir;
+    const std::string path = dir.path("busy.log");
+    write_file(path, "one\n");
+    int looks = 0;
+    FileWatcher watcher(std::make_unique<GlibTimer>(), [&looks] { ++looks; });
+    watcher.watch(path);
+    const gint64 end = g_get_monotonic_time() + 5 * G_USEC_PER_SEC;
+    while (looks < 2 && g_get_monotonic_time() < end) {
+        append_file(path, "more\n");
+        pump(100);
+    }
+    EXPECT_EQ(looks, 2);
+}
+
+// Another program writes the file that a link leads to, in another folder: the link sees nothing.
+TEST(FileWatcher, TheFileThatALinkLeadsToIsWatchedToo) {
+    TempDir dir;
+    fs::create_directory(dir.path("store"));
+    write_file(dir.path("store/a.txt"), "one\n");
+    write_file(dir.path("store/b.txt"), "one\n");
+    fs::create_symlink("store/a.txt", dir.path("link.txt"));
+    int looks = 0;
+    auto watcher = make_watcher(&looks);
+    watcher->watch(dir.path("link.txt"));
+    EXPECT_EQ(watcher->path(), dir.path("link.txt"));
+    pump(200);
+    append_file(dir.path("store/a.txt"), "two\n");
+    ASSERT_TRUE(pump_until([&] { return looks >= 1; }));
+    pump(200);
+    // The link leads elsewhere from now on.
+    fs::create_symlink("store/b.txt", dir.path("new.txt"));
+    fs::rename(dir.path("new.txt"), dir.path("link.txt"));
+    int before = looks;
+    ASSERT_TRUE(pump_until([&] { return looks > before; }));
+    pump(200);
+    before = looks;
+    fs::remove(dir.path("store/b.txt"));
+    EXPECT_TRUE(pump_until([&] { return looks > before; }));
+    watcher->stop();
+    before = looks;
+    write_file(dir.path("store/b.txt"), "back\n");
+    pump(300);
+    EXPECT_EQ(looks, before);
+}
+
 } // namespace

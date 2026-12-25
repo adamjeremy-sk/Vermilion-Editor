@@ -8,6 +8,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -24,9 +25,12 @@ struct RecoveryEffects {
     // note_edit(): the document has just gone over the size ceiling; show "Too large for recovery
     // copies" once.
     bool announce_too_large = false;
-    // end_copy(): a copy could not be written, and none failed since the last one that worked;
-    // show one status message.
+    // end_copy(): a copy could not be written, and no document lacked one before; show one status
+    // message.
     bool announce_failure = false;
+    // end_copy(): a copy was written, and with it every document whose copy had failed has one
+    // again; show a status message in the place of that one.
+    bool announce_working = false;
 };
 
 // One copy to write: the document, the id of its file, and the header for it. header.length is 0:
@@ -104,11 +108,17 @@ public:
     // with a uri and only when known; copied_us; the format; the mixed line endings flag.
     std::optional<RecoveryJob> begin_next(Millis now, std::int64_t copied_us);
 
+    // A copy to write at once, whatever the schedule says: the document's file is about to be
+    // written in place. The copy counts as existing from now on. Nothing for an unknown or
+    // read-only document and one over the size ceiling. It is written beside a copy that is under
+    // way, and end_copy() has nothing to do with it.
+    std::optional<RecoveryJob> copy_now(DocumentId id, std::uint64_t chars, std::int64_t copied_us);
+
     // The copy that began last is over at time now; freeze_ms is how long it held the main loop
     // and written says whether its file was written (RecoverySchedule::end_copy). delete_id is set
     // when the document was cleaned or closed meanwhile, so the file is stale. announce_failure is
-    // set for a failed write when none failed since the last one that worked. Changes nothing when
-    // no copy is under way.
+    // set for a failed write when the document's last one worked, announce_working when the last
+    // document without a copy has got one. Changes nothing when no copy is under way.
     RecoveryEffects end_copy(Millis now, Millis freeze_ms, bool written);
 
     bool copy_in_flight() const { return in_flight_.has_value(); }
@@ -144,7 +154,7 @@ private:
     RecoverySchedule schedule_;
     std::map<DocumentId, Entry> entries_;
     std::optional<InFlight> in_flight_;
-    bool failure_announced_ = false; // a failed write was announced and none worked since
+    std::set<DocumentId> failed_; // the documents whose last copy could not be written
 };
 
 } // namespace vermilion

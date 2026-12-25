@@ -39,14 +39,6 @@ OpenQuestion already_open_error(const std::string& title) {
     return error;
 }
 
-std::string paragraph_separator_reason() {
-    return fill(
-        tr("The text holds a paragraph separator (U+2029), which cannot be saved. The file is "
-           "as it was. To find the character, search for {pattern} with Regular expression "
-           "ticked."),
-        {{"pattern", "\\x{2029}"}});
-}
-
 OpenQuestion save_error(const std::string& title, const std::string& reason) {
     OpenQuestion error;
     error.message = fill(tr("Could not save “{title}”"), {{"title", title}});
@@ -54,9 +46,8 @@ OpenQuestion save_error(const std::string& title, const std::string& reason) {
     return error;
 }
 
-std::string saving_message(const std::string& title, int percent) {
-    return fill(tr("Saving “{title}”… {percent}%"),
-                {{"title", title}, {"percent", std::to_string(percent)}});
+std::string saving_message(const std::string& title) {
+    return fill(tr("Saving “{title}”…"), {{"title", title}});
 }
 
 std::string saved_message(const std::string& title) {

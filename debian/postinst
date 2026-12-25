@@ -104,25 +104,52 @@ if [ "$1" = configure ]; then
 
     db_get vermilion/add-ppa
     answer=$RET
+    answered=false
+    if db_fget vermilion/add-ppa answered; then
+        answered=$RET
+        db_fset vermilion/add-ppa answered false || true
+    fi
     codename=$(release)
+    source=/etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-$codename.sources
+    # What was done to the source by hand since stays through an upgrade of the package ($2 is the
+    # version before it): "Enabled: no" in it, and its removal. An answer that was given just now
+    # (debian/config, dpkg-reconfigure) starts afresh, and so does an upgrade of the system: that
+    # turns every PPA off, and this one is then written for the new release.
+    enabled=
+    gone=
+    if [ -n "$2" ] && [ -z "${DEBCONF_RECONFIGURE:-}" ] && [ "$answered" != true ]; then
+        if ours "$source"; then
+            enabled=$(awk -v RS= '/net\/adamjeremy-sk\/vermilion([^-A-Za-z0-9]|$)/' "$source" |
+                tr -d '\r' | grep -i '^Enabled:' | head -n 1) || true
+        else
+            gone=yes
+            for old in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources; do
+                if ours "$old"; then
+                    gone=
+                fi
+            done
+        fi
+    fi
     umask 022
     remove_ours
     case "$codename" in
     noble | resolute | stonking)
         if listed_elsewhere; then
             write_pin
-        elif [ "$answer" = true ]; then
-            file=/etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-$codename.sources
+        elif [ "$answer" = true ] && [ -z "$gone" ]; then
             # The pin first, so that no source is ever left without its pin.
             write_pin
             {
+                if [ -n "$enabled" ]; then
+                    printf '%s\n' "$enabled"
+                fi
                 printf 'Types: deb\n'
                 printf 'URIs: https://ppa.launchpadcontent.net/adamjeremy-sk/vermilion/ubuntu/\n'
                 printf 'Suites: %s\n' "$codename"
                 printf 'Components: main\n'
                 printf 'Signed-By:\n'
                 sed -e 's/^$/./' -e 's/^/ /' "$key"
-            } | put_ours "$file"
+            } | put_ours "$source"
         fi
         ;;
     esac

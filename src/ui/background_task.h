@@ -17,7 +17,9 @@ namespace vermilion::ui {
 // when nothing else wants it); if the system refuses that, it runs as Normal on that thread.
 // Own runs it on a thread of its own in the ordinary class: for a job that may hang (a look at a
 // path on a network share), so that it never holds one of the few worker threads GIO shares out.
-enum class BackgroundPriority { Normal, Low, Own };
+// Promised is Own whose work is done in any case, also when the scope has gone before it began: a
+// save.
+enum class BackgroundPriority { Normal, Low, Own, Promised };
 
 // The question a job asks now and then, so that it can stop early: true once its scope is gone.
 using CancelCheck = std::function<bool()>;
@@ -25,7 +27,7 @@ using CancelCheck = std::function<bool()>;
 // Owned by the object that starts background jobs (a member, declared last so it goes first).
 // Main thread only: run() and the destructor are called from the thread that runs the main loop.
 // When the scope is destroyed every job that has not been handed back is cancelled: its `done`
-// never runs, and a job that has not started yet may skip its work.
+// never runs, and a job that has not started yet may skip its work (not a Promised one).
 class BackgroundScope {
 public:
     BackgroundScope();

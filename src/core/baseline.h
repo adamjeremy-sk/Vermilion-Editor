@@ -13,9 +13,8 @@ namespace vermilion {
 
 // What a file document remembers about its file: where it is and its stamp (time, size and hash)
 // as they were when the text and the file were last equal (after a load or an own save). A document
-// rebuilt from a recovery copy has a time-only stamp (see FileStamp). GtkSourceView's own
-// changed-on-disk check is not used: the save always passes its ignore flag and the page checks
-// the baseline itself.
+// rebuilt from a recovery copy has a time-only stamp (see FileStamp). The page
+// checks the baseline itself before a save, and save_file() once more.
 struct Baseline {
     std::string path; // the file's local path
     FileStamp stamp;

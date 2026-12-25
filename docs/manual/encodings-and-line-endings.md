@@ -17,14 +17,17 @@
   UTF-16 is such a part, and so is each of the five bytes that Windows-1252 leaves undefined. The document then opens
   read-only, so that a save never alters the original bytes.
 - **Save as** determines the encoding that the following save writes: UTF-8, UTF-8 with BOM, UTF-16 LE, UTF-16 BE,
-  Windows-1252 or Latin-1. The document counts as modified, so Save writes it, and a character that the encoding
-  cannot represent makes the save report an error.
-- A byte-order mark remains at the beginning of the text as an invisible character and is written back, and UTF-16
-  always carries one; Save as → UTF-8 with BOM adds the mark, and Save as → UTF-8 removes it.
+  Windows-1252 or Latin-1. The document counts as modified, so Save writes it, and for a character that the encoding
+  cannot represent the save changes nothing and names the character and its line.
+- A byte-order mark is not part of the text: Vermilion remembers that the file has one and writes it back, so nothing
+  that you type can come before it. Save as → UTF-8 with BOM and the two UTF-16 encodings add the mark, and Save as →
+  UTF-8 removes it.
 
 ## Line endings
 - The Line Ending panel displays LF, CRLF or CR, and every new document uses LF.
 - A file that mixes several kinds of line ending displays Mixed, and the status bar identifies the ending that the
   following save will write on every line: the one that most lines already have.
+- While a file is open, every line of its text ends in LF, whatever the file has, so `\n` in a search finds every line
+  break; the save writes the file's own ending. Line breaks in pasted text are treated in the same way.
 - Clicking the panel and selecting Convert to → LF, CRLF or CR makes the following save write that ending on every
   line.

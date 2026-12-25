@@ -143,6 +143,7 @@ void ReplaceWindow::build_scope(GtkWidget* grid) {
     status_ = gtk_label_new(""); // floating; the grid takes it over
     gtk_label_set_xalign(GTK_LABEL(status_), 0.0f);
     gtk_label_set_wrap(GTK_LABEL(status_), TRUE);
+    gtk_label_set_wrap_mode(GTK_LABEL(status_), PANGO_WRAP_WORD_CHAR); // a long file name too
     gtk_label_set_max_width_chars(GTK_LABEL(status_), kStatusWidthChars);
     gtk_widget_add_css_class(status_, "vm-find-status");
     gtk_grid_attach(GTK_GRID(grid), status_, 0, 8, 3, 1);

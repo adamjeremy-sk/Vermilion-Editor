@@ -15,11 +15,12 @@ namespace vermilion::ui {
 
 // What looking at a file returned.
 struct FileInspection {
-    // False when the state could not be read for a reason other than the file being missing
-    // (permissions, an I/O error, a path that runs through a file). `disk` and `hash` mean
+    // False when the state, or the bytes when their hash is asked for, could not be read for a
+    // reason other than the file being missing (permissions, an I/O error). `disk` and `hash` mean
     // nothing then.
     bool readable = false;
-    // exists is false for a file that is missing; its time and size are zero then.
+    // exists is false for a file that is missing, and where something else has its name: a link
+    // that leads nowhere, a folder, a pipe, a device. Its time and size are zero then.
     DiskState disk;
     // The hash of the file's bytes (core/file_hash.h): only when asked for, and only when the size
     // the hash's own read began with equals the size seen before it. The read ends at that size,

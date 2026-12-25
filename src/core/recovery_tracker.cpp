@@ -136,6 +136,20 @@ std::optional<RecoveryJob> RecoveryTracker::begin_next(Millis now, std::int64_t 
     return std::nullopt;
 }
 
+std::optional<RecoveryJob> RecoveryTracker::copy_now(DocumentId id, std::uint64_t chars,
+                                                     std::int64_t copied_us) {
+    const DocumentRecord* record = list_.find(id);
+    if (record == nullptr || record->read_only || !recovery_size_allowed(chars)) {
+        return std::nullopt;
+    }
+    Entry& entry = entries_[id];
+    if (entry.recovery_id.empty()) {
+        entry.recovery_id = ids_();
+    }
+    entry.copy_exists = true;
+    return RecoveryJob{id, entry.recovery_id, header_of(*record, entry, copied_us)};
+}
+
 RecoveryEffects RecoveryTracker::end_copy(Millis now, Millis freeze_ms, bool written) {
     RecoveryEffects effects;
     if (!in_flight_.has_value()) {
@@ -154,10 +168,10 @@ RecoveryEffects RecoveryTracker::end_copy(Millis now, Millis freeze_ms, bool wri
         it->second.copy_exists = true;
     }
     if (written) {
-        failure_announced_ = false;
-    } else if (!failure_announced_) {
-        failure_announced_ = true;
-        effects.announce_failure = true;
+        effects.announce_working = failed_.erase(done.document) != 0 && failed_.empty();
+    } else if (!stale) {
+        effects.announce_failure = failed_.empty();
+        failed_.insert(done.document);
     }
     return effects;
 }
@@ -185,6 +199,7 @@ std::vector<std::string> RecoveryTracker::copy_ids() const {
 
 RecoveryEffects RecoveryTracker::stop_copies(DocumentId id) {
     schedule_.forget(id);
+    failed_.erase(id);
     RecoveryEffects effects;
     auto it = entries_.find(id);
     if (it != entries_.end() && it->second.copy_exists) {

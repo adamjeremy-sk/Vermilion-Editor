@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 
 #include "core/document_list.h"
@@ -18,7 +19,7 @@ class DocumentObserver {
 public:
     virtual ~DocumentObserver() = default;
 
-    // The text changed (a typed character, a paste, Undo, the byte-order mark), or its format was
+    // The text changed (a typed character, a paste, Undo), or its format was
     // marked as changed (Encoding, Line Ending); not while a file loads. chars is the length of
     // the text in characters. The record's modified flag may not have caught up yet.
     virtual void document_edited(DocumentId id, std::uint64_t chars) = 0;
@@ -29,6 +30,14 @@ public:
 
     // A save of the document succeeded: the text on screen is the text in the file.
     virtual void document_saved(DocumentId id) = 0;
+
+    // The document's file is about to be written in place, where a computer that stops in the
+    // middle leaves half of it: the text is to be copied at once. go_on is called once, now or
+    // later, when the copy is on the disk or cannot be made.
+    virtual void document_at_risk(DocumentId id, std::function<void()> go_on) {
+        (void)id;
+        go_on();
+    }
 
     // The document's text is about to be replaced by a reload (Encoding > Reopen as).
     virtual void document_reloading(DocumentId id) = 0;

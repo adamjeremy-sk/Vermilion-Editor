@@ -112,7 +112,7 @@ private:
                std::function<void(bool)> done);
     // The look of save_to() has ended (save_controller_place.cpp).
     void save_looked(DocumentId id, const std::string& path, const PathLook& look,
-                     std::function<void(bool)> done);
+                     const std::string& open_as, std::function<void(bool)> done);
     void finish(DocumentId id, DocumentSaver::Outcome outcome, const std::string& error);
     void finish_written(DocumentId id, DocumentSaver::Outcome outcome, const Pending& pending);
     void tell_read_back(DocumentId id);
@@ -123,6 +123,7 @@ private:
     std::size_t undecided(DocumentId id) const;
     void wait_for_saves();
     void look_at(DocumentId id, std::function<void(FileLook)> done);
+    static bool must_ask(const DocumentRecord& record, FileLook look);
     void continue_close(DocumentId id, FileLook look);
     void quit_looked(DocumentId id, FileLook look);
     void next_quit_question();

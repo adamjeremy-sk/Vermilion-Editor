@@ -44,6 +44,12 @@ public:
     }
 
 private:
+    void add(std::size_t begin, std::size_t end) {
+        if (end - begin <= kLongestWord) {
+            words_.push_back(SpellWord{begin, end});
+        }
+    }
+
     std::size_t piece_end(std::size_t at) const {
         while (at < text_.size()) {
             const Char ch = char_at(text_, at);
@@ -102,7 +108,7 @@ private:
             }
             break;
         }
-        words_.push_back(SpellWord{begin, at});
+        add(begin, at);
         return at;
     }
 
@@ -137,7 +143,7 @@ private:
             at += ch.size;
         }
         if (!skip && (small || !capital)) { // letters without case have neither
-            words_.push_back(SpellWord{begin, at});
+            add(begin, at);
         }
         return at;
     }

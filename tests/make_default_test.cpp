@@ -75,6 +75,7 @@ TEST(DefaultTypes, AreTheThirtyThreeOfTheDesignInOrder) {
                               "text/x-python",
                               "text/x-python3",
                               "application/x-shellscript",
+                              "text/x-shellscript",
                               "text/markdown",
                               "application/json",
                               "application/yaml",
@@ -198,18 +199,18 @@ TEST(RecordBeforeMakeDefault, OneEntryPerTypeInOrder) {
     ASSERT_EQ(record.size(), kDefaultTypes.size());
     for (std::size_t i = 0; i < record.size(); ++i) {
         EXPECT_EQ(record[i].type, kDefaultTypes[i]);
-        EXPECT_EQ(record[i].desktop_id, "");
+        EXPECT_EQ(record[i].desktop_ids, "");
     }
 }
 
-TEST(RecordBeforeMakeDefault, TheUsersFirstChoiceIsRecorded) {
+TEST(RecordBeforeMakeDefault, TheUsersChoicesAreRecordedInTheirOrder) {
     const DefaultChoices now = {{"text/plain", {"gedit.desktop", "mousepad.desktop"}},
                                 {"text/markdown", {"org.gnome.TextEditor.desktop"}}};
     const PreviousDefaults record =
         vermilion::record_before_make_default(PreviousDefaults{}, now, kOwn);
-    EXPECT_EQ(entry_for(record, "text/plain").desktop_id, "gedit.desktop");
-    EXPECT_EQ(entry_for(record, "text/markdown").desktop_id, "org.gnome.TextEditor.desktop");
-    EXPECT_EQ(entry_for(record, "text/x-csrc").desktop_id, "");
+    EXPECT_EQ(entry_for(record, "text/plain").desktop_ids, "gedit.desktop;mousepad.desktop");
+    EXPECT_EQ(entry_for(record, "text/markdown").desktop_ids, "org.gnome.TextEditor.desktop");
+    EXPECT_EQ(entry_for(record, "text/x-csrc").desktop_ids, "");
 }
 
 TEST(RecordBeforeMakeDefault, ASecondRunKeepsTheEarlierRecordWhereTheEditorIsTheChoice) {
@@ -217,23 +218,27 @@ TEST(RecordBeforeMakeDefault, ASecondRunKeepsTheEarlierRecordWhereTheEditorIsThe
     const DefaultChoices now = {
         {"text/plain", {kOwn}}, {"text/x-csrc", {kOwn}}, {"text/css", {kOwn}}};
     const PreviousDefaults record = vermilion::record_before_make_default(earlier, now, kOwn);
-    EXPECT_EQ(entry_for(record, "text/plain").desktop_id, "gedit.desktop");
-    EXPECT_EQ(entry_for(record, "text/x-csrc").desktop_id, "");
-    EXPECT_EQ(entry_for(record, "text/css").desktop_id, "");
+    EXPECT_EQ(entry_for(record, "text/plain").desktop_ids, "gedit.desktop");
+    EXPECT_EQ(entry_for(record, "text/x-csrc").desktop_ids, "");
+    EXPECT_EQ(entry_for(record, "text/css").desktop_ids, "");
 }
 
 TEST(RecordBeforeMakeDefault, ANewChoiceSinceTheEarlierRunReplacesItsRecord) {
     const PreviousDefaults earlier = {{"text/plain", "gedit.desktop"}};
     const DefaultChoices now = {{"text/plain", {"mousepad.desktop"}}};
     const PreviousDefaults record = vermilion::record_before_make_default(earlier, now, kOwn);
-    EXPECT_EQ(entry_for(record, "text/plain").desktop_id, "mousepad.desktop");
+    EXPECT_EQ(entry_for(record, "text/plain").desktop_ids, "mousepad.desktop");
 }
 
 TEST(RecordBeforeMakeDefault, TheEditorItselfIsNeverRecorded) {
     const PreviousDefaults earlier = {{"text/plain", kOwn}};
     const DefaultChoices now = {{"text/plain", {kOwn, "gedit.desktop"}}};
     const PreviousDefaults record = vermilion::record_before_make_default(earlier, now, kOwn);
-    EXPECT_EQ(entry_for(record, "text/plain").desktop_id, "");
+    EXPECT_EQ(entry_for(record, "text/plain").desktop_ids, "gedit.desktop")
+        << "what stands behind it";
+    const PreviousDefaults alone =
+        vermilion::record_before_make_default(earlier, {{"text/plain", {kOwn}}}, kOwn);
+    EXPECT_EQ(entry_for(alone, "text/plain").desktop_ids, "");
 }
 
 TEST(RecordBeforeMakeDefault, ChoicesForOtherTypesAreLeftOut) {
@@ -335,6 +340,30 @@ const std::string kAfterMakeDefault =
     "text/plain=gedit.desktop;io.github.adamjeremy_sk.Vermilion.desktop;\n"
     "text/x-csrc=io.github.adamjeremy_sk.Vermilion.desktop;\n"
     "text/css=io.github.adamjeremy_sk.Vermilion.desktop;\n";
+
+// A person can list several programs for a type: the next one opens it when the first one goes.
+TEST(MakeDefault, TheWholeListComesBack) {
+    const std::string own = "vermilion.desktop";
+    const std::string before = "[Default Applications]\n"
+                               "text/plain=gedit.desktop;kate.desktop;\n"
+                               "text/x-csrc=gone.desktop;kate.desktop;\n"
+                               "text/css=gone.desktop;\n";
+    const PreviousDefaults record = vermilion::parse_previous_defaults(
+        vermilion::format_previous_defaults(vermilion::record_before_make_default(
+            {}, vermilion::read_default_choices(before), own)));
+    const std::string during = vermilion::apply_make_default(before, own).value();
+    const auto steps =
+        vermilion::plan_revert(record, vermilion::read_default_choices(during), own,
+                               [](const std::string& id) { return id != "gone.desktop"; });
+    const std::string after = vermilion::apply_revert(during, steps, own).value();
+    const auto choices = vermilion::read_default_choices(after);
+    using Ids = std::vector<std::string>;
+    ASSERT_NE(choices.find("text/plain"), choices.end());
+    EXPECT_EQ(choices.find("text/plain")->second, (Ids{"gedit.desktop", "kate.desktop"}));
+    ASSERT_NE(choices.find("text/x-csrc"), choices.end());
+    EXPECT_EQ(choices.find("text/x-csrc")->second, (Ids{"gone.desktop", "kate.desktop"}));
+    EXPECT_EQ(choices.find("text/css"), choices.end()); // none of its programs is there
+}
 
 } // namespace
 

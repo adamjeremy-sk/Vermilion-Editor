@@ -359,6 +359,22 @@ TEST_F(ExternalChangeControllerTest, KeepMineAcceptsTheFileAsItIsNow) {
     EXPECT_TRUE(host_.banners.empty()) << "the same file must not raise the banner again";
 }
 
+// A version written just before the click was accepted unseen, and the next save wrote over it.
+TEST_F(ExternalChangeControllerTest, KeepMineIsAgainstTheVersionThatTheBarToldOf) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_modified(id, true);
+    write_file(path_of(id), "one\ntwo\n");
+    check(id);
+    ASSERT_EQ(host_.banners.count(id), 1u);
+    const FileStamp told = stamp_of(path_of(id));
+    write_file(path_of(id), "one\ntwo\nthree\n");
+    host_.banners[id].on_secondary();
+    ASSERT_TRUE(pump_until([this] { return !controller_.busy(); }));
+    ASSERT_EQ(host_.baselines.size(), 1u);
+    EXPECT_EQ(host_.baselines[0].second.size, told.size);
+    EXPECT_EQ(host_.banners.count(id), 1u) << "the bar is back for the newer one";
+}
+
 TEST_F(ExternalChangeControllerTest, IgnoreOnALargeFileAcceptsItToo) {
     DocumentId id = open("big.txt", "one\n");
     fs::resize_file(path_of(id), vermilion::kLargeFileBytes + 1);

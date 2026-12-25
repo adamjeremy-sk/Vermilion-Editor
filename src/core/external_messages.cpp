@@ -133,6 +133,10 @@ std::string merge_failed_message(const std::string& title, const std::string& re
     return fill(tr("Could not merge “{title}”. {reason}"), {{"title", title}, {"reason", reason}});
 }
 
+std::string changed_unreadable_message(const std::string& title) {
+    return fill(tr("“{title}” changed on disk and cannot be read"), {{"title", title}});
+}
+
 std::string quit_changed_line() {
     return tr("This file also changed on disk.");
 }
@@ -150,8 +154,18 @@ OpenQuestion close_question_for(const std::string& title, CloseCase kind, std::s
         question.detail = tr("The file was deleted or moved on disk. If you don't save, its text "
                              "will be lost.");
         break;
+    case CloseCase::FileUnreadable:
+        question.message = fill(tr("Save “{title}” before closing?"), {{"title", title}});
+        question.detail =
+            tr("The file can no longer be read. If you don't save, its text may be lost.");
+        break;
+    case CloseCase::StillSaving:
+        question.message = fill(tr("“{title}” is still being saved"), {{"title", title}});
+        question.detail = tr("The disk has not answered yet. If you don't wait, the changes may be "
+                             "lost.");
+        return question;
     }
-    if (undecided > 0 && kind != CloseCase::FileGone) {
+    if (undecided > 0 && kind != CloseCase::FileGone && kind != CloseCase::FileUnreadable) {
         question.detail += "\n" + undecided_line(undecided);
     }
     return question;

@@ -46,7 +46,7 @@ class EditorPage {
 public:
     // While a file loads, the buffer's signals are not passed on: the inserted text is not an
     // edit, and measuring the cursor column after every inserted block of a very long line would
-    // make the load slow. While it saves, the page cannot be edited.
+    // make the load slow. While it saves, what is typed or undone is an edit after the save.
     struct Callbacks {
         std::function<void()> close;            // the tab's close button or a middle click
         std::function<void(int)> scroll_tabs;   // mouse wheel over the tab: +1 or -1
@@ -55,7 +55,7 @@ public:
         std::function<void(int)> load_progress; // percent loaded, only when it changes
         // The load ended; runs last and may destroy this page. The error text when Failed.
         std::function<void(DocumentLoader::Outcome, const std::string&)> loaded;
-        std::function<void(int)> save_progress; // percent saved, only when it changes
+        std::function<void()> save_begun; // the writing begins
         // The save ended; runs last and may destroy this page. The error text when Failed.
         std::function<void(DocumentSaver::Outcome, const std::string&)> saved;
         // The text changed, or its format was marked as changed (mark_modified); not while a file
@@ -67,6 +67,8 @@ public:
         // An Undo came after a merge: the page knows its file as it did before the merge, so the
         // file is to be looked at.
         std::function<void()> undone_after_merge = {};
+        // The save is about to write the file in place (DocumentSaver::Callbacks::before_in_place).
+        std::function<void(std::function<void()> go_on)> at_risk = {};
     };
 
     // An empty, editable page with the classic scheme, line numbers and no word wrap. The text is
@@ -104,7 +106,13 @@ public:
     // new read of the file (F1). The page cannot be edited, and the text is outside the undo
     // history, until the load ends.
     void load(const std::string& path, TextEncoding encoding, const ScanResult& scan);
-    bool loading() const { return loader_ != nullptr; }
+    // The same for a file of at most kLargeFileBytes, done when this returns (the page's `loaded`
+    // has run), unless some of its bytes cannot be shown. The person may be typing when a file is
+    // loaded again by itself: while a load goes on GTK drops the keys, and the first letters were
+    // lost without a sign. In one go, which takes a tenth of a second for some megabytes, the keys
+    // wait for it and come into the new text.
+    void load_at_once(const std::string& path, TextEncoding encoding, const ScanResult& scan);
+    bool loading() const { return loader_ != nullptr || at_once_; }
 
     // After a successful load: editable unless read_only, the language guessed from path, the
     // cursor at the start and the buffer unmodified.
@@ -116,7 +124,8 @@ public:
     const LoadTimes& load_times() const { return load_times_; }
 
     // Starts saving the text to path (absolute) with format; Save As when path is not where the
-    // page's file is. The page cannot be edited until the file is written. The save ends when the
+    // page's file is. The text as it is now is written; what is typed meanwhile is an edit after
+    // the save. The save ends when the
     // file has been read back on a worker thread and compared with the text (core/saved_check.h):
     // Saved, with the stamp of the bytes read back as the new baseline; or NotKept or NotReadBack,
     // after which the document is edited, whatever Undo does, until a save goes well (LB-49).
@@ -124,18 +133,17 @@ public:
     // comes (Callbacks::read_back_late). Unless overwrite_changes is true, a save to the page's own
     // file first compares the file's time and size with the page's baseline (core/baseline.h); if
     // they differ the save ends with ChangedOnDisk and writes nothing (the caller asks Save
-    // Anyway). GtkSourceView's own check is never used: the saver always gets its ignore flag.
-    // A symbolic link stays one: the file it leads to is written. A save that Failed may have left
-    // the page's file cut short (one with hard links is written in place), so the file is looked at
-    // before the save ends: unless it is as it was, the document is edited, whatever Undo does, as
-    // after NotKept. The next save writes over a file that was cut short, and asks before it writes
-    // over what another program put there meanwhile. A text with a paragraph separator (U+2029) is
-    // not written at all: GtkSourceView writes other bytes in its place (LB-23).
+    // Anyway); the file is looked at once more just before the new one takes its place.
+    // A symbolic link stays one: the file it leads to is written. A save that Failed may have
+    // harmed the page's file where it is written in place (core/file_save.h), so the file is looked
+    // at before the save ends: unless it is as it was, the document is edited, whatever Undo does,
+    // as after NotKept. The next save writes over a file that was cut short, and asks before it
+    // writes over what another program put there meanwhile.
     void save(const std::string& path, const TextFormat& format, bool overwrite_changes);
 
     // True from the call of save() until its end, also while the file's time is being read and
     // while the file is read back.
-    bool saving() const { return saver_ != nullptr || checking_ || reading_back_; }
+    bool saving() const { return writing() || reading_back_; }
 
     // What reading the file back after the latest save found: Differs when it holds something else
     // than the text, Unreadable also while there is no answer yet. None before the first save,
@@ -161,6 +169,13 @@ public:
     void set_locked(bool locked);
     bool locked() const { return held_.holding(); }
 
+    // Until the save has written the file; then it is read back (saving() until the end).
+    bool writing() const { return saver_ != nullptr || checking_; }
+
+    // How many times a file was loaded into the page: a place in the text means nothing any more
+    // once this has changed.
+    unsigned loads() const { return loads_; }
+
     // True while the page loads, saves or is locked: the commands that write it are off.
     bool busy() const { return loading() || saving() || locked(); }
 
@@ -168,11 +183,10 @@ public:
     // plain text when nothing matches.
     void guess_language(const std::string& path);
 
-    // The text starts with U+FEFF, the byte-order mark as the text holds it.
-    bool starts_with_bom() const;
-
-    // Adds or removes the U+FEFF at the start, as one edit that Undo takes back.
-    void set_bom(bool bom);
+    // After a load: the format that the loaded bytes had in their encoding, and whether their line
+    // endings were mixed.
+    const TextFormat& loaded_format() const { return loading_format_; }
+    bool loaded_mixed() const { return loaded_mixed_; }
 
     // Marks the text as changed, so a new format reaches the file with the next save.
     void mark_modified();
@@ -180,7 +194,7 @@ public:
     // Replaces the text with the text of a recovery copy (UTF-8 without NUL; at most INT_MAX
     // bytes): one insert, outside the undo history, with the cursor at the start and the buffer
     // modified. It is not passed on as an edit, because the copy it came from still exists.
-    void restore_text(const std::string& text);
+    void restore_text(const std::string& copied);
 
     // The text is based on the file at path (absolute) as it was at mtime_us (microseconds since
     // the Unix epoch): a time-only baseline, which a recovered document has until its first save.
@@ -302,7 +316,8 @@ public:
     // Line, column, mode, tab width and language; the format fields are left to the caller.
     CursorStatus status() const;
 
-    // The whole text as the buffer holds it: UTF-8, a byte-order mark as U+FEFF.
+    // The whole text as the buffer holds it: UTF-8, every line ending an LF. The byte-order mark
+    // and the line ending of the file are the document's format, not its text (core/text_codec.h).
     std::string text() const;
 
     // The length of the text in characters (the buffer keeps the count, so this is cheap).
@@ -325,13 +340,15 @@ private:
 
     void look_at_indent(); // how the text is indented, for the Tab key
     void set_tab_key();
-    void begin_load(const std::string& path);
+    void begin_load(const std::string& path, const ScanResult& scan, TextEncoding encoding);
+    void take_format(const EditorText& read);
     DocumentLoader::Callbacks loader_callbacks();
     void on_loaded(DocumentLoader::Outcome outcome, const std::string& error);
     void on_saved(DocumentSaver::Outcome outcome, const std::string& error);
     void check_file(const std::string& path, const std::string& written, const TextFormat& format,
                     bool overwrite_changes);
-    void begin_save(const std::string& path, const std::string& written, const TextFormat& format);
+    void begin_save(const std::string& path, const std::string& written, const TextFormat& format,
+                    std::optional<Baseline> known);
     void read_file_back();
     void on_read_back(const std::string& path, const SavedCheck& check);
     void on_late_read_back(const std::string& path, const SavedCheck& check);
@@ -350,6 +367,7 @@ private:
     TextEdit change_text(const TextEdit& edit);
     void look_behind_merge();
     void leave_banner();
+    void drop_banner_answers();
     void begin_history();
     void end_history();
     void settle_modified();
@@ -377,6 +395,7 @@ private:
     gtkx::SignalConnection cursor_moved_;
     gtkx::SignalConnection overwrite_toggled_;
     gtkx::SignalConnection text_changed_;
+    gtkx::SignalConnection inserting_;
     gtkx::SignalConnection undoing_;
     gtkx::SignalConnection undone_;
     gtkx::SignalConnection redoing_;
@@ -384,6 +403,7 @@ private:
     gtkx::SignalConnection lock_keys_; // stops the Undo and Redo keys while the page is locked
     // load() is emptying the buffer, or restore_text() is filling it: that is not an edit.
     bool clearing_ = false;
+    bool at_once_ = false; // load_at_once() is at work
     // How the text is indented, if it is, and what Settings say for a text that is not.
     std::optional<IndentStyle> indented_with_;
     IndentStyle indent_with_ = IndentStyle::Spaces;
@@ -398,6 +418,7 @@ private:
     // Undo has come since the last save wrote the file.
     std::optional<Known> before_merge_;
     bool undone_since_written_ = false;
+    bool undone_while_saving_ = false; // an Undo since the save under way took the text
     std::uint64_t edits_ = 0;          // changes of the text, counted
     std::uint64_t edits_at_merge_ = 0; // as many when begin_merge() gave it
     // The places that a merge left open. They count only while merge_base_ is the text they name.
@@ -414,8 +435,13 @@ private:
     // While checked bytes load: the baseline they bring, set as baseline_ when the load ends well.
     std::optional<Baseline> loading_baseline_;
     TextFormat loading_format_; // and the format of the file then
+    bool loaded_mixed_ = false;
+    bool loaded_verbatim_ = false; // the text is the file's bytes
+    // The mode of the page's file when it was last read, for a save that finds it gone.
+    std::optional<mode_t> file_mode_;
     // save() is reading the file's time, before it starts the saver or after a save that failed.
     bool checking_ = false;
+    unsigned loads_ = 0;
     // The read back of a save: under way, its number (an answer with an older one is dropped), what
     // it found and its time limit.
     bool reading_back_ = false;
@@ -432,8 +458,11 @@ private:
     bool edited_while_writing_ = false;
     // Another format was chosen since the save that wrote the file last (mark_modified()).
     bool other_format_ = false;
+    bool format_during_save_ = false; // chosen since the save under way took its text
     // The format of the latest save, which the file is compared in.
     TextFormat saved_format_;
+    // The text of the save that is under way.
+    std::shared_ptr<const std::string> saving_text_;
     // set_locked(): the notifications held back while a job edits the buffer, and whether the
     // view was editable before the lock.
     HeldEvents held_;

@@ -22,8 +22,13 @@ namespace print_test {
 
 using vermilion::gtkx::ObjectPtr;
 
+// Starts GTK, with GTK's own print dialog: since 4.18 GTK takes the desktop portal's where one
+// runs, and that dialog belongs to another program, whose buttons no test can press.
 inline bool display() {
-    static const bool ready = gtk_init_check() != FALSE;
+    static const bool ready = [] {
+        g_setenv("GDK_DEBUG", "no-portals", TRUE);
+        return gtk_init_check() != FALSE;
+    }();
     return ready;
 }
 

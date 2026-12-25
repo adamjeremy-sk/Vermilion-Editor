@@ -35,6 +35,22 @@ PathLook look_at_path(const std::string& path) {
     return look_at_path_in(path, KernelView{});
 }
 
+std::optional<std::string> same_file_among(const std::string& path,
+                                           const std::vector<std::string>& others) {
+    struct stat wanted {};
+    if (::stat(path.c_str(), &wanted) != 0) {
+        return std::nullopt;
+    }
+    for (const std::string& other : others) {
+        struct stat st {};
+        if (::stat(other.c_str(), &st) == 0 && st.st_dev == wanted.st_dev &&
+            st.st_ino == wanted.st_ino) {
+            return other;
+        }
+    }
+    return std::nullopt;
+}
+
 PathLook look_at_path_in(const std::string& path, const KernelView& kernel) {
     struct stat st;
     if (::stat(path.c_str(), &st) != 0) {
@@ -75,12 +91,17 @@ Answer parse_answer(std::string_view text) {
     }
     // Translators: what is typed for Yes and for No, in small letters: the letter that the question
     // "Create it? (Y/n)" shows, and the word. The English ones are always understood too.
-    if (word.empty() || word == "y" || word == "yes" || word == tr_in("typed answer", "y") ||
-        word == tr_in("typed answer", "yes")) {
+    const auto is = [&word](const char* answer) {
+        // Typed without its accent too: si for sí, nao for não.
+        g_autofree char* plain = g_str_to_ascii(answer, "C");
+        return word == answer || (word == plain && word.find('?') == std::string::npos);
+    };
+    if (word.empty() || word == "y" || word == "yes" || is(tr_in("typed answer", "y")) ||
+        is(tr_in("typed answer", "yes"))) {
         return Answer::Yes;
     }
-    if (word == "n" || word == "no" || word == tr_in("typed answer", "n") ||
-        word == tr_in("typed answer", "no")) {
+    if (word == "n" || word == "no" || is(tr_in("typed answer", "n")) ||
+        is(tr_in("typed answer", "no"))) {
         return Answer::No;
     }
     return Answer::Ask;
@@ -105,6 +126,20 @@ std::string missing_no_terminal_message(const std::string& name) {
 std::string not_local_message(const std::string& name) {
     return fill(tr("Cannot open {file}: only files on this computer can be opened."),
                 {{"file", name}});
+}
+
+ArgumentFile argument_file(const std::string& name, std::string path) {
+    g_autofree char* shown = g_filename_display_name(name.c_str());
+    ArgumentFile argument;
+    argument.name = name.empty() ? "''" : shown;
+    g_autofree char* host = nullptr;
+    g_autofree char* local = g_filename_from_uri(name.c_str(), &host, nullptr);
+    const bool elsewhere = host != nullptr && g_ascii_strcasecmp(host, "localhost") != 0 &&
+                           g_ascii_strcasecmp(host, g_get_host_name()) != 0;
+    if (!path.empty() && !elsewhere) {
+        argument.path = std::move(path);
+    }
+    return argument;
 }
 
 OpenRequest make_open_request(const std::vector<ArgumentFile>& arguments,
@@ -134,7 +169,7 @@ OpenRequest make_open_request(const std::vector<ArgumentFile>& arguments,
             if (look.place) {
                 request.paths.push_back(path);
             } else {
-                request.missing.push_back(MissingFile{argument.name, path, request.paths.size()});
+                request.missing.push_back(MissingFile{argument.name, path});
             }
             break;
         case PathKind::Directory:
@@ -146,29 +181,6 @@ OpenRequest make_open_request(const std::vector<ArgumentFile>& arguments,
         }
     }
     return request;
-}
-
-std::vector<std::string> paths_to_open(const OpenRequest& request,
-                                       const std::vector<bool>& created) {
-    std::vector<std::string> result;
-    std::size_t next = 0;
-    auto handle = [&](std::size_t k) {
-        if (k < created.size() && created[k]) {
-            result.push_back(request.missing[k].path);
-        }
-    };
-    for (std::size_t i = 0; i < request.paths.size(); ++i) {
-        while (next < request.missing.size() && request.missing[next].position <= i) {
-            handle(next);
-            ++next;
-        }
-        result.push_back(request.paths[i]);
-    }
-    while (next < request.missing.size()) {
-        handle(next);
-        ++next;
-    }
-    return result;
 }
 
 } // namespace vermilion

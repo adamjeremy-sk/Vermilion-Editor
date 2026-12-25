@@ -6,12 +6,16 @@
 #include "ui/editor_page.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <memory>
 #include <optional>
+#include <string_view>
 #include <utility>
 
 #include "core/diff_source.h"
+#include "core/text_codec.h"
 #include "ui/editor_text_view.h"
 #include "ui/gtkx/string.h"
 #include "ui/source_language.h"
@@ -19,8 +23,6 @@
 namespace vermilion::ui {
 
 namespace {
-
-constexpr gunichar kByteOrderMark = 0xFEFF;
 
 // The keys that run Undo or Redo in the text view: Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z.
 bool is_undo_or_redo_key(guint keyval, GdkModifierType state) {
@@ -90,8 +92,8 @@ EditorPage::EditorPage(Callbacks callbacks)
                 return; // end_history() settles the flag and tells of it
             }
             const bool modified = gtk_text_buffer_get_modified(text) != FALSE;
-            if (reading_back_ && modified && !modified_before_save_) {
-                // Typed while the file is read back: the tab and a quit know at once.
+            if (saving() && modified && !modified_before_save_) {
+                // Typed while the file is written or read back: the tab and a quit know at once.
                 modified_before_save_ = true;
                 callbacks_.modified(true);
                 return;
@@ -102,12 +104,26 @@ EditorPage::EditorPage(Callbacks callbacks)
             callbacks_.modified(modified);
         });
     text_changed_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "changed", [this](GtkTextBuffer*) {
-        edited_while_writing_ = edited_while_writing_ || saver_ != nullptr || checking_;
+        edited_while_writing_ = edited_while_writing_ || writing();
         ++edits_;
         if (!loading() && !clearing_ && !held_.hold_edited() && !in_history_.hold_edited()) {
             callbacks_.edited();
         }
     });
+    // The text has LF alone (core/text_codec.h), so what is pasted or dropped from another program
+    // gets it too. The insert goes on with the same place, which GTK moves behind the text.
+    inserting_ = gtkx::connect<void(GtkTextBuffer*, GtkTextIter*, const char*, int)>(
+        buffer_, "insert-text",
+        [](GtkTextBuffer* buffer, GtkTextIter* place, const char* text, int length) {
+            const std::string_view given(text, length < 0 ? std::strlen(text)
+                                                          : static_cast<std::size_t>(length));
+            if (given.find('\r') == std::string_view::npos) {
+                return;
+            }
+            const std::string clean = lf_endings(given);
+            g_signal_stop_emission_by_name(buffer, "insert-text");
+            gtk_text_buffer_insert(buffer, place, clean.data(), static_cast<int>(clean.size()));
+        });
     cursor_moved_ = gtkx::connect<void(GObject*, GParamSpec*)>(
         buffer_, "notify::cursor-position", [this](GObject*, GParamSpec*) {
             if (!loading() && !held_.hold_cursor() && !in_history_.hold_cursor()) {
@@ -124,6 +140,7 @@ EditorPage::EditorPage(Callbacks callbacks)
                                                    [this](GtkTextBuffer*) { begin_history(); });
     undone_ = gtkx::connect_after<void(GtkTextBuffer*)>(buffer_, "undo", [this](GtkTextBuffer*) {
         undone_since_written_ = true;
+        undone_while_saving_ = undone_while_saving_ || saving();
         look_behind_merge();
         end_history();
     });
@@ -131,20 +148,16 @@ EditorPage::EditorPage(Callbacks callbacks)
                                                    [this](GtkTextBuffer*) { begin_history(); });
     redone_ = gtkx::connect_after<void(GtkTextBuffer*)>(buffer_, "redo",
                                                         [this](GtkTextBuffer*) { end_history(); });
-    // While the page writes its file, or a Replace All job runs (the page is locked), the view's
-    // own Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z must do nothing: the window's Undo and Redo actions are
-    // greyed out then, so the keys fall through to the view's built-in bindings, which undid the
-    // job's edits while it was still replacing (Adam's hands-on test, 2026-11-17). The controller
-    // belongs to the view; it runs in the capture phase, before the view's own bindings.
+    // While a Replace All job runs (the page is locked), the view's own Ctrl+Z, Ctrl+Y and
+    // Ctrl+Shift+Z must do nothing: the window's Undo and Redo are greyed out then, so the keys
+    // reach the view's bindings, which undid the job's edits (Adam's hands-on test, 2026-11-17).
+    // During a save they work, as an edit after it.
     GtkEventController* lock_keys = gtk_event_controller_key_new();
     gtk_event_controller_set_propagation_phase(lock_keys, GTK_PHASE_CAPTURE);
     lock_keys_ = gtkx::connect<gboolean(GtkEventControllerKey*, guint, guint, GdkModifierType)>(
         lock_keys, "key-pressed",
         [this](GtkEventControllerKey*, guint keyval, guint, GdkModifierType state) -> gboolean {
-            return ((held_.holding() || saver_ != nullptr || checking_) &&
-                    is_undo_or_redo_key(keyval, state))
-                       ? TRUE
-                       : FALSE;
+            return (held_.holding() && is_undo_or_redo_key(keyval, state)) ? TRUE : FALSE;
         });
     gtk_widget_add_controller(view, lock_keys);
     // The default look (editor_page_look.cpp), until the tabs give this page the wanted one.
@@ -171,13 +184,19 @@ void EditorPage::show_banner(BannerOffer offer) {
     banner_->show(offer.text, offer.primary, offer.secondary, offer.third, offer.merge);
 }
 
-void EditorPage::hide_banner() {
-    leave_banner();
-    banner_->hide();
+void EditorPage::drop_banner_answers() {
     banner_primary_ = nullptr;
     banner_secondary_ = nullptr;
     banner_third_ = nullptr;
     banner_merge_ = nullptr;
+}
+
+void EditorPage::hide_banner() {
+    leave_banner();
+    if (!loading() && !banner_->leaving()) { // or else on_loaded() hides it
+        banner_->hide();
+    }
+    drop_banner_answers();
 }
 
 bool EditorPage::banner_visible() const {
@@ -196,61 +215,6 @@ bool EditorPage::contains_close_button(GtkWidget* widget) const {
     return label_->contains_close_button(widget);
 }
 
-// The baseline of the checked bytes waits for the end of the load: a load that fails leaves the
-// page without one.
-void EditorPage::load(const std::string& path, TextEncoding encoding, const ScanResult& scan) {
-    begin_load(path);
-    loading_baseline_ = Baseline{path, file_stamp(scan)};
-    loading_format_ = scan.format;
-    loading_format_.encoding = encoding;
-    loader_ = std::make_unique<DocumentLoader>(buffer_, file_.get(), scan.bytes, encoding,
-                                               loader_callbacks());
-}
-
-// Full references from _new (not floating); the source file stays with the page for saving.
-void EditorPage::begin_load(const std::string& path) {
-    load_times_ = LoadTimes{};
-    load_times_.started_us = g_get_monotonic_time();
-    hide_banner();
-    file_ = gtkx::ObjectPtr<GtkSourceFile>::adopt(gtk_source_file_new());
-    auto location = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(path.c_str()));
-    gtk_source_file_set_location(file_.get(), location.get());
-    baseline_.reset();
-    forget_read_back();
-    in_no_file_ = false;
-    file_text_.reset();
-    set_merge_base(FileText{});
-    before_merge_.reset();
-    loading_baseline_.reset();
-    gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), FALSE);
-    gtk_text_buffer_begin_irreversible_action(GTK_TEXT_BUFFER(buffer_));
-    clearing_ = true;
-    gtk_text_buffer_set_text(GTK_TEXT_BUFFER(buffer_), "", 0);
-    clearing_ = false;
-}
-
-DocumentLoader::Callbacks EditorPage::loader_callbacks() {
-    return DocumentLoader::Callbacks{
-        [this](int percent) { callbacks_.load_progress(percent); },
-        [this](DocumentLoader::Outcome outcome, const std::string& error) {
-            on_loaded(outcome, error);
-        }};
-}
-
-// The language is set only now: setting it before the load makes large files load many times
-// slower.
-void EditorPage::finish_load(const std::string& path, bool read_only) {
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
-    gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), read_only ? FALSE : TRUE);
-    const gint64 language_started = g_get_monotonic_time();
-    guess_language(path);
-    load_times_.language_us = g_get_monotonic_time() - language_started;
-    GtkTextIter start;
-    gtk_text_buffer_get_start_iter(text, &start);
-    gtk_text_buffer_place_cursor(text, &start);
-    gtk_text_buffer_set_modified(text, FALSE);
-}
-
 // The language from the file's name, as the diff panes guess it (amendment A16); null (no match)
 // means plain text.
 void EditorPage::guess_language(const std::string& path) {
@@ -258,33 +222,10 @@ void EditorPage::guess_language(const std::string& path) {
     look_at_indent();
 }
 
-bool EditorPage::starts_with_bom() const {
-    GtkTextIter start;
-    gtk_text_buffer_get_start_iter(GTK_TEXT_BUFFER(buffer_), &start);
-    return gtk_text_iter_get_char(&start) == kByteOrderMark;
-}
-
-void EditorPage::set_bom(bool bom) {
-    if (bom == starts_with_bom()) {
-        return;
-    }
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
-    GtkTextIter start;
-    gtk_text_buffer_get_start_iter(text, &start);
-    gtk_text_buffer_begin_user_action(text);
-    if (bom) {
-        gtk_text_buffer_insert(text, &start, "\uFEFF", -1);
-    } else {
-        GtkTextIter after = start;
-        gtk_text_iter_forward_char(&after);
-        gtk_text_buffer_delete(text, &start, &after);
-    }
-    gtk_text_buffer_end_user_action(text);
-}
-
 void EditorPage::mark_modified() {
     file_text_.reset(); // the text may be the file's, but the next save has something to write
     other_format_ = true;
+    format_during_save_ = true;
     gtk_text_buffer_set_modified(GTK_TEXT_BUFFER(buffer_), TRUE);
     if (!loading()) {
         callbacks_.edited();
@@ -293,8 +234,9 @@ void EditorPage::mark_modified() {
 
 // One insert: GtkSourceView's undo history stays empty, so Undo cannot take the text away. The
 // insert is not an edit (clearing_), but the buffer's modified flag is set whatever the text.
-void EditorPage::restore_text(const std::string& text) {
+void EditorPage::restore_text(const std::string& copied) {
     GtkTextBuffer* buffer = GTK_TEXT_BUFFER(buffer_);
+    const std::string text = lf_endings(copied);
     clearing_ = true;
     gtk_text_buffer_begin_irreversible_action(buffer);
     gtk_text_buffer_set_text(buffer, text.c_str(), static_cast<int>(text.size()));
@@ -448,31 +390,6 @@ std::string EditorPage::text() const {
 std::uint64_t EditorPage::char_count() const {
     int count = gtk_text_buffer_get_char_count(GTK_TEXT_BUFFER(buffer_));
     return count > 0 ? static_cast<std::uint64_t>(count) : 0;
-}
-
-// Runs from the loader's own callback, which allows destroying the loader here. A load of checked
-// bytes that ended well brings its baseline. The page's callback runs last, because it may destroy
-// the page.
-void EditorPage::on_loaded(DocumentLoader::Outcome outcome, const std::string& error) {
-    load_times_.read_us = g_get_monotonic_time() - load_times_.started_us;
-    gtk_text_buffer_end_irreversible_action(GTK_TEXT_BUFFER(buffer_));
-    loader_.reset();
-    if (outcome != DocumentLoader::Outcome::Failed && loading_baseline_) {
-        baseline_ = std::move(loading_baseline_);
-        // The bytes of a UTF-8 file are the bytes of its text, and their hash is known already.
-        const bool as_bytes = outcome == DocumentLoader::Outcome::Loaded &&
-                              loading_format_.encoding == TextEncoding::Utf8;
-        file_text_ = as_bytes ? TextMark{gtk_text_buffer_get_char_count(GTK_TEXT_BUFFER(buffer_)),
-                                         baseline_->stamp.hash.value_or(0)}
-                              : text_mark();
-        // A text of more characters has more bytes still, and set_merge_base() would drop it.
-        if (outcome == DocumentLoader::Outcome::Loaded && char_count() <= kDiffMaxBytes) {
-            set_merge_base(FileText{std::make_shared<const std::string>(text()), loading_format_});
-        }
-    }
-    loading_baseline_.reset();
-    std::function<void(DocumentLoader::Outcome, const std::string&)> loaded = callbacks_.loaded;
-    loaded(outcome, error);
 }
 
 } // namespace vermilion::ui

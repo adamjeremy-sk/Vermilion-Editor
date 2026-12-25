@@ -2,8 +2,8 @@
 
 ## Opening files from a terminal
 `vermilion file1 file2 ...` starts the editor and opens every file in a separate tab, in the order given. A relative
-name is resolved from the directory in which the command was typed, and a file that is already open merely becomes the
-active tab. Without a name, `vermilion` starts as On start in Settings specifies, with a blank page or with the tabs
+name is resolved from the directory in which the command was typed, and a file that is already open under
+that name merely becomes the active tab. Without a name, `vermilion` starts as On start in Settings specifies, with a blank page or with the tabs
 of the previous quit (see [The window and tabs](window-and-tabs.md)), and files named on the command line open instead
 of those tabs. Every file that opens moves to the top of File → Open Recent (see [Opening and saving
 files](open-and-save.md)).
@@ -14,14 +14,16 @@ document is replaced by the first file that opens, whereas text that you have ty
 ## Files that do not exist
 For every name that does not exist, the terminal asks `'name' does not exist. Create it? (Y/n)`: Y, yes or simply
 Enter creates an empty file and opens it, n or no skips the name, and any other answer repeats the question. The
-editor remains usable while a question waits in the terminal, and Ctrl+C in that terminal ends only that command, not
-the running editor.
+command itself asks, before it passes anything to the editor, so an editor that is already running remains usable, and
+Ctrl+C ends only that command. When no name is left to open, the command ends without opening a window. Where the name
+is a link whose file has gone, that file is created.
 
-When there is no terminal to ask (the command was started from a launcher, or its input is redirected), nothing is
-created, and the status bar reports "name does not exist".
+When there is no terminal to ask (the command was started from a launcher or in the background, or its input or output
+is redirected), nothing is created, and the status bar reports "name does not exist". Nothing is asked without a
+display either, because no window can open there.
 
-A name whose directory does not exist cannot be created: the terminal and the status bar report "Could not create
-name" and give the reason. A name on a network share that does not answer within half a second is not asked about
+A name whose directory does not exist cannot be created: the terminal reports "Could not create name" and gives the
+reason, and the command ends with exit status 1 when no other name is left. A name on a network share that does not answer within half a second is not asked about
 either: the other files open, and that one follows when the share answers, or is reported as missing then.
 
 ## What is refused
@@ -55,19 +57,20 @@ which the command was typed.
   have examined the files, and every comparison appears in the same window.
 
 ## Your default program for text files
-`vermilion --make-default` records the programs that you previously chose for 33 types of text and source files and
+`vermilion --make-default` records the programs that you previously chose for 34 types of text and source files and
 then makes Vermilion your default program for all of them: plain text, empty files, C, C++, Python, shell scripts,
 Markdown, JSON, YAML, TOML, CMake, makefiles, logs, patches, Java, C#, Go, Rust, JavaScript, CSS, Perl, Ruby, Lua, PHP,
 SQL, XML, Meson, systemd units, README and ChangeLog files. It reports the number of types for which Vermilion has
 become the default, which is lower when a desktop-specific setting keeps a type with another program.
 
-`vermilion --revert-default` restores the recorded programs for the types that still open in Vermilion, wherever those
-programs are still installed, gives the remaining such types back to the system's default and empties the record, so
-that a later `--make-default` records your choices again. Both options change only your own choices, in
+`vermilion --revert-default` restores the recorded programs, with the alternatives that you had listed after them, for
+the types that still open in Vermilion, wherever those programs are still installed, gives the remaining such types
+back to the system's default and empties the record, so that a later `--make-default` records your choices again. Both options change only your own choices, in
 `~/.config/mimeapps.list`, and whenever they change something they end with "A file manager that is already open may
 need a restart to see the change.", because a file manager reads the default programs only once, when it starts.
-Everything else in that file stays as it was: its permissions, its comments, the settings of other programs and, when
-the file is a link to a copy kept elsewhere, the link. When the file cannot be read as a list of default programs,
+The settings of other programs, the comments, the permissions and, when the file is a link to a copy kept elsewhere,
+the link all stay, but the file is written anew, so blanks around `=`, Windows line endings and a group that occurs
+twice do not survive. When the file cannot be read as a list of default programs,
 `--make-default` reports an error and changes nothing.
 
 ## Options

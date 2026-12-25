@@ -83,6 +83,10 @@ public:
         std::function<void()> close_blank;
         // Adds the document in a new tab, makes it active and returns its id.
         std::function<Added(Document)> add_document;
+        // The window's RecoveryController::claim: the copy is this program's from now on. The id it
+        // has now, or an empty text when another program was first. May be left empty: the copy
+        // keeps its id.
+        std::function<std::string(const std::string& recovery_id)> claim;
         // The window's RecoveryController::adopt: the document now owns the copy with this id.
         // False when the copy was not taken over, so it stays on disk.
         std::function<bool(DocumentId, const std::string& recovery_id,

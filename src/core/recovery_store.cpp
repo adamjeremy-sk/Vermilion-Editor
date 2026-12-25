@@ -8,6 +8,7 @@
 #include <glib.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -16,6 +17,7 @@
 
 #include "core/editor_program.h"
 #include "core/recovery_folder.h"
+#include "core/recovery_run.h"
 #include "core/translate.h"
 
 namespace vermilion {
@@ -125,7 +127,11 @@ Status RecoveryStore::write(std::string_view id, RecoveryHeader header,
     if (!folder.is_ok()) {
         return Status::err(folder.error());
     }
-    return folder.value().write(file_name(id), kRecoveryTempPrefix, *head, text);
+    std::string prefix(kRecoveryTempPrefix);
+    if (const std::string_view owner = recovery_owner(id); !owner.empty()) {
+        prefix += std::string(owner) + "-";
+    }
+    return folder.value().write(file_name(id), prefix, *head, text);
 }
 
 Result<std::vector<std::string>> RecoveryStore::list() const {
@@ -201,6 +207,30 @@ Status RecoveryStore::remove(std::string_view id) const {
     return folder.value() ? folder.value()->remove(file_name(id)) : ok_status();
 }
 
+RecoveryStore::Renamed RecoveryStore::rename(std::string_view id, std::string_view to) const {
+    if (path_of(id).empty() || path_of(to).empty()) {
+        return Renamed::Failed;
+    }
+    const auto folder = RecoveryFolder::open(folder_);
+    if (!folder.is_ok()) {
+        return Renamed::Failed;
+    }
+    if (folder.value() && folder.value()->rename(file_name(id), file_name(to))) {
+        return Renamed::Yes;
+    }
+    return !folder.value() || errno == ENOENT ? Renamed::Gone : Renamed::Failed;
+}
+
+bool RecoveryStore::in_use(std::string_view id) const {
+    const std::string_view owner = recovery_owner(id);
+    if (folder_.empty() || owner.empty()) {
+        return false;
+    }
+    const auto folder = RecoveryFolder::open(folder_);
+    return folder.is_ok() && folder.value() &&
+           folder.value()->is_locked(std::string(kRecoveryRunPrefix) + std::string(owner));
+}
+
 std::size_t RecoveryStore::remove_leftovers() const {
     if (folder_.empty()) {
         return 0;
@@ -215,10 +245,15 @@ std::size_t RecoveryStore::remove_leftovers() const {
     }
     std::size_t deleted = 0;
     for (const RecoveryEntry& entry : listed.value()) {
-        if (entry.directory || !starts_with(entry.name, kRecoveryTempPrefix)) {
+        const std::string_view name = entry.name;
+        const bool temporary = starts_with(name, kRecoveryTempPrefix);
+        const bool mark = starts_with(name, kRecoveryRunPrefix);
+        if (entry.directory || (!temporary && !mark) ||
+            (temporary && in_use(name.substr(kRecoveryTempPrefix.size())))) {
             continue;
         }
-        if (folder.value()->remove(entry.name).is_ok()) {
+        if (mark ? folder.value()->remove_unlocked(entry.name)
+                 : folder.value()->remove(entry.name).is_ok()) {
             ++deleted;
         }
     }
