@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 # Pages: publishes the website to GitHub Pages: a copy of website/ without the Markdown of the blog
-# and the guides and without the translations (website/blog/, website/guides/, website/translations/),
-# the pages of the manual, changelog, contributing guide, blog and guides made from their Markdown by
+# and without the translations (website/blog/, website/translations/),
+# the pages of the manual, changelog, contributing guide and blog made from their Markdown by
 # tools/site_docs.py, which also splits the news page into pages, writes the translated pages (with
 # tools/site_languages.py) and the sitemap, and the sizes of the release's files that its download
 # table names filled in by tools/site_sizes.sh.
@@ -36,9 +36,9 @@ jobs:
           fetch-depth: 0
       - name: Install the Markdown converter
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-markdown-it
-      - name: Copy the site, without the blog's and the guides' Markdown and the translations
-        run: cp -r website _site && rm -rf _site/blog _site/guides _site/translations
-      - name: Make the documentation's, the blog's and the guides' pages
+      - name: Copy the site, without the blog's Markdown and the translations
+        run: cp -r website _site && rm -rf _site/blog _site/translations
+      - name: Make the documentation's and the blog's pages
         run: python3 tools/site_docs.py . _site
       - name: Fill in the sizes of the release's files
         env:
