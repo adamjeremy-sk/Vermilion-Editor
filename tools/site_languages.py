@@ -396,7 +396,7 @@ def texts_of(root):
     with tempfile.TemporaryDirectory() as folder:
         site = os.path.join(folder, "site")
         shutil.copytree(os.path.join(root, "website"), site,
-                        ignore=shutil.ignore_patterns("blog", "guides", "translations"))
+                        ignore=shutil.ignore_patterns("blog", "translations"))
         build = subprocess.run([sys.executable, os.path.join(root, "tools", "site_docs.py"), root,
                                 site], env=dict(os.environ, SITE_ENGLISH_ONLY="1"),
                                stdout=subprocess.PIPE, universal_newlines=True)
