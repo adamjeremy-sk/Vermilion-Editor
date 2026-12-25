@@ -3,6 +3,7 @@
 // Builds the texts of the start-up question about a recovery copy and judges its file's time.
 
 #include "core/recovery_question.h"
+#include "core/shown_name.h"
 
 #include <glib.h>
 
@@ -25,9 +26,7 @@ std::optional<std::string> recovery_path(const RecoveryHeader& header) {
 
 std::string recovery_name(const RecoveryHeader& header) {
     if (auto path = recovery_path(header); path.has_value()) {
-        g_autofree char* base = g_path_get_basename(path->c_str());
-        g_autofree char* display = g_filename_display_name(base);
-        return std::string(display);
+        return shown_basename(*path);
     }
     if (header.title.has_value()) {
         return header.title.value();
@@ -106,8 +105,7 @@ RecoveryQuestion recovery_question(const RecoveryItem& item, std::size_t number,
     }
     std::string file = header.uri.value();
     if (auto path = recovery_path(header); path.has_value()) {
-        g_autofree char* display = g_filename_display_name(path->c_str());
-        file = display;
+        file = shown_path(*path);
     }
     question.detail += "\n" + fill(tr("File: {path}"), {{"path", file}}) + "\n";
     switch (state) {

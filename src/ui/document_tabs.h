@@ -207,7 +207,7 @@ private:
     void on_edited(DocumentId id);
     void on_load_progress(DocumentId id, int percent);
     void on_loaded(DocumentId id, DocumentLoader::Outcome outcome, const std::string& error);
-    void on_save_progress(DocumentId id, int percent);
+    void on_save_begun(DocumentId id);
     void on_saved(DocumentId id, DocumentSaver::Outcome outcome, const std::string& error);
     void on_read_back_late(DocumentId id);
     void report_baseline(DocumentId id);

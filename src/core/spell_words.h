@@ -25,9 +25,14 @@ inline bool operator==(const SpellWord& a, const SpellWord& b) {
     return a.begin == b.begin && a.end == b.end;
 }
 
+// A run of more bytes is no word but data, such as a protein sequence. Looked up and underlined it
+// stopped the window for seconds at every key.
+inline constexpr std::size_t kLongestWord = 300;
+
 // The words of `text` (UTF-8) to check, in their order (LB-34, decision 3).
 // - A word is a run of letters (a combining mark after a letter belongs to it), with an apostrophe
 //   (' or U+2019) kept inside when a letter stands on each side of it; anything else ends a word.
+//   One of more than kLongestWord bytes is skipped.
 // - Both rules skip: an escape (a backslash and the character after it, and after \x, \u or \U
 //   the hexadecimal digits that follow); a piece (the text between two blanks) that holds a / (a
 //   path, and so every URL with a scheme, which holds ://); a piece with an @ that has a letter or

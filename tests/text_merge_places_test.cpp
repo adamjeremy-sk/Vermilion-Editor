@@ -266,4 +266,20 @@ TEST(MergePlaces, WhatHoldsForAnyThreeTexts) {
     EXPECT_GT(places, 5000u);
 }
 
+// A place of a merge can name the last line of the file's text while the document goes on below:
+// two lines became one.
+TEST(DiffChoice, ALeftTextWithoutAFinalLineEndAboveMoreLines) {
+    const std::string left = "a\nbTHEIRS";
+    const std::string right = "a\nbMINE\nextra";
+    DiffChange change;
+    change.a_begin = 1;
+    change.a_end = 2;
+    change.b_begin = 1;
+    change.b_end = 2;
+    EXPECT_EQ(applied(right, {choice_edit(left, right, change, DiffChoice::UseLeft)}),
+              "a\nbTHEIRS\nextra");
+    EXPECT_EQ(applied(right, {choice_edit(left, right, change, DiffChoice::UseBoth)}),
+              "a\nbMINE\nbTHEIRS\nextra");
+}
+
 } // namespace

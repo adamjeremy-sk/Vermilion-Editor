@@ -19,6 +19,7 @@
 #include "core/document_list.h"
 #include "core/recovery_schedule.h"
 #include "core/recovery_store.h"
+#include "core/save_watch.h"
 #include "recovery_test_clock.h"
 #include "ui/recovery_controller.h"
 
@@ -365,6 +366,30 @@ TEST_F(RecoveryControllerTest, StopsEveryTimerItHasStarted) {
 TEST_F(RecoveryControllerTest, NeverCopiesADocumentClosedBeforeItsCopy) {
     ASSERT_TRUE(seen().ready);
     EXPECT_EQ(seen().closed_takes, 0);
+}
+
+// The window closes while a file is still being written in place: the copy stays, and stays this
+// program's, until the file is whole.
+TEST(RecoveryControllerEnd, KeepsTheCopiesUntilTheLastSaveHasEnded) {
+    g_autofree char* root = g_dir_make_tmp("vermilion-controller-XXXXXX", nullptr);
+    ASSERT_NE(root, nullptr);
+    recovery_test::TestClock clock;
+    Session session(root, clock);
+    const DocumentId id = session.add_untitled("alpha");
+    bool copied = false;
+    session.controller->document_at_risk(id, [&copied] { copied = true; });
+    ASSERT_TRUE(clock.run_until([&copied] { return copied; }));
+    const RecoveryStore store(root, "light");
+    {
+        const vermilion::SaveUnderWay save;
+        session.controller.reset();
+        const std::vector<std::string> ids = store.list().value();
+        ASSERT_EQ(ids.size(), 1u);
+        EXPECT_TRUE(store.in_use(ids.front()));
+    }
+    EXPECT_TRUE(std::filesystem::is_empty(store.folder())); // the copy, and the mark after it
+    std::error_code ignored;
+    std::filesystem::remove_all(root, ignored);
 }
 
 } // namespace

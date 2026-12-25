@@ -39,6 +39,14 @@ std::string match_count_message(int position, int count) {
     return counted(tr_count("{count} match", "{count} matches", total), total);
 }
 
+std::string replace_selection_gone_message() {
+    return tr("Nothing was replaced: the text that was selected is gone");
+}
+
+std::string places_only_message() {
+    return tr("Only places without text: for Replace All");
+}
+
 std::string wrapped_message(bool forward) {
     return forward ? tr("Wrapped to the top") : tr("Wrapped to the bottom");
 }

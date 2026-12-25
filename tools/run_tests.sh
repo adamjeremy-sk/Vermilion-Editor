@@ -48,8 +48,8 @@ if [ "$#" -gt 1 ] || [ "$folder" != "${folder#-}" ]; then
   printf 'usage: run_tests.sh [--all] [BUILD_DIR]\n'
   exit 2
 fi
-source=$(cd "$(dirname "$0")/.." && pwd -P) || exit 2
-build=$(cd "$folder" 2>/dev/null && pwd -P) || {
+source=$(CDPATH='' cd "$(dirname "$0")/.." && pwd -P) || exit 2
+build=$(CDPATH='' cd "$folder" 2>/dev/null && pwd -P) || {
   printf 'run_tests: no build folder %s\n' "$folder"
   exit 2
 }

@@ -118,12 +118,16 @@ TEST_F(UndoTest, AnotherFormatIsNotUndoneByAnUndo) {
 }
 
 // Chosen while the save before is still read back: the file has the old format.
-TEST_F(UndoTest, AFormatChosenDuringTheReadBackIsNotTakenForSaved) {
+class FormatDuringSaveTest : public UndoTest, public ::testing::WithParamInterface<bool> {};
+INSTANTIATE_TEST_SUITE_P(BeforeAndAfterTheWriting, FormatDuringSaveTest, ::testing::Bool());
+
+TEST_P(FormatDuringSaveTest, AFormatChosenDuringASaveIsNotTakenForSaved) {
+    const bool written = GetParam();
     answer_slowly(5000, go_);
     saves_->save(id_);
-    ASSERT_TRUE(pump_until([this] {
-        return gtk_text_view_get_editable(GTK_TEXT_VIEW(tabs_->editor(id_)->view())) != FALSE;
-    }));
+    if (written) {
+        spin(100);
+    }
     tabs_->editor(id_)->mark_modified();
     *go_ = true;
     ASSERT_TRUE(pump_until([this] { return !tabs_->editor(id_)->saving(); }));

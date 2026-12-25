@@ -8,6 +8,7 @@
 
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <system_error>
 
@@ -27,7 +28,12 @@ TEST_F(StartLanguageTest, TheFolderBesideTheProgramIsTaken) {
     EXPECT_NE(translations_folder(program), root_ + "/opt/share/locale") << "there is none yet";
     EXPECT_FALSE(translations_folder(program).empty());
     EXPECT_FALSE(translations_folder("").empty()); // the program's own path is not known
-    std::filesystem::create_directories(root_ + "/opt/share/locale", ec);
+    // Other programs keep theirs there too.
+    std::filesystem::create_directories(root_ + "/opt/share/locale/de/LC_MESSAGES", ec);
+    EXPECT_NE(translations_folder(program), root_ + "/opt/share/locale")
+        << "none is this program's";
+    std::ofstream(root_ + "/opt/share/locale/de/LC_MESSAGES/" + translation_domain() + ".mo")
+        << "x";
     EXPECT_EQ(translations_folder(program), root_ + "/opt/share/locale");
 }
 

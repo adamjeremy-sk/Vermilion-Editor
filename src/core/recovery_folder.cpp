@@ -8,10 +8,12 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <glib.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 #include <cerrno>
+#include <cstdio>
 #include <memory>
 #include <utility>
 
@@ -23,6 +25,8 @@ namespace {
 
 constexpr int kFolderFlags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC;
 constexpr int kTempTries = 100;
+constexpr int kLockTries = 5;
+constexpr gulong kLockPauseUs = 2000;
 
 Error errno_error(const char* what) {
     return Error{std::string(what) + ": " + g_strerror(errno)};
@@ -263,6 +267,66 @@ Status RecoveryFolder::write(const std::string& name, std::string_view temp_pref
         ::unlinkat(fd_, temp.c_str(), 0);
     }
     return status;
+}
+
+bool RecoveryFolder::rename(const std::string& name, const std::string& to) const {
+    return ::renameat2(fd_, name.c_str(), fd_, to.c_str(), RENAME_NOREPLACE) == 0 ||
+           // A file system without that flag: the new name is a random one.
+           ((errno == EINVAL || errno == ENOSYS) &&
+            ::renameat(fd_, name.c_str(), fd_, to.c_str()) == 0);
+}
+
+// Another program that looks whether the file is a leftover holds its lock for a moment, and can
+// delete it before it is locked here: then a new one is made.
+int RecoveryFolder::make_locked(const std::string& name) const {
+    for (int i = 0; i < kTempTries; ++i) {
+        Fd file(::openat(fd_, name.c_str(), O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK,
+                         0600));
+        if (file.value() < 0) {
+            return -1;
+        }
+        if (::flock(file.value(), LOCK_EX | LOCK_NB) != 0) {
+            if (errno != EWOULDBLOCK) {
+                return -1;
+            }
+            g_usleep(kLockPauseUs);
+        } else if (leads_to(name, file.value())) {
+            return file.release();
+        }
+    }
+    return -1;
+}
+
+bool RecoveryFolder::leads_to(const std::string& name, int file) const {
+    struct stat own {};
+    struct stat now {};
+    return ::fstat(file, &own) == 0 &&
+           ::fstatat(fd_, name.c_str(), &now, AT_SYMLINK_NOFOLLOW) == 0 &&
+           own.st_dev == now.st_dev && own.st_ino == now.st_ino;
+}
+
+// One that only looks lets go at once, so a lock that stays is a program's own.
+bool RecoveryFolder::is_locked(const std::string& name) const {
+    const Fd file(::openat(fd_, name.c_str(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK));
+    if (file.value() < 0) {
+        return false;
+    }
+    for (int i = 0; i < kLockTries; ++i) {
+        if (::flock(file.value(), LOCK_SH | LOCK_NB) == 0 || errno != EWOULDBLOCK) {
+            return false;
+        }
+        g_usleep(kLockPauseUs);
+    }
+    return true;
+}
+
+// Deleted while it is locked here, so that no program can lock it in between and keep a file
+// without a name.
+bool RecoveryFolder::remove_unlocked(const std::string& name) const {
+    // For writing: NFS makes such a lock only on a file that is open for it.
+    const Fd file(::openat(fd_, name.c_str(), O_RDWR | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK));
+    return file.value() >= 0 && ::flock(file.value(), LOCK_EX | LOCK_NB) == 0 &&
+           leads_to(name, file.value()) && ::unlinkat(fd_, name.c_str(), 0) == 0;
 }
 
 Status RecoveryFolder::remove(const std::string& name) const {

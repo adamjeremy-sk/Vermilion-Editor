@@ -309,3 +309,39 @@ TEST_F(ReadBackTest, NothingIsReloadedOverAWrongSave) {
     ASSERT_TRUE(pump_until([this] { return tabs_->editor(id_)->banner_visible(); }));
     EXPECT_EQ(tabs_->editor(id_)->text(), "two\none\n");
 }
+
+// The question at a quit about a save that has not ended offers to wait, and the wait ends well.
+TEST_F(ReadBackTest, AQuitCanWaitLongerForASave) {
+    keep_right();
+    answer_slowly(5000, go_);
+    bool quit = false;
+    saves_->save(id_);
+    saves_->ask_before_quit([&quit] { quit = true; });
+    press("Wait");
+    spin(200);
+    EXPECT_FALSE(quit);
+    press("Wait");
+    *go_ = true;
+    EXPECT_TRUE(pump_until([&quit] { return quit; }));
+    EXPECT_EQ(read_file(path_), "two\none\n");
+}
+
+// The file could not be read when the quit looked, and can be written when the person presses Save:
+// the quit goes on, and does not ask again.
+TEST_F(ReadBackTest, AFileThatCouldNotBeReadIsAskedAboutOnce) {
+    keep_right();
+    ASSERT_TRUE(save_and_wait());
+    SaveController::Callbacks callbacks;
+    callbacks.changed = [] {};
+    callbacks.message = [](const std::string&) {};
+    callbacks.error = [](const std::string&, const std::string&) {};
+    callbacks.look = [](DocumentId, const std::function<void(FileLook)>& done) {
+        done(FileLook::Unreadable);
+    };
+    saves_ = std::make_unique<SaveController>(parent_, list_, *tabs_, std::move(callbacks),
+                                              kShortLimitMs);
+    bool quit = false;
+    saves_->ask_before_quit([&quit] { quit = true; });
+    press("Save");
+    EXPECT_TRUE(pump_until([&quit] { return quit; }));
+}

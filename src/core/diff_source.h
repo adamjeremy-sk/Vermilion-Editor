@@ -33,8 +33,8 @@ enum class SideProblem {
 
 struct DiffSide {
     SideProblem problem = SideProblem::None;
-    // UTF-8, every line ending (LF, CR LF, a lone CR) made LF. A byte-order mark stays at the start
-    // as U+FEFF, as the editor holds it. Empty unless `problem` is None.
+    // UTF-8, every line ending (LF, CR LF, a lone CR) made LF, without the byte-order mark
+    // (`format` tells of it), as the editor holds it. Empty unless `problem` is None.
     std::string text;
     // How the side is stored: encoding, byte-order mark and the majority line ending.
     TextFormat format;

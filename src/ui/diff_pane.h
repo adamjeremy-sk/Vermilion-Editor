@@ -192,6 +192,7 @@ private:
     void stop_scroll();
     // Cancels a scroll that waits; the view shows the empty buffer, and the paint has no runs and
     // no band.
+    void set_buffer(GtkTextBuffer* buffer);
     void show_empty();
     // A new buffer: no bracket matching, no undo, the scheme of apply_look() when there is one.
     gtkx::ObjectPtr<GtkSourceBuffer> make_buffer() const;

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-# Cuts a release in one command: version, pull request, merge, signed tag, GitHub release, PPA, site.
+# Cuts a release in one command: version, pull request, merge, signed tag, GitHub, PPA, site, packages.
 set -u -o pipefail
 
 # Usage: tools/release.sh [--dry-run] VERSION [DATE]
@@ -23,6 +23,8 @@ set -u -o pipefail
 #   accepted Launchpad holds every source package of the upload (it waits at most 15 minutes)
 #   site     the Pages workflow run on main (website/, its sizes filled from this release), then the
 #            live Download page, which must show this release with its sizes (at most 5 minutes)
+#   packages tools/package_sources.sh, then tools/package_upload.sh to those of Copr and the Open
+#            Build Service that are set up on this computer; every build there must succeed
 # Before the first stage, and in a dry run, the PPA builds of the release before are checked: one
 # that failed stops the run, unless VERMILION_ALLOW_FAILED_BUILDS=1 (for a release that fixes it).
 # There too, website/ must name this release (tools/site_sizes.sh --names), and GitHub Pages must
@@ -40,7 +42,7 @@ gh_version=2.106.1
 # place. A new gh_version needs a new sum.
 gh_sha256=1bbab1a7006c882dcfb729ea48dd592958b0a681b38da26692018f941955266d
 appstream=src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.metainfo.xml
-stages='version pr merge tag draft publish ppa accepted site'
+stages='version pr merge tag draft publish ppa accepted site packages'
 keep=${VERMILION_RELEASE_KEEP:-240}
 poll=${VERMILION_RELEASE_POLL:-30}
 soon=${VERMILION_RELEASE_SOON:-10}
@@ -290,6 +292,22 @@ stage_site() {
     sleep "$poll"
   done
   printf 'website checked: %s\n' "$url"
+}
+
+# Fedora, RHEL 10, openSUSE and Debian. A service without a token on this computer is named, not an
+# error: tools/package_upload.sh can send the same files later.
+stage_packages() {
+  local ready service
+  ready=$(tools/package_upload.sh --ready | tr '\n' ' ')
+  for service in copr obs; do
+    [[ " $ready" == *" $service "* ]] ||
+      printf 'NOTE %s is not set up here: nothing is sent to it (tools/package_upload.sh)\n' "$service"
+  done
+  [ -n "$ready" ] || return 0
+  rm -rf "$out/packages"
+  tools/package_sources.sh "$out/$name-source.tar.gz" "$out/packages" || die "the recipes"
+  # shellcheck disable=SC2086 # one word for each service
+  tools/package_upload.sh "$out/packages" $ready || die "the packages for the other systems"
 }
 
 # Whether a Download page shows this release: its table names it, and the .tar.gz has a size.

@@ -218,7 +218,8 @@ void SpellMenu::fill_language_section() {
     language_shown_ = true;
 }
 
-// One edit, which Undo takes back whole.
+// One edit, which Undo takes back whole. The document can have been loaded again under the open
+// menu: the marks then have the whole new text between them, and the correction took its place.
 void SpellMenu::correct(const std::string& correction) {
     if (word_.empty() || word_start_ == nullptr ||
         gtk_text_view_get_editable(GTK_TEXT_VIEW(view_)) == FALSE) {
@@ -229,6 +230,9 @@ void SpellMenu::correct(const std::string& correction) {
     GtkTextIter end;
     gtk_text_buffer_get_iter_at_mark(text, &start, word_start_);
     gtk_text_buffer_get_iter_at_mark(text, &end, word_end_);
+    if (gtkx::take_string(gtk_text_iter_get_slice(&start, &end)) != word_) {
+        return;
+    }
     gtk_text_buffer_begin_user_action(text);
     gtk_text_buffer_delete(text, &start, &end);
     gtk_text_buffer_insert(text, &start, correction.c_str(), static_cast<int>(correction.size()));

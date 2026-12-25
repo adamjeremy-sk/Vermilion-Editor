@@ -77,8 +77,9 @@ as one of them has changed. **Refresh** (F5) compares again, using the texts as 
 sides are empty and the status line displays "Comparing...". It compares the
 same two documents again, whichever tab is active by then, and for a selection the same passage as you have since
 edited it, even after the selection is gone. After a compared document has closed, Refresh reports "Cannot compare
-again: the document was closed.", and without text on the clipboard "Cannot compare: there is no text on the
-clipboard."
+again: the document was closed.", without text on the clipboard "Cannot compare: there is no text on the
+clipboard.", and when the document of a compared selection has been loaded again "Cannot compare: the document was
+loaded again, and the selection went with the old text."
 
 ## Moving between changes
 - The window opens on the first change, which carries stronger colours than every other and is therefore the current

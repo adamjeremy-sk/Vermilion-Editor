@@ -80,4 +80,9 @@ std::vector<std::string> desktop_mimeapps_names(std::string_view xdg_current_des
 std::optional<std::string> with_default(const std::string& mimeapps_text, std::string_view type,
                                         std::string_view desktop_id);
 
+// The same with a whole list, in its order ("type=a;b;"): GIO opens with the first one that is
+// installed. An empty list leaves the text as it is.
+std::optional<std::string> with_defaults(const std::string& mimeapps_text, std::string_view type,
+                                         const std::vector<std::string>& desktop_ids);
+
 } // namespace vermilion

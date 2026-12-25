@@ -76,6 +76,11 @@ add_test(NAME ReleaseVersion.Edit
 set_tests_properties(ReleaseVersion.Edit PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME Release.Flow COMMAND ${PROJECT_SOURCE_DIR}/tools/release_test.sh ${PROJECT_SOURCE_DIR})
 set_tests_properties(Release.Flow PROPERTIES SKIP_RETURN_CODE 77)
+# The recipes for the other systems, and their upload with stand-ins for Copr and the Open Build
+# Service (LB-33).
+add_test(NAME Packages.Upload
+    COMMAND ${PROJECT_SOURCE_DIR}/tools/package_upload_test.sh ${PROJECT_SOURCE_DIR})
+set_tests_properties(Packages.Upload PROPERTIES SKIP_RETURN_CODE 77)
 # The editor answers --version, --help and -h without a display (M2.9b).
 add_test(NAME EarlyOptions.Vermilion
     COMMAND ${PROJECT_SOURCE_DIR}/tools/check_early_options.sh $<TARGET_FILE:vermilion>

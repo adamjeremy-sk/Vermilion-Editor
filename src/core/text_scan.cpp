@@ -237,4 +237,11 @@ OpenWarning open_warning(const ScanResult& result, std::uint64_t long_line_limit
     return OpenWarning::None;
 }
 
+OpenWarning reload_warning(const ScanResult& result, std::uint64_t long_line_limit,
+                           bool encoding_chosen) {
+    ScanResult seen = result;
+    seen.binary = result.binary && !encoding_chosen;
+    return open_warning(seen, long_line_limit);
+}
+
 } // namespace vermilion

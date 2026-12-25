@@ -77,7 +77,7 @@ protected:
             [] {},       [](int) {},
             [](bool) {}, [] {},
             [](int) {},  [](vermilion::ui::DocumentLoader::Outcome, const std::string&) {},
-            [](int) {},  [](vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+            [] {},       [](vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
             [] {}};
     }
 

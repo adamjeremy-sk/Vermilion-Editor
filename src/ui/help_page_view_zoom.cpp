@@ -68,6 +68,9 @@ void HelpPageView::build_zoom_actions() {
     g_object_unref(group);
 
     GtkEventController* keys = gtk_shortcut_controller_new(); // floating; the widget owns it
+    // For the whole window: the keyboard is in the search box or on a button before the first
+    // click.
+    gtk_shortcut_controller_set_scope(GTK_SHORTCUT_CONTROLLER(keys), GTK_SHORTCUT_SCOPE_MANAGED);
     add_shortcut(keys, GDK_KEY_equal, "page.zoom-in");
     add_shortcut(keys, GDK_KEY_plus, "page.zoom-in");
     add_shortcut(keys, GDK_KEY_KP_Add, "page.zoom-in");

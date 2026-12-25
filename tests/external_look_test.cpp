@@ -104,6 +104,12 @@ TEST(CloseCaseTest, ACleanDocumentWhoseFileChangedStaysTheUsualCase) {
     EXPECT_EQ(close_case(false, false, FileLook::Changed), CloseCase::Edited);
 }
 
+TEST(CloseCaseTest, AnUnreadableFileMattersToACleanDocument) {
+    EXPECT_EQ(close_case(false, false, FileLook::Unreadable), CloseCase::FileUnreadable);
+    EXPECT_EQ(close_case(true, false, FileLook::Unreadable), CloseCase::Edited);
+    EXPECT_EQ(close_case(false, true, FileLook::Unreadable), CloseCase::FileGone);
+}
+
 TEST(CloseCaseTest, AGoneFileGetsTheGoneQuestion) {
     EXPECT_EQ(close_case(false, false, FileLook::Gone), CloseCase::FileGone);
     EXPECT_EQ(close_case(true, false, FileLook::Gone), CloseCase::FileGone);

@@ -70,29 +70,26 @@ TEST(DiffSource, MixedLineEndingsAllBecomeLfAndTheMajorityIsNamed) {
     EXPECT_EQ(side.lines, std::size_t{4});
 }
 
-TEST(DiffSource, AByteOrderMarkStaysAtTheStartAsUFeff) {
+TEST(DiffSource, AByteOrderMarkIsInTheFormatNotInTheText) {
     const DiffSide side = file("\xEF\xBB\xBF"
                                "x\n");
     EXPECT_EQ(side.problem, SideProblem::None);
-    EXPECT_EQ(side.text, "\xEF\xBB\xBF"
-                         "x\n");
+    EXPECT_EQ(side.text, "x\n");
     EXPECT_EQ(side.format.encoding, TextEncoding::Utf8);
     EXPECT_TRUE(side.format.bom);
 }
 
-TEST(DiffSource, Utf16IsDecodedAndItsByteOrderMarkStays) {
+TEST(DiffSource, Utf16IsDecodedWithoutItsByteOrderMark) {
     const DiffSide le = file(std::string("\xFF\xFE"
                                          "a\0\r\0\n\0\xE9\0",
                                          10));
     EXPECT_EQ(le.problem, SideProblem::None);
     EXPECT_EQ(le.format.encoding, TextEncoding::Utf16Le);
-    EXPECT_EQ(le.text, "\xEF\xBB\xBF"
-                       "a\n\xC3\xA9");
+    EXPECT_EQ(le.text, "a\n\xC3\xA9");
     EXPECT_EQ(le.lines, std::size_t{2});
     const DiffSide be = file(std::string("\xFE\xFF\0a\0\n", 6));
     EXPECT_EQ(be.format.encoding, TextEncoding::Utf16Be);
-    EXPECT_EQ(be.text, "\xEF\xBB\xBF"
-                       "a\n");
+    EXPECT_EQ(be.text, "a\n");
 }
 
 TEST(DiffSource, Windows1252AndLatin1AreDecoded) {

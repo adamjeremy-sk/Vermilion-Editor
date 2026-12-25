@@ -10,6 +10,8 @@
 
 #include "core/log.h"
 #include "core/recovery_store.h"
+#include "core/shown_name.h"
+#include "core/text_codec.h"
 #include "core/translate.h"
 #include "ui/document_tabs_page.h"
 #include "ui/gtkx/string.h"
@@ -92,7 +94,7 @@ DocumentId DocumentTabs::add_recovered(Recovered recovered) {
     bool as_file = recovered.path && list_.find_by_path(*recovered.path) == nullptr;
     DocumentId id = 0;
     if (as_file) {
-        std::string title = gtkx::take_string(g_filename_display_basename(recovered.path->c_str()));
+        std::string title = shown_basename(*recovered.path);
         id = list_.add_file(*recovered.path, title, recovered.format, recovered.mixed_line_endings);
     } else {
         id = list_.add_untitled();
@@ -100,6 +102,10 @@ DocumentId DocumentTabs::add_recovered(Recovered recovered) {
     }
     Page& page = create_page(id);
     gint64 started = g_get_monotonic_time();
+    // The copies of versions before 0.9.1 have the byte-order mark in their text.
+    if (recovered.format.bom && recovered.text.compare(0, kUtf8Mark.size(), kUtf8Mark) == 0) {
+        recovered.text.erase(0, kUtf8Mark.size());
+    }
     page.editor.restore_text(recovered.text);
     gint64 elapsed_ms = (g_get_monotonic_time() - started) / 1000;
     logging::debug("recovery: " + std::to_string(page.editor.char_count()) +
@@ -195,7 +201,7 @@ DocumentTabs::Page& DocumentTabs::create_page(DocumentId id, std::optional<std::
             [this, id](DocumentLoader::Outcome outcome, const std::string& error) {
                 on_loaded(id, outcome, error);
             },
-            [this, id](int percent) { on_save_progress(id, percent); },
+            [this, id] { on_save_begun(id); },
             [this, id](DocumentSaver::Outcome outcome, const std::string& error) {
                 on_saved(id, outcome, error);
             },
@@ -203,6 +209,13 @@ DocumentTabs::Page& DocumentTabs::create_page(DocumentId id, std::optional<std::
             [this, id] {
                 if (callbacks_.undone_after_merge) {
                     callbacks_.undone_after_merge(id);
+                }
+            },
+            [this, id](std::function<void()> go_on) {
+                if (observer_ != nullptr) {
+                    observer_->document_at_risk(id, std::move(go_on));
+                } else {
+                    go_on();
                 }
             }});
     Page& added = *page;
@@ -232,9 +245,7 @@ void DocumentTabs::refresh_label(Page& page) {
     if (record == nullptr) {
         return;
     }
-    std::string tooltip = record->path.empty()
-                              ? record->title
-                              : gtkx::take_string(g_filename_display_name(record->path.c_str()));
+    std::string tooltip = record->path.empty() ? record->title : shown_path(record->path);
     const bool last = last_tab_ == page.id;
     if (last) {
         tooltip += std::string("\n") + tr("Last tab: Rearview Diff compares with this one");

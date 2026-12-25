@@ -78,17 +78,17 @@ run() {
 
 run --make-default
 expect "make-default: status" "$status" 0
-expect "make-default: output" "$out" "Vermilion is the default for 32 of 33 types.
+expect "make-default: output" "$out" "Vermilion is the default for 33 of 34 types.
 1 stays with another program (a desktop-specific setting wins).
 A file manager that is already open may need a restart to see the change.
 "
 expect "make-default: no error" "$err" ""
-expect "make-default: 33 defaults" "$(awk -F= -v id="$own" '$2 == id' "$list" | wc -l)" 33
+expect "make-default: 34 defaults" "$(awk -F= -v id="$own" '$2 == id' "$list" | wc -l)" 34
 expect "make-default: gedit recorded" \
   "$(grep -cF 'text/plain gedit.desktop\napplication/x-zerosize\n' "$state")" 1
 expect "make-default: mousepad recorded" \
   "$(grep -cF 'text/x-python mousepad.desktop\ntext/x-python3\n' "$state")" 1
-expect "make-default: 33 added" "$(grep -cF "=$own;" "$list")" 33
+expect "make-default: 34 added" "$(grep -cF "=$own;" "$list")" 34
 expect "make-default: the link stays" "$(readlink "$list")" "../dotfiles/mimeapps.list"
 expect "make-default: the mode stays" "$(stat -c %a "$root/dotfiles/mimeapps.list")" 600
 cp "$state" "$root/state-after-first"
@@ -97,7 +97,7 @@ cp "$list" "$root/list-after-first"
 run --make-default
 expect "second make-default: status" "$status" 0
 expect "second make-default: output, nothing changed" "$out" \
-  "Vermilion is the default for 32 of 33 types.
+  "Vermilion is the default for 33 of 34 types.
 1 stays with another program (a desktop-specific setting wins).
 "
 expect "second make-default: the record stays" "$(cmp -s "$state" "$root/state-after-first"; echo $?)" 0
@@ -106,7 +106,7 @@ expect "second make-default: the list stays" "$(cmp -s "$list" "$root/list-after
 run --revert-default
 expect "revert-default: status" "$status" 0
 expect "revert-default: output" "$out" "Your earlier programs are back for 2 types.
-31 types use the system's default again.
+32 types use the system's default again.
 A file manager that is already open may need a restart to see the change.
 "
 expect "revert-default: no error" "$err" ""
@@ -128,7 +128,7 @@ run --revert-default
 expect "no mimeapps.list: revert-default changes nothing" "$status $out" "0 Vermilion was not your default for any of its types: nothing changed.
 "
 run --make-default
-expect "no mimeapps.list: make-default" "$status $out" "0 Vermilion is the default for 32 of 33 types.
+expect "no mimeapps.list: make-default" "$status $out" "0 Vermilion is the default for 33 of 34 types.
 1 stays with another program (a desktop-specific setting wins).
 A file manager that is already open may need a restart to see the change.
 "
@@ -186,7 +186,7 @@ expect "not installed: nothing changed" "$(cmp -s "$list" "$root/list-before"; e
 cp "$entry" "$XDG_DATA_HOME/applications/$own"
 rm -rf "$XDG_CONFIG_HOME"
 run --make-default
-expect "no config folder: make-default" "$status $(grep -cF "=$own;" "$list")" "0 33"
+expect "no config folder: make-default" "$status $(grep -cF "=$own;" "$list")" "0 34"
 expect "no config folder: its mode" "$(stat -c %a "$XDG_CONFIG_HOME")" 700
 
 exit "$fail"

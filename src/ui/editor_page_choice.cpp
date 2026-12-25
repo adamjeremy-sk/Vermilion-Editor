@@ -28,7 +28,7 @@ void EditorPage::decide_all() {
 }
 
 bool EditorPage::editable() const {
-    return !busy() && gtk_text_view_get_editable(GTK_TEXT_VIEW(view_)) != FALSE;
+    return !loading() && !locked() && gtk_text_view_get_editable(GTK_TEXT_VIEW(view_)) != FALSE;
 }
 
 // Gives the edit that puts back what was there.

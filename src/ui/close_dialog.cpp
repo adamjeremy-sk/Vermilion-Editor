@@ -7,6 +7,7 @@
 #include <memory>
 #include <utility>
 
+#include "core/shown_name.h"
 #include "core/translate.h"
 #include "ui/gtkx/object_ptr.h"
 
@@ -51,9 +52,9 @@ void on_chosen(GObject* source, GAsyncResult* result, gpointer data) {
 void ask(GtkWindow* parent, const std::string& message, const std::string& detail,
          const std::vector<std::string>& buttons, std::function<void(int)> on_answer) {
     // Full reference from _new (not floating); choose() keeps its own while the dialog is open.
-    auto dialog =
-        gtkx::ObjectPtr<GtkAlertDialog>::adopt(gtk_alert_dialog_new("%s", message.c_str()));
-    gtk_alert_dialog_set_detail(dialog.get(), detail.c_str());
+    auto dialog = gtkx::ObjectPtr<GtkAlertDialog>::adopt(
+        gtk_alert_dialog_new("%s", breakable_text(message).c_str()));
+    gtk_alert_dialog_set_detail(dialog.get(), breakable_text(detail).c_str());
     std::vector<const char*> labels;
     for (const std::string& label : buttons) {
         labels.push_back(label.c_str());

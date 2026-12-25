@@ -165,10 +165,10 @@ AppearancePage::AppearancePage() {
         font_button_, "notify::font-desc", [this](GObject*, GParamSpec*) { notify_changed(); }));
     signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
         maximized_, "toggled", [this](GtkCheckButton*) { notify_changed(); }));
-    signals_.push_back(gtkx::connect<void(GtkSpinButton*)>(
-        width_, "value-changed", [this](GtkSpinButton*) { notify_changed(); }));
-    signals_.push_back(gtkx::connect<void(GtkSpinButton*)>(
-        height_, "value-changed", [this](GtkSpinButton*) { notify_changed(); }));
+    signals_.push_back(gtkx::connect<void(GtkEditable*)>(
+        width_, "changed", [this](GtkEditable*) { notify_changed(); }));
+    signals_.push_back(gtkx::connect<void(GtkEditable*)>(
+        height_, "changed", [this](GtkEditable*) { notify_changed(); }));
     signals_.push_back(gtkx::connect<void(GtkButton*)>(use_size_, "clicked",
                                                        [this](GtkButton*) { use_current_size(); }));
 }
@@ -257,8 +257,8 @@ void AppearancePage::store(EditorSettings& settings) const {
     settings.highlight_current_line =
         gtk_check_button_get_active(GTK_CHECK_BUTTON(highlight_)) != FALSE;
     settings.start_maximized = gtk_check_button_get_active(GTK_CHECK_BUTTON(maximized_)) != FALSE;
-    settings.window_width = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(width_));
-    settings.window_height = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(height_));
+    settings.window_width = typed_number(width_);
+    settings.window_height = typed_number(height_);
     if (gtk_check_button_get_active(GTK_CHECK_BUTTON(system_font_)) != FALSE) {
         settings.font.clear();
         return;

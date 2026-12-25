@@ -87,6 +87,22 @@ public:
     // Deletes the file or link `name`, never what a link leads to. Success when it is already gone.
     Status remove(const std::string& name) const;
 
+    // Gives the file `name` the name `to`, where nothing may be. False with errno set.
+    bool rename(const std::string& name, const std::string& to) const;
+
+    // Makes the empty file `name` and locks it (flock). The open file, whose lock lasts until it
+    // is closed or the program ends, or -1 when either cannot be done.
+    int make_locked(const std::string& name) const;
+
+    // Whether a file `name` is there that a program holds locked. False when nothing can tell.
+    bool is_locked(const std::string& name) const;
+
+    // Deletes the file `name` unless a program holds it locked. True when it did.
+    bool remove_unlocked(const std::string& name) const;
+
+    // Whether `name` is the open file `file`.
+    bool leads_to(const std::string& name, int file) const;
+
 private:
     explicit RecoveryFolder(int fd) : fd_(fd) {}
 

@@ -16,9 +16,11 @@
 #include "core/editor_settings.h"
 #include "core/encrypted_messages.h"
 #include "core/recovery_store.h"
+#include "core/shown_name.h"
 #include "ui/editor_page.h"
 #include "ui/glib_timer.h"
 #include "ui/gtkx/object_ptr.h"
+#include "ui/menus.h"
 #include "ui/recent_forget.h"
 #include "ui/start_size.h"
 #include "ui/window_actions.h"
@@ -28,8 +30,6 @@
 namespace vermilion::ui {
 
 namespace {
-
-constexpr const char* kMenuResource = "/io/github/adamjeremy_sk/Vermilion/menus.ui";
 
 // Commands that need an open document; greyed out in the blank window.
 constexpr const char* kDocumentActions[] = {"close-tab",  "copy",     "select-all",
@@ -53,7 +53,7 @@ constexpr const char* kWriteActions[] = {
 
 gtkx::ObjectPtr<GMenu> MainWindow::install_menus_and_shortcuts(GtkApplication* app) {
     // The builder owns the menu model; the application takes its own reference.
-    auto builder = gtkx::ObjectPtr<GtkBuilder>::adopt(gtk_builder_new_from_resource(kMenuResource));
+    auto builder = build_menus();
     GObject* menubar = gtk_builder_get_object(builder.get(), "menubar"); // borrowed
     if (menubar != nullptr) {
         gtk_application_set_menubar(app, G_MENU_MODEL(menubar));
@@ -153,7 +153,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                         }
                         return page->text();
                     },
-                    [this](const std::string& message) { status_.show_message(message); }}),
+                    [this](const std::string& message) { status_.show_message(message, true); }}),
       recent_menu_(recent_section) {
     gtk_widget_add_css_class(GTK_WIDGET(window_), "vm-main");
     gtk_window_set_title(window_, shown_name());
@@ -205,7 +205,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
     refresh();
     // A settings file that cannot be used: the defaults apply, and the status line says so.
     if (settings_state == SettingsLoad::Damaged || settings_state == SettingsLoad::Unreadable) {
-        status_.show_message(settings_unusable_message(SettingsFile::default_path()));
+        status_.show_message(settings_unusable_message(SettingsFile::default_path()), true);
     }
 }
 
@@ -313,9 +313,9 @@ void MainWindow::set_enabled(const char* name, bool enabled) {
 
 // Full reference from _new (not floating); show() keeps its own while the dialog is open.
 void MainWindow::show_error(const std::string& message, const std::string& detail) {
-    auto dialog =
-        gtkx::ObjectPtr<GtkAlertDialog>::adopt(gtk_alert_dialog_new("%s", message.c_str()));
-    gtk_alert_dialog_set_detail(dialog.get(), detail.c_str());
+    auto dialog = gtkx::ObjectPtr<GtkAlertDialog>::adopt(
+        gtk_alert_dialog_new("%s", breakable_text(message).c_str()));
+    gtk_alert_dialog_set_detail(dialog.get(), breakable_text(detail).c_str());
     gtk_alert_dialog_set_modal(dialog.get(), TRUE);
     gtk_alert_dialog_show(dialog.get(), window_);
 }

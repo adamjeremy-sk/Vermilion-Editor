@@ -11,7 +11,7 @@ set -u -o pipefail
 # vermilion.pot is not what the source gives, and prints what differs. Needs xgettext and msgmerge
 # (package gettext) and the rules of GTK's .ui files (libgtk-4-dev).
 
-root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 2
+root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd -P) || exit 2
 cd "$root" || exit 2
 work=$(mktemp -d "${TMPDIR:-/tmp}/vermilion-texts.XXXXXX") || exit 2
 trap 'rm -rf "$work"' EXIT

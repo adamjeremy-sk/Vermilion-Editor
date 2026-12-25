@@ -171,18 +171,33 @@ TEST_F(FileInspectorTest, AMissingFileIsReadableButNotThere) {
     EXPECT_FALSE(result.hash.has_value());
 }
 
-TEST_F(FileInspectorTest, APathThroughAFileIsNotReadable) {
+// The file is gone when something else has its name: until 0.9.0 it counted as unchanged then, and
+// the editor closed with the last copy of the text.
+TEST_F(FileInspectorTest, WhatIsNoFileIsNotThere) {
     const std::string blocker = put("blocker", "a plain file");
-    FileInspection result = inspect(blocker + "/inside.txt", true);
-    EXPECT_FALSE(result.readable);
-    EXPECT_FALSE(result.hash.has_value());
+    const std::string link = root_ + "/link.txt";
+    ASSERT_EQ(symlink("nowhere.txt", link.c_str()), 0);
+    const std::string pipe = root_ + "/pipe";
+    ASSERT_EQ(mkfifo(pipe.c_str(), 0600), 0);
+    for (const std::string& path : {blocker + "/inside.txt", link, pipe, root_}) {
+        for (const bool with_hash : {false, true}) {
+            const FileInspection result = inspect(path, with_hash);
+            EXPECT_TRUE(result.readable) << path;
+            EXPECT_FALSE(result.disk.exists) << path;
+            EXPECT_EQ(result.disk.mtime_us, 0) << path;
+            EXPECT_FALSE(result.hash.has_value()) << path;
+        }
+    }
 }
 
-TEST_F(FileInspectorTest, ADirectoryHasAStateButNoHash) {
-    FileInspection result = inspect(root_, true);
-    EXPECT_TRUE(result.readable);
-    EXPECT_TRUE(result.disk.exists);
-    EXPECT_FALSE(result.hash.has_value());
+TEST_F(FileInspectorTest, AFileWhoseBytesCannotBeReadIsNotReadable) {
+    if (geteuid() == 0) {
+        GTEST_SKIP() << "a superuser reads any file";
+    }
+    const std::string path = put("shut.txt", "text");
+    ASSERT_EQ(chmod(path.c_str(), 0), 0);
+    EXPECT_TRUE(inspect(path, false).readable);
+    EXPECT_FALSE(inspect(path, true).readable);
 }
 
 TEST_F(FileInspectorTest, TwoInspectionsRunAtTheSameTime) {

@@ -184,6 +184,17 @@ TEST_F(SpellMenuTest, ACorrectionReplacesTheWordAsOneEdit) {
     EXPECT_EQ(all_text(), "Hello wrold here\n");
 }
 
+// Another program writes the file while the menu is open: the correction took the place of the
+// whole new text.
+TEST_F(SpellMenuTest, ACorrectionAfterALoadChangesNothing) {
+    open("Hello wrold here\n");
+    at(8);
+    gtk_text_buffer_set_text(text(), "", -1);
+    gtk_text_buffer_set_text(text(), "All of it is new\n", -1);
+    run("correct", "world");
+    EXPECT_EQ(all_text(), "All of it is new\n");
+}
+
 TEST_F(SpellMenuTest, AddToVermilionsDictionaryWritesTheListAndTakesTheMarksAway) {
     open("zyxquill and Zyxquill\n");
     EXPECT_EQ(marked(), (std::vector<std::string>{"zyxquill", "Zyxquill"}));

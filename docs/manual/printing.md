@@ -2,9 +2,10 @@
 
 ## From the document to the paper
 File → Print… (Ctrl+P) prints the active document exactly as it stands at that moment, unsaved modifications
-included, through the print dialog of GTK, which every GTK 4 application displays. The dialog chooses the printer or,
-as Print to File, a PDF file; besides that it offers the paper and its orientation, the range of pages, the number of
-copies, printing on both sides, and, under Selection, only the text that was selected.
+included, through the print dialog that every GTK 4 application displays: GTK's own, or the desktop's on a newer
+system. The dialog chooses the printer or, as Print to File, a PDF file; besides that it offers the paper and its
+orientation, the range of pages, the number of copies, printing on both sides, and, under Selection, only the text
+that was selected.
 
 - The status bar reports the end of a print together with its number of pages. Vermilion remains usable meanwhile,
   and whatever you type during a print changes nothing on the paper.
@@ -16,13 +17,16 @@ copies, printing on both sides, and, under Selection, only the text that was sel
   that), and a line too long for the paper continues on the following row.
 - The colours are always those of the light theme, because the pale colours of a dark theme are barely legible on
   white paper.
-- The **Text** tab of the dialog contains three boxes, which Vermilion remembers: **Colours** and **Header with the
-  name and the page**, both on by default, and **Line numbers**, off by default. The numbers are those of the
-  document, even when only a selection is printed.
+- Three boxes, which Vermilion remembers, determine what is printed: **Colours** and **Header with the name and the
+  page**, both on by default, and **Line numbers**, off by default. The numbers are those of the document, even when
+  only a selection is printed.
+- The boxes are above the page in Print Preview, and in the **Text** tab of GTK's own dialog. The desktop's dialog,
+  which appears where GTK is 4.18 or newer, as on Ubuntu 26.04 and Fedora, has no room for a tab of Vermilion's.
 
 ## Print Preview
 File → Print Preview (Ctrl+Shift+P) displays the pages in a window of its own, drawn by the same code that prints
-them, and writes nothing to the disk. The Preview button of the print dialog opens the same window.
+them, and writes nothing to the disk. The Preview button of GTK's own print dialog opens the same window, whereas the
+desktop's dialog has a preview of its own or none.
 
 | Key | What it does |
 |---|---|
@@ -33,8 +37,8 @@ them, and writes nothing to the disk. The Preview button of the print dialog ope
 | Ctrl+P | Print… |
 | Escape | Close the preview |
 
-The three boxes above the page are those of the Text tab, and the page follows them immediately. The paper is the one
-of the last print, or at first the usual paper of your country; the dialog's Page Setup tab changes it.
+The page follows the three boxes above it immediately. The paper is the one of the last print, or at first the usual
+paper of your country; the print dialog changes it.
 
 ## Page breaks
 Edit → Insert Page Break (Ctrl+Enter) inserts a form feed at the cursor, the character with which text files have

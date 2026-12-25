@@ -109,6 +109,13 @@ done
 if [ -f "$STUB/forget" ]; then gpgconf --reload gpg-agent && sleep 1; fi
 printf 'uploaded 2 source packages\n'
 EOF
+cat >"$work/tools/package_upload.sh" <<'EOF'
+#!/usr/bin/env bash
+# The stand-in for the other systems' services: which are set up is in $STUB/services.
+if [ "${1-}" = --ready ]; then cat "$STUB/services" 2>/dev/null; exit 0; fi
+printf '%s: %s\n' "${*:2}" "$(ls "$1" | tr '\n' ' ')" >>"$STUB/packages"
+[ ! -f "$STUB/packages-fail" ]
+EOF
 git -C "$work" add -A tools docs/CHANGELOG.md website &&
   git -C "$work" commit --quiet -m 'The notes of 9.9.9, the site, the scripts and the test PPA' || exit 2
 git -C "$work" push --quiet -u origin gate/test || exit 2
@@ -202,7 +209,7 @@ if [ -f "$STUB/skip" ]; then echo '  1/1 Test #1: Display.Test ....***Skipped   
 EOF
 printf '#!/usr/bin/env bash\nexit 0\n' >"$tmp/bin/dput"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$tmp/bin/dpkg-buildpackage"
-chmod +x "$tmp/bin"/* "$work/tools/ppa_upload.sh"
+chmod +x "$tmp/bin"/* "$work"/tools/{ppa_upload,package_upload}.sh
 export PATH="$tmp/bin:$PATH" ORIGIN="$tmp/origin.git" WORK="$work" RELEASE_KEY="$key"
 export VERMILION_RELEASE_KEY="$key" VERMILION_RELEASE_POLL=0 VERMILION_RELEASE_SOON=0
 echo v9.9.9 >"$STUB/tag-name"
@@ -232,16 +239,25 @@ expect "the version commit is signed off" \
 
 # Second run: from the pull request on, to the end.
 rm "$STUB/ci-fails"
+printf 'copr\n' >"$STUB/services" && touch "$STUB/packages-fail"
 (cd "$work" && tools/release.sh 9.9.9 2099-01-02 </dev/null >"$tmp/run2.txt" 2>&1)
+expect "a package that does not build: stopped at the last stage" \
+  "$? $(tail -n 1 "$work/evidence/v9.9.9/stages.done")" "1 site"
+rm "$STUB/packages-fail" "$STUB/packages"
+(cd "$work" && tools/release.sh 9.9.9 2099-01-02 </dev/null >"$tmp/run2b.txt" 2>&1)
 status=$?
+cat "$tmp/run2b.txt" >>"$tmp/run2.txt"
 expect "second run: exit 0" "$status" 0
 [ "$status" -eq 0 ] || sed 's/^/  | /' "$tmp/run2.txt"
 expect "second run: every stage done" "$(tr '\n' ' ' <"$work/evidence/v9.9.9/stages.done")" \
-  "version pr merge tag draft publish ppa accepted site "
+  "version pr merge tag draft publish ppa accepted site packages "
+expect "the recipes go to the service that is set up, and the other is named" \
+  "$(cut -d ' ' -f 1 "$STUB/packages") $(grep -c 'PKGBUILD.*vermilion-9.9.9-source.tar.gz.*vermilion.spec' "$STUB/packages") $(grep -c '^NOTE obs is not set up here' "$tmp/run2b.txt")" \
+  "copr: 1 1"
 expect "the Pages run is started on main" "$(grep -cx 'workflow run pages.yml --ref main' "$STUB/gh.log")" 1
 expect "the live Download page is checked" \
   "$(grep -cx 'website checked: https://pages.example.invalid/Vermilion-Editor/download.html' "$tmp/run2.txt")" 1
-expect "the passphrase is checked" "$(grep -cx 'passphrase accepted' "$tmp/run2.txt")" 1
+expect "the passphrase is checked" "$(grep -cx 'passphrase accepted' "$tmp/run2.txt")" 2
 expect "Launchpad holds the upload" "$(grep -c '^accepted by Launchpad: 9.9.9-1~ubuntu' "$tmp/run2.txt")" 2
 expect "the version stage is not run again" "$(grep -c '== [0-9:]* version$' "$tmp/run2.txt")" 0
 merge=$(git -C "$tmp/origin.git" rev-parse main)
@@ -253,7 +269,7 @@ expect "the gate branch is gone from GitHub" "$(git -C "$tmp/origin.git" branch 
 expect "the release is published with its signature" \
   "$([ -f "$STUB/published" ] && gpg --verify "$STUB/store/SHA256SUMS.asc" "$STUB/store/SHA256SUMS" 2>/dev/null && echo yes)" yes
 expect "the PPA's tarball is the release's" "$(grep -c 'orig.tar.gz' "$work/evidence/v9.9.9/ppa.txt")" 1
-expect "the clock" "$(cut -d ' ' -f 1 "$work/evidence/v9.9.9/times.txt" | tr '\n' ' ')" "start start start end "
+expect "the clock" "$(cut -d ' ' -f 1 "$work/evidence/v9.9.9/times.txt" | tr '\n' ' ')" "start start start start end "
 expect "the version in main" "$(git -C "$tmp/origin.git" show main:CMakeLists.txt | grep -c 'VERSION 9.9.9 LANGUAGES')" 1
 
 # A third run finds nothing left to do.
@@ -347,5 +363,5 @@ expect "a half-filled live page: stopped" \
   "$? $(grep -c 'STOPPED: the live Download page does not show v9.9.10 with its sizes' "$tmp/run9b.txt")" "1 1"
 rm "$STUB/site-half"
 (cd "$work" && tools/release.sh 9.9.10 2099-01-03 </dev/null >"$tmp/run10.txt" 2>&1)
-expect "9.9.10 at last" "$? $(tail -n 1 "$work/evidence/v9.9.10/stages.done")" "0 site"
+expect "9.9.10 at last" "$? $(tail -n 1 "$work/evidence/v9.9.10/stages.done")" "0 packages"
 exit "$fail"

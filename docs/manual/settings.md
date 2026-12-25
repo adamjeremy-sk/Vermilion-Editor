@@ -26,7 +26,8 @@ The window reads the settings file again whenever it opens.
   raised ones of earlier versions, and the colours of the editor's text follow the theme automatically.
 - **Language** is the language of the menus, windows and messages: System, the default, or English, Bahasa Indonesia,
   Deutsch, Español, Français, Português (Brasil) or Русский, each under the name that its own speakers use. This manual
-  remains in English. Where the program is translated, **Report a wrong translation** beside the choice opens the page
+  remains in English. On a system without any language but English of the kind C installed (`locale -a` lists only C and
+  POSIX, as in most containers), the choice has no effect. Where the program is translated, **Report a wrong translation** beside the choice opens the page
   on GitHub where a mistake can be reported.
 - **Highlight current line**, on by default, shades the line that currently contains the cursor.
 - **Use system font**, on by default, gives the editor the desktop's monospace font; the font button beside it is then
@@ -79,12 +80,14 @@ The window reads the settings file again whenever it opens.
 ## The settings file
 The settings reside in `~/.config/vermilion/settings.ini` (or under `$XDG_CONFIG_HOME`); Vermilion writes exclusively
 the keys whose values you change, even back to their defaults, so the file holds only the settings you have set, and
-it preserves every key and group that it does not recognise.
+it preserves every key and group that it does not recognise. When `settings.ini` is a symbolic link, the link stays and
+the file it points to is written.
 
 | Group | Key | Values | Default |
 |---|---|---|---|
 | `[appearance]` | `colour_mode` | `system`; `standard_light` and `standard_dark` for Light and Dark; `classic_system`, `light` and `dark` for the Classic themes | `system` |
 | `[appearance]` | `highlight_current_line` | `true`, `false` | `true` |
+| `[appearance]` | `language` | `en`, `id`, `de`, `es`, `fr`, `pt_BR`, `ru`; empty means the system's language | empty (the system's language) |
 | `[editor]` | `font` | a font name such as `DejaVu Sans Mono 11`; empty means the system monospace font | empty (the system monospace font) |
 | `[editor]` | `tab_width` | `4`, `8` | `4` |
 | `[editor]` | `indent_with` | `spaces`, `tabs` | `spaces` |

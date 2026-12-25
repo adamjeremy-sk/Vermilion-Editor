@@ -14,6 +14,7 @@
 
 #include "ui/debounce_timer.h"
 #include "ui/gtkx/object_ptr.h"
+#include "ui/gtkx/signal.h"
 #include "ui/search_controller.h"
 #include "ui/search_session.h"
 
@@ -52,7 +53,7 @@ struct ReplaceJobResult {
 
 // How a job paces itself on the main loop (Adam, 2026-11-16).
 struct ReplacePacing {
-    // A slice stops at the first time check after this many milliseconds (every 16 matches); 0
+    // A slice stops at the first match after this many milliseconds; 0
     // means no time limit.
     unsigned slice_ms = 25;
     // The pause between two slices and before the first; below 1 it is raised to 1 (a zero-delay
@@ -116,8 +117,10 @@ public:
     // otherwise it does nothing and returns false. Returns true when the scope was set.
     bool choose_scope(ReplaceScope scope);
 
-    // The scope Replace All will use. SelectionOnly turns into WholeDocument by itself when the
-    // range is no longer usable (another buffer, or its text was deleted).
+    // The scope that was chosen. It stays SelectionOnly when the range is no longer usable
+    // (another buffer, its text deleted or moved, the document loaded again): the next Replace All
+    // is then refused and says so, and only after that is it WholeDocument. It used to change by
+    // itself, and one click changed the whole of the document, or of another one.
     ReplaceScope scope() const;
 
     // Applies the typed search text, then does what SearchSession::replace() does with the
@@ -130,13 +133,14 @@ public:
 
     // Starts Replace All as a job. Busy, and nothing else, when a job runs. Otherwise it applies
     // the typed search text and then, in this order: NothingToReplace without a buffer; Refused
-    // when the pattern or the replacement is not valid; it takes the range (the whole document, or
-    // the remembered range for the SelectionOnly scope) and opens the session's run, which when it
-    // is not started (the search is not active, or the range is empty) gives NothingToReplace with
-    // the status "Nothing to replace". On Started it remembers the cursor, freezes the search
-    // controller's status line and starts the job timer with the gap; the first slice runs when it
-    // fires. The "of about" count of the progress is the search's match count of the whole
-    // document when it is known at the start, and is left out for the SelectionOnly scope.
+    // when the pattern or the replacement is not valid, or when the range has gone; it
+    // takes the range (the whole document, or the remembered range for the SelectionOnly scope) and
+    // opens the session's run, which when it is not started (the search is not active, or the range
+    // is empty) gives NothingToReplace with the status "Nothing to replace". On Started it
+    // remembers the cursor, freezes the search controller's status line and starts the job timer
+    // with the gap; the first slice runs when it fires. The "of about" count of the progress is the
+    // search's match count of the whole document when it is known at the start, and is left out for
+    // the SelectionOnly scope.
     ReplaceStart start_replace_all();
 
     // True from a Started start_replace_all() until the job ends.
@@ -231,6 +235,8 @@ private:
     // (the buffer owns the marks only until they are deleted).
     gtkx::ObjectPtr<GtkTextMark> range_start_;
     gtkx::ObjectPtr<GtkTextMark> range_end_;
+    gtkx::SignalConnection emptied_; // a load empties the text, and the marks stay in it
+    bool replacing_ = false;         // replace() is at work: its own edits lose no range
 };
 
 } // namespace vermilion::ui

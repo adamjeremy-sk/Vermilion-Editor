@@ -11,7 +11,7 @@ set -u -o pipefail
 # are counted; they show in English, so they fail the check only with --complete, as a release has
 # it. Without the package gettext it ends with 77, which the test run takes as skipped.
 
-root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 2
+root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd -P) || exit 2
 cd "$root" || exit 2
 if ! command -v xgettext >/dev/null 2>&1 || ! command -v msgfmt >/dev/null 2>&1; then
   printf 'SKIPPED: xgettext and msgfmt are not installed (package gettext)\n'

@@ -10,7 +10,9 @@
 #include <vector>
 
 #include "core/log.h"
+#include "core/save_watch.h"
 #include "core/translate.h"
+#include "ui/gtkx/soon.h"
 
 namespace vermilion::ui {
 
@@ -37,13 +39,16 @@ struct RecoveryController::Task {
     std::int64_t worker_us = 0; // the time the worker spent on the file
     bool ok = false;            // the worker's result
     std::string error;          // when not ok
+    std::function<void()> then; // a copy for document_at_risk(): called when it has ended
     gpointer ticket = nullptr;  // from guard_; it says whether the controller still exists
 };
 
 RecoveryController::RecoveryController(const DocumentList& list, const std::string& root,
                                        const std::string& group, Callbacks callbacks,
                                        RecoveryClock* clock)
-    : list_(list), callbacks_(std::move(callbacks)), store_(root, group), tracker_(list),
+    : list_(list), callbacks_(std::move(callbacks)), store_(root, group),
+      run_(std::make_shared<RecoveryRun>(store_)),
+      tracker_(list, [this] { return run_->new_id(); }),
       clock_(clock != nullptr ? clock : &own_clock_) {
     if (store_.folder().empty()) {
         logging::warning("recovery: no usable state folder, crash recovery is off");
@@ -55,7 +60,7 @@ RecoveryController::RecoveryController(const DocumentList& list, const std::stri
                        " leftover temporary files");
     }
     GError* raw = nullptr;
-    GThreadPool* pool = g_thread_pool_new(&RecoveryController::run_task, &store_, 1, TRUE, &raw);
+    GThreadPool* pool = g_thread_pool_new(&RecoveryController::run_task, this, 1, TRUE, &raw);
     std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
     if (pool == nullptr) {
         logging::warning("recovery: no worker thread, crash recovery is off");
@@ -67,12 +72,20 @@ RecoveryController::RecoveryController(const DocumentList& list, const std::stri
 RecoveryController::~RecoveryController() {
     disarm();
     pool_.reset();
-    for (const std::string& id : tracker_.copy_ids()) {
-        Status status = store_.remove(id);
-        if (!status.is_ok()) {
-            logging::warning("recovery: could not delete a copy: " + status.error().message);
+    // A file that is written in place is in pieces until the save ends. The run goes with the work:
+    // until then no other program may take the copies for those of a crash.
+    after_saves([store = store_, run = run_, ids = tracker_.copy_ids()] {
+        for (const std::string& id : ids) {
+            Status status = store.remove(id);
+            if (!status.is_ok()) {
+                logging::warning("recovery: could not delete a copy: " + status.error().message);
+            }
         }
-    }
+    });
+}
+
+std::string RecoveryController::claim(const std::string& recovery_id) {
+    return active() ? run_->claim(recovery_id) : recovery_id;
 }
 
 bool RecoveryController::adopt(DocumentId id, const std::string& recovery_id,
@@ -105,6 +118,29 @@ void RecoveryController::document_modified(DocumentId id, bool modified) {
 
 void RecoveryController::document_saved(DocumentId id) {
     clean(id);
+}
+
+// Outside the schedule: the save waits for it. A copy that cannot be written does not stop the
+// save, which puts the old file back when it fails.
+void RecoveryController::document_at_risk(DocumentId id, std::function<void()> go_on) {
+    std::optional<std::string> text;
+    std::optional<RecoveryJob> job;
+    if (active() && (text = callbacks_.take_text(id))) {
+        const glong chars = g_utf8_strlen(text->data(), static_cast<gssize>(text->size()));
+        job = tracker_.copy_now(id, static_cast<std::uint64_t>(chars), g_get_real_time());
+    }
+    if (!job) {
+        go_on();
+        return;
+    }
+    auto task = std::make_unique<Task>();
+    task->id = job->recovery_id;
+    task->header = job->header;
+    task->document = id;
+    task->bytes = text->size();
+    task->text = std::move(*text);
+    task->then = std::move(go_on);
+    push(std::move(task));
 }
 
 void RecoveryController::document_reloading(DocumentId id) {
@@ -149,7 +185,9 @@ void RecoveryController::apply(const RecoveryEffects& effects) {
     }
     if (effects.announce_failure) {
         callbacks_.message(tr(kFailedMessage));
-        failure_shown_ = true;
+    }
+    if (effects.announce_working) {
+        callbacks_.message(tr(kWorkingAgainMessage));
     }
 }
 
@@ -244,10 +282,16 @@ void RecoveryController::push(std::unique_ptr<Task> task) {
 
 // Runs on the worker thread: the file, then back to the main loop. The text is freed here, so the
 // main loop never frees a large one.
-void RecoveryController::run_task(gpointer data, gpointer store) {
+// Of the controller, whose end waits for the worker, it uses only what never changes (store_) and
+// what is made for any thread (run_).
+void RecoveryController::run_task(gpointer data, gpointer controller) {
     std::unique_ptr<Task> task(static_cast<Task*>(data));
-    const RecoveryStore* files = static_cast<const RecoveryStore*>(store);
+    auto* self = static_cast<RecoveryController*>(controller);
+    const RecoveryStore* files = &self->store_;
     gint64 started = g_get_monotonic_time();
+    if (task->kind == Task::Kind::Write) {
+        self->run_->hold();
+    }
     Status status = task->kind == Task::Kind::Write
                         ? files->write(task->id, task->header, task->text)
                         : files->remove(task->id);
@@ -257,7 +301,7 @@ void RecoveryController::run_task(gpointer data, gpointer store) {
         task->error = status.error().message;
     }
     std::string().swap(task->text);
-    g_idle_add_once(&RecoveryController::on_task_done, task.release());
+    gtkx::run_soon(&RecoveryController::on_task_done, task.release());
 }
 
 void RecoveryController::on_task_done(gpointer data) {
@@ -270,8 +314,7 @@ void RecoveryController::on_task_done(gpointer data) {
 
 // Back on the main loop with the outcome of one task. A copy that was written or failed is
 // logged (its hold is how the size ceiling is settled), told to the tracker, and the timer is set
-// again; a failed delete is only logged. The first copy written after a failure was announced
-// replaces that message with a note that copies work again.
+// again; a failed delete is only logged.
 void RecoveryController::finish(const Task& task) {
     if (task.kind == Task::Kind::Remove) {
         if (!task.ok) {
@@ -288,11 +331,11 @@ void RecoveryController::finish(const Task& task) {
     } else {
         logging::warning(line + ", failed: " + task.error);
     }
-    apply(tracker_.end_copy(now_ms(), task.freeze_ms, task.ok));
-    if (task.ok && failure_shown_) {
-        failure_shown_ = false;
-        callbacks_.message(tr(kWorkingAgainMessage));
+    if (task.then) {
+        task.then();
+        return;
     }
+    apply(tracker_.end_copy(now_ms(), task.freeze_ms, task.ok));
     arm();
 }
 

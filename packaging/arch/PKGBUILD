@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+# The package of Vermilion Editor for Arch Linux; tools/package_sources.sh fills in what stands
+# between two @.
+# Maintainer: Adam Hainstock <adamhainstock@tutamail.com>
+pkgname=vermilion-editor
+pkgver=@VERSION@
+_name=vermilion-@NAMED@
+pkgrel=1
+pkgdesc='Light, fast text and code editor'
+arch=(x86_64)
+url='https://www.vermilioneditor.org/'
+license=(GPL-3.0-or-later FSFAP)
+depends=(enchant gcc-libs glib2 glibc gtk4 gtksourceview5 hicolor-icon-theme pango)
+makedepends=(cmake gettext gtest librsvg)
+checkdepends=(appstream desktop-file-utils hunspell hunspell-en_us)
+optdepends=('hunspell: spell checking'
+            'hunspell-en_us: its English dictionary (other languages have packages of their own)')
+source=("https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v@NAMED@/$_name-source.tar.gz")
+sha256sums=(@SHA256@)
+
+build() {
+  cmake -S "$_name" -B build -DCMAKE_BUILD_TYPE=None -DCMAKE_INSTALL_PREFIX=/usr \
+    -DVERMILION_WARNINGS_AS_ERRORS=OFF -Wno-dev
+  cmake --build build
+}
+
+check() {
+  ctest --test-dir build --output-on-failure
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 "$_name/LICENSES/FSFAP.txt" "$pkgdir/usr/share/licenses/$pkgname/FSFAP.txt"
+}

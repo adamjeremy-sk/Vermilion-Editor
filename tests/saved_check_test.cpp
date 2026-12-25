@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests for with_line_ending and check_saved_file: a file read back after a save (F1).
+// Tests for check_saved_file: a file read back after a save (F1).
 
 #include <gtest/gtest.h>
 
@@ -26,7 +26,6 @@ using vermilion::LineEnding;
 using vermilion::SavedCheck;
 using vermilion::TextEncoding;
 using vermilion::TextFormat;
-using vermilion::with_line_ending;
 
 // A test that would hang on a FIFO ends the test program instead: SIGALRM's default action.
 constexpr unsigned kHangSeconds = 10;
@@ -69,23 +68,6 @@ protected:
     std::vector<std::string> names_;
 };
 
-TEST(SavedCheckLineEnding, EveryLineEndBecomesTheFormats) {
-    const std::string text = "a\nb\r\nc\rd";
-    EXPECT_EQ(with_line_ending(text, LineEnding::Lf), "a\nb\nc\nd");
-    EXPECT_EQ(with_line_ending(text, LineEnding::CrLf), "a\r\nb\r\nc\r\nd");
-    EXPECT_EQ(with_line_ending(text, LineEnding::Cr), "a\rb\rc\rd");
-}
-
-TEST(SavedCheckLineEnding, ALoneCrBeforeACrLfIsTwoLineEnds) {
-    EXPECT_EQ(with_line_ending("a\r\r\nb\r", LineEnding::Lf), "a\n\nb\n");
-}
-
-TEST(SavedCheckLineEnding, TextWithoutLineEndsStaysAsItIs) {
-    EXPECT_EQ(with_line_ending("", LineEnding::CrLf), "");
-    EXPECT_EQ(with_line_ending("caf\xC3\xA9 \xE2\x80\xA8 x", LineEnding::CrLf),
-              "caf\xC3\xA9 \xE2\x80\xA8 x");
-}
-
 // The file holds what the save wrote: the same, with the stamp of its bytes. 1797033600 is
 // 2026-12-12 00:00:00 UTC.
 TEST_F(SavedCheckTest, TheSavedTextWithItsLineEndsIsTheSame) {
@@ -109,16 +91,15 @@ TEST_F(SavedCheckTest, BytesInAnotherEncodingAreDecodedFirst) {
         check_saved_file(p, "caf\xC3\xA9\n", format_of(TextEncoding::Latin1, LineEnding::Lf)).same);
 }
 
-// The byte-order mark is part of the text (U+FEFF) and of the bytes.
+// The byte-order mark is in the bytes and in the format, not in the text.
 TEST_F(SavedCheckTest, Utf16WithAByteOrderMarkIsTheSame) {
     const std::string p = write_file("utf16.txt", std::string("\xFF\xFE"
                                                               "x\0\n\0",
                                                               6));
-    EXPECT_TRUE(check_saved_file(p,
-                                 "\xEF\xBB\xBF"
-                                 "x\n",
-                                 format_of(TextEncoding::Utf16Le, LineEnding::Lf))
-                    .same);
+    TextFormat format = format_of(TextEncoding::Utf16Le, LineEnding::Lf);
+    EXPECT_FALSE(check_saved_file(p, "x\n", format).same);
+    format.bom = true;
+    EXPECT_TRUE(check_saved_file(p, "x\n", format).same);
 }
 
 // Something wrote over the saved file: not the same, and the stamp is that of what is there now.
@@ -161,10 +142,11 @@ TEST_F(SavedCheckTest, OtherLineEndsAreNotTheSame) {
         check_saved_file(p, "one\ntwo\n", format_of(TextEncoding::Utf8, LineEnding::CrLf)).same);
 }
 
-TEST_F(SavedCheckTest, BytesThatCannotBeDecodedAreNotTheSame) {
-    const std::string p = write_file("broken.txt", "a\xFF\n");
+// A save refuses such a text, so whatever the file holds is another program's.
+TEST_F(SavedCheckTest, ATextThatTheEncodingCannotHoldIsNotTheSame) {
+    const std::string p = write_file("other.txt", "a?\n");
     const SavedCheck check =
-        check_saved_file(p, "a\xFF\n", format_of(TextEncoding::Utf8, LineEnding::Lf));
+        check_saved_file(p, "a\xE6\xBC\xA2\n", format_of(TextEncoding::Latin1, LineEnding::Lf));
     EXPECT_TRUE(check.readable);
     EXPECT_FALSE(check.same);
 }

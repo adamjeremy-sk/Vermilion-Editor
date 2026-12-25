@@ -7,7 +7,9 @@ acts automatically, as described below.
 ## What Vermilion does
 - **A document without unsaved modifications** whose file is 10 MB or smaller is reloaded automatically, and the
   status bar reports "Reloaded “name” (changed on disk)"; the cursor and the scroll position remain, whereas the undo
-  history is cleared, because the reloaded text becomes the new starting point.
+  history is cleared, because the reloaded text becomes the new starting point. Typing goes on: no
+  key pressed at that moment is lost. A file that another application writes without pause is reloaded every one to two
+  seconds.
 - **A document with unsaved modifications** receives a bar above the text: "“name” changed on disk." **Merge** brings
   the file's changes into your text (see below), **Reload** replaces your text with the file's, **Keep mine** retains
   your text and removes the bar until the file changes again, and **Show diff** displays your text beside the file in
@@ -77,6 +79,9 @@ another application wrote over the file at precisely that moment. The document o
   bar reports "“name” was deleted or moved on disk".
 - Closing the tab or quitting asks "Save “name” before closing?", and Vermilion retains a recovery copy (see [Crash
   recovery](crash-recovery.md)).
+- The same applies when something else has taken the file's place: a folder, a pipe, or a link that leads nowhere. When
+  the file exists but can no longer be read, the status bar reports "“name” changed on disk and cannot be read", and
+  closing asks as well.
 - If the file reappears, a document without modifications is reloaded automatically; otherwise the bar reports "“name”
   is back on disk after it was deleted or moved." **Reload** takes the file's text, **Keep mine** keeps yours, marked
   as modified so that Save writes it, and **Show diff** compares the two.

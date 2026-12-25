@@ -38,6 +38,7 @@ struct ScanResult {
     // (file_stamp() below) as its baseline, so the file is not read a second time (F1).
     std::shared_ptr<const std::string> bytes;
     std::int64_t mtime_us = 0;
+    unsigned mode = 0; // the file's type and permission bits then (st_mode)
 };
 
 // The stamp of the bytes a scan read (core/file_stamp.h): the file's time at the open, the number
@@ -97,6 +98,11 @@ enum class OpenWarning { None, Binary, LongLine };
 
 // Binary wins over a long line; a line longer than long_line_limit characters is a long line.
 OpenWarning open_warning(const ScanResult& result, std::uint64_t long_line_limit);
+
+// The same for a reload. Without the user's choice of an encoding a NUL byte means a binary file;
+// with one it is what that encoding makes of it (UTF-16 without a byte-order mark has many).
+OpenWarning reload_warning(const ScanResult& result, std::uint64_t long_line_limit,
+                           bool encoding_chosen);
 
 // True when a file of `size` bytes is larger than `limit_mb` megabytes of 1,048,576 bytes each
 // (the large-file limit of the settings): opening it asks first. A limit too large to be counted

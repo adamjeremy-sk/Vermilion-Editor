@@ -74,6 +74,20 @@ Status RegularFile::open(const std::string& path) {
         return Status::err(read_error(path, *reason));
     }
 
+    if (st.st_size == 0) {
+        // Bytes that were written since the fstat give the file its size at the second one.
+        char byte = 0;
+        const bool has_bytes = ::read(fd, &byte, 1) > 0;
+        struct stat now {};
+        if (has_bytes && ::fstat(fd, &now) == 0) {
+            st = now;
+        }
+        if (has_bytes && (st.st_size == 0 || ::lseek(fd, 0, SEEK_SET) != 0)) {
+            ::close(fd);
+            return Status::err(read_error(path, tr(kNoSizeReason)));
+        }
+    }
+
     const int flags = ::fcntl(fd, F_GETFL);
     if (flags < 0 || ::fcntl(fd, F_SETFL, flags & ~O_NONBLOCK) != 0) {
         const std::string reason = g_strerror(errno);
@@ -84,6 +98,7 @@ Status RegularFile::open(const std::string& path) {
     fd_ = fd;
     size_ = st.st_size > 0 ? static_cast<std::uint64_t>(st.st_size) : 0;
     mtime_us_ = file_time_us(st.st_mtim.tv_sec, st.st_mtim.tv_nsec / 1000);
+    mode_ = st.st_mode;
     done_ = 0;
     return ok_status();
 }

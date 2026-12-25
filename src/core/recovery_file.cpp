@@ -4,6 +4,8 @@
 
 #include "core/recovery_file.h"
 
+#include <glib.h>
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -63,6 +65,9 @@ std::optional<std::string> check_line(std::string_view line, std::string_view& v
     if (has_line_break_or_nul(line)) {
         return tr("a line holds a line break or NUL");
     }
+    if (!g_utf8_validate(line.data(), static_cast<gssize>(line.size()), nullptr)) {
+        return tr("a line is not valid UTF-8");
+    }
     std::size_t colon = line.find(": ");
     if (colon == std::string_view::npos || colon == 0) {
         return tr("a line has no ': '");
@@ -80,11 +85,29 @@ std::optional<std::string> check_line(std::string_view line, std::string_view& v
     return std::nullopt;
 }
 
-// The value of a numeric key (copied, file-mtime, length), or nothing if the key is not numeric
+constexpr std::size_t kMaxTimeDigits = 18;
+
+// A file from before 1970 has a time below 0.
+std::optional<std::int64_t> parse_time(std::string_view value) {
+    const bool negative = !value.empty() && value.front() == '-';
+    const auto number = parse_number(value.substr(negative ? 1 : 0), kMaxTimeDigits);
+    if (!number) {
+        return std::nullopt;
+    }
+    const auto time = static_cast<std::int64_t>(*number);
+    return negative ? -time : time;
+}
+
+bool time_can_be_written(std::int64_t time_us) {
+    constexpr std::int64_t limit = 1000000000000000000; // kMaxTimeDigits digits
+    return time_us > -limit && time_us < limit;
+}
+
+// The value of a numeric key (copied, length), or nothing if the key is not numeric
 // or the value is not a valid number of the key's width.
 std::optional<std::uint64_t> number_value(std::string_view key, std::string_view value) {
-    if (key == "copied" || key == "file-mtime") {
-        return parse_number(value, 18);
+    if (key == "copied") {
+        return parse_number(value, kMaxTimeDigits);
     }
     if (key == "length") {
         return parse_number(value, 15);
@@ -128,10 +151,10 @@ std::optional<std::string> apply_plain(std::string_view key, std::string_view va
         return std::nullopt;
     }
     if (key == "file-mtime") {
-        if (!number) {
+        header.file_mtime_us = parse_time(value);
+        if (!header.file_mtime_us) {
             return tr("file-mtime is not a number");
         }
-        header.file_mtime_us = static_cast<std::int64_t>(*number);
         return std::nullopt;
     }
     if (key == "length") {
@@ -224,7 +247,7 @@ std::optional<std::string> encode_header(const RecoveryHeader& header) {
     if (prefix_size + name.size() > kRecoveryMaxLineBytes) {
         return std::nullopt;
     }
-    if (header.copied_us < 0 || (header.file_mtime_us.has_value() && *header.file_mtime_us < 0)) {
+    if (header.copied_us < 0) {
         return std::nullopt;
     }
     std::string text;
@@ -235,7 +258,7 @@ std::optional<std::string> encode_header(const RecoveryHeader& header) {
         text += "title: " + *header.title + "\n";
     }
     text += "copied: " + std::to_string(header.copied_us) + "\n";
-    if (header.file_mtime_us.has_value()) {
+    if (header.file_mtime_us.has_value() && time_can_be_written(*header.file_mtime_us)) {
         text += "file-mtime: " + std::to_string(*header.file_mtime_us) + "\n";
     }
     text += std::string("encoding: ") + encoding_id(header.format) + "\n";

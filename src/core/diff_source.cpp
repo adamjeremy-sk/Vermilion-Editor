@@ -10,30 +10,12 @@
 #include <memory>
 #include <utility>
 
+#include "core/text_codec.h"
 #include "core/text_scan.h"
 
 namespace vermilion {
 
 namespace {
-
-// A copy of `text` in which every CR LF pair and every lone CR becomes one LF; every other byte is
-// copied as it is.
-std::string lf_endings(std::string_view text) {
-    std::string out;
-    out.reserve(text.size());
-    for (std::size_t i = 0; i < text.size(); ++i) {
-        const char c = text[i];
-        if (c == '\r') {
-            out += '\n';
-            if (i + 1 < text.size() && text[i + 1] == '\n') {
-                ++i;
-            }
-            continue;
-        }
-        out += c;
-    }
-    return out;
-}
 
 // The number of lines of an LF text: the LF bytes, plus one when the text is not empty and its last
 // byte is not an LF.
@@ -96,6 +78,14 @@ bool decode(std::string_view bytes, TextEncoding encoding, std::string& out) {
     return true;
 }
 
+// The text behind its byte-order mark. The recovery copies of versions before 0.9.1 have it too.
+std::string_view without_mark(std::string_view text, const TextFormat& format) {
+    if (format.bom && text.substr(0, kUtf8Mark.size()) == kUtf8Mark) {
+        text.remove_prefix(kUtf8Mark.size());
+    }
+    return text;
+}
+
 // Count the lines of the LF text into `side.lines`; more than kDiffMaxLines sets TooManyLines and
 // keeps no text; otherwise move the text into `side.text`.
 void keep_text(DiffSide& side, std::string text) {
@@ -139,7 +129,7 @@ DiffSide side_from_file(std::string_view bytes, std::uint64_t long_line_limit) {
         return side;
     }
 
-    keep_text(side, lf_endings(decoded));
+    keep_text(side, lf_endings(without_mark(decoded, scan.format)));
     return side;
 }
 
@@ -154,7 +144,7 @@ DiffSide side_from_text(std::string_view utf8, const TextFormat& format, bool mi
         return side;
     }
 
-    std::string lf = lf_endings(utf8);
+    std::string lf = lf_endings(without_mark(utf8, format));
     side.longest_line = longest_line(lf);
     if (side.longest_line > long_line_limit) {
         side.problem = SideProblem::LongLine;

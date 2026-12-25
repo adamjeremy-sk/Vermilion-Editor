@@ -6,8 +6,11 @@
 #include <gtest/gtest.h>
 #include <gtksourceview/gtksource.h>
 
+#include <cstddef>
 #include <cstdint>
+#include <random>
 #include <string>
+#include <vector>
 
 #include "core/search_options.h"
 #include "ui/gtkx/object_ptr.h"
@@ -349,12 +352,124 @@ TEST_F(SearchSessionReplaceTest, ReplaceInRangeClampsItsOffsets) {
     EXPECT_EQ(text(), "X X");
 }
 
-TEST_F(SearchSessionReplaceTest, ReplaceInRangeSkipsEmptyMatches) {
-    set_text("a xx b");
+// Every line of a text, or of the whole lines that are selected, and no empty one behind them.
+TEST_F(SearchSessionReplaceTest, PlacesWithoutACharacterAreReplacedInEveryLine) {
     SearchSession session(buffer_.get());
-    session.set_options(regex_of("x*"));
-    EXPECT_EQ(replace_range(session, "Y", 0, 6), 1u);
-    EXPECT_EQ(text(), "a Y b");
+    set_text("one\ntwo\n\nthree\n");
+    session.set_options(regex_of("^"));
+    EXPECT_EQ(replace_whole(session, "> "), 4u);
+    EXPECT_EQ(text(), "> one\n> two\n> \n> three\n");
+    set_text("one\ntwo\nthree\n");
+    EXPECT_EQ(replace_range(session, "> ", 0, 8), 2u);
+    EXPECT_EQ(text(), "> one\n> two\nthree\n");
+    EXPECT_EQ(selection_end(), 12);
+    set_text("one\ntwo\n");
+    session.set_options(regex_of("$"));
+    EXPECT_EQ(replace_whole(session, ";"), 2u);
+    EXPECT_EQ(text(), "one;\ntwo;\n");
+    set_text("one\ntwo");
+    EXPECT_EQ(replace_whole(session, ";"), 2u);
+    EXPECT_EQ(text(), "one;\ntwo;");
+    set_text("one\ntwo\nthree");
+    EXPECT_EQ(replace_range(session, ";", 0, 7), 2u);
+    EXPECT_EQ(text(), "one;\ntwo;\nthree");
+}
+
+// Until 0.9.0 the run searched the text that it had changed.
+TEST_F(SearchSessionReplaceTest, ReplaceAllNeverMatchesWhatItHasWritten) {
+    struct Case {
+        SearchOptions options;
+        const char* text;
+        const char* replacement;
+        std::uint64_t count;
+        const char* made;
+    };
+    SearchOptions blanks;
+    blanks.text = "  ";
+    SearchOptions semicolons;
+    semicolons.text = ";;";
+    const std::vector<Case> cases = {
+        {regex_of("^    "), "f\n    if\n        y\n", "", 2, "f\nif\n    y\n"},
+        {regex_of("^0"), "00012", "", 1, "0012"},
+        {regex_of("(?<=b)a"), "baaa", "b", 1, "bbaa"},
+        {blanks, "a    b c  d\nx  y", " ", 4, "a  b c d\nx y"},
+        {semicolons, "one;;;;two;;three", ";", 3, "one;;two;three"},
+        {regex_of(", ?"), "a, b,c,,d\ne,f", ";", 5, "a;b;c;;d\ne;f"},
+        {regex_of("a(?!b)"), "aaa\nb a", "b", 4, "bbb\nb b"},
+        {regex_of("foo(d)?"), "foofoo foo\nfoo", "bar", 4, "barbar bar\nbar"},
+    };
+    SearchSession session(buffer_.get());
+    for (const Case& one : cases) {
+        set_text(one.text);
+        session.set_options(one.options);
+        EXPECT_EQ(replace_whole(session, one.replacement), one.count) << one.options.text;
+        EXPECT_EQ(text(), one.made) << one.options.text;
+        gtk_text_buffer_undo(text_buffer());
+        EXPECT_EQ(text(), one.text) << one.options.text;
+    }
+}
+
+TEST_F(SearchSessionReplaceTest, ReplaceAllDoesWhatGLibDoes) {
+    std::mt19937 random(24);
+    const std::vector<std::string> pieces = {"a", "b", " ", "\n", "\u00e4", ",", "    "};
+    const std::vector<std::string> patterns = {"a+",      "^ +", ", ?",     "a(?!b)",  "(?<=b)a",
+                                               "(a)(b)?", "\\n", "[^a\\n]", "\\n\\n+", "a.b"};
+    SearchSession session(buffer_.get());
+    for (int round = 0; round < 400; ++round) {
+        std::string content;
+        for (std::size_t length = random() % 14; length > 0; --length) {
+            content += pieces[random() % pieces.size()];
+        }
+        const std::string& pattern = patterns[random() % patterns.size()];
+        const char* with = round % 2 == 0 ? "<\\0>" : "a ";
+        g_autoptr(GRegex) regex =
+            g_regex_new(pattern.c_str(), G_REGEX_MULTILINE, G_REGEX_MATCH_DEFAULT, nullptr);
+        g_autofree gchar* wanted =
+            g_regex_replace(regex, content.c_str(), -1, 0, with, G_REGEX_MATCH_DEFAULT, nullptr);
+        set_text(content.c_str());
+        SearchOptions options = regex_of(pattern.c_str());
+        options.match_case = true;
+        session.set_options(options);
+        replace_whole(session, with);
+        ASSERT_EQ(text(), wanted) << "text \"" << content << "\" pattern " << pattern;
+    }
+}
+
+// The button goes from match to match of the text as it was, too.
+TEST_F(SearchSessionReplaceTest, ReplaceTakesTheNextMatchOfTheTextAsItWas) {
+    SearchSession session(buffer_.get());
+    set_text("        a\n    b\n");
+    session.set_options(regex_of("^    "));
+    ASSERT_TRUE(session.find_next().found);
+    ReplaceResult result = session.replace("");
+    EXPECT_TRUE(result.replaced);
+    EXPECT_TRUE(result.next.found);
+    EXPECT_FALSE(result.next.wrapped);
+    EXPECT_EQ(selection_start(), 6);
+    result = session.replace("");
+    EXPECT_EQ(text(), "    a\nb\n");
+    EXPECT_TRUE(result.next.wrapped);
+    EXPECT_EQ(selection_start(), 0);
+    set_text("a,,b,c");
+    session.set_options(regex_of(", ?"));
+    ASSERT_TRUE(session.find_next().found);
+    for (int i = 0; i < 3; ++i) {
+        EXPECT_TRUE(session.replace(";").replaced) << i;
+    }
+    EXPECT_EQ(text(), "a;;b;c");
+}
+
+// The replacement is an edit beside touching matches, which holds the search up for a moment.
+TEST_F(SearchSessionReplaceTest, AfterTheLastOfManyTouchingMatchesComesTheFirst) {
+    set_text(std::string(300, 'a').c_str());
+    SearchSession session(buffer_.get());
+    session.set_options(plain("a"));
+    wait_for_count(session, 300);
+    select(299, 300);
+    const ReplaceResult result = session.replace("b");
+    EXPECT_TRUE(result.replaced);
+    EXPECT_TRUE(result.next.found);
+    EXPECT_TRUE(result.next.wrapped);
 }
 
 } // namespace

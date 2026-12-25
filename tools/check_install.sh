@@ -95,7 +95,8 @@ fi
 # 2. Straight into an empty prefix, as `cmake --install build --prefix ~/.local` does: the MIME
 # cache lists the entry for its types, and no icon cache is created.
 install_into 'into a prefix' "$work/prefix" -u DESTDIR
-got=$(files_under "$work/prefix")
+# (a newer update-desktop-database writes a second cache, of the entries' intents, beside it.)
+got=$(files_under "$work/prefix" | grep -vx 'share/applications/intent.cache')
 if command -v update-desktop-database >/dev/null 2>&1; then
   want=$(printf '%s\nshare/applications/mimeinfo.cache\n' "$expected" | LC_ALL=C sort)
   same_files 'into a prefix' "$want" "$got" || fail=1

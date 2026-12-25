@@ -13,8 +13,10 @@
 #include <string>
 
 #include "core/search_options.h"
+#include "ui/glib_timer.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
+#include "ui/replace_run.h"
 
 namespace vermilion::ui {
 
@@ -45,14 +47,8 @@ struct ReplaceAllResult {
     // True when the run ended because the search gave up (SearchSession::gave_up()) rather than
     // because no match was left; the count then holds what was replaced before that.
     bool gave_up = false;
-};
-
-// What one slice of a Replace All run did (SearchSession::replace_run_slice).
-struct ReplaceSlice {
-    // The matches this slice replaced.
-    std::uint64_t replaced = 0;
-    // True when no match is left to replace: the run only has to be ended.
-    bool finished = false;
+    // Another edit came in between: the run ended there.
+    bool disturbed = false;
 };
 
 // The search that the Find and Replace windows run on one document's buffer. It owns the
@@ -105,6 +101,11 @@ public:
     // not active. Found by the scan of the buffer, and at once by any search that meets it.
     bool gave_up() const;
 
+    // Whether a regular expression that finds nothing matches places without text (`^`), which only
+    // Replace All can fill. In a text of more than a million characters some patterns that do are
+    // not known.
+    bool places_only();
+
     // Selects the next match, searching from the END of the current selection (from the cursor
     // when nothing is selected) and wrapping past the end of the text. The cursor is left at the
     // end of the match. When there is no match, or the search is not active, nothing changes.
@@ -118,20 +119,23 @@ public:
 
     // If the current selection is exactly a match, replaces it with `replacement` (one undo step),
     // puts the cursor after the replacement and selects the next match as find_next() does;
-    // otherwise only selects the next match. The replacement is literal when regex is off; with
-    // regex on GLib's replacement syntax applies (\0 to \9, \n, ...). Nothing happens, and
-    // `refused` is set, when error() has a value or replacement_error(options(), replacement) has
-    // one. With the search not active (empty text) the result is empty and nothing changes.
+    // otherwise only selects the next match. The next match is the next one of the text as it was
+    // before, and after the last one the search goes on from the top. The replacement is literal
+    // when regex is off; with regex on GLib's replacement syntax applies (\0 to \9, \n, ...).
+    // Nothing happens, and `refused` is set, when error() has a value or
+    // replacement_error(options(), replacement) has one. With the search not active (empty text)
+    // the result is empty and nothing changes.
     ReplaceResult replace(const std::string& replacement);
 
     // Replace All in slices, so that the window stays alive while a very large text is worked on
     // (Adam, 2026-11-16: the library's own replace_all froze the window on a 50 MB file). A run
-    // replaces the matches one by one, through the library's replace call, in text order; it stops
-    // after every slice and is carried on by the caller from the main loop. Whole document:
-    // from 0 to the number of characters of the text. While a run is active the caller must not
-    // edit the buffer, change the options or use any other function of this session that changes
-    // the text or the selection (the Replace window locks the document); the selection is left
-    // alone until the run ends.
+    // replaces the matches of the text as it was at its start, one by one, in text order
+    // (ReplaceRun); it stops after every slice and is carried on by the caller from the main loop.
+    // Whole document: from 0 to the number of characters of the text. The library's own search is
+    // off from the first replacement to the end, so nothing is highlighted and count() is 0. While
+    // a run is active the caller must not edit the buffer, change the options or use any other
+    // function of this session that changes the text or the selection (the Replace window locks the
+    // document); the selection is left alone until the run ends.
     //
     // Starts a run over the characters from offset `from` up to offset `to` (offsets count
     // characters; both are clamped to the text). Opens ONE undo step that stays open until
@@ -141,16 +145,17 @@ public:
     bool begin_replace_run(const std::string& replacement, int from, int to);
 
     // True from a successful begin_replace_run() until end_replace_run() (or the destructor).
-    bool replace_run_active() const;
+    bool replace_run_active() const { return run_ != nullptr; }
 
     // Replaces matches that lie wholly inside the range, in text order, and returns when one of
     // three things has happened: `max_matches` matches were replaced in this call (0 means no
     // limit); `deadline_us`, a time on the g_get_monotonic_time() clock in microseconds (0 means
-    // none), has passed at one of the checks, which happen after every 16th match replaced in
-    // this call; or no match is left, which sets `finished`. A slice that stops at a limit leaves
-    // `finished` false even when it replaced the last match: the next slice then replaces 0
-    // matches and finishes. Empty matches are skipped. Without an active run it replaces nothing
-    // and reports finished.
+    // none), has passed after a match; or no match is left, which sets `finished`. A slice that
+    // stops at a limit leaves `finished` false even when it replaced the last match: the next slice
+    // then replaces 0 matches and finishes. A slice that stops at its deadline while it still looks
+    // for matches has replaced 0 too, and is not finished. Matches without a character (`^`) count,
+    // except at the end of a range of whole lines. Without an active run it replaces nothing and
+    // reports finished.
     ReplaceSlice replace_run_slice(std::uint64_t max_matches, std::int64_t deadline_us);
 
     // Ends the run: closes its undo step (the whole run is one Undo), and, when at least one match
@@ -167,11 +172,19 @@ public:
     void set_on_count_changed(std::function<void()> callback);
 
 private:
+    void set_search_text();
     FindResult find(bool forward);
+    bool is_match(const GtkTextIter& start, const GtkTextIter& end) const;
+    std::optional<std::string> expanded(const std::string& replacement, int start, int end) const;
     bool refuses(const std::string& replacement) const;
     void count_changed();
+    void on_edit(const GtkTextIter& start, const GtkTextIter& end);
+    void resume();
 
     gtkx::ObjectPtr<GtkSourceBuffer> buffer_;
+    // Before context_, whose own handlers of these signals come after them.
+    gtkx::SignalConnection inserting_;
+    gtkx::SignalConnection deleting_;
     gtkx::ObjectPtr<GtkSourceSearchSettings> settings_;
     gtkx::ObjectPtr<GtkSourceSearchContext> context_;
     gtkx::SignalConnection count_connection_;
@@ -179,8 +192,10 @@ private:
     SearchOptions options_;
     std::optional<std::string> error_;
     std::function<void()> on_count_changed_;
-    struct Run; // the state of an active Replace All run; defined in the .cpp
-    std::unique_ptr<Run> run_;
+    bool paused_ = false;             // on_edit()
+    std::optional<bool> places_only_; // places_only(), once it was asked
+    GlibTimer resume_;
+    std::unique_ptr<ReplaceRun> run_; // an active Replace All
 };
 
 } // namespace vermilion::ui

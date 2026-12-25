@@ -20,13 +20,14 @@ bool DocumentTabs::reload(DocumentId id, const ScanResult& scan, const std::stri
     const ReloadFormat next =
         reload_format(record->format, record->mixed_line_endings, record->encoding_chosen, scan);
     list_.set_format(id, next.format, next.mixed_line_endings);
-    list_.set_read_only(id, scan.binary);
+    // With a chosen encoding on_loaded() decides, by whether every byte can be shown.
+    list_.set_read_only(id, scan.binary && !record->encoding_chosen);
     list_.set_deleted_on_disk(id, false);
     reloads_[id] = PendingReload{message, page->view_position()};
     if (observer_ != nullptr) {
         observer_->document_reloading(id);
     }
-    page->load(path, next.format.encoding, scan);
+    page->load_at_once(path, next.format.encoding, scan);
     refresh_tab(id);
     callbacks_.changed();
     return true;

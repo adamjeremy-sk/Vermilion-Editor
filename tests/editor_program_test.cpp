@@ -40,6 +40,7 @@ EditorProgram other() {
 TEST(EditorProgramTest, WithNoneNamedItIsVermilionEditorWithItsFoldersAsEver) {
     EXPECT_EQ(program().name, "Vermilion Editor");
     EXPECT_EQ(program().short_name, "Vermilion");
+    EXPECT_EQ(program().description, "A native Linux text and code editor.");
     EXPECT_EQ(program().command, "vermilion");
     EXPECT_EQ(vermilion::program_version(), vermilion::version());
     EXPECT_EQ(program().folder, "vermilion");

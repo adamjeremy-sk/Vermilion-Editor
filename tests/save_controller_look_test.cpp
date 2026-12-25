@@ -22,6 +22,7 @@
 #include "core/encrypted_place.h"
 #include "core/external_change.h"
 #include "core/open_arguments.h"
+#include "core/save_messages.h"
 #include "core/text_scan.h"
 #include "test_resource.h"
 #include "ui/document_tabs.h"
@@ -207,6 +208,45 @@ TEST_F(SaveLookTest, ClosingATabWithAStuckLookClosesItAfterTheLimit) {
     EXPECT_TRUE(pump_until([&] { return list_.find(id) == nullptr; }, 5000));
     EXPECT_GE(ms_since(start), static_cast<gint64>(kShortLimitMs) - 50);
     EXPECT_EQ(looks_, 1);
+}
+
+// The text in the tab may be all that is left of a file that nobody may read any more.
+TEST_F(SaveLookTest, AFileThatCannotBeReadIsAskedAboutBeforeItsTextGoes) {
+    make_controller(FileLook::Unreadable);
+    const DocumentId id = open_clean_file();
+    controller_->request_close(id);
+    EXPECT_FALSE(pump_until([&] { return list_.find(id) == nullptr; }, 300));
+    bool quit = false;
+    controller_->ask_before_quit([&] { quit = true; });
+    EXPECT_FALSE(pump_until([&] { return quit; }, 300));
+    EXPECT_NE(list_.find(id), nullptr);
+}
+
+// Written through any other name, the file of the other tab would change under it.
+TEST_F(SaveLookTest, SaveAsOntoAnyNameOfAnotherTabsFileIsRefused) {
+    std::vector<std::string> errors;
+    SaveController::Callbacks with_errors = callbacks(FileLook::Same);
+    with_errors.error = [&errors](const std::string& message, const std::string&) {
+        errors.push_back(message);
+    };
+    controller_ = std::make_unique<SaveController>(parent_, list_, *tabs_, with_errors);
+    const std::string file = list_.find(open_clean_file())->path;
+    tabs_->add_untitled();
+    const DocumentId other = *list_.active();
+    const std::string names = test_root() + "/names";
+    fs::create_directories(names);
+    fs::create_symlink(file, names + "/link.txt");
+    fs::create_hard_link(file, names + "/hard.txt");
+    fs::create_directory_symlink(test_root(), names + "/folder");
+    for (const char* name : {"/link.txt", "/hard.txt", "/folder/clean.txt"}) {
+        std::optional<bool> saved;
+        controller_->save_to(other, names + name, [&saved](bool done) { saved = done; });
+        ASSERT_TRUE(pump_until([&saved] { return saved.has_value(); }, 5000));
+        EXPECT_FALSE(*saved) << name;
+        EXPECT_TRUE(list_.find(other)->path.empty());
+    }
+    EXPECT_EQ(errors,
+              std::vector<std::string>(3, vermilion::already_open_error("clean.txt").message));
 }
 
 // Step 10: the name is looked at off the main loop; inside an encrypted project nothing is written,

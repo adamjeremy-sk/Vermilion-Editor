@@ -16,6 +16,7 @@
 #include "core/open_messages.h"
 #include "core/open_queue.h"
 #include "core/recent_files.h"
+#include "core/shown_name.h"
 #include "core/translate.h"
 #include "ui/close_dialog.h"
 #include "ui/gtkx/string.h"
@@ -196,7 +197,7 @@ bool FileOpener::start() {
 // about before its check reads it, and a file that could not be measured goes to its check, which
 // reports why.
 bool FileOpener::on_looked(const std::string& path, const PathLook& look) {
-    std::string title = gtkx::take_string(g_filename_display_basename(path.c_str()));
+    std::string title = shown_basename(path);
     if (look.place) {
         if (callbacks_.encrypted) {
             callbacks_.encrypted(path, title, *look.place);
@@ -309,8 +310,7 @@ void FileOpener::file_done() {
 void FileOpener::on_checked(const FileProbe::Result& checked) {
     check_us_ = g_get_monotonic_time() - check_started_us_;
     const std::string file_path = turn_->path;
-    const std::string file_title =
-        gtkx::take_string(g_filename_display_basename(file_path.c_str()));
+    const std::string file_title = shown_basename(file_path);
     if (!checked.ok) {
         callbacks_.message(fill(tr("Could not open “{title}”."), {{"title", file_title}}));
         callbacks_.error(fill(tr("Could not open “{title}”"), {{"title", file_title}}),

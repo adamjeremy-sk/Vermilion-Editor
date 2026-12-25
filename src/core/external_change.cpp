@@ -118,6 +118,9 @@ CloseCase close_case(bool edited, bool deleted_on_disk, FileLook look) {
     if (look == FileLook::Gone) {
         return CloseCase::FileGone;
     }
+    if (look == FileLook::Unreadable && !edited) {
+        return CloseCase::FileUnreadable;
+    }
     if (look == FileLook::Changed && edited) {
         return CloseCase::EditedFileChanged;
     }

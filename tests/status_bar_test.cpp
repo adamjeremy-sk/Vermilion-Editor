@@ -72,4 +72,39 @@ TEST(StatusBarTest, AMoveOfTheCursorLeavesTheMenuButtonsAlone) {
     EXPECT_EQ(button_label(bar, "UTF-8"), nullptr);
 }
 
+// What was true of another tab, or of an earlier command, does not stay for hours.
+TEST(StatusBarTest, AMessageGoesAfterAWhile) {
+    if (!gtk_init_check()) {
+        GTEST_SKIP() << "no display";
+    }
+    test_resource::register_once();
+    StatusBar bar;
+    const auto wait = [](unsigned ms) {
+        const gint64 end = g_get_monotonic_time() + static_cast<gint64>(ms) * 1000;
+        while (g_get_monotonic_time() < end) {
+            g_main_context_iteration(nullptr, FALSE);
+            g_usleep(1000);
+        }
+    };
+    bar.set_message_ms(100);
+    bar.show_message("one");
+    wait(50);
+    bar.show_message("two");
+    wait(70);
+    EXPECT_NE(label_with(bar.widget(), "two"), nullptr) << "its own time, not the first one's";
+    wait(60);
+    EXPECT_EQ(label_with(bar.widget(), "two"), nullptr);
+    bar.show_message("a failure", true);
+    wait(150);
+    EXPECT_NE(label_with(bar.widget(), "a failure"), nullptr);
+    // Another one comes over it: it is back once, and the next one ends it.
+    bar.show_message("opened");
+    EXPECT_EQ(label_with(bar.widget(), "a failure"), nullptr);
+    wait(150);
+    EXPECT_NE(label_with(bar.widget(), "a failure"), nullptr);
+    bar.show_message("saved");
+    wait(150);
+    EXPECT_EQ(label_with(bar.widget(), "a failure"), nullptr);
+}
+
 } // namespace

@@ -220,8 +220,7 @@ TEST_F(DocumentLoaderTest, HalfASurrogatePairLoadsWithEscapes) {
           TextEncoding::Utf16Le);
     ASSERT_TRUE(wait());
     EXPECT_EQ(outcome_, DocumentLoader::Outcome::LoadedWithInvalidBytes);
-    EXPECT_EQ(text(), "\xEF\xBB\xBF"
-                      "a\\ED\\A0\\80b\r\n");
+    EXPECT_EQ(text(), "a\\ED\\A0\\80b\n");
     EXPECT_EQ(location_path(), path);
 }
 

@@ -35,7 +35,7 @@ TEST(OpenMessages, NoQuestionWithoutWarning) {
 TEST(OpenMessages, BinaryQuestion) {
     OpenQuestion question = vermilion::open_question("a.bin", OpenWarning::Binary, 0);
     EXPECT_EQ(question.message, std::string("\u201ca.bin\u201d looks like a binary file."));
-    EXPECT_EQ(question.detail, std::string("It contains NUL characters. If you open it anyway, "
+    EXPECT_EQ(question.detail, std::string("Some of its bytes are not text. If you open it anyway, "
                                            "it opens read-only."));
 }
 

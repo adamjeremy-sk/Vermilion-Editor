@@ -490,4 +490,15 @@ TEST_F(DiffJobCompare, OnlyTheLastChangeCarriesTheNoteAfterTheLimitNote) {
               "in the editor");
 }
 
+// GTK ends a line there too: every row below stood beside the wrong colours and numbers.
+TEST_F(DiffJobCompare, AParagraphSeparatorInALineMakesNoRowOfThePane) {
+    const std::string separator = "\u2029";
+    const DiffReport report = compare(
+        request(editor("1\na" + separator + "b" + separator + "\n3\n"), editor("1\n2\n3\n")));
+    EXPECT_EQ(report.left_text.find(separator), std::string::npos);
+    EXPECT_NE(report.left_text.find("a\u00B6b\u00B6"), std::string::npos) << report.left_text;
+    EXPECT_EQ(std::count(report.left_text.begin(), report.left_text.end(), '\n') + 1,
+              static_cast<std::ptrdiff_t>(report.layout.rows.size()));
+}
+
 } // namespace

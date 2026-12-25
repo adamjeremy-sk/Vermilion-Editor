@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) -->
 <!-- Menu bar of the main window: only commands whose feature exists. -->
-<interface domain="vermilion">
+<interface>
   <menu id="menubar">
     <submenu>
       <attribute name="label" translatable="yes">_File</attribute>

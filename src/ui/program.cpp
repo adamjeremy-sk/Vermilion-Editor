@@ -17,6 +17,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "core/colour_mode.h"
 #include "core/diff_arguments.h"
@@ -25,8 +26,10 @@
 #include "core/editor_settings.h"
 #include "core/launch_arguments.h"
 #include "core/log.h"
+#include "core/save_watch.h"
 #include "core/settings_file.h"
 #include "core/start_timing.h"
+#include "ui/ask_missing.h"
 #include "ui/command_line.h"
 #include "ui/diff_appearance.h"
 #include "ui/diff_launcher.h"
@@ -187,10 +190,11 @@ void compare_files(GtkApplication* app, AppState& state, const vermilion::DiffFi
 // The arguments are sorted by split_launch_arguments() (core/launch_arguments.h). A launch with
 // --diff among its options goes to the command-line handler's compare(), which calls
 // compare_files() for two good files; a launch with neither the option nor a file is an
-// activation; a launch with files goes to the handler, which calls show_window() when its
-// questions are answered. --help, -h, --version, --make-default and --revert-default never get
-// here: run_program answers them before the application exists. GApplication parses no options of
-// ours; it drops a "--" that protects nothing, which changes no file name.
+// activation; a launch with files goes to the handler, which calls show_window() when it
+// has looked at them; what does not exist was asked about before (ask_about_missing()). --help, -h,
+// --version, --make-default and --revert-default never get here: run_program answers them before
+// the application exists. GApplication parses no options of ours; it drops a "--" that protects
+// nothing, which changes no file name.
 int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppState& state) {
     int argc = 0;
     gchar** argv = g_application_command_line_get_arguments(cmdline, &argc);
@@ -221,6 +225,11 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
     if (early != vermilion::EarlyOption::None) {
         return answer_early(early, info);
     }
+    // The command itself asks, never an editor that runs already.
+    AskedLaunch launch = ask_about_missing(argc, argv);
+    if (launch.ends) {
+        return launch.failed ? 1 : 0;
+    }
     // The name every window shows (ui/window_title.h), set once for the process.
     g_set_application_name(info.program.name.c_str());
     vermilion_register_resource();
@@ -249,7 +258,13 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
             [&state](GApplication* launched, GApplicationCommandLine* cmdline) {
                 return on_command_line(launched, cmdline, state);
             });
-    int status = g_application_run(G_APPLICATION(application), argc, argv);
+    std::vector<char*> arguments;
+    for (std::string& argument : launch.arguments) {
+        arguments.push_back(argument.data());
+    }
+    arguments.push_back(nullptr);
+    int status = g_application_run(G_APPLICATION(application),
+                                   static_cast<int>(arguments.size()) - 1, arguments.data());
     if (status == 0) {
         status = state.command_line->exit_status();
     }
@@ -259,6 +274,8 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
     state.diff_look.reset();
     // A diff window that is still open goes while the application still exists.
     state.diff.reset();
+    // A save that was not waited for goes on in here, without a window.
+    vermilion::end_saves();
     return status;
 }
 

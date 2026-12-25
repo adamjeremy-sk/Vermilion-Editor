@@ -266,7 +266,7 @@ void DiffPane::attach() {
     GtkTextIter at;
     gtk_text_buffer_get_start_iter(buffer, &at);
     gtk_text_buffer_place_cursor(buffer, &at); // the insert mark has right gravity
-    gtk_text_view_set_buffer(GTK_TEXT_VIEW(view_), buffer);
+    set_buffer(buffer);
     // The language only now: the text and its folds went in without it (design item 17).
     gtk_source_buffer_set_language(next_.get(), language_.get());
     shown_ = std::move(next_);
@@ -306,9 +306,20 @@ void DiffPane::stop_fill() {
     done_ = nullptr; // a stopped fill's done is never called
 }
 
+// GTK 4.14 keeps the lines that it has laid out in a cache, and a line of the old buffer that was
+// laid out before it was measured stays there when the buffer goes: the next layout then reads
+// freed memory, and the program ends with every tab in it. A new indent empties the cache.
+void DiffPane::set_buffer(GtkTextBuffer* buffer) {
+    GtkTextView* text = GTK_TEXT_VIEW(view_);
+    const int indent = gtk_text_view_get_indent(text);
+    gtk_text_view_set_indent(text, indent + 1);
+    gtk_text_view_set_indent(text, indent);
+    gtk_text_view_set_buffer(text, buffer);
+}
+
 void DiffPane::show_empty() {
     stop_scroll();
-    gtk_text_view_set_buffer(GTK_TEXT_VIEW(view_), GTK_TEXT_BUFFER(empty_.get()));
+    set_buffer(GTK_TEXT_BUFFER(empty_.get()));
     shown_.reset();
     shown_tags_ = FoldTags{};
     shown_word_ = nullptr;

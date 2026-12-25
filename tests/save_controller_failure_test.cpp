@@ -97,19 +97,19 @@ protected:
     std::string real_;
 };
 
-// The file is cut short, so the text in the tab is the only whole one: it is never taken for saved,
-// never replaced, and a close asks.
-TEST_F(SaveFailureTest, AFailedSaveThatCutTheFileLeavesTheTextEdited) {
+// A file with two names is written in place. When that fails half way the old bytes are put back,
+// and the text in the tab is an edit as before.
+TEST_F(SaveFailureTest, AFailedSaveInPlacePutsTheFileBack) {
     open_long(true);
     watch();
+    gtk_text_buffer_insert_at_cursor(buffer(), "mine\n", -1);
     fail_on_a_full_disk();
-    ASSERT_LT(read_file(real_).size(), text_.size());
+    EXPECT_EQ(read_file(real_), text_);
     EXPECT_TRUE(list_.find(id_)->modified);
     leave_and_come_back();
+    text_ = "mine\n" + text_;
     EXPECT_EQ(tabs_->editor(id_)->text(), text_);
     EXPECT_TRUE(list_.find(id_)->modified);
-    saves_->request_close(id_);
-    press("Cancel");
     // With room on the disk again the next save asks nothing.
     EXPECT_TRUE(save_and_wait());
     EXPECT_EQ(read_file(real_), text_);
@@ -169,14 +169,14 @@ TEST_F(SaveFailureTest, AFileTouchedWhileASaveFailedIsAsItWas) {
     EXPECT_TRUE(save_and_wait());
 }
 
-TEST_F(SaveFailureTest, UndoAfterAFailedSaveThatCutTheFileIsNoCleanText) {
+TEST_F(SaveFailureTest, UndoAfterAFailedSaveInPlaceIsTheFilesTextAgain) {
     open_long(true);
     gtk_text_buffer_insert_at_cursor(buffer(), "x", -1);
     fail_on_a_full_disk();
-    ASSERT_LT(read_file(real_).size(), text_.size());
+    EXPECT_EQ(read_file(real_), text_);
     gtk_text_buffer_undo(buffer());
     EXPECT_EQ(tabs_->editor(id_)->text(), text_);
-    EXPECT_TRUE(list_.find(id_)->modified);
+    EXPECT_FALSE(list_.find(id_)->modified);
 }
 
 // A symbolic link stays one, and the file it leads to is replaced whole, as any other file is
@@ -269,17 +269,12 @@ TEST_F(SaveFailureTest, AFailedSaveGivesAQuitUp) {
     EXPECT_EQ(question_button("Close Without Saving"), nullptr);
 }
 
-// GtkSourceView would write other bytes in its place (LB-23).
-TEST_F(SaveFailureTest, ATextWithAParagraphSeparatorIsNotWritten) {
+// GtkSourceView's own saver writes other bytes in its place (LB-23).
+TEST_F(SaveFailureTest, ATextWithAParagraphSeparatorIsWrittenAsItIs) {
     gtk_text_buffer_set_text(buffer(), "a\u2029b\n", -1);
-    EXPECT_FALSE(save_and_wait());
-    EXPECT_EQ(read_file(path_), "one\n");
-    EXPECT_TRUE(list_.find(id_)->modified);
-    ASSERT_EQ(errors_.size(), 1u);
-    EXPECT_NE(errors_[0].find(vermilion::paragraph_separator_reason()), std::string::npos);
-    gtk_text_buffer_set_text(buffer(), "a\nb\n", -1);
     EXPECT_TRUE(save_and_wait());
-    EXPECT_EQ(read_file(path_), "a\nb\n");
+    EXPECT_EQ(read_file(path_), "a\u2029b\n");
+    EXPECT_FALSE(list_.find(id_)->modified);
 }
 
 TEST_F(SaveFailureTest, AGoodSaveStaysGoodPastTheLimit) {
@@ -392,14 +387,11 @@ TEST_F(SaveFailureTest, AQuitAsksAboutADocumentWhoseSaveHasNotEnded) {
     *go_ = true;
 }
 
-TEST_F(SaveFailureTest, WhatIsTypedWhileTheFileIsReadBackShowsAtOnce) {
+TEST_F(SaveFailureTest, WhatIsTypedDuringASaveShowsAtOnceAndStays) {
     keep_right();
     ASSERT_TRUE(save_and_wait());
     answer_slowly(5000, go_);
     saves_->save(id_);
-    ASSERT_TRUE(pump_until([this] {
-        return gtk_text_view_get_editable(GTK_TEXT_VIEW(tabs_->editor(id_)->view())) != FALSE;
-    }));
     EXPECT_FALSE(list_.find(id_)->modified);
     gtk_text_buffer_insert_at_cursor(buffer(), "typed ", -1);
     EXPECT_TRUE(tabs_->editor(id_)->saving());
@@ -570,6 +562,15 @@ TEST_F(SaveFailureTest, AReloadForgetsTheSaveBefore) {
     EXPECT_TRUE(list_.find(id_)->modified);
     gtk_text_buffer_undo(buffer());
     EXPECT_FALSE(list_.find(id_)->modified);
+}
+
+// It named the document's own file, which nobody had asked to write.
+TEST_F(SaveFailureTest, ASaveAsThatFailsNamesTheNewFile) {
+    keep_right();
+    std::filesystem::create_directory(folder_ + "/taken");
+    saves_->save_to(id_, folder_ + "/taken/none/b.txt", [](bool) {});
+    ASSERT_TRUE(pump_until([this] { return !errors_.empty(); }));
+    EXPECT_NE(errors_.back().find("b.txt"), std::string::npos) << errors_.back();
 }
 
 } // namespace

@@ -4,14 +4,15 @@
 
 #include "ui/status_bar.h"
 
+#include <utility>
+
 #include "core/translate.h"
 #include "ui/gtkx/object_ptr.h"
+#include "ui/menus.h"
 
 namespace vermilion::ui {
 
 namespace {
-
-constexpr const char* kMenuResource = "/io/github/adamjeremy_sk/Vermilion/menus.ui";
 
 // Appends a label with the given style class to bar; the bar owns it, the pointer is borrowed.
 GtkWidget* add_panel(GtkWidget* bar, const char* css_class) {
@@ -26,7 +27,7 @@ GtkWidget* add_menu_panel(GtkWidget* bar, const char* menu_id) {
     GtkWidget* button = gtk_menu_button_new(); // floating; gtk_box_append takes it
     gtk_widget_add_css_class(button, "vm-status-panel");
     gtk_menu_button_set_direction(GTK_MENU_BUTTON(button), GTK_ARROW_UP);
-    auto builder = gtkx::ObjectPtr<GtkBuilder>::adopt(gtk_builder_new_from_resource(kMenuResource));
+    auto builder = build_menus();
     GObject* menu = gtk_builder_get_object(builder.get(), menu_id); // borrowed
     if (menu != nullptr) {
         gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(button), G_MENU_MODEL(menu));
@@ -90,8 +91,20 @@ void StatusBar::show_no_document() {
     }
 }
 
-void StatusBar::show_message(const std::string& message) {
+void StatusBar::show_message(const std::string& message, bool lasting) {
+    if (message.empty()) {
+        message_goes_.stop();
+        set_text(message_, std::exchange(lasting_, std::string()));
+        return;
+    }
     set_text(message_, message);
+    if (lasting) {
+        message_goes_.stop();
+        lasting_ = message;
+    } else {
+        message_goes_.start(message_ms_,
+                            [this] { set_text(message_, std::exchange(lasting_, std::string())); });
+    }
 }
 
 std::array<GtkWidget*, 6> StatusBar::panels() const {

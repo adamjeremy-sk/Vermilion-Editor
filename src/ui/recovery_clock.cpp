@@ -12,7 +12,8 @@ gint64 RecoveryClock::now_us() const {
 
 guint RecoveryClock::start(guint delay_ms, GSourceFunc on_timer, gpointer data,
                            GDestroyNotify free_data) {
-    return g_timeout_add_full(G_PRIORITY_DEFAULT_IDLE, delay_ms, on_timer, data, free_data);
+    // Above the drawing: a program that is busy all the time still copies the text in time.
+    return g_timeout_add_full(G_PRIORITY_DEFAULT, delay_ms, on_timer, data, free_data);
 }
 
 void RecoveryClock::stop(guint timer) {

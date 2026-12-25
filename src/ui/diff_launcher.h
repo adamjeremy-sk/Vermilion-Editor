@@ -22,6 +22,7 @@
 #include "core/translate.h"
 #include "ui/background_task.h"
 #include "ui/diff_window.h"
+#include "ui/glib_timer.h"
 #include "ui/gtkx/signal.h"
 
 namespace vermilion::ui {
@@ -187,6 +188,8 @@ private:
     // Creates the window over `parent` (may be null), gives it the kept look and watches its
     // "destroy".
     void open_window(GtkWindow* parent);
+    void refresh();
+    void set_busy(bool busy);
     // A new comparison of the current request (compare() and Refresh): prepares it, if it asks
     // for that.
     void start();
@@ -217,6 +220,10 @@ private:
     Request current_;             // the request the window shows; its `closed` is in returns_
     std::vector<std::function<void()>> returns_; // the returns kept, in the order they came
     bool busy_ = false;
+    std::int64_t busy_since_us_ = 0;
+    static constexpr std::int64_t kPatienceUs = 3 * G_USEC_PER_SEC;
+    bool refresh_wanted_ = false; // asked for while busy_
+    GlibTimer refresh_soon_;
     // The comparison that a request's prepare() works for: gone once another one starts, the window
     // closes or the launcher goes, and `ready` then does nothing.
     std::shared_ptr<bool> prepared_;

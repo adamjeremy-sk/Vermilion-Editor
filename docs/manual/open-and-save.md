@@ -20,7 +20,8 @@
   in memory, so Vermilion asks "Open Anyway" or "Cancel" before it reads such a file at all, and Cancel leaves it
   unread.
 - Only regular files open: a folder, a named pipe, a device or a missing path is refused with a message, from File →
-  Open… just as from the command line or Open Recent.
+  Open… just as from the command line or Open Recent. So are files whose size the system does not know, such as
+  `/proc/version`.
 - A network share or a disk that does not answer holds up neither the window nor the other files: they open meanwhile,
   and after 5 seconds the status bar names the file, for example "Waiting for “notes.txt”: its disk or network share
   does not answer yet." Such a file opens once it is answered for, at its own place among the tabs and behind the
@@ -63,23 +64,25 @@
   like Save As.
 - File → Save As… (Ctrl+Shift+S) asks for a name (an untitled document is offered in your home folder) and saves
   there; the tab then displays the new name, and the syntax colouring follows the new file type. If the name belongs
-  to a file that is open in another tab, Vermilion refuses and says so.
-- The status bar displays "Saving “name”… 40%" and then "Saved “name”.", and the document is not editable while it
-  loads or saves.
+  to a file that is open in another tab, also through a link or another name of that file, Vermilion refuses and says
+  so.
+- The status bar displays "Saving “name”…" and then "Saved “name”.". You can continue typing meanwhile: the save
+  writes the text as it was when you pressed Ctrl+S, and what you typed since is an unsaved modification.
 - Vermilion writes exactly what you see: a file without a line break at its end does not acquire one, and a byte-order
   mark is kept. The text goes into a new file beside the original, which then replaces it, so an unsuccessful save
-  leaves the previous file intact. A symbolic link stays a link, and the file it points to is the one replaced; only a
-  file with several names (hard links) is written in place, so that all of them keep the same contents. Vermilion then
-  reads the file back to verify it, and a bar above the text appears if it does not hold what you saved (see [Files
-  changed on disk](files-changed-on-disk.md)).
+  leaves the previous file intact. A symbolic link stays a link, and the file it points to is the one replaced. The
+  new file has the owner, the group, the permissions, the access list and the extended attributes of the old one.
+- Where that is impossible, Vermilion writes into the existing file: a file with several names (hard links), so that
+  all of them keep the same contents, a file whose owner or group you cannot give to a new one, and a file in a folder
+  that takes no new files. It first makes a recovery copy of your text, and if the save fails halfway it puts the
+  previous contents back.
+- Vermilion then reads the file back to verify it, and a bar above the text appears if it does not hold what you saved
+  (see [Files changed on disk](files-changed-on-disk.md)).
 - If the file changed on disk since you opened it or last saved it, Vermilion asks "Save Anyway" or "Cancel", and Save
   Anyway replaces the version on disk with yours; Vermilion also reports such a modification as soon as it notices it
   (see [Files changed on disk](files-changed-on-disk.md)).
 - If saving fails (the disk is full, the folder is read-only), the document remains unsaved and a message explains the
-  reason. When a save in place fails halfway and leaves the file incomplete, the document counts as unsaved even without
-  modifications of your own, and Vermilion keeps a recovery copy of it.
-- A text that contains a paragraph separator (U+2029), an invisible character that sometimes arrives with pasted text,
-  cannot be saved, and the message explains how to find it with Search → Find.
+  reason.
 
 ## Closing and quitting
 - Closing a tab with unsaved modifications asks Save, Close Without Saving or Cancel: Save saves first and then closes
@@ -88,5 +91,9 @@
 - Quitting (File → Quit, Ctrl+Q, or the window's close button) asks about every modified document in turn, displaying
   its tab; Save and Close Without Saving proceed to the next one, and Cancel stops the quit.
 - Before either question, Vermilion checks whether the document's file has changed or vanished on disk, which decides
-  how the question is worded; when that check takes longer than 5 seconds, as on a network drive that has stopped
-  responding, it asks the usual question without waiting for the result.
+  how the question is worded. A document without modifications whose file can no longer be read is asked about too,
+  because its text may exist nowhere else. When that check takes longer than 5 seconds, as on a network drive that has
+  stopped responding, it asks the usual question without waiting for the result.
+- A document whose save is still under way holds a quit up, and after 5 seconds Vermilion asks Wait, Close Without
+  Saving or Cancel. If you close, a write into the existing file still has 30 seconds to end, and a recovery copy of
+  your text stays for the next start if it does not.

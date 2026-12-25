@@ -28,7 +28,7 @@ EditorPage::Callbacks counting(Told& told) {
                                  [&told] { ++told.cursors; },
                                  [](int) {},
                                  [](DocumentLoader::Outcome, const std::string&) {},
-                                 [](int) {},
+                                 [] {},
                                  [](DocumentSaver::Outcome, const std::string&) {},
                                  [&told] { ++told.edits; }};
 }

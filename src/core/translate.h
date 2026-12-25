@@ -34,6 +34,10 @@ constexpr const char* tr_later(const char* text) {
     return text;
 }
 
+// The name of the catalogue the texts come from, FOLDER.mo: the running program's folder
+// (core/editor_program.h). For what GTK translates by itself, as a menu read from a file.
+const char* translation_domain();
+
 // Whether the texts are translated: false in English, and before start_translations().
 bool translated();
 
@@ -47,10 +51,10 @@ struct Filling {
 // is filled in is not looked at again, so a title may hold braces.
 std::string fill(const std::string& text, std::initializer_list<Filling> fillings);
 
-// Switches the four functions on. `folder` holds LANGUAGE/LC_MESSAGES/vermilion.mo (the
-// running program's, core/editor_program.h); `language` is
-// the choice of Settings ("de", "pt_BR", "en"), or empty for the system's. The choice holds for the
-// texts of GTK too. Call it once, before the first text and before GTK starts.
+// Switches the four functions on. `folder` holds LANGUAGE/LC_MESSAGES/DOMAIN.mo, DOMAIN being
+// translation_domain(); `language` is the choice of Settings ("de", "pt_BR", "en"), or empty for
+// the system's. The choice holds for the texts of GTK too. Call it once, before the first text and
+// before GTK starts.
 void start_translations(const std::string& folder, const std::string& language);
 
 } // namespace vermilion

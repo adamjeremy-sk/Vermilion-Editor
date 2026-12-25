@@ -59,6 +59,7 @@ GtkWidget* make_label(const std::string& text, bool message_line) {
     GtkWidget* label = gtk_label_new(text.c_str());
     gtk_label_set_xalign(GTK_LABEL(label), 0.0f);
     gtk_label_set_wrap(GTK_LABEL(label), TRUE);
+    gtk_label_set_wrap_mode(GTK_LABEL(label), PANGO_WRAP_WORD_CHAR); // a long file name too
     gtk_label_set_max_width_chars(GTK_LABEL(label), kWrapChars);
     if (message_line) {
         gtk_widget_add_css_class(label, "vm-ask-message");

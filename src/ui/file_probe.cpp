@@ -78,6 +78,7 @@ FileProbe::Result FileProbe::read_file(const std::string& path, std::uint64_t li
             result.scan = scanner.finish();
             result.scan.bytes = std::move(bytes);
             result.scan.mtime_us = file.mtime_us();
+            result.scan.mode = file.mode();
             g_usleep(settle_ms * 1000UL);
             result.changed = file.changed_since_open();
             return result;

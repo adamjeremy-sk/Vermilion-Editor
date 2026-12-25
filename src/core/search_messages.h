@@ -18,6 +18,12 @@ namespace vermilion {
 // Both numbers go through with_commas(): "1,204 of 15,310 matches".
 std::string match_count_message(int position, int count);
 
+// For a regular expression that matches nothing but places without a character (`^`): there is
+// nothing that Find could select. "Only places without text: for Replace All".
+std::string places_only_message();
+// Replace All in the selection, after the document was loaded again or emptied.
+std::string replace_selection_gone_message();
+
 // After a search ran past the end of the text: "Wrapped to the top" (forward) or "Wrapped to the
 // bottom" (backward).
 std::string wrapped_message(bool forward);

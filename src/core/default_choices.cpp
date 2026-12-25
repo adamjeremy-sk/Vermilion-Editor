@@ -208,4 +208,29 @@ std::optional<std::string> with_default(const std::string& mimeapps_text, std::s
     return std::string(data, length);
 }
 
+std::optional<std::string> with_defaults(const std::string& mimeapps_text, std::string_view type,
+                                         const std::vector<std::string>& desktop_ids) {
+    if (desktop_ids.empty()) {
+        return mimeapps_text;
+    }
+    if (desktop_ids.size() == 1) {
+        return with_default(mimeapps_text, type, desktop_ids.front());
+    }
+    const GKeyFileFlags flags =
+        static_cast<GKeyFileFlags>(G_KEY_FILE_KEEP_COMMENTS | G_KEY_FILE_KEEP_TRANSLATIONS);
+    KeyFile key_file = load_key_file(mimeapps_text, flags);
+    if (!key_file) {
+        return std::nullopt;
+    }
+    std::vector<const char*> list;
+    for (const std::string& id : desktop_ids) {
+        list.push_back(id.c_str());
+    }
+    g_key_file_set_string_list(key_file.get(), kDefaultApplicationsGroup, std::string(type).c_str(),
+                               list.data(), list.size());
+    gsize length = 0;
+    g_autofree char* data = g_key_file_to_data(key_file.get(), &length, nullptr);
+    return std::string(data, length);
+}
+
 } // namespace vermilion

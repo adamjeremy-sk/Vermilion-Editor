@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests for make_open_request and paths_to_open: sorting the arguments and the final list.
+// Tests for make_open_request: sorting the arguments.
 
 #include <gtest/gtest.h>
 
@@ -20,7 +20,6 @@ using open_test::OpenTestDir;
 using vermilion::ArgumentFile;
 using vermilion::make_open_request;
 using vermilion::OpenRequest;
-using vermilion::paths_to_open;
 using Strings = std::vector<std::string>;
 
 ArgumentFile arg(const std::string& name, const std::string& path) {
@@ -64,7 +63,6 @@ TEST_F(OpenTestDir, AMissingNameIsRememberedWithItsPlace) {
     ASSERT_EQ(request.missing.size(), 1u);
     EXPECT_EQ(request.missing[0].name, std::string("fresh.txt"));
     EXPECT_EQ(request.missing[0].path, fresh);
-    EXPECT_EQ(request.missing[0].position, 1u);
     EXPECT_TRUE(request.messages.empty());
 }
 
@@ -122,48 +120,6 @@ TEST_F(OpenTestDir, APathThatHasNotAnsweredIsAmongTheFilesToOpen) {
     EXPECT_EQ(request.paths, (Strings{"/share/dead", a, "/share/last"}));
     EXPECT_TRUE(request.missing.empty());
     EXPECT_TRUE(request.messages.empty());
-}
-
-OpenRequest request_with_two_missing(const std::string& a, const std::string& b) {
-    OpenRequest request;
-    request.paths = {a, b};
-    request.missing.push_back({"m1", "/m1", 0});
-    request.missing.push_back({"m2", "/m2", 1});
-    request.missing.push_back({"m3", "/m3", 2});
-    return request;
-}
-
-TEST(PathsToOpen, EveryAnswerYesPutsTheNewFilesBackInPlace) {
-    OpenRequest request = request_with_two_missing("/a", "/b");
-    EXPECT_EQ(paths_to_open(request, {true, true, true}),
-              (Strings{"/m1", "/a", "/m2", "/b", "/m3"}));
-}
-
-TEST(PathsToOpen, ANoLeavesTheFileOut) {
-    OpenRequest request = request_with_two_missing("/a", "/b");
-    EXPECT_EQ(paths_to_open(request, {false, true, false}), (Strings{"/a", "/m2", "/b"}));
-    EXPECT_EQ(paths_to_open(request, {false, false, false}), (Strings{"/a", "/b"}));
-}
-
-TEST(PathsToOpen, AShortListCountsAsNo) {
-    OpenRequest request = request_with_two_missing("/a", "/b");
-    EXPECT_EQ(paths_to_open(request, {true}), (Strings{"/m1", "/a", "/b"}));
-    EXPECT_EQ(paths_to_open(request, {}), (Strings{"/a", "/b"}));
-}
-
-TEST(PathsToOpen, TwoNewFilesInARowKeepTheirOrder) {
-    OpenRequest request;
-    request.paths = {"/a"};
-    request.missing.push_back({"m1", "/m1", 1});
-    request.missing.push_back({"m2", "/m2", 1});
-    EXPECT_EQ(paths_to_open(request, {true, true}), (Strings{"/a", "/m1", "/m2"}));
-}
-
-TEST(PathsToOpen, OnlyNewFilesWork) {
-    OpenRequest request;
-    request.missing.push_back({"m1", "/m1", 0});
-    EXPECT_EQ(paths_to_open(request, {true}), (Strings{"/m1"}));
-    EXPECT_TRUE(paths_to_open(request, {false}).empty());
 }
 
 } // namespace

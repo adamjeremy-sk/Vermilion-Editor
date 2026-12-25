@@ -339,6 +339,25 @@ TEST_F(SettingsFileTest, ALinkToNothingIsMissing) {
     EXPECT_TRUE(settings.get_bool("files", "confirm_large_reload", true));
 }
 
+// A settings file that lives in a folder of dotfiles: the link stays, and its file is written.
+TEST_F(SettingsFileTest, ALinkStaysAndItsFileIsWritten) {
+    make_folder();
+    const std::string real = folder_ + "/dotfiles.ini";
+    { std::ofstream(real) << "[files]\nother=1\n"; }
+    fs::permissions(real, fs::perms::owner_read | fs::perms::owner_write);
+    fs::create_symlink("dotfiles.ini", path_);
+    SettingsFile settings(path_);
+    ASSERT_EQ(settings.load(), SettingsLoad::Loaded);
+    settings.set_bool("files", "confirm_large_reload", false);
+    ASSERT_TRUE(settings.save().is_ok());
+    EXPECT_TRUE(fs::is_symlink(path_));
+    SettingsFile again(real);
+    ASSERT_EQ(again.load(), SettingsLoad::Loaded);
+    EXPECT_FALSE(again.get_bool("files", "confirm_large_reload", true));
+    EXPECT_EQ(again.get_string("files", "other", ""), "1");
+    EXPECT_EQ(fs::status(real).permissions(), fs::perms::owner_read | fs::perms::owner_write);
+}
+
 TEST(SettingsFileMessages, UnusableMessageNamesThePath) {
     EXPECT_EQ(vermilion::settings_unusable_message("/x/settings.ini"),
               std::string("Could not read /x/settings.ini; using the default settings."));

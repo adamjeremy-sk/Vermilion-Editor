@@ -2,7 +2,7 @@
 # this folder with add_subdirectory(), links vermilion_editor and names itself when it starts
 # (src/core/editor_program.h). Every path below is this project's own (PROJECT_SOURCE_DIR).
 cmake_minimum_required(VERSION 3.28)
-project(vermilion VERSION 0.9.0 LANGUAGES CXX)
+project(vermilion VERSION 0.9.1 LANGUAGES CXX)
 # A pre-release mark after the version, such as "~rc1"; empty for a release. A plain variable, not
 # a cache entry, so that every build folder takes the value written here.
 set(VERMILION_VERSION_SUFFIX "")
@@ -13,6 +13,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 include(GNUInstallDirs)
+# The program is loaded at an address of its own each time, also where the compiler does not see to
+# that by itself (openSUSE).
+include(CheckPIESupported)
+check_pie_supported(LANGUAGES CXX)
+if(NOT DEFINED CMAKE_POSITION_INDEPENDENT_CODE)
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
 
 # Warnings are errors here and in CI; a package build turns that off, since another compiler may
 # warn where ours does not.

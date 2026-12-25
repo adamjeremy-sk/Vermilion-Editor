@@ -23,7 +23,7 @@ fi
 export CMAKE=$1
 build=$2
 version=$3
-tools=$(cd "$(dirname "$0")" && pwd -P) || exit 2
+tools=$(CDPATH='' cd "$(dirname "$0")" && pwd -P) || exit 2
 id=io.github.adamjeremy_sk.Vermilion
 root=$(mktemp -d "${TMPDIR:-/tmp}/vermilion-install-script.XXXXXX") || exit 2
 trap 'rm -rf "$root"' EXIT
@@ -290,7 +290,78 @@ expect "old glibc: the lines" "$out" "Vermilion cannot run on this system:
 Nothing was installed."
 expect "old glibc: no file" "$(exists "$bin/vermilion") $(exists "$list")" "no no"
 
-# 8. The options.
+# 8. A home whose path holds "..": installed and removed as any other. A relative XDG_DATA_HOME is
+# ignored, as the specification has it, and `sh install.sh` starts bash.
+odd() { # the environment's changes, then the arguments of install.sh
+  local change=$1
+  shift
+  out=$(CDPATH='' cd "$root" && env PATH="$path" "$change" sh "$folder/install.sh" "$@" 2>&1 </dev/null)
+  status=$?
+}
+mkdir -p "$root/other" || exit 2
+for change in "HOME=$root/other/../home/." "XDG_DATA_HOME=data" "XDG_DATA_HOME=$data/../share"; do
+  odd "$change"
+  expect "$change: installed" "$status $(LC_ALL=C sort "$list" 2>/dev/null)" "0 $installed"
+  odd "$change" --uninstall
+  expect "$change: removed" "$status $(exists "$bin/vermilion") $(exists "$list")" "0 no no"
+done
+expect "a relative XDG_DATA_HOME makes no folder" "$(exists "$root/data")" no
+
+# 9. A first install that cannot be finished leaves nothing behind and says so.
+rm -rf "$data/icons" && : >"$data/icons" || exit 2
+run "$folder/install.sh"
+expect "half-way: status" "$status" 1
+line "half-way: says so" "$out" "Nothing was installed."
+expect "half-way: no file" \
+  "$(find "$bin" "$data" -type f ! -path "$data/icons" ! -name mimeinfo.cache \
+    ! -name intent.cache 2>/dev/null)" ""
+rm -f "$data/icons"
+# With a program of that name that was there before: it is back afterwards.
+mkdir -p "$bin" && printf 'mine\n' >"$bin/vermilion" && : >"$data/icons" || exit 2
+printf 'older\n' >"$bin/vermilion.before" || exit 2
+run "$folder/install.sh"
+expect "half-way: what was there" \
+  "$status $(cat "$bin/vermilion" "$bin/vermilion.before" | tr '\n' ' ')$(ls "$data")" \
+  "1 mine older $(ls "$data")"
+rm -rf "$data/icons"
+run "$folder/install.sh"
+expect "installed over it" "$status $(ls "$bin" | tr '\n' ' ')$(ls "$data/vermilion" | tr '\n' ' ')" \
+  "0 vermilion vermilion.before install.sh installed-files "
+rm "$bin/vermilion.before"
+# Over an older install, the list names the files of both.
+rm -rf "$data/icons" && : >"$data/icons" && grep -v /icons/ "$list" >"$root/short" \
+  && printf '%s\n' "$bin/older" >>"$root/short" && grep -v '/bin/vermilion$' "$root/short" >"$list" \
+  || exit 2
+run "$folder/install.sh"
+expect "half-way over an older one: the list" \
+  "$status $(grep -cxF -e "$bin/older" -e "$bin/vermilion" "$list")" "1 2"
+rm -f "$data/icons"
+run "$folder/install.sh" --uninstall
+expect "and it can be removed" "$status $(exists "$bin/vermilion")" "0 no"
+# A folder in the way of the program, and a link where the new file is written.
+mkdir -p "$bin/vermilion" || exit 2
+run "$folder/install.sh"
+expect "a folder in the way" "$status $(ls -A "$bin/vermilion")" "1 "
+rmdir "$bin/vermilion" && printf 'kept\n' >"$root/target" && ln -s "$root/target" "$bin/vermilion.new" ||
+  exit 2
+run "$folder/install.sh"
+expect "a link in the way" "$status $(cat "$root/target")" "0 kept"
+# What cannot be deleted stays in the list (as root everything can).
+if [ "$(id -u)" -ne 0 ]; then
+  chmod a-w "$bin"
+  run "$folder/install.sh" --uninstall
+  expect "not removed: says so" "$status $(tr '\n' ' ' <"$list")" \
+    "1 $bin/vermilion $data/vermilion/install.sh "
+  chmod u+w "$bin"
+  run "$data/vermilion/install.sh" --uninstall
+else
+  run "$folder/install.sh" --uninstall
+fi
+expect "removed after it" "$status $(exists "$bin/vermilion") $(exists "$list")" "0 no no"
+out=$(cd "$root" && CDPATH=/usr PATH="$path" bash "${folder#"$root/"}/install.sh" --help 2>&1)
+expect "with CDPATH: its own folder" "$? $(head -c 5 <<<"$out")" "0 usage"
+
+# 10. The options.
 run "$folder/install.sh" --help
 expect "--help: status" "$status" 0
 expect "--help: the first line" "$(head -n 1 <<<"$out")" \

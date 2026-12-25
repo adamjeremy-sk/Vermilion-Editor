@@ -22,9 +22,10 @@ void EditorPage::begin_history() {
 // question. The text itself decides.
 void EditorPage::end_history() {
     GtkTextBuffer* buffer = GTK_TEXT_BUFFER(buffer_);
-    const bool modified = in_no_file_ || !file_text_ || !text_is(*file_text_);
+    // While a save writes, the text that the file will have is known only at its end (end_save()).
+    const bool modified = in_no_file_ || writing() || !file_text_ || !text_is(*file_text_);
     gtk_text_buffer_set_modified(buffer, modified ? TRUE : FALSE);
-    if (reading_back_) {
+    if (saving()) {
         modified_before_save_ = modified; // what end_save() compares with
     }
     const HeldEvents::Pending pending = in_history_.release();

@@ -28,6 +28,9 @@ inline constexpr const char* kClipboardLabel = tr_later("On the clipboard");
 // The status line when the clipboard holds no text (any more).
 inline constexpr const char* kNoClipboardTextMessage =
     tr_later("Cannot compare: there is no text on the clipboard.");
+// The status line when the document of a compared selection was loaded again.
+inline constexpr const char* kSelectionGoneMessage = tr_later(
+    "Cannot compare: the document was loaded again, and the selection went with the old text.");
 
 // "Last tab: TITLE": the label of the left pane of Rearview Diff.
 std::string last_tab_label(std::string_view title);

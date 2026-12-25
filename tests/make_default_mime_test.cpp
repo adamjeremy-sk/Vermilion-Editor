@@ -57,6 +57,29 @@ MimeDatabase read_database() {
 
 } // namespace
 
+// The two names of a shell script (core/make_default.h): the database knows one of them as the
+// type; the other is an alias of it, or, in an older database, not known at all.
+bool is_shell_script(std::string_view type) {
+    return type == "application/x-shellscript" || type == "text/x-shellscript";
+}
+
+TEST(DefaultTypesInTheMimeDatabase, AShellScriptIsKnownByOneOfItsTwoNames) {
+    const MimeDatabase database = read_database();
+    if (!database.found) {
+        GTEST_SKIP() << "no shared-mime-info database on this machine";
+    }
+    int names = 0;
+    int known = 0;
+    for (std::string_view type : vermilion::kDefaultTypes) {
+        if (is_shell_script(type)) {
+            ++names;
+            known += static_cast<int>(database.types.count(std::string(type)));
+        }
+    }
+    EXPECT_EQ(names, 2);
+    EXPECT_EQ(known, 1);
+}
+
 TEST(DefaultTypesInTheMimeDatabase, EachIsKnownByItsOwnName) {
     const MimeDatabase database = read_database();
     if (!database.found) {
@@ -64,6 +87,9 @@ TEST(DefaultTypesInTheMimeDatabase, EachIsKnownByItsOwnName) {
     }
     for (std::string_view type : vermilion::kDefaultTypes) {
         const std::string name(type);
+        if (is_shell_script(type)) {
+            continue;
+        }
         EXPECT_EQ(database.types.count(name), 1u) << name << " is not a type of the database";
         EXPECT_EQ(database.aliases.count(name), 0u) << name << " is an alias";
     }

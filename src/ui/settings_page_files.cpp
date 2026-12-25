@@ -67,10 +67,10 @@ FilesSettingsPage::FilesSettingsPage(bool start_row) {
 
     signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
         confirm_, "toggled", [this](GtkCheckButton*) { notify_changed(); }));
-    signals_.push_back(gtkx::connect<void(GtkSpinButton*)>(
-        limit_, "value-changed", [this](GtkSpinButton*) { notify_changed(); }));
-    signals_.push_back(gtkx::connect<void(GtkSpinButton*)>(
-        large_, "value-changed", [this](GtkSpinButton*) { notify_changed(); }));
+    signals_.push_back(gtkx::connect<void(GtkEditable*)>(
+        limit_, "changed", [this](GtkEditable*) { notify_changed(); }));
+    signals_.push_back(gtkx::connect<void(GtkEditable*)>(
+        large_, "changed", [this](GtkEditable*) { notify_changed(); }));
     if (start_ != nullptr) {
         signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
             start_, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
@@ -92,10 +92,8 @@ void FilesSettingsPage::show_settings(const EditorSettings& settings) {
 void FilesSettingsPage::store(EditorSettings& settings) const {
     settings.confirm_large_reload =
         gtk_check_button_get_active(GTK_CHECK_BUTTON(confirm_)) != FALSE;
-    settings.long_line_limit =
-        static_cast<std::uint64_t>(gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(limit_)));
-    settings.large_file_limit =
-        static_cast<std::uint64_t>(gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(large_)));
+    settings.long_line_limit = static_cast<std::uint64_t>(typed_number(limit_));
+    settings.large_file_limit = static_cast<std::uint64_t>(typed_number(large_));
     if (start_ != nullptr) {
         settings.start_choice = start_choice_at(gtk_drop_down_get_selected(GTK_DROP_DOWN(start_)));
     }

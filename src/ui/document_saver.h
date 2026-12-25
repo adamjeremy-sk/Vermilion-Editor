@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Saves one GtkSourceBuffer with a chosen format, reporting progress and the end of the save.
+// Writes a document's text to its file on a worker thread and reports how the save ended.
 
 #pragma once
 
-#include <gtksourceview/gtksource.h>
+#include <sys/types.h>
 
 #include <functional>
+#include <memory>
+#include <optional>
 #include <string>
 
+#include "core/baseline.h"
+#include "core/file_save.h"
 #include "core/text_format.h"
-#include "ui/gtkx/async_guard.h"
-#include "ui/gtkx/object_ptr.h"
+#include "ui/background_task.h"
 
 namespace vermilion::ui {
 
@@ -28,41 +31,46 @@ public:
         NotReadBack, // written, but the file cannot be read back
     };
 
-    struct Callbacks {
-        std::function<void(int)> progress; // percent saved, only when it changes
-        // Runs once; never after this object is gone. It may destroy this object.
-        std::function<void(Outcome, const std::string&)> finished; // the error text when Failed
+    struct Request {
+        std::shared_ptr<const std::string> text; // as the editor holds it: UTF-8, LF
+        // The file that gets the text: the document's, or what that leads to when it is a symbolic
+        // link (link_target in core/file_rewrite.h), so that the link stays.
+        std::string written;
+        TextFormat format; // encoding, byte-order mark, line ending
+        // What is known of the file at `written`: when it has changed, the save ends as
+        // ChangedOnDisk. None: whatever is there is written over.
+        std::optional<Baseline> baseline;
+        // The mode of the document's file when it was last seen, for one that is gone.
+        std::optional<mode_t> mode;
     };
 
-    // Starts saving buffer to target with format (encoding, line ending; a byte-order mark is the
-    // U+FEFF at the start of the text). When target is file's location this is a plain save;
-    // otherwise it is a Save As, and after a successful save file's location is target. `written`
-    // is the file that gets the text: target itself, or what it leads to when it is a symbolic
-    // link (link_target in core/file_rewrite.h), because GLib writes a link's file in place, and a
-    // save that fails half way would leave it cut short (LB-53). With
-    // overwrite_changes, a file that changed on disk is overwritten instead of reported.
-    // buffer and file are borrowed and must outlive this object; the two files are borrowed for
-    // the call.
-    // Destroying the object cancels the save (GLib then leaves the file on disk as it was).
-    DocumentSaver(GtkSourceBuffer* buffer, GtkSourceFile* file, GFile* target, GFile* written,
-                  const TextFormat& format, bool overwrite_changes, Callbacks callbacks);
-    ~DocumentSaver();
+    struct Callbacks {
+        // The file can only be written in place, so a computer that stops in the middle would leave
+        // half of it: `go_on` is to be called once the text is safe somewhere else, or cannot be
+        // made safe. It may be called after this object is gone.
+        std::function<void(std::function<void()> go_on)> before_in_place;
+        // Runs once; never after this object is gone. It may destroy this object. The error text
+        // when Failed.
+        std::function<void(Outcome, const std::string&)> finished;
+    };
+
+    // Starts the save (core/file_save.h). A text that the encoding cannot hold fails before the
+    // file is touched. Destroying the object does not stop the write that has begun.
+    DocumentSaver(Request request, Callbacks callbacks);
 
     DocumentSaver(const DocumentSaver&) = delete;
     DocumentSaver& operator=(const DocumentSaver&) = delete;
 
 private:
-    static void on_progress(goffset current, goffset total, gpointer ticket);
-    static void on_saved(GObject* source, GAsyncResult* result, gpointer ticket);
+    void write(bool in_place);
+    void on_written(const FileSaveResult& result);
+    void finish(Outcome outcome, const std::string& error);
 
+    Request request_;
     Callbacks callbacks_;
-    gtkx::ObjectPtr<GCancellable> cancellable_;
-    gtkx::ObjectPtr<GtkSourceFile> file_; // the page's source file (a second reference)
-    gtkx::ObjectPtr<GFile> target_;       // the document's file from now on
-    gtkx::ObjectPtr<GtkSourceFileSaver> saver_;
-    gint64 started_ = 0; // g_get_monotonic_time() at the start, for the debug log
-    int percent_ = -1;
-    gtkx::AsyncGuard<DocumentSaver> guard_{this}; // last member: it goes first
+    std::int64_t started_ = 0; // g_get_monotonic_time() at the start, for the debug log
+    std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
+    BackgroundScope work_; // last member: it goes first
 };
 
 } // namespace vermilion::ui

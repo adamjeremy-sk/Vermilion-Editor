@@ -1,3 +1,108 @@
+vermilion (0.9.1-1) UNRELEASED; urgency=medium
+
+  * Vermilion Editor 0.9.1.
+  * Changed: Typing goes on while a file is saved. Until now the
+    document was locked, and what was typed then was lost.
+  * Changed: Replace All works with patterns that match a place, such
+    as ^ and $: replace ^ with >  to quote every line.
+  * Changed: The command that opens a file that does not exist asks
+    "Create it?" itself, not the editor that is already running. When
+    no name is left after the question, it ends without opening a
+    window. It asks nothing where no window can open, and creates the
+    file that a dangling link leads to.
+  * Changed: A message in the status bar goes after 20 seconds, except
+    for one about recovery copies or the settings file.
+  * Changed: An upgrade of the .deb leaves the PPA as you set it:
+    turned off stays off, and deleted stays deleted.
+  * Fixed: Text typed at the top of a file with a byte-order mark went
+    in front of the mark: a UTF-16 file no longer opened as text
+    afterwards. The mark is no longer part of the text.
+  * Fixed: Undo after Save as > UTF-16 or UTF-8 with BOM took the
+    byte-order mark out of the file.
+  * Fixed: A save that cannot make a new file, as for one that belongs
+    to somebody else, wrote into the old one, and a failure half way
+    left it cut off. A recovery copy is now made first, and the old
+    contents are put back. The bar that offered to replace your text
+    with the cut-off file is gone.
+  * Fixed: Quitting while a slow disk is still being written asks
+    whether to wait. If you quit all the same, the file is written to
+    its end, or your text is offered at the next start.
+  * Fixed: A character that the chosen encoding does not have is named
+    together with its line, and the file is not touched. Some invisible
+    ones (U+E0000 to U+E007F) were left out without a word. A text with
+    a paragraph separator (U+2029) can be saved.
+  * Fixed: Another program's write during a save is noticed before the
+    save replaces the file. Saving onto a pipe is refused, and no
+    longer locks the document. A deleted private file does not come
+    back readable by everybody.
+  * Fixed: Pasted text with Windows line breaks, and a new line in a
+    file with CR line endings, no longer make the save report that the
+    file holds something else. \n in a search finds every line break of
+    a file with Windows line endings.
+  * Fixed: Replace All changed what it had itself written: replacing ^
+    and four spaces with nothing took away every level of indentation.
+    It left out matches that touch each other, and stopped at patterns
+    such as , ?.
+  * Fixed: Replace All with "Selection only" changed the whole document
+    when the selected text had gone since: deleted, moved, or loaded
+    again because another program had written the file. With another
+    tab in front it changed that one. It now says that the selection is
+    gone. A correction chosen from the spelling menu could take the
+    place of the whole text in the same way.
+  * Fixed: Two editors in two sessions of the same account took each
+    other's recovery copies and deleted them.
+  * Fixed: A change to a file that you opened through a link is noticed
+    at once, also when it lies in another folder.
+  * Fixed: A file that disappears behind a link, or whose place a
+    folder takes, counts as deleted: closing asks before the last copy
+    of the text goes. So does a file that can no longer be read.
+  * Fixed: Recovery copies come in time while the window is busy, and
+    also for files dated before 1970. A copy with a damaged title no
+    longer ends the program under a screen reader.
+  * Fixed: Reload on the bar above the text needed gigabytes of memory
+    with a file of a few megabytes.
+  * Fixed: Replace All without Match case took the wrong letters in a
+    text with a ligature (ﬁ), and an ß for an s.
+  * Fixed: Keys pressed while a file is reloaded by itself are no
+    longer lost. A file that is written without pause is reloaded, too.
+  * Fixed: Ctrl+W and Ctrl+Q right after a large file has opened no
+    longer wait for half a minute.
+  * Fixed: Typing beside thousands of matches that touch each other,
+    and a misspelt word of thousands of letters, no longer stop the
+    window.
+  * Fixed: The Compare window ended the program when Refresh was held
+    or vermilion --diff ran in a loop. Use Left and Use Both no longer
+    join two lines at the end of a merged text. A comparison of a
+    selection says when its document was loaded again, instead of
+    comparing the whole document. An image on the clipboard no longer
+    counts as empty text.
+  * Fixed: Copy, Cut and Paste work after a right click without a
+    selection.
+  * Fixed: The zoom keys of the Help window work before the first click
+    in the page.
+  * Fixed: The question in the terminal no longer stops an editor
+    started in the same terminal with &, and after Ctrl+C nothing reads
+    what is typed there.
+  * Fixed: Language in Settings works when programs are started with
+    the locale C, as long as any other locale is installed, and for an
+    install in a folder of your own.
+  * Fixed: --revert-default restores the whole list of programs, not
+    only the first.
+  * Fixed: settings.ini stays a symbolic link when it is one.
+  * Fixed: The memory of a closed document is given back.
+  * Fixed: install.sh takes its files away again when it cannot finish,
+    and puts back a program of that name that was there before.
+    --uninstall says which files it could not delete, and removes an
+    install whose path holds ... It can be started with sh.
+  * Fixed: Smaller ones: the name in the message when Save As fails,
+    the warning about an unreadable settings file, which "Opened"
+    covered at once, the number of pages after printing a range,
+    dialogs with very long file names, line breaks in file names, Apply
+    in Settings while a number is typed, and files such as
+    /proc/version, which opened empty.
+
+ -- Adam Hainstock <adamhainstock@tutamail.com>  Fri, 25 Dec 2026 00:00:00 -0600
+
 vermilion (0.9.0-1) UNRELEASED; urgency=medium
 
   * Vermilion Editor 0.9.0.

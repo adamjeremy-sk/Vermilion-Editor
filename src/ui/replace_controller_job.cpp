@@ -82,9 +82,11 @@ ReplaceStart ReplaceController::start_replace_all() {
     const int characters = gtk_text_buffer_get_char_count(buffer);
     int range_from = 0;
     int range_to = 0;
-    bool in_range = false;
-    if (scope() == ReplaceScope::SelectionOnly) {
-        in_range = range_offsets(&range_from, &range_to);
+    const bool in_range = scope_ == ReplaceScope::SelectionOnly;
+    if (in_range && !range_offsets(&range_from, &range_to)) {
+        choose_scope(ReplaceScope::WholeDocument);
+        search_.show_message(replace_selection_gone_message());
+        return ReplaceStart::Refused;
     }
     const int from = in_range ? range_from : 0;
     const int to = in_range ? range_to : characters;
@@ -180,7 +182,7 @@ void ReplaceController::finish_job(ReplaceJobEnd end, bool notify) {
     if (end == ReplaceJobEnd::Finished && run.gave_up) {
         search_.show_message(replace_gave_up_message(run.count, in_range));
     } else if (end != ReplaceJobEnd::BufferChanged) {
-        search_.show_message(end == ReplaceJobEnd::Finished
+        search_.show_message(end == ReplaceJobEnd::Finished && !run.disturbed
                                  ? replaced_message(run.count, in_range)
                                  : replace_stopped_message(run.count, in_range));
     }

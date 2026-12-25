@@ -11,9 +11,11 @@
 
 #include "core/external_messages.h"
 #include "core/save_messages.h"
+#include "core/shown_name.h"
 #include "core/translate.h"
 #include "ui/close_dialog.h"
 #include "ui/editor_page.h"
+#include "ui/gtkx/soon.h"
 #include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
@@ -31,7 +33,6 @@ void report(const std::function<void(bool)>& done, bool saved) {
 
 } // namespace
 
-// Full reference from _new (not floating).
 SaveController::SaveController(GtkWindow* parent, DocumentList& list, DocumentTabs& tabs,
                                Callbacks callbacks, unsigned look_limit_ms)
     : parent_(parent), list_(list), tabs_(tabs), callbacks_(std::move(callbacks)),
@@ -131,6 +132,11 @@ void SaveController::request_close(DocumentId id) {
             [this, id](FileLook look) { defer([this, id, look] { continue_close(id, look); }); });
 }
 
+// The text in a tab may be all that is left of a file that can no longer be read.
+bool SaveController::must_ask(const DocumentRecord& record, FileLook look) {
+    return record.needs_save() || (look == FileLook::Unreadable && !record.read_only);
+}
+
 // The look ended (from the main loop): the question, worded for what the look found.
 void SaveController::continue_close(DocumentId id, FileLook look) {
     closing_.erase(id);
@@ -148,7 +154,7 @@ void SaveController::continue_close(DocumentId id, FileLook look) {
         callbacks_.message(busy_message(record->title));
         return;
     }
-    if (!record->needs_save()) {
+    if (!must_ask(*record, look)) {
         tabs_.close(id);
         return;
     }
@@ -204,8 +210,8 @@ void SaveController::quit_looked(DocumentId id, FileLook look) {
     }
 }
 
-// Without a look to ask, or when the look takes longer than its limit, the answer is Unknown,
-// so the usual question is asked.
+// Without a look, or when it takes longer than its limit, the answer is Unknown: the usual
+// question.
 void SaveController::look_at(DocumentId id, std::function<void(FileLook)> done) {
     look_limit_.start(id, std::move(done));
 }
@@ -235,7 +241,9 @@ void SaveController::next_quit_question() {
     }
     std::vector<DocumentId> ids;
     for (const DocumentRecord& record : list_.records()) {
-        if (record.needs_save() || pending_.count(record.id) != 0) {
+        const auto looked = quit_looks_.find(record.id);
+        const FileLook look = looked != quit_looks_.end() ? looked->second : FileLook::Unknown;
+        if (must_ask(record, look) || pending_.count(record.id) != 0) {
             ids.push_back(record.id);
         }
     }
@@ -254,20 +262,29 @@ void SaveController::next_quit_question() {
     const DocumentRecord* record = list_.find(id);
     auto looked = quit_looks_.find(id);
     const FileLook look = looked != quit_looks_.end() ? looked->second : FileLook::Unknown;
+    const bool still_saving = pending_.count(id) != 0;
     OpenQuestion question = close_question_for(
-        record->title, close_case(record->modified, record->deleted_on_disk, look), undecided(id));
+        record->title,
+        still_saving ? CloseCase::StillSaving
+                     : close_case(record->modified, record->deleted_on_disk, look),
+        undecided(id));
     quit_asking_ = true;
     ask(parent_, question.message, question.detail,
-        {tr("Save"), tr("Close Without Saving"), tr("Cancel")}, [this, id](int button) {
+        {still_saving ? tr("Wait") : tr("Save"), tr("Close Without Saving"), tr("Cancel")},
+        [this, id, still_saving](int button) {
             quit_asking_ = false;
-            if (button == kSave) {
+            if (button == kSave && still_saving) {
+                quit_waited_ = false;
+                next_quit_question(); // it may have ended while the question was open
+            } else if (button == kSave) {
                 quit_saving_ = id;
-                save_decided(id, [this, round = quit_round_](bool saved) {
+                save_decided(id, [this, id, round = quit_round_](bool saved) {
                     if (round != quit_round_) {
                         return; // the quit has begun again since
                     }
                     quit_saving_ = 0;
                     if (saved) {
+                        quit_looks_[id] = FileLook::Same;
                         next_quit_question();
                     } else {
                         quitting_ = false;
@@ -282,8 +299,7 @@ void SaveController::next_quit_question() {
         });
 }
 
-// Runs inside the saver's callback chain (EditorPage, DocumentTabs): the ending is handled from
-// the main loop, where closing the tab or the window is safe.
+// Runs inside the saver's callback chain; closing the tab or the window is safe from the main loop.
 void SaveController::on_saved(DocumentId id, DocumentSaver::Outcome outcome,
                               const std::string& error) {
     defer([this, id, outcome, error] { finish(id, outcome, error); });
@@ -328,7 +344,9 @@ void SaveController::finish(DocumentId id, DocumentSaver::Outcome outcome,
         return;
     }
     if (outcome == DocumentSaver::Outcome::Failed) {
-        OpenQuestion problem = save_error(record->title, error);
+        const bool own = pending.path == record->path; // not a Save As
+        OpenQuestion problem =
+            save_error(own ? record->title : shown_basename(pending.path), error);
         callbacks_.message(problem.message + ".");
         callbacks_.error(problem.message, problem.detail);
         report(pending.done, false);
@@ -356,6 +374,7 @@ void SaveController::ask_save_anyway(DocumentId id, const Pending& pending) {
             if (button == 0) {
                 start(id, pending.path, true, pending.done);
             } else {
+                callbacks_.message(std::string()); // "Saving..." is over
                 report(pending.done, false);
             }
             if (pending_.count(id) == 0) {
@@ -378,8 +397,7 @@ void SaveController::finish_written(DocumentId id, DocumentSaver::Outcome outcom
     }
     const bool new_file = pending.path != record->path;
     if (new_file) {
-        list_.set_path(id, pending.path,
-                       gtkx::take_string(g_filename_display_basename(pending.path.c_str())));
+        list_.set_path(id, pending.path, shown_basename(pending.path));
         editor->guess_language(pending.path);
     }
     // Written with one line ending; the format itself may have been chosen anew since.
@@ -457,7 +475,7 @@ void SaveController::defer(std::function<void()> work) {
     deferred_.push_back(std::move(work));
     if (!idle_pending_) {
         idle_pending_ = true;
-        g_idle_add_once(&SaveController::run_deferred, guard_.ticket());
+        gtkx::run_soon(&SaveController::run_deferred, guard_.ticket());
     }
 }
 
@@ -474,7 +492,7 @@ void SaveController::run_deferred(gpointer ticket) {
     self->deferred_.erase(self->deferred_.begin());
     if (!self->deferred_.empty()) {
         self->idle_pending_ = true;
-        g_idle_add_once(&SaveController::run_deferred, self->guard_.ticket());
+        gtkx::run_soon(&SaveController::run_deferred, self->guard_.ticket());
     }
     work();
 }

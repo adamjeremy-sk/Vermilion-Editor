@@ -35,8 +35,8 @@ Vermilion is a small text and code editor for Linux. What it can do is in the me
 You'll probably like it if you're on Linux, you like a menu bar and tabs, and you want one small editor for code, notes
 and settings files.
 
-Something else suits you better if you live by plugins (gedit and Mousepad have them), or if you want several cursors or
-a split view (KWrite has both). And it's a beta: Adam uses it every day, and we fix what we find.
+Something else suits you better if you live by plugins, or if you want several cursors or a split view. And it's a beta:
+Adam uses it every day, and we fix what we find.
 
 It's free software. There's no account, and it never reports on you.
 
@@ -75,8 +75,7 @@ it goes, mistakes included.
 
 ## What's next
 Version 1.0. Until then the editor gets fixes and a few small things, and the
-[roadmap](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md) says which. We're also making an IDE on top of
-this editor. It's a separate program in a repository of its own, so Vermilion stays small. The [changelog](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/CHANGELOG.md) has what's done.
+[roadmap](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md) says which. The [changelog](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/CHANGELOG.md) has what's done.
 
 ## Building
 ```bash

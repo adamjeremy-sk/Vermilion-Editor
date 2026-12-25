@@ -4,20 +4,55 @@
 
 #include "core/make_default.h"
 
+#include <glib.h>
+
+#include <algorithm>
 #include <utility>
+#include <vector>
 
 namespace vermilion {
 namespace {
 
 // The desktop ID a record holds for `type` (its first entry), or an empty string when it holds
 // none.
-std::string recorded_id(const PreviousDefaults& record, std::string_view type) {
+std::string recorded_ids(const PreviousDefaults& record, std::string_view type) {
     for (const PreviousDefault& entry : record) {
         if (entry.type == type) {
-            return entry.desktop_id;
+            return entry.desktop_ids;
         }
     }
     return std::string();
+}
+
+// The IDs of a list as mimeapps.list has it: "a.desktop;b.desktop". One alone has no ";".
+std::vector<std::string> split_ids(const std::string& list) {
+    std::vector<std::string> ids;
+    g_auto(GStrv) parts = g_strsplit(list.c_str(), ";", -1);
+    for (char** part = parts; *part != nullptr; ++part) {
+        if (**part != '\0') {
+            ids.emplace_back(*part);
+        }
+    }
+    return ids;
+}
+
+std::string join_ids(const std::vector<std::string>& ids) {
+    std::string list;
+    for (const std::string& id : ids) {
+        list += (list.empty() ? "" : ";") + id;
+    }
+    return list;
+}
+
+std::string joined_ids(const DefaultChoices& choices, std::string_view type) {
+    const auto found = choices.find(type);
+    return found == choices.end() ? std::string() : join_ids(found->second);
+}
+
+std::string without_own(const std::string& list, const std::string& own_id) {
+    std::vector<std::string> ids = split_ids(list);
+    ids.erase(std::remove(ids.begin(), ids.end(), own_id), ids.end());
+    return join_ids(ids);
 }
 
 } // namespace
@@ -29,9 +64,9 @@ std::string format_previous_defaults(const PreviousDefaults& record) {
             text += '\n';
         }
         text += entry.type;
-        if (!entry.desktop_id.empty()) {
+        if (!entry.desktop_ids.empty()) {
             text += ' ';
-            text += entry.desktop_id;
+            text += entry.desktop_ids;
         }
     }
     return text;
@@ -47,7 +82,7 @@ PreviousDefaults parse_previous_defaults(const std::string& text) {
         if (!line.empty() && line.front() != ' ') {
             const std::string::size_type space = line.find(' ');
             const std::string type = space == std::string::npos ? line : line.substr(0, space);
-            const std::string desktop_id =
+            const std::string desktop_ids =
                 space == std::string::npos ? std::string() : line.substr(space + 1);
             bool seen = false;
             for (const PreviousDefault& entry : record) {
@@ -57,7 +92,7 @@ PreviousDefaults parse_previous_defaults(const std::string& text) {
                 }
             }
             if (!seen) {
-                record.push_back(PreviousDefault{type, desktop_id});
+                record.push_back(PreviousDefault{type, desktop_ids});
             }
         }
         if (nl == std::string::npos) {
@@ -82,17 +117,16 @@ PreviousDefaults record_before_make_default(const PreviousDefaults& earlier,
     PreviousDefaults record;
     record.reserve(kDefaultTypes.size());
     for (std::string_view type : kDefaultTypes) {
-        const std::string choice = first_choice(now, type);
-        std::string id;
-        if (choice == own_id) {
-            const std::string before = recorded_id(earlier, type);
-            if (before != own_id) {
-                id = before;
+        std::string ids;
+        if (first_choice(now, type) == own_id) {
+            ids = without_own(recorded_ids(earlier, type), own_id);
+            if (ids.empty()) {
+                ids = without_own(joined_ids(now, type), own_id);
             }
         } else {
-            id = choice;
+            ids = joined_ids(now, type);
         }
-        record.push_back(PreviousDefault{std::string(type), id});
+        record.push_back(PreviousDefault{std::string(type), ids});
     }
     return record;
 }
@@ -105,11 +139,12 @@ std::vector<RevertStep> plan_revert(const PreviousDefaults& record, const Defaul
         if (first_choice(now, type) != own_id) {
             continue;
         }
-        const std::string before = recorded_id(record, type);
+        const std::string before = recorded_ids(record, type);
+        const std::vector<std::string> programs = split_ids(without_own(before, own_id));
         RevertStep step{std::string(type), RevertStep::Action::Remove, std::string()};
-        if (!before.empty() && before != own_id && installed(before)) {
+        if (std::any_of(programs.begin(), programs.end(), installed)) {
             step.action = RevertStep::Action::PutBack;
-            step.desktop_id = before;
+            step.desktop_ids = before;
         }
         steps.push_back(step);
     }
@@ -122,7 +157,7 @@ std::optional<std::string> apply_revert(const std::string& mimeapps_text,
     std::optional<std::string> text = mimeapps_text;
     for (const RevertStep& step : steps) {
         if (step.action == RevertStep::Action::PutBack) {
-            text = with_default(*text, step.type, step.desktop_id);
+            text = with_defaults(*text, step.type, split_ids(step.desktop_ids));
         } else {
             text = without_default(*text, step.type, own_id);
         }
