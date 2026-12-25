@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 
+#include <fcntl.h>
 #include <pty.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -151,10 +152,10 @@ TEST_F(AskMissingTest, ALinkWhoseFileIsGoneGetsItsFile) {
 
 // A plain ssh: the file was created, and then no window could open.
 TEST_F(AskMissingTest, WithoutADisplayNothingIsAsked) {
-    const std::string runtime = g_get_user_runtime_dir();
-    if (fs::exists(runtime + "/wayland-0")) {
-        GTEST_SKIP() << "a Wayland session runs here";
-    }
+    // GLib reads the folder once, in the child: a Wayland session of this computer is not found.
+    const std::string runtime =
+        g_getenv("XDG_RUNTIME_DIR") != nullptr ? g_getenv("XDG_RUNTIME_DIR") : "";
+    g_setenv("XDG_RUNTIME_DIR", folder_.c_str(), TRUE);
     g_unsetenv("DISPLAY");
     const std::string wayland =
         g_getenv("WAYLAND_DISPLAY") != nullptr ? g_getenv("WAYLAND_DISPLAY") : "";
@@ -162,6 +163,10 @@ TEST_F(AskMissingTest, WithoutADisplayNothingIsAsked) {
     const Asked asked = ask({"no.txt"}, "");
     if (!wayland.empty()) {
         g_setenv("WAYLAND_DISPLAY", wayland.c_str(), TRUE);
+    }
+    g_unsetenv("XDG_RUNTIME_DIR");
+    if (!runtime.empty()) {
+        g_setenv("XDG_RUNTIME_DIR", runtime.c_str(), TRUE);
     }
     EXPECT_EQ(asked.arguments, (Names{"vermilion", "no.txt"}));
     EXPECT_EQ(asked.screen, "");
@@ -185,11 +190,16 @@ TEST_F(AskMissingTest, AComparisonIsNotAskedAbout) {
 
 // Without a terminal nobody can be asked: the editor says what does not exist.
 TEST(AskMissing, WithoutATerminalTheArgumentsStayAsTheyAre) {
-    if (isatty(STDIN_FILENO) == 1) {
-        GTEST_SKIP() << "standard input is a terminal";
-    }
+    const int before = dup(STDIN_FILENO); // a terminal, when a person runs the tests
+    const int nothing = open("/dev/null", O_RDONLY | O_CLOEXEC);
+    ASSERT_GE(dup2(nothing, STDIN_FILENO), 0);
+    close(nothing);
     const char* argv[] = {"vermilion", "/nowhere/a.txt"};
     EXPECT_EQ(ask_about_missing(2, argv).arguments, (Names{"vermilion", "/nowhere/a.txt"}));
+    if (before >= 0) {
+        dup2(before, STDIN_FILENO);
+        close(before);
+    }
 }
 
 } // namespace
