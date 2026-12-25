@@ -8,7 +8,7 @@
 
 
 ## Target branch
-<!-- A fix to a released part: the newest release branch, such as release/0.1. A feature: the maintainer retargets the pull request to a gate branch of its own. -->
+<!-- A fix to a released part: main. A feature: the maintainer retargets the pull request to a gate branch of its own. -->
 
 
 ## Checklist

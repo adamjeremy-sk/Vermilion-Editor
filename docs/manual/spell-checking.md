@@ -55,7 +55,7 @@ is checked, and they find only words already marked, so in a long document they 
 the background check has marked it.
 
 ## Settings for spelling
-The Editor tab of Settings holds four rows for spelling, below Matching brackets:
+The Editor tab of Settings holds four rows for spelling, below Centre on a click:
 - **Check spelling**, off by default, makes the choice described above for every document without a choice of its own.
 - **Language** lists System, the default, followed by each installed dictionary by its tag; a language chosen earlier
   that is no longer installed remains at the end of the list, and without any dictionary the row says "No dictionary

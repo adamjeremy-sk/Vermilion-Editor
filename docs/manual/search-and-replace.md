@@ -6,10 +6,12 @@ active document.
 ## Find
 Find… (Ctrl+F) opens the Find window: type the text and press Enter, or click Find Next, to move to the following
 match, whereas Find Previous moves in the opposite direction. When the search passes the end of the document it wraps
-around, and the window indicates it; Close, or Escape, closes the window.
+around, and the window indicates it; Close, or Escape, closes the window. Text that you selected beforehand, on one line
+and no longer than 256 characters, is already entered when the window opens.
 
 - Find Next (F3) and Find Previous (Shift+F3) repeat the search from the menu or the keyboard, even after the window
-  has closed.
+  has closed, and Shift+Enter in the search box finds the previous match.
+- Ctrl+H in the Find window continues in Replace, and Ctrl+F in the Replace window returns to Find.
 - Match case restricts the matches to text with identical capital letters.
 - Match whole word only accepts a match exclusively when it is an entire word, not part of a longer word.
 - Regular expression interprets the text as a pattern, in the syntax of GLib (similar to Perl); with it off, every
@@ -47,12 +49,13 @@ becomes Cancel. Cancel stops the operation and keeps every replacement made so f
 Redo do nothing while the operation continues.
 
 Two observations, measured on a text of 50 MB with 289,000 matches, deserve particular attention:
-- Replace All modifies approximately 4,500 matches a second, so that operation took about a minute.
+- Replace All took about 10 seconds for the entire document.
 - Undoing an especially large operation takes longer than the operation itself, and the window does not respond
-  meanwhile; undoing 19,000 matches took about 10 seconds, so let it finish.
+  meanwhile; undoing those 289,000 replacements took about 26 seconds and occupied approximately 5 GB of memory, which
+  a reload from the disk avoids (see Limits below).
 
-Every open copy of such a file additionally occupies memory of its own, roughly 18 times the file's size, so close
-every copy that you no longer need.
+Every open copy of such a file additionally occupies memory of its own, approximately two to five times the file's
+size, so close every copy that you no longer need.
 
 ## Go to Line
 Go to Line… (Ctrl+G) asks for a line number, or `line:column`, for example `120` or `120:8`, and the window indicates
@@ -60,7 +63,7 @@ the range of available lines. A number beyond the last line moves to the last li
 Go.
 
 ## The current line
-The line containing the cursor is shaded, so that it is easily visible, and the shade follows the colour mode;
+The line containing the cursor is shaded, so that it is easily visible, and the shade follows the theme;
 **Highlight current line** in Tools → Settings…, on the Appearance tab, switches it off (see [Settings](settings.md)).
 
 ## Limits

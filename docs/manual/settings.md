@@ -123,6 +123,6 @@ The same file holds the list of File → Open Recent, saved every time it change
 files](open-and-save.md)); when it cannot be saved, the status bar reports "Could not keep the recent files" with the
 reason, once per session, and the menu continues to display the list until Vermilion closes.
 
-An unreadable state file, or one exceeding 256 KiB, reopens nothing and yields an empty recent list, and Vermilion
+A damaged state file, or one exceeding 256 KiB, reopens nothing and yields an empty recent list, and Vermilion
 preserves it as `state.ini.bad` the next time it writes the file. Vermilion remembers neither the window's size and
 position nor the cursor's line.

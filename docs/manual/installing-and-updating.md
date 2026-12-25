@@ -16,7 +16,11 @@ Every release on the project's GitHub page, `github.com/adamjeremy-sk/Vermilion-
 together with every library it needs. During the installation the package asks "Keep Vermilion updated via apt through
 its PPA?": Yes, the default, adds the PPA and its signing key, trusted exclusively for this repository, whereas No adds
 nothing, and `sudo dpkg-reconfigure vermilion` repeats the question later. When the PPA is already among your software
-sources, or on a release that the PPA does not build for, the package asks nothing and adds nothing.
+sources, or on a release that the PPA does not build for, the package asks nothing and adds no source.
+
+Whenever the PPA is listed, whether you or the package added it, the package also writes an apt preference,
+`/etc/apt/preferences.d/adamjeremy-sk-ubuntu-vermilion.pref`. With it, apt takes only `vermilion` from this repository
+and never replaces another package with one from it.
 
 ## From the .tar.gz folder
 The file named like `vermilion-0.1.3-linux-x86_64.tar.gz` contains the program with its menu entry, icons and manual
@@ -33,8 +37,8 @@ PATH, which Ubuntu adds automatically at your next login; since this folder deli
 installed the same way, over the previous one.
 
 ## Removing Vermilion
-`sudo apt remove vermilion` removes the package, and `sudo apt purge vermilion` additionally removes the PPA entry that
-the package created, though not an entry that `add-apt-repository` wrote, whereas
+`sudo apt remove vermilion` removes the package, and `sudo apt purge vermilion` additionally removes the PPA entry
+and the apt preference that the package created, though not an entry that `add-apt-repository` wrote, whereas
 `~/.local/share/vermilion/install.sh --uninstall` removes a `.tar.gz` installation after restoring your default
 programs exactly as `vermilion --revert-default` does. Your settings in `~/.config/vermilion` remain in every case.
 
