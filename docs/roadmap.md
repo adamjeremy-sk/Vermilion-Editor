@@ -2,13 +2,11 @@
 
 What the editor has, what comes before 1.0.0, and how it was built.
 
-The IDE that used to be planned here is a separate program since 0.9.0, in a repository and with versions of its own, and so are its projects, its debugger, its coding agent and the model monitor. It is built on this editor.
-
 ## Versions
 | Version | Contents | State |
 |---|---|---|
 | 0.1.x | The editor from its first release: search and replace, settings, crash recovery, the Compare window, Open Recent, auto-indent, bracket matching and spell checking, as a `.deb` from a PPA and from GitHub, and as a `.tar.gz` | ☑ 0.1.0 to 0.1.8 |
-| 0.9.x | A second look, typewriter mode, Merge, choices in the Compare window, printing, zoom and six more languages in 0.9.0; then fixes and the last additions below | Under way |
+| 0.9.x | A second look, typewriter mode, Merge, choices in the Compare window, printing, zoom and six more languages in 0.9.0; 56 fixes in 0.9.1; then the last additions below | Under way |
 | 1.0.0~beta | Fixes only: nothing new goes in | ☐ |
 | 1.0.0 | The editor, finished and tried | ☐ |
 
@@ -17,13 +15,13 @@ A release is a tag on `main` with the code as it stands, cut whenever something 
 ## Before 1.0.0
 | Work | State |
 |---|---|
-| A word count | ☐ |
-| Single files encrypted with a password | ☐ designed |
-| Packages for more Linux systems, such as Debian, Fedora, openSUSE and Arch Linux | ☐ |
+| Packages for Fedora, RHEL 10, openSUSE and Debian, then Arch Linux and NixOS | Under way: the recipes are in 0.9.1 |
+| A word count, and completion of the words of the document | ☐ |
+| Replace All in every open tab | ☐ |
 | A header or a licence note for every file (REUSE), checked by CI | ☐ |
 | The translations read by native speakers | ☐ [your help is welcome](CONTRIBUTING.md) |
 
-Not planned: several cursors, a split view, plugins, remote files over SSH and a list of projects. A contributor may build one of them through an accepted issue ([CONTRIBUTING.md](CONTRIBUTING.md)).
+After 1.0.0: single files encrypted with a password (designed). Not planned: several cursors, a split view, plugins, remote files over SSH and a list of projects. A contributor may build one of them through an accepted issue ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## How it was built
 Each row is one gate, a piece of work with a check at its end. Its size goes by the lines it changed in the code, tests and tools: tiny is under 300, small up to 1,000, medium up to 2,500, large up to 5,000, very large up to 8,000, huge up to 12,000. Work after 0.1.0 is in the [changelog](CHANGELOG.md).

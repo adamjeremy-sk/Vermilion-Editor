@@ -42,4 +42,4 @@ One rule covers whatever we have not anticipated: if a desktop stops answering, 
 
 This protection has a deliberate limit. A program running under your own account can imitate a moving mouse on X11, and the guard cannot distinguish that from a hand, but a program in that position could already read an open project directly. The guard is intended for a different situation, in which you have simply walked away.
 
-None of this is in a release yet, since encrypted projects arrive together with the IDE in version 0.2.0. Until then, [the page about their security](../../docs/about/encrypted-projects.md) describes what they protect and what they leave unprotected.
+None of this is in a release yet, since encrypted projects arrive together with the IDE in version 0.2.0. Until then, [the page about their security](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/v0.9.0/docs/about/encrypted-projects.md) describes what they protect and what they leave unprotected.

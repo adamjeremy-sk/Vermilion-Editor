@@ -13,6 +13,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 include(GNUInstallDirs)
+# The program is loaded at an address of its own each time, also where the compiler does not see to
+# that by itself (openSUSE).
+include(CheckPIESupported)
+check_pie_supported(LANGUAGES CXX)
+if(NOT DEFINED CMAKE_POSITION_INDEPENDENT_CODE)
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
 
 # Warnings are errors here and in CI; a package build turns that off, since another compiler may
 # warn where ours does not.

@@ -8,7 +8,7 @@ Each column describes the editor's latest release as its developers distribute i
 ## The editors
 |  | Vermilion | GNOME Text Editor | Mousepad | KWrite | gedit |
 | --- | --- | --- | --- | --- | --- |
-| Latest release | 0.9.0 (2026-12-24) | 51.0 (2026-09-14) | 0.7.1 (2026-12-22) | 26.12.0 (2026-12-10) | 51.1 (2026-11-23) |
+| Latest release | 0.9.1 (2026-12-25) | 51.0 (2026-09-14) | 0.7.1 (2026-12-22) | 26.12.0 (2026-12-10) | 51.1 (2026-11-23) |
 | Stage | Beta | Stable | Stable | Stable | Stable |
 | Homepage | [vermilioneditor.org](https://www.vermilioneditor.org/) | [apps.gnome.org](https://apps.gnome.org/TextEditor/) | [docs.xfce.org](https://docs.xfce.org/apps/mousepad/start) | [apps.kde.org](https://apps.kde.org/kwrite/) | [gedit-text-editor.org](https://gedit-text-editor.org/) |
 | Project page | [GitHub](https://github.com/adamjeremy-sk/Vermilion-Editor) | [GNOME GitLab](https://gitlab.gnome.org/GNOME/gnome-text-editor) | [Xfce GitLab](https://gitlab.xfce.org/apps/mousepad) | [KDE Invent](https://invent.kde.org/utilities/kate) | [GNOME GitLab](https://gitlab.gnome.org/World/gedit/gedit) |
