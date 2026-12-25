@@ -228,6 +228,15 @@ fill tests/l800.cpp 800
 sized tests/l800.cpp 800 REVIEW 1 0 0
 fill tests/l801.cpp 801
 sized tests/l801.cpp 801 FAIL 0 1 1
+# The release script alone has no limit, by its name and its folder.
+mkdir -p tools
+script() { { printf '#!/usr/bin/env bash\n%s\n%s\n# Says what.\n' "${spdx/\/\//#}" "${adam/\/\//#}" && seq -f ': %g' 900; } >"$1"; }
+script tools/release.sh
+sized tools/release.sh 904 OK 0 0 0
+script tools/other.sh
+sized tools/other.sh 904 FAIL 0 1 1
+script release.sh
+sized release.sh 904 FAIL 0 1 1
 fill nolf.cpp 300
 printf 'int last;' >>nolf.cpp
 sized nolf.cpp 301 REVIEW 1 0 0

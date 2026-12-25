@@ -56,11 +56,24 @@ try {
 </header>
 <main id="main">
 <h1>Download</h1>
-<p>Version 0.9.1 is for 64-bit PCs with Ubuntu 24.04, 26.04 or 26.10. Many other Linux systems run it too, if they are about as new.</p>
+<p>Version 0.9.1 is for 64-bit PCs. There are packages for Ubuntu, Debian, Fedora, RHEL and openSUSE Leap. Many other Linux systems run it too, if they are about as new.</p>
 <h2>On Ubuntu</h2>
-<p>These two commands install Vermilion. New versions then come with your other updates.</p>
+<p>On Ubuntu 24.04, 26.04 or 26.10, these two commands install Vermilion. New versions then come with your other updates.</p>
 <div class="cmd"><pre>sudo add-apt-repository ppa:adamjeremy-sk/vermilion
 sudo apt install vermilion</pre></div>
+<h2>On Debian, Fedora, RHEL and openSUSE Leap</h2>
+<p>Take the package for your system from the table below. Then run its command, in the folder the package is in.</p>
+<p>Debian 13:</p>
+<div class="cmd"><pre>sudo apt install ./vermilion-0.9.1-debian13-amd64.deb</pre></div>
+<p>Fedora 44, and the same with <code>fedora45</code> on Fedora 45:</p>
+<div class="cmd"><pre>sudo dnf install ./vermilion-0.9.1-fedora44-x86_64.rpm</pre></div>
+<p>RHEL 10 and Rocky Linux 10:</p>
+<div class="cmd"><pre>sudo dnf install ./vermilion-0.9.1-rhel10-x86_64.rpm</pre></div>
+<p>openSUSE Leap 16:</p>
+<div class="cmd"><pre>sudo zypper install --allow-unsigned-rpm ./vermilion-0.9.1-opensuse-leap16-x86_64.rpm</pre></div>
+<p>There are no automatic updates this way yet. A newer version goes in the same way, over the old one.
+The packages carry no signature of their own, so zypper needs to be told that this is fine. Adam’s
+signature of the checksums shows that a file is really ours. The <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/tag/v0.9.1">release notes</a> say how to check it.</p>
 <h2>On another Linux</h2>
 <p>Take the <code>.tar.gz</code> from the table below, and run the installer inside. It first checks
 that Vermilion runs on your system, and tells you what’s missing if it doesn’t. Then it copies
@@ -80,8 +93,13 @@ vermilion --revert-default</pre></div>
 <tbody>
 <tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.1/vermilion-0.9.1-linux-x86_64.tar.gz">vermilion-0.9.1-linux-x86_64.tar.gz</a></td><td class="size"><span data-size-of="vermilion-0.9.1-linux-x86_64.tar.gz">&ndash;</span><span class="note">program <span data-program-size-of="vermilion-0.9.1-linux-x86_64.tar.gz">&ndash;</span> once extracted</span></td><td>The program, and its installer</td></tr>
 <tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.1/vermilion-0.9.1-amd64.deb">vermilion-0.9.1-amd64.deb</a></td><td class="size"><span data-size-of="vermilion-0.9.1-amd64.deb">&ndash;</span></td><td>The Ubuntu package. It offers to add the PPA</td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.1/vermilion-0.9.1-debian13-amd64.deb">vermilion-0.9.1-debian13-amd64.deb</a></td><td class="size"><span data-size-of="vermilion-0.9.1-debian13-amd64.deb">&ndash;</span></td><td>The Debian 13 package</td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.1/vermilion-0.9.1-fedora44-x86_64.rpm">vermilion-0.9.1-fedora44-x86_64.rpm</a></td><td class="size"><span data-size-of="vermilion-0.9.1-fedora44-x86_64.rpm">&ndash;</span></td><td>The Fedora 44 package</td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.1/vermilion-0.9.1-fedora45-x86_64.rpm">vermilion-0.9.1-fedora45-x86_64.rpm</a></td><td class="size"><span data-size-of="vermilion-0.9.1-fedora45-x86_64.rpm">&ndash;</span></td><td>The Fedora 45 package</td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.1/vermilion-0.9.1-rhel10-x86_64.rpm">vermilion-0.9.1-rhel10-x86_64.rpm</a></td><td class="size"><span data-size-of="vermilion-0.9.1-rhel10-x86_64.rpm">&ndash;</span></td><td>The package for RHEL 10 and Rocky Linux 10</td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.1/vermilion-0.9.1-opensuse-leap16-x86_64.rpm">vermilion-0.9.1-opensuse-leap16-x86_64.rpm</a></td><td class="size"><span data-size-of="vermilion-0.9.1-opensuse-leap16-x86_64.rpm">&ndash;</span></td><td>The openSUSE Leap 16 package</td></tr>
 <tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.1/vermilion-0.9.1-source.tar.gz">vermilion-0.9.1-source.tar.gz</a></td><td class="size"><span data-size-of="vermilion-0.9.1-source.tar.gz">&ndash;</span></td><td>The source code</td></tr>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.1/SHA256SUMS">SHA256SUMS</a></td><td class="size"><span data-size-of="SHA256SUMS">&ndash;</span></td><td>The checksums of the three files</td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.1/SHA256SUMS">SHA256SUMS</a></td><td class="size"><span data-size-of="SHA256SUMS">&ndash;</span></td><td>The checksums of all the files above</td></tr>
 <tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.1/SHA256SUMS.asc">SHA256SUMS.asc</a></td><td class="size"><span data-size-of="SHA256SUMS.asc">&ndash;</span></td><td>Adam’s signature of the checksums</td></tr>
 </tbody>
 </table>

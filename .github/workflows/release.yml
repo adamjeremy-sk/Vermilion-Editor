@@ -249,7 +249,7 @@ jobs:
               gpg --verify SHA256SUMS.asc SHA256SUMS
               sha256sum --check --ignore-missing SHA256SUMS
 
-          GitHub's attestation that this repository's release workflow built a file:
+          GitHub's attestation that this repository's workflows built a file:
 
               gh attestation verify FILE -R adamjeremy-sk/Vermilion-Editor
 
