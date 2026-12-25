@@ -75,7 +75,9 @@ When the last tab closes, the window remains open and empty, and every command t
 displays a blank page.
 
 ## The status bar
-The left side displays messages, and the right side displays, for the active document, the language, what the
-Tab key inserts with the tab width ("Spaces: 4" or "Tabs: 4"; see [Edit commands](edit-commands.md)), the encoding and the line ending (clicking either one opens its menu; see [Encodings and line
-endings](encodings-and-line-endings.md)), the line and column of the cursor (a tab counts as every column it covers),
-and INS or OVR, between which the Insert key alternates (inserting or overwriting).
+The left side displays messages, each for 20 seconds at most, except one about recovery copies or the settings file,
+which remains. The right side displays, for the active document, the language, what the Tab key inserts with the tab
+width ("Spaces: 4" or "Tabs: 4"; see [Edit commands](edit-commands.md)), the encoding and the line ending (clicking
+either one opens its menu; see [Encodings and line endings](encodings-and-line-endings.md)), the line and column of the
+cursor (a tab counts as every column it covers), and INS or OVR, between which the Insert key alternates (inserting or
+overwriting).

@@ -9,8 +9,7 @@ automatically whenever the editor closes.
 
 The buttons **Hide**, **Back** and **Forward** occupy the top; beneath them the side pane sits on the left and the
 page on the right, and dragging the divider between them adjusts their relative widths. A status line at the bottom
-displays the search counts and every message, and immediately after the editor starts, the page may briefly display
-"Loading..." before the manual is available.
+displays the search counts and every message.
 
 The page uses the system monospace font and the editor's colours, light or dark, whichever the editor currently
 displays; text and tables follow the window's width, and a table that cannot become any narrower scrolls horizontally.
