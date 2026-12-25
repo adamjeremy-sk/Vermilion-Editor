@@ -20,7 +20,7 @@ fi
 build=$1
 out_dir=$2
 cmake=${CMAKE:-cmake}
-root=$(cd "$(dirname "$0")/.." && pwd -P) || exit 2
+root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd -P) || exit 2
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/vermilion-tarball.XXXXXX") || exit 2
 trap 'rm -rf "$work"' EXIT
@@ -53,10 +53,11 @@ cp "$root/LICENSE" "$work/$folder/LICENSE" || exit 1
 chmod 644 "$work/$folder/README.md" "$work/$folder/LICENSE" || exit 1
 
 # The file: sorted, owned by 0/0, modes 755 or 644 (the umask can leave a folder writable by
-# all), dated when SOURCE_DATE_EPOCH is set and not empty.
+# all), dated when SOURCE_DATE_EPOCH is set and not empty. GNU's format by name: where tar writes
+# POSIX's by default, as on openSUSE, that one also stores when each file was last read.
 mkdir -p "$out_dir" || exit 1
 file="$out_dir/$folder-linux-$(uname -m).tar.gz"
-tar_args=(--sort=name --owner=0 --group=0 --numeric-owner '--mode=u=rwX,go=rX')
+tar_args=(--format=gnu --sort=name --owner=0 --group=0 --numeric-owner '--mode=u=rwX,go=rX')
 if [ -n "${SOURCE_DATE_EPOCH:-}" ]; then
   tar_args+=(--mtime="@$SOURCE_DATE_EPOCH")
 fi

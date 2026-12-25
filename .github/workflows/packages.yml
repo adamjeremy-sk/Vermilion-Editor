@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+# The packages for the systems other than Ubuntu (LB-33): each week, and when asked
+# (`gh workflow run packages.yml --ref BRANCH`), builds every one from its recipe in a container of
+# its system, with every test, installs it, starts it and removes it (tools/build_package.sh). The
+# weekly run finds what a new library of a rolling system breaks before its users do. It is no check
+# of a pull request: a mirror that is down would hold a release up.
+name: Packages
+
+on:
+  schedule:
+    - cron: '17 9 * * 1' # Monday, 03:17 in Saskatchewan
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sources:
+    name: Recipes
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The version of debian/changelog's newest entry, from the tree as it is here.
+      - name: Fill the recipes in
+        run: |
+          version=$(sed -n '1s/^vermilion (\(.*\)-1).*/\1/p' debian/changelog)
+          mkdir release
+          tools/source_tarball.sh HEAD "$version" "release/vermilion-${version//\~/-}-source.tar.gz"
+          tools/package_sources.sh release/*-source.tar.gz sources
+      - name: Keep them for the builds
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sources
+          path: sources
+          retention-days: 5
+
+  build:
+    needs: sources
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: Debian 13, image: 'debian:13' }
+          - { system: Fedora 44, image: 'registry.fedoraproject.org/fedora:44' }
+          - { system: Fedora 45, image: 'registry.fedoraproject.org/fedora:45' }
+          - { system: Rocky Linux 10, image: 'rockylinux/rockylinux:10' }
+          - { system: openSUSE Leap 16, image: 'registry.opensuse.org/opensuse/leap:16.0' }
+          - { system: openSUSE Tumbleweed, image: 'registry.opensuse.org/opensuse/tumbleweed' }
+          - { system: Arch Linux, image: 'archlinux:latest' }
+    name: ${{ matrix.system }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get the recipes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sources
+          path: sources
+      # Run from the runner rather than as the job's container, which would need Git and Node in it.
+      - name: Build, install, start and remove
+        run: |
+          mkdir out
+          docker run --rm -v "$PWD/tools:/tools:ro" -v "$PWD/sources:/sources:ro" \
+            -v "$PWD/out:/out" '${{ matrix.image }}' bash /tools/build_package.sh /sources /out
+      - name: Keep the packages and the log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.system }}
+          path: out
+          retention-days: 14

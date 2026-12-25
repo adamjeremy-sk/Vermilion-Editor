@@ -12,7 +12,7 @@ if [ "$#" -ne 1 ]; then
   printf 'usage: check_sources_test.sh SCRIPT\n'
   exit 2
 fi
-script="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+script="$(CDPATH='' cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 if [ ! -x "$script" ]; then
   printf 'not a program: %s\n' "$1"
   exit 2

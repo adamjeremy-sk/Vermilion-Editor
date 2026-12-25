@@ -51,13 +51,25 @@ fresh() {
   printf 'KEY\n\nEND\n' >"$root/usr/share/vermilion/ppa-signing-key.asc"
   printf 'db_get() { RET=$(cat "%s/etc/answer"); }\n' "$root" >"$root/usr/share/debconf/confmodule"
   printf 'db_input() { echo asked; }\ndb_go() { :; }\n' >>"$root/usr/share/debconf/confmodule"
+  printf 'db_fget() { RET=$(cat "%s/etc/flag" 2>/dev/null || echo false); }\ndb_fset() { echo "$3" >"%s/etc/flag"; }\n' \
+    "$root" "$root" >>"$root/usr/share/debconf/confmodule"
 }
 
-# Installs or upgrades the package with the answer $1 (true or false), or purges it. Both print
-# what the script prints, and its exit code when it is not 0.
-install() {
+# Installs the package with the answer $1 (true or false), upgrades it, answers the question anew
+# (dpkg-reconfigure), or purges it. Each prints what the script prints, and its exit code when it is
+# not 0.
+configure() {
   printf '%s\n' "$1" >"$root/etc/answer"
-  sh "$root/postinst" configure 2>&1 || printf 'exit=%d\n' "$?"
+  sh "$root/postinst" configure "${@:2}" 2>&1 || printf 'exit=%d\n' "$?"
+}
+install() {
+  configure "$1"
+}
+upgrade() {
+  configure "$(cat "$root/etc/answer")" 0.9.0-1
+}
+reconfigure() {
+  DEBCONF_RECONFIGURE=1 configure "$1" 0.9.0-1
 }
 purge() {
   sh "$root/postrm" purge 2>&1 || printf 'exit=%d\n' "$?"
@@ -105,13 +117,18 @@ holds 'Yes' "$mark
 $entry" "$mark
 $pins"
 expect 'the files can be read by all' "$(stat -c %a "$ours" "$pin" | sort -u)" 644
-install true
+upgrade
 holds 'an upgrade' "$mark
 $entry" "$mark
 $pins"
-install false
+reconfigure false
 holds 'No' none none
-install true
+upgrade
+holds 'an upgrade after No' none none
+reconfigure true
+holds 'Yes again' "$mark
+$entry" "$mark
+$pins"
 purge
 holds 'a purge' none none
 
@@ -119,7 +136,7 @@ fresh noble
 install true
 printf '\n%s\n' "$other" >>"$ours"
 printf '\n%s\n' "$other_pin" >>"$pin"
-install true
+upgrade
 holds 'an upgrade with entries added' "$mark
 $entry
 
@@ -127,13 +144,13 @@ $other" "$mark
 $pins
 
 $other_pin"
-install false
+reconfigure false
 holds 'No with entries added' "$mark
 
 $other" "$mark
 
 $other_pin"
-install true
+reconfigure true
 holds 'Yes again with entries added' "$mark
 $entry
 
@@ -150,7 +167,7 @@ for file in "$ours" "$pin"; do
   { printf '# A note of mine.\n\n'; cat "$file"; } | sed 's/$/\r/' >"$file.edited"
   mv "$file.edited" "$file"
 done
-install true
+upgrade
 holds 'an upgrade after a line above and Windows line endings' "$mark
 $entry
 
@@ -189,10 +206,56 @@ $entry" "$other_pin"
 purge
 holds 'a purge leaves it' none "$other_pin"
 
+# Turned off by hand, in the way of the Software Sources window and of apt's own manual.
+fresh noble
+install true
+sed -i 's/^Types: deb$/Enabled: no\n&/' "$ours"
+upgrade
+holds 'an upgrade leaves the PPA off' "$mark
+Enabled: no
+$entry" "$mark
+$pins"
+upgrade
+expect 'and so does the next one' "$(grep -c '^Enabled: no$' "$ours")" 1
+reconfigure true
+holds 'Yes to the question turns it on' "$mark
+$entry" "$mark
+$pins"
+
+# Deleted by hand.
+rm -f "$ours"
+upgrade
+holds 'an upgrade does not bring a deleted source back' none none
+reconfigure true
+holds 'Yes to the question does' "$mark
+$entry" "$mark
+$pins"
+
+# An upgrade of the system turns every PPA off, and its own name for this one is the old release's.
+fresh noble
+install true
+mv "$ours" "${ours%noble.sources}jammy.sources"
+sed -i 's/^Types: deb$/Enabled: no\n&/' "${ours%noble.sources}jammy.sources"
+upgrade
+holds 'an upgrade after one of the system' "$mark
+$entry" "$mark
+$pins"
+expect 'and the old source is gone' "$(ls "$sources")" "$(basename "$ours")"
+
 fresh jammy
 install true
 holds 'a release the PPA does not build for' none none
 expect 'and no question is asked there' "$(sh "$root/config" configure)" ''
+# The system is upgraded to one that it builds for, where the question comes for the first time.
+printf 'VERSION_CODENAME=noble\n' >"$root/etc/os-release"
+expect 'the question of the upgrade' "$(sh "$root/config" 2>&1)" asked
+upgrade
+holds 'Yes to it is carried out' "$mark
+$entry" "$mark
+$pins"
+rm -f "$ours"
+upgrade
+holds 'once' none none
 
 if [ "$fail" -eq 0 ]; then
   printf 'check_ppa_files: every check passed\n'
