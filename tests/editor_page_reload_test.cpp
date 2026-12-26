@@ -107,6 +107,67 @@ TEST_F(ReloadTest, AReloadIsDoneInOneGo) {
     EXPECT_FALSE(gtk_text_buffer_get_can_undo(buffer()));
 }
 
+// A log that grows: the view stays where the person has put it, also when the next line comes
+// before GTK has measured the text again (COMPARE-1 of 0.9.1: it went to the first line and stayed
+// there).
+TEST_F(ReloadTest, TheViewStaysOverOneReloadAfterAnother) {
+    std::string lines;
+    for (int i = 0; i < 60000; ++i) {
+        lines += "line " + std::to_string(i) + "\n";
+    }
+    open_bytes(lines);
+    gtk_text_buffer_undo(buffer());
+    auto* view = GTK_TEXT_VIEW(tabs_->editor(id_)->view());
+    GtkTextIter cursor;
+    gtk_text_buffer_get_iter_at_line(buffer(), &cursor, 45000);
+    gtk_text_buffer_place_cursor(buffer(), &cursor);
+    GtkAdjustment* scroll = gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(view)); // borrowed
+    ASSERT_TRUE(pump_until([scroll] { return gtk_adjustment_get_upper(scroll) > 900000; }));
+    spin(300);
+    gtk_adjustment_set_value(scroll, gtk_adjustment_get_upper(scroll) / 4 * 3 + 5);
+    spin(500);
+    const auto first_line = [view] {
+        GdkRectangle visible;
+        gtk_text_view_get_visible_rect(view, &visible);
+        GtkTextIter at;
+        gtk_text_view_get_line_at_y(view, &at, visible.y, nullptr);
+        return gtk_text_iter_get_line(&at);
+    };
+    const int before = first_line();
+    ASSERT_GT(before, 40000); // about: GTK still measures the text on a busy machine
+    const double exactly = gtk_adjustment_get_value(scroll);
+    for (int i = 0; i < 12; ++i) {
+        lines += "one more\n";
+        write_file(path_, lines);
+        ASSERT_TRUE(tabs_->reload(id_, scan(), "reloaded"));
+        spin(i % 3 * 60);
+        if (i % 3 != 0) { // after a drawing
+            EXPECT_NEAR(first_line(), before, 1) << i;
+        }
+    }
+    spin(2500);
+    EXPECT_EQ(first_line(), before);
+    EXPECT_NEAR(gtk_adjustment_get_value(scroll), exactly, 1.0);
+    // A file that is short for a moment (COMPARE-8).
+    write_file(path_, "line 0\n");
+    ASSERT_TRUE(tabs_->reload(id_, scan(), "reloaded"));
+    spin(200);
+    write_file(path_, lines);
+    ASSERT_TRUE(tabs_->reload(id_, scan(), "reloaded"));
+    spin(2500);
+    EXPECT_EQ(first_line(), before);
+    gtk_text_buffer_get_iter_at_mark(buffer(), &cursor, gtk_text_buffer_get_insert(buffer()));
+    EXPECT_EQ(gtk_text_iter_get_line(&cursor), 45000);
+    // Once the cursor has moved, the next reload keeps the new place.
+    gtk_text_buffer_get_start_iter(buffer(), &cursor);
+    gtk_text_buffer_place_cursor(buffer(), &cursor);
+    gtk_adjustment_set_value(scroll, 0);
+    spin(300);
+    ASSERT_TRUE(tabs_->reload(id_, scan(), "reloaded"));
+    spin(500);
+    EXPECT_EQ(first_line(), 0);
+}
+
 // Bytes that cannot be shown go the long way, which shows them as escapes.
 TEST_F(ReloadTest, AReloadWithBytesThatAreNoTextStillEnds) {
     open_bytes("one\n");

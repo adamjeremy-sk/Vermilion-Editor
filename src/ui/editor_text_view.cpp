@@ -93,42 +93,49 @@ void dot_part(GtkTextView* view, GtkTextTag* tag, const GdkRGBA& colour, GtkSnap
     }
 }
 
-// The first and the last character of the row at `y`, or of what the view shows of a long one.
-// Returns the end of the row in buffer coordinates.
-int row_at(GtkTextView* view, const GdkRectangle& visible, int y, GtkTextIter* from,
-           GtkTextIter* to) {
-    gtk_text_view_get_iter_at_location(view, from, visible.x, y);
-    gtk_text_view_get_iter_at_location(view, to, visible.x + visible.width, y);
-    const GdkRectangle place = place_of(view, *from);
-    GtkTextIter start = *from;
-    gtk_text_view_backward_display_line_start(view, &start);
-    GtkTextIter end = start;
-    gtk_text_view_forward_display_line_end(view, &end);
+// What is in view of the row that begins at `start` and ends at `end`: the whole row, or, of a long
+// one, the characters between the edges of the view.
+void row_in_view(GtkTextView* view, const GdkRectangle& visible, const GtkTextIter& start,
+                 const GtkTextIter& end, GtkTextIter* from, GtkTextIter* to) {
+    *from = start;
+    *to = end;
     if (gtk_text_iter_get_offset(&end) - gtk_text_iter_get_offset(&start) <= kLongRow) {
-        *from = start;
-        *to = end;
-    } else {
-        gtk_text_iter_order(from, to);
-        gtk_text_iter_forward_char(to);
+        return;
     }
-    return place.y + place.height;
+    const GdkRectangle place = place_of(view, start);
+    const int middle = place.y + place.height / 2;
+    gtk_text_view_get_iter_at_location(view, from, visible.x, middle);
+    gtk_text_view_get_iter_at_location(view, to, visible.x + visible.width, middle);
+    gtk_text_iter_order(from, to);
+    gtk_text_iter_forward_char(to);
 }
 
-// Every range of `tag` that is in view, row by row.
+// Every range of `tag` that is in view, row by row. From one row to the next by the text and never
+// by a height: in a row of several fonts a character can be less high than its row, and a step by
+// its height ends in the same row again.
 void dot_tag(GtkTextView* view, GtkTextTag* tag, const GdkRGBA& colour, GtkSnapshot* snapshot) {
     GdkRectangle visible;
     gtk_text_view_get_visible_rect(view, &visible);
-    GtkTextIter document_end;
-    gtk_text_buffer_get_end_iter(gtk_text_view_get_buffer(view), &document_end);
-    for (int y = visible.y; y < visible.y + visible.height;) {
+    GtkTextIter start;
+    gtk_text_view_get_iter_at_location(view, &start, visible.x, visible.y);
+    gtk_text_view_backward_display_line_start(view, &start);
+    while (place_of(view, start).y < visible.y + visible.height) {
+        GtkTextIter end = start;
+        gtk_text_view_forward_display_line_end(view, &end);
         GtkTextIter from;
         GtkTextIter to;
-        const int below = row_at(view, visible, y, &from, &to);
+        row_in_view(view, visible, start, end, &from, &to);
         dot_part(view, tag, colour, snapshot, from, to, visible);
-        if (below <= y || gtk_text_iter_equal(&to, &document_end)) {
-            break; // the last line
+        GtkTextIter next = start;
+        if (!gtk_text_view_forward_display_line(view, &next) ||
+            gtk_text_iter_compare(&next, &start) <= 0) {
+            break; // the last row
         }
-        y = below;
+        gtk_text_view_backward_display_line_start(view, &next);
+        if (gtk_text_iter_compare(&next, &start) <= 0) {
+            break;
+        }
+        start = next;
     }
 }
 

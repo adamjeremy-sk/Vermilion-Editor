@@ -3,8 +3,11 @@
 // Tests for what a page tells of an Undo and a Redo: once, however many edits they are.
 
 #include <gtest/gtest.h>
-#include <gtk/gtk.h>
 
+#include <gtk/gtk.h>
+#include <unistd.h>
+
+#include <fstream>
 #include <string>
 
 #include "test_resource.h"
@@ -70,6 +73,67 @@ TEST(PageHistoryTest, AnUndoAndARedoOfManyEditsAreToldOnce) {
     gtk_text_buffer_insert_at_cursor(buffer, "x", -1);
     gtk_text_buffer_insert_at_cursor(buffer, "y", -1);
     EXPECT_EQ(told.edits, 2);
+}
+
+long resident_mb() {
+    std::ifstream status("/proc/self/statm");
+    long all = 0;
+    long resident = 0;
+    status >> all >> resident;
+    return resident * (sysconf(_SC_PAGESIZE) / 1024) / 1024;
+}
+
+// LB-77: the view laid out every place that an Undo went through and kept them all.
+TEST(PageHistoryTest, AnUndoOfManyEditsNeedsNoMemoryOfItsOwn) {
+    if (!gtk_init_check()) {
+        GTEST_SKIP() << "no display";
+    }
+    gtk_source_init();
+    test_resource::register_once();
+    Told told;
+    EditorPage page(counting(told));
+    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(page.buffer()); // borrowed
+    auto* window = GTK_WINDOW(gtk_window_new());
+    gtk_window_set_default_size(window, 700, 500);
+    gtk_window_set_child(window, page.widget());
+    constexpr int kEdits = 30000;
+    std::string text;
+    for (int i = 0; i < kEdits; ++i) {
+        text += "foo, and some more of the line that it stands in\n";
+    }
+    gtk_text_buffer_set_text(buffer, text.c_str(), -1);
+    gtk_window_present(window);
+    const auto spin = [](int ms) {
+        const gint64 end = g_get_monotonic_time() + static_cast<gint64>(ms) * 1000;
+        while (g_get_monotonic_time() < end) {
+            g_main_context_iteration(nullptr, FALSE);
+            g_usleep(500);
+        }
+    };
+    spin(1500);
+    gtk_text_buffer_begin_user_action(buffer);
+    for (int i = 0; i < kEdits; ++i) {
+        GtkTextIter begin;
+        gtk_text_buffer_get_iter_at_line(buffer, &begin, i);
+        GtkTextIter end = begin;
+        gtk_text_iter_forward_chars(&end, 3);
+        gtk_text_buffer_delete(buffer, &begin, &end);
+        gtk_text_buffer_insert(buffer, &begin, "barr", -1);
+    }
+    gtk_text_buffer_end_user_action(buffer);
+    spin(500);
+    const long before = resident_mb();
+    gtk_text_buffer_undo(buffer);
+    EXPECT_LT(resident_mb() - before, 40); // 120 and more, had the view gone along
+    EXPECT_EQ(page.text(), text);
+    // The view follows the cursor again.
+    GtkTextIter third;
+    gtk_text_buffer_get_iter_at_line(buffer, &third, 2);
+    told = Told{};
+    gtk_text_buffer_place_cursor(buffer, &third);
+    EXPECT_EQ(told.cursors, 1);
+    gtk_window_set_child(window, nullptr);
+    gtk_window_destroy(window);
 }
 
 } // namespace

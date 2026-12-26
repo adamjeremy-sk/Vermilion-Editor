@@ -137,17 +137,21 @@ SpellMenu::~SpellMenu() {
 }
 
 // GTK builds the menu's window once and brings it up to date. A submenu that goes leaves its page
-// there, and the same submenu put in again adds a second one, so "Language" stays in its place and
-// only what stands above it changes.
+// there, and the same submenu put in again adds a second one, with the arrow of the first leading
+// to what is freed. So "Language" stays in its place for as long as the menu lives, greyed out
+// while spelling is off, and only what stands above it changes.
 void SpellMenu::prepare(const GtkTextIter& at) {
     word_.clear();
-    if (!adapter_.checking()) {
-        g_menu_remove_all(menu_.get());
-        language_shown_ = false;
-        return;
-    }
     while (g_menu_model_get_n_items(G_MENU_MODEL(menu_.get())) > (language_shown_ ? 1 : 0)) {
         g_menu_remove(menu_.get(), 0);
+    }
+    GAction* language = g_action_map_lookup_action(G_ACTION_MAP(actions_.get()), "language");
+    g_simple_action_set_enabled(G_SIMPLE_ACTION(language), adapter_.checking() ? TRUE : FALSE);
+    if (!adapter_.checking()) {
+        if (language_shown_) {
+            fill_language_section();
+        }
+        return;
     }
     GtkTextIter start;
     GtkTextIter end;

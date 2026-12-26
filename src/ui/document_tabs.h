@@ -233,7 +233,7 @@ private:
     // What a reload from disk remembers until its load has ended: the status line and the view.
     struct PendingReload {
         std::string message;
-        EditorPage::ViewPosition view;
+        ViewPosition view;
     };
     std::map<DocumentId, PendingReload> reloads_;
     // The probes of Reopen as, while they read the file.

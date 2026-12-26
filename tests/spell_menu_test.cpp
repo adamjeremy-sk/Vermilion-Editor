@@ -137,14 +137,20 @@ TEST_F(SpellMenuTest, OnAMisspeltWordTheCorrectionsTheAddsIgnoreAllAndTheLanguag
     EXPECT_LE(corrections, 5u);
 }
 
-TEST_F(SpellMenuTest, ElsewhereOnlyTheLanguageAndWithCheckingOffNothing) {
+TEST_F(SpellMenuTest, ElsewhereOnlyTheLanguageAndWithCheckingOffItIsGrey) {
     open("Hello wrold\n");
     const Lines languages = language_lines();
     EXPECT_NE(std::find(languages.begin(), languages.end(), "  en__US -> spell.language(en_US)"),
               languages.end());
     EXPECT_EQ(at(1), languages);
+    // GUI-11 of 0.9.1: a submenu that went and came again left GTK a page of freed entries.
     adapter_->set_checking(false);
-    EXPECT_EQ(at(7), Lines{});
+    EXPECT_EQ(at(7), languages);
+    EXPECT_FALSE(g_action_group_get_action_enabled(menu_->actions(), "language"));
+    adapter_->set_checking(true);
+    ASSERT_TRUE(settle());
+    EXPECT_EQ(at(1), languages);
+    EXPECT_TRUE(g_action_group_get_action_enabled(menu_->actions(), "language"));
 }
 
 TEST_F(SpellMenuTest, TheAddEntriesFollowTheTickBoxesAndTheProject) {

@@ -37,6 +37,7 @@
 #include "ui/status_bar.h"
 #include "ui/tab_label.h"
 #include "ui/typewriter_scroll.h"
+#include "ui/view_place.h"
 
 namespace vermilion::ui {
 
@@ -215,15 +216,8 @@ public:
     void note_file_mode(unsigned mode);
     void expect_file_place(FilePlace place) { place_ = std::move(place); }
 
-    // Where the user is looking: the cursor's place and how far the view is scrolled. A reload
-    // from disk keeps it.
-    struct ViewPosition {
-        int line = 0;         // 0-based line of the cursor
-        int line_offset = 0;  // 0-based character offset of the cursor in its line
-        double scroll = 0.0;  // the vertical scroll position, in pixels
-        bool centred = false; // typewriter mode holds the cursor's line in the middle
-    };
-
+    // Where the user is looking (ui/view_place.h). A reload from disk keeps it; until the person
+    // moves it stays the same over one reload after another.
     ViewPosition view_position() const;
 
     // Puts the cursor and the view back, clamped to the text as it is now. Does nothing while the
@@ -384,8 +378,6 @@ private:
     void end_history();
     void settle_modified();
     void allow_history();
-    void apply_scroll(double value);
-    static gboolean on_restore_scroll(gpointer ticket);
 
     Callbacks callbacks_;
     gtkx::ObjectPtr<GtkWidget> root_;     // the notebook page; the notebook holds a reference too
@@ -394,6 +386,7 @@ private:
     GtkSourceBuffer* buffer_ = nullptr;   // borrowed; the view holds its reference
     gtkx::ObjectPtr<GtkSourceFile> file_; // files only; also used for saving
     std::unique_ptr<TypewriterScroll> typewriter_;
+    std::unique_ptr<ViewPlace> view_place_;
     std::unique_ptr<TabLabel> label_;
     std::unique_ptr<ChangeBanner> banner_;
     std::function<void()> banner_primary_; // what the banner's buttons do, set by show_banner()
@@ -491,7 +484,6 @@ private:
     // recovered text, a save that went wrong, Keep mine, a merge, another format to save in.
     std::optional<TextMark> file_text_;
     bool editable_before_lock_ = true;
-    double pending_scroll_ = 0.0; // the position restore_view_position() is putting back
     // The looks at a link and the reads of the file back; their answers never outlive the page.
     BackgroundScope checks_;
     gtkx::AsyncGuard<EditorPage> guard_{this}; // last member: it goes first
