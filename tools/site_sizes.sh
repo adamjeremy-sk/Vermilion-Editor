@@ -55,12 +55,17 @@ esac
 work=$(mktemp -d) || die "no temporary folder"
 trap 'rm -rf "$work"' EXIT
 
+# The addresses of the release's files, in links and in commands (wget).
+download_links() {
+  grep -hoE 'https://[^"<[:space:]]*/releases/download/[^"<[:space:]]*' "${pages[@]}" | sort -u
+}
+
 # Every download link names this release.
 while IFS= read -r link; do
   rest=${link#*/releases/download/}
   link_tag=${rest%%/*}
   [ "$link_tag" = "$tag" ] || die "a link names the release $link_tag, not $tag: $link"
-done < <(grep -ho 'href="[^"]*/releases/download/[^"]*"' "${pages[@]}" | sed 's/^href="//; s/"$//' | sort -u)
+done < <(download_links)
 
 # Every status box leads to the news of this release, all are the same, and the news has its item.
 # A page in a folder reaches the site's root through ../, and 404.html, which answers at any
@@ -119,7 +124,7 @@ human() {
 while IFS= read -r link; do
   name=${link#*/releases/download/*/}
   size_of "$name" >/dev/null || die "the release $tag holds no file $name (linked from the site)"
-done < <(grep -ho 'href="[^"]*/releases/download/[^"]*"' "${pages[@]}" | sed 's/^href="//; s/"$//' | sort -u)
+done < <(download_links)
 
 # The sizes of the files.
 regex_of() {

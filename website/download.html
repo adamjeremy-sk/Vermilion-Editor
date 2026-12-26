@@ -56,29 +56,61 @@ try {
 </header>
 <main id="main">
 <h1>Download</h1>
-<p>Version 0.9.2 is for 64-bit PCs. There are packages for Ubuntu, Debian, Fedora, RHEL and openSUSE Leap. Many other Linux systems run it too, if they are about as new.</p>
-<h2>On Ubuntu</h2>
-<p>On Ubuntu 24.04, 26.04 or 26.10, these two commands install Vermilion. New versions then come with your other updates.</p>
+<p>Version 0.9.2 is for 64-bit PCs. Find your system below. The first commands add our repository, so that new versions come with your other updates. If you want this one version alone, take the second ones.</p>
+<h2>Ubuntu 24.04, 26.04 and 26.10</h2>
+<p>With updates:</p>
 <div class="cmd"><pre>sudo add-apt-repository ppa:adamjeremy-sk/vermilion
 sudo apt install vermilion</pre></div>
-<h2>On Debian, Fedora, RHEL and openSUSE Leap</h2>
-<p>Take the package for your system from the table below. Then run its command, in the folder the package is in.</p>
-<p>Debian 13:</p>
-<div class="cmd"><pre>sudo apt install ./vermilion-0.9.2-debian13-amd64.deb</pre></div>
-<p>Fedora 44, and the same with <code>fedora45</code> on Fedora 45:</p>
-<div class="cmd"><pre>sudo dnf install ./vermilion-0.9.2-fedora44-x86_64.rpm</pre></div>
-<p>RHEL 10 and Rocky Linux 10:</p>
-<div class="cmd"><pre>sudo dnf install ./vermilion-0.9.2-rhel10-x86_64.rpm</pre></div>
-<p>openSUSE Leap 16:</p>
-<div class="cmd"><pre>sudo zypper install --allow-unsigned-rpm ./vermilion-0.9.2-opensuse-leap16-x86_64.rpm</pre></div>
-<p>There are no automatic updates this way yet. A newer version goes in the same way, over the old one.
-The packages carry no signature of their own, so zypper needs to be told that this is fine. Adam’s
-signature of the checksums shows that a file is really ours. The <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/tag/v0.9.2">release notes</a> say how to check it.</p>
+<p>This version alone. The package asks whether it should add the repository after all:</p>
+<div class="cmd"><pre>wget https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-amd64.deb
+sudo apt install ./vermilion-0.9.2-amd64.deb</pre></div>
+<h2>Debian 13</h2>
+<p>With updates:</p>
+<div class="cmd"><pre>sudo wget -O /etc/apt/keyrings/vermilion.asc https://download.opensuse.org/repositories/home:/adamjeremy-sk:/vermilion/Debian_13/Release.key
+echo "deb [signed-by=/etc/apt/keyrings/vermilion.asc] https://download.opensuse.org/repositories/home:/adamjeremy-sk:/vermilion/Debian_13/ ./" | sudo tee /etc/apt/sources.list.d/vermilion.list
+sudo apt update
+sudo apt install vermilion</pre></div>
+<p>This version alone:</p>
+<div class="cmd"><pre>wget https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-debian13-amd64.deb
+sudo apt install ./vermilion-0.9.2-debian13-amd64.deb</pre></div>
+<h2>Fedora 44 and 45</h2>
+<p>With updates:</p>
+<div class="cmd"><pre>sudo dnf copr enable adamjeremy-sk/vermilion
+sudo dnf install vermilion</pre></div>
+<p>This version alone, on Fedora 45. On Fedora 44, write <code>fedora44</code> instead:</p>
+<div class="cmd"><pre>wget https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-fedora45-x86_64.rpm
+sudo dnf install ./vermilion-0.9.2-fedora45-x86_64.rpm</pre></div>
+<h2>RHEL 10 and Rocky Linux 10</h2>
+<p>With updates:</p>
+<div class="cmd"><pre>sudo dnf install dnf-plugins-core
+sudo dnf copr enable adamjeremy-sk/vermilion
+sudo dnf install vermilion</pre></div>
+<p>This version alone:</p>
+<div class="cmd"><pre>wget https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-rhel10-x86_64.rpm
+sudo dnf install ./vermilion-0.9.2-rhel10-x86_64.rpm</pre></div>
+<h2>openSUSE Leap 16</h2>
+<p>With updates:</p>
+<div class="cmd"><pre>sudo zypper addrepo https://download.opensuse.org/repositories/home:/adamjeremy-sk:/vermilion/openSUSE_Leap_16.0/home:adamjeremy-sk:vermilion.repo
+sudo zypper install vermilion</pre></div>
+<p>This version alone. The package carries no signature of its own, so zypper needs to be told that this is fine:</p>
+<div class="cmd"><pre>wget https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-opensuse-leap16-x86_64.rpm
+sudo zypper install --allow-unsigned-rpm ./vermilion-0.9.2-opensuse-leap16-x86_64.rpm</pre></div>
+<h2>openSUSE Tumbleweed</h2>
+<p>Tumbleweed changes every few days, so there it comes with updates only:</p>
+<div class="cmd"><pre>sudo zypper addrepo https://download.opensuse.org/repositories/home:/adamjeremy-sk:/vermilion/openSUSE_Tumbleweed/home:adamjeremy-sk:vermilion.repo
+sudo zypper install vermilion</pre></div>
+<h2>The first time, you’re asked about a key</h2>
+<p>dnf and zypper show you the key that signs our packages, and ask whether you trust it. These are its fingerprints.</p>
+<ul>
+<li>openSUSE: <code>2BF8E475DC705168FFF174F52768318B4C4DB4FA</code></li>
+<li>Fedora, RHEL and Rocky Linux: <code>28D429B9B2CC25DE1416C05833AB28004F7BBD27</code></li>
+</ul>
 <h2>On another Linux</h2>
-<p>Take the <code>.tar.gz</code> from the table below, and run the installer inside. It first checks
+<p>This takes the program as a folder, and runs the installer inside. It first checks
 that Vermilion runs on your system, and tells you what’s missing if it doesn’t. Then it copies
 everything into your home folder. It needs no password.</p>
-<div class="cmd"><pre>tar -xzf vermilion-0.9.2-linux-x86_64.tar.gz
+<div class="cmd"><pre>wget https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-linux-x86_64.tar.gz
+tar -xzf vermilion-0.9.2-linux-x86_64.tar.gz
 vermilion-0.9.2/install.sh</pre></div>
 <p>There are no automatic updates this way. A newer version goes in the same way, over the old one.
 To remove it, run <code>~/.local/share/vermilion/install.sh --uninstall</code>.</p>
@@ -111,8 +143,8 @@ Older versions are on <a href="https://github.com/adamjeremy-sk/Vermilion-Editor
 <h2>Build it yourself</h2>
 <p>On Ubuntu 24.04, this builds, tests and installs Vermilion:</p>
 <div class="cmd"><pre>sudo apt install git build-essential cmake pkg-config libgtk-4-dev libgtksourceview-5-dev \
-  libenchant-2-dev hunspell-en-us libgtest-dev librsvg2-bin clang-format gettext locales \
-  desktop-file-utils appstream
+  libenchant-2-dev libpcre2-dev hunspell-en-us libgtest-dev librsvg2-bin clang-format gettext \
+  locales desktop-file-utils appstream
 git clone https://github.com/adamjeremy-sk/Vermilion-Editor.git
 cd Vermilion-Editor
 cmake -S . -B build

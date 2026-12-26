@@ -15,7 +15,7 @@ A release is a tag on `main` with the code as it stands, cut whenever something 
 ## Before 1.0.0
 | Work | State |
 |---|---|
-| Packages for Fedora, RHEL 10, openSUSE and Debian, then Arch Linux and NixOS | Under way: 0.9.1 has packages to download for Debian 13, Fedora 44 and 45, RHEL 10 and openSUSE Leap 16; repositories that update them come next |
+| Packages for Fedora, RHEL 10, openSUSE and Debian, then Arch Linux and NixOS | Under way: since 0.9.2 Debian 13, Fedora 44 and 45, RHEL 10, openSUSE Leap 16 and Tumbleweed have repositories with updates; Arch Linux and NixOS follow |
 | A word count, and completion of the words of the document | ☑ 0.9.2 |
 | Replace All in every open tab | ☐ |
 | A header or a licence note for every file (REUSE), checked by CI | ☐ |
