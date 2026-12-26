@@ -54,6 +54,38 @@ msgctxt "thousands separator"
 msgid ","
 msgstr " "
 
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} word"
+msgid_plural "{count} words"
+msgstr[0] "{count} слово"
+msgstr[1] "{count} слова"
+msgstr[2] "{count} слов"
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{selected} of {count} word"
+msgid_plural "{selected} of {count} words"
+msgstr[0] "{selected} из {count} слова"
+msgstr[1] "{selected} из {count} слов"
+msgstr[2] "{selected} из {count} слов"
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} character"
+msgid_plural "{count} characters"
+msgstr[0] "{count} символ"
+msgstr[1] "{count} символа"
+msgstr[2] "{count} символов"
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} line"
+msgid_plural "{count} lines"
+msgstr[0] "{count} строка"
+msgstr[1] "{count} строки"
+msgstr[2] "{count} строк"
+
 #: src/core/default_apps.cpp
 msgid "it is not a valid mimeapps.list"
 msgstr "это не файл mimeapps.list"
@@ -289,8 +321,7 @@ msgstr "У {program} нет параметра {option}."
 msgid "A native Linux text and code editor."
 msgstr "Редактор текста и кода для Linux."
 
-#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp
-#: src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
 #, python-brace-format
 msgid "Could not open “{title}”"
 msgstr "Не удалось открыть «{title}»"
@@ -1475,10 +1506,7 @@ msgstr "неизвестная ошибка"
 msgid "{program} cannot open a window: no display answers."
 msgstr "{program} не может открыть окно: ни один дисплей не отвечает."
 
-#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
-#: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-#: src/ui/save_controller_undecided.cpp
+#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp src/ui/recovery_prompt.cpp src/ui/save_controller.cpp src/ui/save_controller_quit.cpp src/ui/save_controller_undecided.cpp
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -2073,6 +2101,10 @@ msgid "_Highlight current line"
 msgstr "_Подсвечивать текущую строку"
 
 #: src/ui/settings_page_appearance.cpp
+msgid "_Word count in the status bar"
+msgstr "_Число слов в строке состояния"
+
+#: src/ui/settings_page_appearance.cpp
 msgid "Use _system font"
 msgstr "_Системный шрифт"
 
@@ -2127,6 +2159,10 @@ msgstr "_Автоотступ"
 #: src/ui/settings_page_editor.cpp
 msgid "_Matching brackets"
 msgstr "Подсвечивать парные _скобки"
+
+#: src/ui/settings_page_editor.cpp
+msgid "S_uggest words while typing"
+msgstr "П_редлагать слова при наборе"
 
 #: src/ui/settings_page_editor.cpp
 msgid "T_ypewriter mode"
@@ -2233,6 +2269,38 @@ msgstr "Добавить в словарь проекта"
 #: src/ui/spell_menu.h
 msgid "Add to Personal Dictionary"
 msgstr "Добавить в личный словарь"
+
+#: src/ui/statistics_window.cpp
+msgid "Statistics"
+msgstr "Статистика"
+
+#: src/ui/statistics_window.cpp
+msgid "Document"
+msgstr "Документ"
+
+#: src/ui/statistics_window.cpp
+msgid "Selection"
+msgstr "Выделение"
+
+#: src/ui/statistics_window.cpp
+msgid "Words"
+msgstr "Слова"
+
+#: src/ui/statistics_window.cpp
+msgid "Characters"
+msgstr "Символы"
+
+#: src/ui/statistics_window.cpp
+msgid "Lines"
+msgstr "Строки"
+
+#: src/ui/statistics_window.cpp
+msgid "_Close"
+msgstr "_Закрыть"
+
+#: src/ui/statistics_window.cpp
+msgid "No document"
+msgstr "Нет документа"
 
 #: src/ui/status_bar.cpp
 msgid "Ready"
@@ -2434,6 +2502,10 @@ msgid "_Previous Misspelt Word"
 msgstr "_Предыдущее слово с ошибкой"
 
 #: src/ui/resources/menus.ui
+msgid "S_tatistics"
+msgstr "С_татистика"
+
+#: src/ui/resources/menus.ui
 msgid "_Settings…"
 msgstr "_Настройки…"
 
@@ -2464,67 +2536,6 @@ msgstr "UTF-8 с BOM"
 #: src/ui/resources/menus.ui
 msgid "Convert to"
 msgstr "Преобразовать в"
-
-#, python-brace-format
-#~ msgid "{count} word"
-#~ msgid_plural "{count} words"
-#~ msgstr[0] "{count} слово"
-#~ msgstr[1] "{count} слова"
-#~ msgstr[2] "{count} слов"
-
-#, python-brace-format
-#~ msgid "{selected} of {count} word"
-#~ msgid_plural "{selected} of {count} words"
-#~ msgstr[0] "{selected} из {count} слова"
-#~ msgstr[1] "{selected} из {count} слов"
-#~ msgstr[2] "{selected} из {count} слов"
-
-#, python-brace-format
-#~ msgid "{count} character"
-#~ msgid_plural "{count} characters"
-#~ msgstr[0] "{count} символ"
-#~ msgstr[1] "{count} символа"
-#~ msgstr[2] "{count} символов"
-
-#, python-brace-format
-#~ msgid "{count} line"
-#~ msgid_plural "{count} lines"
-#~ msgstr[0] "{count} строка"
-#~ msgstr[1] "{count} строки"
-#~ msgstr[2] "{count} строк"
-
-#~ msgid "_Word count in the status bar"
-#~ msgstr "_Число слов в строке состояния"
-
-#~ msgid "S_uggest words while typing"
-#~ msgstr "П_редлагать слова при наборе"
-
-#~ msgid "Statistics"
-#~ msgstr "Статистика"
-
-#~ msgid "Document"
-#~ msgstr "Документ"
-
-#~ msgid "Selection"
-#~ msgstr "Выделение"
-
-#~ msgid "Words"
-#~ msgstr "Слова"
-
-#~ msgid "Characters"
-#~ msgstr "Символы"
-
-#~ msgid "Lines"
-#~ msgstr "Строки"
-
-#~ msgid "_Close"
-#~ msgstr "_Закрыть"
-
-#~ msgid "No document"
-#~ msgstr "Нет документа"
-
-#~ msgid "S_tatistics"
-#~ msgstr "С_татистика"
 
 #~ msgid "Nothing was replaced: the document was loaded again, and the selection went with the old text"
 #~ msgstr "Ничего не заменено: документ был загружен заново, и выделение пропало вместе со старым текстом"

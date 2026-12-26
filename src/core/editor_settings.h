@@ -21,6 +21,8 @@ struct EditorSettings {
     // An id of core/languages.h, or empty: the system's language.
     std::string language = settings::kLanguageDefault;
     bool highlight_current_line = settings::kHighlightCurrentLineDefault;
+    // The word count in the status bar.
+    bool show_word_count = settings::kShowWordCountDefault;
     // A Pango font description; empty text means the system monospace font.
     std::string font = settings::kFontDefault;
     // 4 or 8.
@@ -33,6 +35,8 @@ struct EditorSettings {
     // The cursor's line stays in the middle of the view; a click centres its line as well.
     bool typewriter_mode = settings::kTypewriterModeDefault;
     bool typewriter_click = settings::kTypewriterClickDefault;
+    // The list of words that finish the one being typed opens by itself.
+    bool suggest_words = settings::kSuggestWordsDefault;
     // Spell checking for new documents, its language (empty: the system's) and the two word lists
     // it reads (LB-34).
     bool check_spelling = settings::kCheckSpellingDefault;
@@ -60,6 +64,7 @@ inline bool operator==(const EditorSettings& a, const EditorSettings& b) {
            a.auto_indent == b.auto_indent &&
            a.highlight_matching_brackets == b.highlight_matching_brackets &&
            a.typewriter_mode == b.typewriter_mode && a.typewriter_click == b.typewriter_click &&
+           a.show_word_count == b.show_word_count && a.suggest_words == b.suggest_words &&
            a.check_spelling == b.check_spelling && a.spelling_language == b.spelling_language &&
            a.spelling_vermilion_words == b.spelling_vermilion_words &&
            a.spelling_personal_words == b.spelling_personal_words &&

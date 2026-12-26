@@ -48,9 +48,12 @@
 #include "ui/search_controller.h"
 #include "ui/settings_window.h"
 #include "ui/spell_checker.h"
+#include "ui/statistics_window.h"
 #include "ui/status_bar.h"
 #include "ui/system_theme.h"
 #include "ui/tabs_external_host.h"
+#include "ui/text_counts.h"
+#include "ui/word_completion.h"
 
 namespace vermilion::ui {
 
@@ -149,6 +152,7 @@ public:
     // round the ends of the text, selected; "No misspelt words" on the status bar when there is
     // none. The code is in main_window_spelling.cpp.
     void set_check_spelling(bool on);
+    void show_statistics();
     void next_misspelt(bool forward);
 
     // Tools > Settings (Ctrl+Comma): shows the Settings window, which is made on first use and kept
@@ -274,6 +278,7 @@ private:
     void open_replace(const std::optional<std::string>& selection);
     // The work of find_next() and find_previous() (main_window_search.cpp).
     void find_again(bool forward);
+    void show_found(const FindResult& result);
     // Shows document `id` against its file in the diff window (Compare with Disk and the banner's
     // Show diff): does nothing for an unknown document, one without a page, or an untitled one
     // (main_window_diff.cpp).
@@ -302,6 +307,13 @@ private:
     void start_spelling();
     void apply_spelling(const EditorSettings& settings);
     void update_spelling_state();
+    // The words (main_window_words.cpp): the count of the active document, for the Statistics
+    // window and the status bar, and the list that finishes a word. start_words() makes both,
+    // apply_words() takes the settings, follow_words() the active document.
+    void start_words();
+    void apply_words(const EditorSettings& settings);
+    void follow_words();
+    void show_counts();
     static std::vector<std::string> language_names();
 
     GtkWindow* window_ = nullptr; // borrowed; GTK owns the window, this object dies with it
@@ -411,6 +423,12 @@ private:
     bool quit_after_print_ = false;   // the window was to close while pages were on their way
     FontStyle* font_style_ = nullptr; // borrowed, may be null: it holds the zoom
     gtkx::SignalConnection zoom_wheel_;
+    // After tabs_ and status_, which they use.
+    std::unique_ptr<StatisticsWindow> statistics_; // made on first use, reset with its window
+    gtkx::SignalConnection statistics_destroy_;
+    bool word_count_ = false; // the panel of the status bar
+    std::unique_ptr<TextCounts> counts_;
+    std::unique_ptr<WordCompletion> completion_;
 };
 
 } // namespace vermilion::ui

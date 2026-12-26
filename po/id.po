@@ -54,6 +54,30 @@ msgctxt "thousands separator"
 msgid ","
 msgstr "."
 
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} word"
+msgid_plural "{count} words"
+msgstr[0] "{count} kata"
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{selected} of {count} word"
+msgid_plural "{selected} of {count} words"
+msgstr[0] "{selected} dari {count} kata"
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} character"
+msgid_plural "{count} characters"
+msgstr[0] "{count} karakter"
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} line"
+msgid_plural "{count} lines"
+msgstr[0] "{count} baris"
+
 #: src/core/default_apps.cpp
 msgid "it is not a valid mimeapps.list"
 msgstr "bukan mimeapps.list yang sah"
@@ -281,8 +305,7 @@ msgstr "{program} tidak memiliki {option}."
 msgid "A native Linux text and code editor."
 msgstr "Editor teks dan kode asli untuk Linux."
 
-#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp
-#: src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
 #, python-brace-format
 msgid "Could not open “{title}”"
 msgstr "Tidak dapat membuka “{title}”"
@@ -1421,10 +1444,7 @@ msgstr "galat tidak dikenal"
 msgid "{program} cannot open a window: no display answers."
 msgstr "{program} tidak dapat membuka jendela: tidak ada tampilan yang menjawab."
 
-#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
-#: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-#: src/ui/save_controller_undecided.cpp
+#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp src/ui/recovery_prompt.cpp src/ui/save_controller.cpp src/ui/save_controller_quit.cpp src/ui/save_controller_undecided.cpp
 msgid "Cancel"
 msgstr "Batal"
 
@@ -2015,6 +2035,10 @@ msgid "_Highlight current line"
 msgstr "_Sorot baris saat ini"
 
 #: src/ui/settings_page_appearance.cpp
+msgid "_Word count in the status bar"
+msgstr "_Jumlah kata di bilah status"
+
+#: src/ui/settings_page_appearance.cpp
 msgid "Use _system font"
 msgstr "Pakai _fonta sistem"
 
@@ -2069,6 +2093,10 @@ msgstr "_Inden otomatis"
 #: src/ui/settings_page_editor.cpp
 msgid "_Matching brackets"
 msgstr "_Sorot tanda kurung berpasangan"
+
+#: src/ui/settings_page_editor.cpp
+msgid "S_uggest words while typing"
+msgstr "Sarankan kata saat men_getik"
 
 #: src/ui/settings_page_editor.cpp
 msgid "T_ypewriter mode"
@@ -2175,6 +2203,38 @@ msgstr "Tambahkan ke Kamus Proyek"
 #: src/ui/spell_menu.h
 msgid "Add to Personal Dictionary"
 msgstr "Tambahkan ke Kamus Pribadi"
+
+#: src/ui/statistics_window.cpp
+msgid "Statistics"
+msgstr "Statistik"
+
+#: src/ui/statistics_window.cpp
+msgid "Document"
+msgstr "Dokumen"
+
+#: src/ui/statistics_window.cpp
+msgid "Selection"
+msgstr "Pilihan"
+
+#: src/ui/statistics_window.cpp
+msgid "Words"
+msgstr "Kata"
+
+#: src/ui/statistics_window.cpp
+msgid "Characters"
+msgstr "Karakter"
+
+#: src/ui/statistics_window.cpp
+msgid "Lines"
+msgstr "Baris"
+
+#: src/ui/statistics_window.cpp
+msgid "_Close"
+msgstr "_Tutup"
+
+#: src/ui/statistics_window.cpp
+msgid "No document"
+msgstr "Tidak ada dokumen"
 
 #: src/ui/status_bar.cpp
 msgid "Ready"
@@ -2376,6 +2436,10 @@ msgid "_Previous Misspelt Word"
 msgstr "S_alah Eja Sebelumnya"
 
 #: src/ui/resources/menus.ui
+msgid "S_tatistics"
+msgstr "S_tatistik"
+
+#: src/ui/resources/menus.ui
 msgid "_Settings…"
 msgstr "_Pengaturan…"
 
@@ -2406,59 +2470,6 @@ msgstr "UTF-8 dengan BOM"
 #: src/ui/resources/menus.ui
 msgid "Convert to"
 msgstr "Ubah ke"
-
-#, python-brace-format
-#~ msgid "{count} word"
-#~ msgid_plural "{count} words"
-#~ msgstr[0] "{count} kata"
-
-#, python-brace-format
-#~ msgid "{selected} of {count} word"
-#~ msgid_plural "{selected} of {count} words"
-#~ msgstr[0] "{selected} dari {count} kata"
-
-#, python-brace-format
-#~ msgid "{count} character"
-#~ msgid_plural "{count} characters"
-#~ msgstr[0] "{count} karakter"
-
-#, python-brace-format
-#~ msgid "{count} line"
-#~ msgid_plural "{count} lines"
-#~ msgstr[0] "{count} baris"
-
-#~ msgid "_Word count in the status bar"
-#~ msgstr "_Jumlah kata di bilah status"
-
-#~ msgid "S_uggest words while typing"
-#~ msgstr "Sarankan kata saat men_getik"
-
-#~ msgid "Statistics"
-#~ msgstr "Statistik"
-
-#~ msgid "Document"
-#~ msgstr "Dokumen"
-
-#~ msgid "Selection"
-#~ msgstr "Pilihan"
-
-#~ msgid "Words"
-#~ msgstr "Kata"
-
-#~ msgid "Characters"
-#~ msgstr "Karakter"
-
-#~ msgid "Lines"
-#~ msgstr "Baris"
-
-#~ msgid "_Close"
-#~ msgstr "_Tutup"
-
-#~ msgid "No document"
-#~ msgstr "Tidak ada dokumen"
-
-#~ msgid "S_tatistics"
-#~ msgstr "S_tatistik"
 
 #~ msgid "Nothing was replaced: the document was loaded again, and the selection went with the old text"
 #~ msgstr "Tidak ada yang diganti: dokumen dimuat ulang, dan pilihan hilang bersama teks lama"

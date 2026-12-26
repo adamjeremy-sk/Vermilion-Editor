@@ -74,7 +74,11 @@ void MainWindow::find_again(bool forward) {
         open_find(selected_search_text());
         return;
     }
-    FindResult result = forward ? search_.find_next() : search_.find_previous();
+    show_found(forward ? search_.find_next() : search_.find_previous());
+}
+
+// Also called when a search ends that took longer (FindResult::later).
+void MainWindow::show_found(const FindResult& result) {
     GtkTextView* view = active_text_view(); // borrowed
     if (result.found && view != nullptr) {
         show_cursor(view);
@@ -84,7 +88,7 @@ void MainWindow::find_again(bool forward) {
     const SearchSession* session = search_.session(); // borrowed
     if (result.found && !result.wrapped && session != nullptr && session->searching()) {
         message.clear(); // the scan has not ended, so there is no count to show yet
-    } else if (!result.found && !search_.status_is_problem()) {
+    } else if (!result.found && !result.later && !search_.status_is_problem()) {
         message = match_count_message(0, 0); // "Not found"
     }
     status_.show_message(message);

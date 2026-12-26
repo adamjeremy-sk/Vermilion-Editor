@@ -54,6 +54,34 @@ msgctxt "thousands separator"
 msgid ","
 msgstr "."
 
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} word"
+msgid_plural "{count} words"
+msgstr[0] "{count} palabra"
+msgstr[1] "{count} palabras"
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{selected} of {count} word"
+msgid_plural "{selected} of {count} words"
+msgstr[0] "{selected} de {count} palabra"
+msgstr[1] "{selected} de {count} palabras"
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} character"
+msgid_plural "{count} characters"
+msgstr[0] "{count} carácter"
+msgstr[1] "{count} caracteres"
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} line"
+msgid_plural "{count} lines"
+msgstr[0] "{count} línea"
+msgstr[1] "{count} líneas"
+
 #: src/core/default_apps.cpp
 msgid "it is not a valid mimeapps.list"
 msgstr "no es un mimeapps.list válido"
@@ -285,8 +313,7 @@ msgstr "{program} no tiene {option}."
 msgid "A native Linux text and code editor."
 msgstr "Un editor de texto y código nativo para Linux."
 
-#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp
-#: src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
 #, python-brace-format
 msgid "Could not open “{title}”"
 msgstr "No se pudo abrir «{title}»"
@@ -1448,10 +1475,7 @@ msgstr "error desconocido"
 msgid "{program} cannot open a window: no display answers."
 msgstr "{program} no puede abrir una ventana: ninguna pantalla responde."
 
-#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
-#: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-#: src/ui/save_controller_undecided.cpp
+#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp src/ui/recovery_prompt.cpp src/ui/save_controller.cpp src/ui/save_controller_quit.cpp src/ui/save_controller_undecided.cpp
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -2044,6 +2068,10 @@ msgid "_Highlight current line"
 msgstr "_Resaltar la línea actual"
 
 #: src/ui/settings_page_appearance.cpp
+msgid "_Word count in the status bar"
+msgstr "_Número de palabras en la barra de estado"
+
+#: src/ui/settings_page_appearance.cpp
 msgid "Use _system font"
 msgstr "Usar la _fuente del sistema"
 
@@ -2098,6 +2126,10 @@ msgstr "San_gría automática"
 #: src/ui/settings_page_editor.cpp
 msgid "_Matching brackets"
 msgstr "_Resaltar paréntesis emparejados"
+
+#: src/ui/settings_page_editor.cpp
+msgid "S_uggest words while typing"
+msgstr "S_ugerir palabras al escribir"
 
 #: src/ui/settings_page_editor.cpp
 msgid "T_ypewriter mode"
@@ -2204,6 +2236,38 @@ msgstr "Añadir al diccionario del proyecto"
 #: src/ui/spell_menu.h
 msgid "Add to Personal Dictionary"
 msgstr "Añadir al diccionario personal"
+
+#: src/ui/statistics_window.cpp
+msgid "Statistics"
+msgstr "Estadísticas"
+
+#: src/ui/statistics_window.cpp
+msgid "Document"
+msgstr "Documento"
+
+#: src/ui/statistics_window.cpp
+msgid "Selection"
+msgstr "Selección"
+
+#: src/ui/statistics_window.cpp
+msgid "Words"
+msgstr "Palabras"
+
+#: src/ui/statistics_window.cpp
+msgid "Characters"
+msgstr "Caracteres"
+
+#: src/ui/statistics_window.cpp
+msgid "Lines"
+msgstr "Líneas"
+
+#: src/ui/statistics_window.cpp
+msgid "_Close"
+msgstr "_Cerrar"
+
+#: src/ui/statistics_window.cpp
+msgid "No document"
+msgstr "Ningún documento"
 
 #: src/ui/status_bar.cpp
 msgid "Ready"
@@ -2405,6 +2469,10 @@ msgid "_Previous Misspelt Word"
 msgstr "Palabra mal escrita _anterior"
 
 #: src/ui/resources/menus.ui
+msgid "S_tatistics"
+msgstr "Es_tadísticas"
+
+#: src/ui/resources/menus.ui
 msgid "_Settings…"
 msgstr "Pre_ferencias…"
 
@@ -2435,63 +2503,6 @@ msgstr "UTF-8 con BOM"
 #: src/ui/resources/menus.ui
 msgid "Convert to"
 msgstr "Convertir a"
-
-#, python-brace-format
-#~ msgid "{count} word"
-#~ msgid_plural "{count} words"
-#~ msgstr[0] "{count} palabra"
-#~ msgstr[1] "{count} palabras"
-
-#, python-brace-format
-#~ msgid "{selected} of {count} word"
-#~ msgid_plural "{selected} of {count} words"
-#~ msgstr[0] "{selected} de {count} palabra"
-#~ msgstr[1] "{selected} de {count} palabras"
-
-#, python-brace-format
-#~ msgid "{count} character"
-#~ msgid_plural "{count} characters"
-#~ msgstr[0] "{count} carácter"
-#~ msgstr[1] "{count} caracteres"
-
-#, python-brace-format
-#~ msgid "{count} line"
-#~ msgid_plural "{count} lines"
-#~ msgstr[0] "{count} línea"
-#~ msgstr[1] "{count} líneas"
-
-#~ msgid "_Word count in the status bar"
-#~ msgstr "_Número de palabras en la barra de estado"
-
-#~ msgid "S_uggest words while typing"
-#~ msgstr "S_ugerir palabras al escribir"
-
-#~ msgid "Statistics"
-#~ msgstr "Estadísticas"
-
-#~ msgid "Document"
-#~ msgstr "Documento"
-
-#~ msgid "Selection"
-#~ msgstr "Selección"
-
-#~ msgid "Words"
-#~ msgstr "Palabras"
-
-#~ msgid "Characters"
-#~ msgstr "Caracteres"
-
-#~ msgid "Lines"
-#~ msgstr "Líneas"
-
-#~ msgid "_Close"
-#~ msgstr "_Cerrar"
-
-#~ msgid "No document"
-#~ msgstr "Ningún documento"
-
-#~ msgid "S_tatistics"
-#~ msgstr "Es_tadísticas"
 
 #~ msgid "Nothing was replaced: the document was loaded again, and the selection went with the old text"
 #~ msgstr "No se reemplazó nada: el documento se cargó de nuevo y la selección se fue con el texto anterior"

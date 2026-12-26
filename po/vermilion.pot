@@ -39,6 +39,34 @@ msgctxt "thousands separator"
 msgid ","
 msgstr ""
 
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} word"
+msgid_plural "{count} words"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{selected} of {count} word"
+msgid_plural "{selected} of {count} words"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} character"
+msgid_plural "{count} characters"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} line"
+msgid_plural "{count} lines"
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/core/default_apps.cpp
 msgid "it is not a valid mimeapps.list"
 msgstr ""
@@ -2027,6 +2055,10 @@ msgid "_Highlight current line"
 msgstr ""
 
 #: src/ui/settings_page_appearance.cpp
+msgid "_Word count in the status bar"
+msgstr ""
+
+#: src/ui/settings_page_appearance.cpp
 msgid "Use _system font"
 msgstr ""
 
@@ -2080,6 +2112,10 @@ msgstr ""
 
 #: src/ui/settings_page_editor.cpp
 msgid "_Matching brackets"
+msgstr ""
+
+#: src/ui/settings_page_editor.cpp
+msgid "S_uggest words while typing"
 msgstr ""
 
 #: src/ui/settings_page_editor.cpp
@@ -2186,6 +2222,38 @@ msgstr ""
 
 #: src/ui/spell_menu.h
 msgid "Add to Personal Dictionary"
+msgstr ""
+
+#: src/ui/statistics_window.cpp
+msgid "Statistics"
+msgstr ""
+
+#: src/ui/statistics_window.cpp
+msgid "Document"
+msgstr ""
+
+#: src/ui/statistics_window.cpp
+msgid "Selection"
+msgstr ""
+
+#: src/ui/statistics_window.cpp
+msgid "Words"
+msgstr ""
+
+#: src/ui/statistics_window.cpp
+msgid "Characters"
+msgstr ""
+
+#: src/ui/statistics_window.cpp
+msgid "Lines"
+msgstr ""
+
+#: src/ui/statistics_window.cpp
+msgid "_Close"
+msgstr ""
+
+#: src/ui/statistics_window.cpp
+msgid "No document"
 msgstr ""
 
 #: src/ui/status_bar.cpp
@@ -2385,6 +2453,10 @@ msgstr ""
 
 #: src/ui/resources/menus.ui
 msgid "_Previous Misspelt Word"
+msgstr ""
+
+#: src/ui/resources/menus.ui
+msgid "S_tatistics"
 msgstr ""
 
 #: src/ui/resources/menus.ui

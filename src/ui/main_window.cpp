@@ -184,6 +184,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                                                            std::make_unique<GlibTimer>());
     start_appearance(style, font_style);
     start_spelling();
+    start_words();
+    search_.set_on_found_later([this](const FindResult& result) { show_found(result); });
     if (program().starts_with_blank_page) {
         tabs_.add_untitled();
         blank_id_ = list_.active();
@@ -214,6 +216,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
 // first. Then recovery_ waits for its worker and deletes the copies of the open documents (a
 // clean end: every unsaved document was saved or given up).
 MainWindow::~MainWindow() {
+    completion_.reset();
+    counts_.reset();
     printing_.reset();
     menu_focus_.reset();
     file_drop_.reset();
@@ -300,12 +304,14 @@ void MainWindow::update_state() {
     }
     update_quick_compare();
     update_spelling_state();
+    follow_words();
     std::optional<CursorStatus> status = tabs_.active_status();
     if (status) {
         status_.show_document(*status);
     } else {
         status_.show_no_document();
     }
+    show_counts();
 }
 
 void MainWindow::set_enabled(const char* name, bool enabled) {
