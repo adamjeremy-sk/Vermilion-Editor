@@ -9,6 +9,7 @@
 #include <optional>
 
 #include "core/document_list.h"
+#include "core/file_place.h"
 
 namespace vermilion::ui {
 
@@ -46,6 +47,10 @@ public:
     // or nothing when it could not be read. It arrives a little after the load or save, and never
     // for a document closed meanwhile.
     virtual void document_synced(DocumentId id, std::optional<std::int64_t> file_mtime_us) = 0;
+
+    // Where the document's file is and its mode, after a load, a save, a look that saw another mode
+    // or a recovery. The default does nothing.
+    virtual void document_place(DocumentId /*id*/, const FilePlace& /*place*/) {}
 
     // The document's file was found missing (deleted or moved) and its record is marked
     // deleted_on_disk: its text now exists only in the editor, so it needs a recovery copy. chars

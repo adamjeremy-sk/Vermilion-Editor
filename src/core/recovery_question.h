@@ -9,6 +9,7 @@
 #include <optional>
 #include <string>
 
+#include "core/file_place.h"
 #include "core/recovery_file.h"
 #include "core/recovery_offer.h"
 
@@ -17,6 +18,10 @@ namespace vermilion {
 // The local path of the file a copy belongs to, from the header's uri; nothing for an untitled
 // copy (no uri) and for a uri that is not a local file (g_filename_from_uri refuses it).
 std::optional<std::string> recovery_path(const RecoveryHeader& header);
+
+// Where that file was and its mode when the copy was made (the header's leads-to and mode); what
+// the copy does not say is empty.
+FilePlace recovery_place(const RecoveryHeader& header);
 
 // The name the question and the status bar use for a copy's document: the last part of its path
 // (as g_filename_display_name shows it), else its title, else its uri, else "Untitled".

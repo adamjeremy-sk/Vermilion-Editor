@@ -62,6 +62,7 @@ public:
     // saved, its file read back and right, and nothing was changed meanwhile: only then may a tab
     // or the window close. While places of a merge wait for a choice (EditorPage::undecided()) it
     // asks first, since the file's version of them would go: Save Anyway, Show Diff or Cancel.
+    // During a save of the document it is remembered: what was typed since is saved when that ends.
     void save(DocumentId id, std::function<void(bool)> done = {});
 
     // File > Save As: asks for a name, then saves there (save_to).
@@ -106,10 +107,15 @@ private:
         std::string path;
         TextFormat format;
         std::function<void(bool)> done;
+        bool anywhere = false;
     };
 
-    void start(DocumentId id, const std::string& path, bool overwrite_changes,
+    // `anywhere`: the person has just chosen the name, so the save goes where it leads now.
+    void start(DocumentId id, const std::string& path, bool overwrite_changes, bool anywhere,
                std::function<void(bool)> done);
+    void save_own(DocumentId id, bool anywhere, std::function<void(bool)> done);
+    void tell_failed(DocumentId id, DocumentSaver::Outcome outcome, const std::string& error,
+                     const Pending& pending);
     // The look of save_to() has ended (save_controller_place.cpp).
     void save_looked(DocumentId id, const std::string& path, const PathLook& look,
                      const std::string& open_as, std::function<void(bool)> done);
@@ -118,8 +124,9 @@ private:
     void tell_read_back(DocumentId id);
     void go_on_after_save(DocumentId id, bool well);
     void ask_save_anyway(DocumentId id, const Pending& pending);
-    void save_decided(DocumentId id, std::function<void(bool)> done);
-    void ask_undecided(DocumentId id, std::size_t places, std::function<void(bool)> done);
+    void save_decided(DocumentId id, bool anywhere, std::function<void(bool)> done);
+    void ask_undecided(DocumentId id, std::size_t places, bool anywhere,
+                       std::function<void(bool)> done);
     std::size_t undecided(DocumentId id) const;
     void wait_for_saves();
     void look_at(DocumentId id, std::function<void(FileLook)> done);
@@ -145,6 +152,7 @@ private:
     std::size_t quit_waiting_ = 0;              // looks at quit that have not answered yet
     std::set<DocumentId> closing_;              // tabs whose close waits for their look
     std::set<DocumentId> close_after_save_;     // tabs whose close waits for their save
+    std::set<DocumentId> again_;                // Save was asked for once more during the save
     bool quit_after_saves_ = false;             // the questions at quit wait for the saves
     bool quit_waited_ = false;                  // they have waited their time
     bool quit_asking_ = false;                  // a question at quit is open

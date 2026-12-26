@@ -37,6 +37,7 @@ struct DiskState {
     bool exists = false;
     std::int64_t mtime_us = 0;
     std::uint64_t size = 0;
+    unsigned mode = 0; // its type and permission bits (st_mode); 0 when nobody asked
 };
 
 } // namespace vermilion

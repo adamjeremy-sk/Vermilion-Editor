@@ -89,6 +89,8 @@ void MainWindow::rearview_diff() {
     request.parent = window_;
     request.left_label = last_tab_label(list_.find(*last)->title);
     request.right_label = editor_label(list_.find(*active)->title);
+    request.left_label_now = [this, id = *last] { return last_tab_label(title_of(id)); };
+    request.right_label_now = [this, id = *active] { return editor_label(title_of(id)); };
     auto target = std::make_shared<CompareTarget>(tabs_, *active, nullptr,
                                                   [this](DocumentId at) { places_changed(at); });
     target->join(request, std::string(), *last);
@@ -124,6 +126,9 @@ void MainWindow::compare_with_clipboard() {
     request.parent = window_;
     request.left_label = std::string(tr(kClipboardLabel));
     request.right_label = passage->selection() ? selection_label(title) : editor_label(title);
+    request.right_label_now = [this, id = *active, passage] {
+        return passage->selection() ? selection_label(title_of(id)) : editor_label(title_of(id));
+    };
     request.prepare = [clipboard = clipboard_, held](std::function<void()> ready) {
         if (!has_text(clipboard)) { // a GTK program gives an empty text for its picture
             held->text.reset();

@@ -36,6 +36,9 @@ EditorSettingsPage::EditorSettingsPage(std::vector<std::string> languages)
     brackets_ = gtk_check_button_new_with_mnemonic(
         tr("_Matching brackets")); // floating; the grid takes it over
     settings_grid_wide_row(GTK_GRID(grid_), brackets_);
+    suggest_ = gtk_check_button_new_with_mnemonic(
+        tr("S_uggest words while typing")); // floating; the grid takes it over
+    settings_grid_wide_row(GTK_GRID(grid_), suggest_);
     add_typewriter_rows();
     add_spelling_rows();
 
@@ -43,8 +46,8 @@ EditorSettingsPage::EditorSettingsPage(std::vector<std::string> languages)
         signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
             dropdown, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
     }
-    for (GtkWidget* check : {auto_indent_, brackets_, typewriter_, typewriter_click_, spelling_,
-                             vermilion_words_, personal_words_}) {
+    for (GtkWidget* check : {auto_indent_, brackets_, suggest_, typewriter_, typewriter_click_,
+                             spelling_, vermilion_words_, personal_words_}) {
         signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
             check, "toggled", [this](GtkCheckButton*) { notify_changed(); }));
     }
@@ -91,6 +94,7 @@ void EditorSettingsPage::show_settings(const EditorSettings& settings) {
                                settings.indent_with == IndentStyle::Tabs ? 1U : 0U);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(auto_indent_), settings.auto_indent);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(brackets_), settings.highlight_matching_brackets);
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(suggest_), settings.suggest_words);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(typewriter_), settings.typewriter_mode);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(typewriter_click_), settings.typewriter_click);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(spelling_), settings.check_spelling);
@@ -121,6 +125,7 @@ void EditorSettingsPage::store(EditorSettings& settings) const {
     settings.auto_indent = gtk_check_button_get_active(GTK_CHECK_BUTTON(auto_indent_)) != FALSE;
     settings.highlight_matching_brackets =
         gtk_check_button_get_active(GTK_CHECK_BUTTON(brackets_)) != FALSE;
+    settings.suggest_words = gtk_check_button_get_active(GTK_CHECK_BUTTON(suggest_)) != FALSE;
     settings.typewriter_mode = gtk_check_button_get_active(GTK_CHECK_BUTTON(typewriter_)) != FALSE;
     settings.typewriter_click =
         gtk_check_button_get_active(GTK_CHECK_BUTTON(typewriter_click_)) != FALSE;

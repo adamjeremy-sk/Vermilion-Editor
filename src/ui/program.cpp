@@ -12,6 +12,7 @@
 
 #include <gtk/gtk.h>
 
+#include <csignal>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -217,6 +218,9 @@ int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppStat
 namespace vermilion::ui {
 
 int run_program(const ProgramInfo& info, int argc, char** argv) {
+    // A write past the limit on a file's size (ulimit -f) then fails like one on a full disk, and
+    // is told, instead of ending the program.
+    std::signal(SIGXFSZ, SIG_IGN);
     // First of all: the settings, their language and every folder follow from it.
     set_program(info.program);
     start_language();
@@ -226,7 +230,8 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
         return answer_early(early, info);
     }
     // The command itself asks, never an editor that runs already.
-    AskedLaunch launch = ask_about_missing(argc, argv);
+    AskedLaunch launch = ask_about_missing(
+        argc, argv, [&info] { return vermilion::ui::can_show_window(info.application_id); });
     if (launch.ends) {
         return launch.failed ? 1 : 0;
     }

@@ -54,6 +54,34 @@ msgctxt "thousands separator"
 msgid ","
 msgstr "."
 
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} word"
+msgid_plural "{count} words"
+msgstr[0] "{count} palavra"
+msgstr[1] "{count} palavras"
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{selected} of {count} word"
+msgid_plural "{selected} of {count} words"
+msgstr[0] "{selected} de {count} palavra"
+msgstr[1] "{selected} de {count} palavras"
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} character"
+msgid_plural "{count} characters"
+msgstr[0] "{count} caractere"
+msgstr[1] "{count} caracteres"
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} line"
+msgid_plural "{count} lines"
+msgstr[0] "{count} linha"
+msgstr[1] "{count} linhas"
+
 #: src/core/default_apps.cpp
 msgid "it is not a valid mimeapps.list"
 msgstr "não é um mimeapps.list válido"
@@ -285,8 +313,7 @@ msgstr "{program} não tem {option}."
 msgid "A native Linux text and code editor."
 msgstr "Um editor de texto e código nativo para Linux."
 
-#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp
-#: src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
 #, python-brace-format
 msgid "Could not open “{title}”"
 msgstr "Não foi possível abrir “{title}”"
@@ -333,6 +360,11 @@ msgstr "“{title}” recarregado (mudou no disco); a codificação agora é {en
 
 #: src/core/external_messages.cpp
 #, python-brace-format
+msgid "Reloaded “{title}”, which leads to another file now: {path}"
+msgstr "“{title}” recarregado; agora leva a outro arquivo: {path}"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
 msgid "“{title}” was deleted or moved on disk"
 msgstr "“{title}” foi excluído ou movido no disco"
 
@@ -357,6 +389,11 @@ msgid "“{title}” was saved, but the file holds something else."
 msgstr "“{title}” foi salvo, mas o arquivo contém outra coisa."
 
 #: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” is damaged on disk: the save stopped half way. Your text is whole here."
+msgstr "“{title}” está danificado no disco: o salvamento parou no meio. Aqui o seu texto está completo."
+
+#: src/core/external_messages.cpp
 msgid "Reload"
 msgstr "Recarregar"
 
@@ -379,6 +416,10 @@ msgstr "Ignorar"
 #: src/core/external_messages.cpp
 msgid "Save Again"
 msgstr "Salvar de novo"
+
+#: src/core/external_messages.cpp src/ui/save_controller.cpp
+msgid "Save As"
+msgstr "Salvar como"
 
 #: src/core/external_messages.cpp
 #, python-brace-format
@@ -525,6 +566,11 @@ msgstr "{number} MB"
 
 #: src/core/external_messages.cpp
 #, python-brace-format
+msgid "{number} GB"
+msgstr "{number} GB"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
 msgid "“{title}” is busy. Try Reload from Disk again in a moment."
 msgstr "“{title}” está ocupado. Tente Recarregar do disco de novo em um momento."
 
@@ -565,6 +611,11 @@ msgstr "Níveis demais de links simbólicos: {path}"
 
 #: src/core/file_rewrite.cpp
 #, python-brace-format
+msgid "{path} is a link that another user has put into a shared folder"
+msgstr "{path} é um link que outro usuário colocou em uma pasta compartilhada"
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
 msgid "Could not read the link {path}: {reason}"
 msgstr "Não foi possível ler o link {path}: {reason}"
 
@@ -585,8 +636,8 @@ msgstr "Não foi possível manter as permissões de {path}: {reason}"
 
 #: src/core/file_save.cpp
 #, python-brace-format
-msgid "{reason}. The file may be incomplete now."
-msgstr "{reason}. O arquivo pode estar incompleto agora."
+msgid "The folder {path} has just been replaced"
+msgstr "A pasta {path} acabou de ser substituída"
 
 #. Translators: the line numbers that can be typed: "1 to 250".
 #: src/core/goto_line.cpp
@@ -618,6 +669,11 @@ msgstr "n"
 msgctxt "typed answer"
 msgid "no"
 msgstr "não"
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
+msgid "'{file}' leads to '{target}', which does not exist. Create it? (Y/n)"
+msgstr "“{file}” leva a “{target}”, que não existe. Criar? (S/n)"
 
 #: src/core/open_arguments.cpp
 #, python-brace-format
@@ -663,6 +719,18 @@ msgstr[1] "“{title}” tem uma linha de {count} caracteres."
 #: src/core/open_messages.cpp
 msgid "Lines this long can make the editor slow or stop responding."
 msgstr "Linhas tão longas podem deixar o editor lento ou fazê-lo parar de responder."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” has {count} line."
+msgid_plural "“{title}” has {count} lines."
+msgstr[0] "“{title}” tem {count} linha."
+msgstr[1] "“{title}” tem {count} linhas."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
+msgstr "Tantas linhas ocupam cerca de {size} de memória, por mais curtas que sejam, e podem deixar o editor lento."
 
 #: src/core/open_messages.cpp
 #, python-brace-format
@@ -743,6 +811,11 @@ msgstr[1] "“{title}” impresso em {path}: {count} páginas."
 #, python-brace-format
 msgid "Could not print “{title}”"
 msgstr "Não foi possível imprimir “{title}”"
+
+#: src/core/print_messages.cpp
+#, python-brace-format
+msgid "No page was printed: “{title}” has none of the pages asked for."
+msgstr "Nenhuma página foi impressa: “{title}” não tem nenhuma das páginas pedidas."
 
 #: src/core/print_messages.cpp
 #, python-brace-format
@@ -902,6 +975,14 @@ msgstr "copied não é um número"
 #: src/core/recovery_file.cpp
 msgid "file-mtime is not a number"
 msgstr "file-mtime não é um número"
+
+#: src/core/recovery_file.cpp
+msgid "leads-to does not start with file:///"
+msgstr "leads-to não começa com file:///"
+
+#: src/core/recovery_file.cpp
+msgid "mode is not a number"
+msgstr "mode não é um número"
 
 #: src/core/recovery_file.cpp
 msgid "length is not a number"
@@ -1131,6 +1212,20 @@ msgstr "Feche essa aba primeiro ou escolha outro nome."
 
 #: src/core/save_messages.cpp
 #, python-brace-format
+msgid "{reason}. The file may be incomplete now."
+msgstr "{reason}. O arquivo pode estar incompleto agora."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid ""
+"Its name leads to another file now than when it was opened: {path}\n"
+"Nothing was written. Save As lets you choose where your text goes; Reload from Disk goes on with that file."
+msgstr ""
+"O nome agora leva a outro arquivo, diferente de quando foi aberto: {path}\n"
+"Nada foi gravado. Com Salvar como você escolhe para onde vai o seu texto; Recarregar do disco continua com aquele arquivo."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
 msgid "Saving “{title}”…"
 msgstr "Salvando “{title}”…"
 
@@ -1286,6 +1381,14 @@ msgstr "Este documento é somente para leitura, então nada pode ser substituíd
 msgid "Not a valid regular expression."
 msgstr "Expressão regular inválida."
 
+#: src/core/search_options.cpp
+msgid "The text is too long to search for."
+msgstr "O texto é longo demais para ser buscado."
+
+#: src/core/search_options.cpp
+msgid "\\C is not possible here: it can find a part of a character."
+msgstr "\\C não é possível aqui: pode encontrar uma parte de um caractere."
+
 #: src/core/search_replacement.cpp
 #, python-brace-format
 msgid "The replacement uses group {group}, but the pattern has no groups."
@@ -1307,6 +1410,10 @@ msgstr "A substituição cita o grupo “{name}”, mas o padrão não tem um gr
 #, python-brace-format
 msgid "A backslash followed by two or more digits is ambiguous: use {group} for a group, or {character} for a character."
 msgstr "Uma barra invertida seguida de dois ou mais dígitos é ambígua: use {group} para um grupo ou {character} para um caractere."
+
+#: src/core/search_replacement.cpp
+msgid "The number behind \\x is not one of a character."
+msgstr "O número depois de \\x não corresponde a nenhum caractere."
 
 #: src/core/search_replacement.cpp
 msgid "Not a valid replacement."
@@ -1341,6 +1448,10 @@ msgstr "Não foi possível adicionar {word} a {path}: {reason}"
 msgid "not a word"
 msgstr "não é uma palavra"
 
+#: src/core/spell_word_list.cpp
+msgid "the word list is not UTF-8 text"
+msgstr "a lista de palavras não é texto UTF-8"
+
 #: src/core/spell_word_list.h
 msgid "the word list is larger than 1 MB"
 msgstr "a lista de palavras passa de 1 MB"
@@ -1359,9 +1470,12 @@ msgstr "O texto não pode ser gravado em {encoding}. O arquivo não foi alterado
 msgid "unknown error"
 msgstr "erro desconhecido"
 
-#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
-#: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
-#: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
+#: src/ui/ask_missing.cpp
+#, python-brace-format
+msgid "{program} cannot open a window: no display answers."
+msgstr "{program} não consegue abrir uma janela: nenhuma tela responde."
+
+#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp src/ui/recovery_prompt.cpp src/ui/save_controller.cpp src/ui/save_controller_quit.cpp src/ui/save_controller_undecided.cpp
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -1380,6 +1494,10 @@ msgstr "O documento tinha mudado ou estava ocupado, então nada foi escolhido. E
 #: src/ui/diff_launcher.h
 msgid "Every place is decided."
 msgstr "Todos os lugares estão decididos."
+
+#: src/ui/diff_launcher.h
+msgid "Places are still open, but the file has changed since. Merge again to see them."
+msgstr "Ainda há lugares por decidir, mas o arquivo mudou desde então. Mescle de novo para vê-los."
 
 #: src/ui/diff_launcher.h
 msgid "The last choice was taken back."
@@ -1749,7 +1867,7 @@ msgstr "_Números de linha"
 msgid "_Header with the name and the page"
 msgstr "Ca_beçalho com o nome e a página"
 
-#: src/ui/print_layout.cpp
+#: src/ui/print_layout.cpp src/ui/print_preview_pages.cpp
 #, python-brace-format
 msgid "Page {number} of {total}"
 msgstr "Página {number} de {total}"
@@ -1849,6 +1967,10 @@ msgstr "As cópias de recuperação voltaram a funcionar."
 msgid "Delete"
 msgstr "Excluir"
 
+#: src/ui/recovery_prompt.cpp
+msgid "That recovery copy is gone: another window has recovered or deleted it."
+msgstr "Essa cópia de recuperação não existe mais: outra janela a recuperou ou excluiu."
+
 #: src/ui/replace_window.cpp
 msgid "Re_place with:"
 msgstr "Substituir p_or:"
@@ -1885,25 +2007,21 @@ msgstr "_Só a seleção"
 msgid "C_ancel"
 msgstr "_Cancelar"
 
-#: src/ui/save_controller.cpp
-msgid "Save As"
-msgstr "Salvar como"
-
-#: src/ui/save_controller.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
 msgid "Save"
 msgstr "Salvar"
 
-#: src/ui/save_controller.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
 msgid "Close Without Saving"
 msgstr "Fechar sem salvar"
-
-#: src/ui/save_controller.cpp
-msgid "Wait"
-msgstr "Esperar"
 
 #: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
 msgid "Save Anyway"
 msgstr "Salvar mesmo assim"
+
+#: src/ui/save_controller_quit.cpp
+msgid "Wait"
+msgstr "Esperar"
 
 #: src/ui/save_controller_undecided.cpp
 msgid "Show Diff"
@@ -1950,6 +2068,10 @@ msgid "_Highlight current line"
 msgstr "_Destacar a linha atual"
 
 #: src/ui/settings_page_appearance.cpp
+msgid "_Word count in the status bar"
+msgstr "_Número de palavras na barra de status"
+
+#: src/ui/settings_page_appearance.cpp
 msgid "Use _system font"
 msgstr "Usar a _fonte do sistema"
 
@@ -1960,6 +2082,14 @@ msgstr "Iniciar _maximizado"
 #: src/ui/settings_page_appearance.cpp
 msgid "Editor font"
 msgstr "Fonte do editor"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Window width"
+msgstr "Largura da janela"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Window height"
+msgstr "Altura da janela"
 
 #: src/ui/settings_page_appearance.cpp
 msgid "Use c_urrent size"
@@ -1996,6 +2126,10 @@ msgstr "Recuo automá_tico"
 #: src/ui/settings_page_editor.cpp
 msgid "_Matching brackets"
 msgstr "Destacar _parênteses correspondentes"
+
+#: src/ui/settings_page_editor.cpp
+msgid "S_uggest words while typing"
+msgstr "S_ugerir palavras ao digitar"
 
 #: src/ui/settings_page_editor.cpp
 msgid "T_ypewriter mode"
@@ -2102,6 +2236,38 @@ msgstr "Adicionar ao dicionário do projeto"
 #: src/ui/spell_menu.h
 msgid "Add to Personal Dictionary"
 msgstr "Adicionar ao dicionário pessoal"
+
+#: src/ui/statistics_window.cpp
+msgid "Statistics"
+msgstr "Estatísticas"
+
+#: src/ui/statistics_window.cpp
+msgid "Document"
+msgstr "Documento"
+
+#: src/ui/statistics_window.cpp
+msgid "Selection"
+msgstr "Seleção"
+
+#: src/ui/statistics_window.cpp
+msgid "Words"
+msgstr "Palavras"
+
+#: src/ui/statistics_window.cpp
+msgid "Characters"
+msgstr "Caracteres"
+
+#: src/ui/statistics_window.cpp
+msgid "Lines"
+msgstr "Linhas"
+
+#: src/ui/statistics_window.cpp
+msgid "_Close"
+msgstr "_Fechar"
+
+#: src/ui/statistics_window.cpp
+msgid "No document"
+msgstr "Nenhum documento"
 
 #: src/ui/status_bar.cpp
 msgid "Ready"
@@ -2301,6 +2467,10 @@ msgstr "_Próxima palavra com erro"
 #: src/ui/resources/menus.ui
 msgid "_Previous Misspelt Word"
 msgstr "Palavra com erro _anterior"
+
+#: src/ui/resources/menus.ui
+msgid "S_tatistics"
+msgstr "_Estatísticas"
 
 #: src/ui/resources/menus.ui
 msgid "_Settings…"

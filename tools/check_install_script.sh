@@ -316,18 +316,35 @@ expect "half-way: no file" \
   "$(find "$bin" "$data" -type f ! -path "$data/icons" ! -name mimeinfo.cache \
     ! -name intent.cache 2>/dev/null)" ""
 rm -f "$data/icons"
-# With a program of that name that was there before: it is back afterwards.
-mkdir -p "$bin" && printf 'mine\n' >"$bin/vermilion" && : >"$data/icons" || exit 2
-printf 'older\n' >"$bin/vermilion.before" || exit 2
+# A person's own file, link or folder where one of Vermilion's belongs: named, and nothing is
+# installed (SYSTEM-8).
+mkdir -p "$bin" "$data/applications" && printf 'mine\n' >"$bin/vermilion" \
+  && ln -s /nowhere "$data/applications/$id.desktop" || exit 2
 run "$folder/install.sh"
-expect "half-way: what was there" \
-  "$status $(cat "$bin/vermilion" "$bin/vermilion.before" | tr '\n' ' ')$(ls "$data")" \
-  "1 mine older $(ls "$data")"
-rm -rf "$data/icons"
+expect "in the way: named" "$status $out" "1 These are in the way, and were not installed by install.sh:
+  $bin/vermilion
+  $data/applications/$id.desktop
+Move them elsewhere or delete them, then run install.sh again.
+If an earlier install put them there, set XDG_DATA_HOME as it was then instead.
+Nothing was installed."
+expect "in the way: as they were" \
+  "$(cat "$bin/vermilion") $(readlink "$data/applications/$id.desktop") $(exists "$keep")" \
+  "mine /nowhere no"
+rm "$bin/vermilion" "$data/applications/$id.desktop" && mkdir "$bin/vermilion" || exit 2
 run "$folder/install.sh"
-expect "installed over it" "$status $(ls "$bin" | tr '\n' ' ')$(ls "$data/vermilion" | tr '\n' ' ')" \
-  "0 vermilion vermilion.before install.sh installed-files "
-rm "$bin/vermilion.before"
+expect "a folder in the way" "$status $(ls -A "$bin/vermilion") $(exists "$keep")" "1  no"
+rmdir "$bin/vermilion"
+run "$folder/install.sh"
+expect "installed once they are gone" "$status $(ls "$data/vermilion" | tr '\n' ' ')" \
+  "0 install.sh installed-files "
+# The same over an older install, for a file that this version is the first to have.
+grep -v "/$id.desktop\$" "$list" >"$root/short" && cp "$root/short" "$list" || exit 2
+printf 'mine\n' >"$data/applications/$id.desktop"
+run "$folder/install.sh"
+expect "in the way of a newer version" "$status $(cat "$data/applications/$id.desktop")" "1 mine"
+rm "$data/applications/$id.desktop"
+run "$folder/install.sh"
+expect "and then it installs" "$status $(LC_ALL=C sort "$list")" "0 $installed"
 # Over an older install, the list names the files of both.
 rm -rf "$data/icons" && : >"$data/icons" && grep -v /icons/ "$list" >"$root/short" \
   && printf '%s\n' "$bin/older" >>"$root/short" && grep -v '/bin/vermilion$' "$root/short" >"$list" \
@@ -338,14 +355,34 @@ expect "half-way over an older one: the list" \
 rm -f "$data/icons"
 run "$folder/install.sh" --uninstall
 expect "and it can be removed" "$status $(exists "$bin/vermilion")" "0 no"
-# A folder in the way of the program, and a link where the new file is written.
-mkdir -p "$bin/vermilion" || exit 2
-run "$folder/install.sh"
-expect "a folder in the way" "$status $(ls -A "$bin/vermilion")" "1 "
-rmdir "$bin/vermilion" && printf 'kept\n' >"$root/target" && ln -s "$root/target" "$bin/vermilion.new" ||
-  exit 2
-run "$folder/install.sh"
-expect "a link in the way" "$status $(cat "$root/target")" "0 kept"
+# A link beside the program, a folder whose name has a line break, and what the loader prints on
+# the way: none of them matters.
+printf 'kept\n' >"$root/target" && ln -s "$root/target" "$bin/vermilion.new" || exit 2
+cp -a "$folder" "$root/two
+lines" || exit 2
+out=$(LD_PRELOAD=libgone.so.0 PATH="$path" "$root/two
+lines/install.sh" </dev/null 2>&1)
+status=$?
+expect "a link, a line break and a line of the loader" \
+  "$status $(cat "$root/target") $(LC_ALL=C sort "$list" 2>/dev/null)" "0 kept $installed"
+rm "$bin/vermilion.new"
+# With another XDG_DATA_HOME than the last time the program of that install is no stranger.
+printf 'older\n' >>"$bin/vermilion"
+XDG_DATA_HOME="$root/data2" PATH="$path" "$folder/install.sh" </dev/null >/dev/null 2>&1
+expect "an install with another XDG_DATA_HOME" \
+  "$? $(cmp "$folder/bin/vermilion" "$bin/vermilion" && printf same)" "0 same"
+XDG_DATA_HOME="$root/data2" PATH="$path" "$folder/install.sh" --uninstall </dev/null >/dev/null 2>&1
+PATH="$path" "$folder/install.sh" </dev/null >/dev/null 2>&1
+# One that fails half-way leaves the program there.
+mkdir -p "$root/data3" && : >"$root/data3/icons" || exit 2
+XDG_DATA_HOME="$root/data3" PATH="$path" "$folder/install.sh" </dev/null >/dev/null 2>&1
+expect "half-way with another XDG_DATA_HOME: the program stays" "$? $(exists "$bin/vermilion")" "1 yes"
+PATH="$path" "$folder/install.sh" </dev/null >/dev/null 2>&1
+# The list holds one path on each line.
+out=$(XDG_DATA_HOME="$root/da
+ta" PATH="$path" "$folder/install.sh" </dev/null 2>&1)
+expect "a line break in XDG_DATA_HOME" "$? $out" \
+  "1 install.sh needs an XDG_DATA_HOME without a line break."
 # What cannot be deleted stays in the list (as root everything can).
 if [ "$(id -u)" -ne 0 ]; then
   chmod a-w "$bin"

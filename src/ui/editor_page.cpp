@@ -18,6 +18,7 @@
 #include "core/text_codec.h"
 #include "ui/editor_text_view.h"
 #include "ui/gtkx/string.h"
+#include "ui/reader_name.h"
 #include "ui/source_language.h"
 
 namespace vermilion::ui {
@@ -52,6 +53,8 @@ EditorPage::EditorPage(Callbacks callbacks)
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolled_.get()), view);
     view_ = GTK_SOURCE_VIEW(view);
     typewriter_ = std::make_unique<TypewriterScroll>(GTK_TEXT_VIEW(view));
+    view_place_ =
+        std::make_unique<ViewPlace>(GTK_TEXT_VIEW(view), GTK_SCROLLED_WINDOW(scrolled_.get()));
     auto run_primary = [this] {
         std::function<void()> run = banner_primary_;
         if (run) {
@@ -106,6 +109,9 @@ EditorPage::EditorPage(Callbacks callbacks)
     text_changed_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "changed", [this](GtkTextBuffer*) {
         edited_while_writing_ = edited_while_writing_ || writing();
         ++edits_;
+        if (!loading() && !clearing_) {
+            view_place_->let_go();
+        }
         if (!loading() && !clearing_ && !held_.hold_edited() && !in_history_.hold_edited()) {
             callbacks_.edited();
         }
@@ -126,6 +132,9 @@ EditorPage::EditorPage(Callbacks callbacks)
         });
     cursor_moved_ = gtkx::connect<void(GObject*, GParamSpec*)>(
         buffer_, "notify::cursor-position", [this](GObject*, GParamSpec*) {
+            if (!loading() && !view_place_->moving() && !clearing_) {
+                view_place_->let_go();
+            }
             if (!loading() && !held_.hold_cursor() && !in_history_.hold_cursor()) {
                 callbacks_.cursor();
             }
@@ -209,6 +218,7 @@ const std::string& EditorPage::banner_text() const {
 
 void EditorPage::set_label(const std::string& title, const std::string& tooltip, bool modified) {
     label_->set(title, tooltip, modified);
+    set_reader_name(GTK_WIDGET(view_), title);
 }
 
 bool EditorPage::contains_close_button(GtkWidget* widget) const {
@@ -247,6 +257,12 @@ void EditorPage::restore_text(const std::string& copied) {
     gtk_text_buffer_place_cursor(buffer, &start);
     file_text_.reset();
     gtk_text_buffer_set_modified(buffer, TRUE);
+}
+
+void EditorPage::note_file_mode(unsigned mode) {
+    if (mode != 0) {
+        place_.mode = static_cast<mode_t>(mode);
+    }
 }
 
 void EditorPage::expect_file_time(const std::string& path, std::int64_t mtime_us) {
@@ -297,60 +313,22 @@ void EditorPage::set_baseline_stamp(const FileStamp& stamp) {
     }
 }
 
-// The cursor's line and column and the scroll position as they are now.
-EditorPage::ViewPosition EditorPage::view_position() const {
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
-    GtkTextIter iter;
-    gtk_text_buffer_get_iter_at_mark(text, &iter, gtk_text_buffer_get_insert(text));
-    ViewPosition position;
-    position.line = gtk_text_iter_get_line(&iter);
-    position.line_offset = gtk_text_iter_get_line_offset(&iter);
-    GtkAdjustment* adjustment =
-        gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(scrolled_.get())); // borrowed
-    position.scroll = gtk_adjustment_get_value(adjustment);
+ViewPosition EditorPage::view_position() const {
+    ViewPosition position = view_place_->position();
     position.centred = typewriter_->holds();
     return position;
 }
 
-// After gtk_text_iter_forward_to_line_end `end` holds the end of the line (before its line
-// ending), so its line offset is the longest column the cursor can have on that line.
 void EditorPage::restore_view_position(const ViewPosition& position) {
     if (loading()) {
         return;
     }
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
-    const int last_line = gtk_text_buffer_get_line_count(text) - 1;
-    GtkTextIter iter;
-    gtk_text_buffer_get_iter_at_line(text, &iter, std::clamp(position.line, 0, last_line));
-    GtkTextIter end = iter;
-    if (!gtk_text_iter_ends_line(&end)) {
-        gtk_text_iter_forward_to_line_end(&end);
+    // Centred, the line stands in the middle again, even when the lines above have changed.
+    const bool centred = position.centred && typewriter_->holds();
+    view_place_->put_back(position, !centred);
+    if (!centred) {
+        typewriter_->let_go(); // the person had scrolled away from the cursor
     }
-    const int longest = gtk_text_iter_get_line_offset(&end);
-    gtk_text_iter_set_line_offset(&iter, std::clamp(position.line_offset, 0, longest));
-    gtk_text_buffer_place_cursor(text, &iter);
-    if (position.centred && typewriter_->holds()) {
-        return; // the line stands in the middle again, even when the lines above have changed
-    }
-    typewriter_->let_go(); // the person had scrolled away from the cursor
-    pending_scroll_ = position.scroll;
-    apply_scroll(position.scroll);
-    g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, &EditorPage::on_restore_scroll, guard_.ticket(),
-                    &gtkx::AsyncGuard<EditorPage>::free_ticket);
-}
-
-void EditorPage::apply_scroll(double value) {
-    GtkAdjustment* adjustment =
-        gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(scrolled_.get())); // borrowed
-    gtk_adjustment_set_value(adjustment, value);
-}
-
-gboolean EditorPage::on_restore_scroll(gpointer ticket) {
-    EditorPage* self = gtkx::AsyncGuard<EditorPage>::peek(ticket);
-    if (self != nullptr) {
-        self->apply_scroll(self->pending_scroll_);
-    }
-    return G_SOURCE_REMOVE;
 }
 
 void EditorPage::set_wrap(bool wrap) {

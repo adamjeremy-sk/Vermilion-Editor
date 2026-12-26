@@ -27,11 +27,13 @@ public:
     // parent (the window the questions belong to), tabs and settings are borrowed and must outlive
     // this object. message shows a line on the status bar. show_diff (may be empty) shows a
     // document against its file in the diff window: the banner's Show diff. save_again (may be
-    // empty) saves a document over its file: the banner's Save Again.
+    // empty) saves a document over its file: the banner's Save Again; save_as (may be empty) asks
+    // for another name: its Save As.
     TabsExternalHost(GtkWindow* parent, DocumentTabs& tabs, SettingsFile& settings,
                      std::function<void(const std::string&)> message,
                      std::function<void(DocumentId)> show_diff,
-                     std::function<void(DocumentId)> save_again = {});
+                     std::function<void(DocumentId)> save_again = {},
+                     std::function<void(DocumentId)> save_as = {});
 
     TabsExternalHost(const TabsExternalHost&) = delete;
     TabsExternalHost& operator=(const TabsExternalHost&) = delete;
@@ -59,6 +61,8 @@ public:
     bool confirm_large_reload() const override;
     void set_confirm_large_reload(bool confirm) override;
     void save_again(DocumentId id) override;
+    void save_as(DocumentId id) override;
+    void file_mode_seen(DocumentId id, unsigned mode) override;
     void message(const std::string& text) override;
     void show_diff(DocumentId id) override;
 
@@ -69,6 +73,7 @@ private:
     std::function<void(const std::string&)> message_;
     std::function<void(DocumentId)> show_diff_;
     std::function<void(DocumentId)> save_again_;
+    std::function<void(DocumentId)> save_as_;
 };
 
 } // namespace vermilion::ui

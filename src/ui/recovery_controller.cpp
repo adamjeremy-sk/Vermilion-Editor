@@ -153,6 +153,12 @@ void RecoveryController::document_synced(DocumentId id, std::optional<std::int64
     }
 }
 
+void RecoveryController::document_place(DocumentId id, const FilePlace& place) {
+    if (active()) {
+        tracker_.set_file_place(id, place);
+    }
+}
+
 void RecoveryController::document_deleted_on_disk(DocumentId id, std::uint64_t chars) {
     document_edited(id, chars);
 }
@@ -185,6 +191,9 @@ void RecoveryController::apply(const RecoveryEffects& effects) {
     }
     if (effects.announce_failure) {
         callbacks_.message(tr(kFailedMessage));
+    }
+    if (effects.failure_over && callbacks_.message_over) {
+        callbacks_.message_over(tr(kFailedMessage));
     }
     if (effects.announce_working) {
         callbacks_.message(tr(kWorkingAgainMessage));

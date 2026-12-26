@@ -23,6 +23,7 @@ struct DocumentFacts {
     bool reload_would_ask = false; // reloading would raise an open-time question (a NUL byte or a
                                    // very long line in the new content)
     bool not_as_saved = false;     // the last save, read back, was not what the document holds
+    bool half_saved = false;       // the last save left a part of each text in the file
 };
 
 enum class ChangeAction {
@@ -39,6 +40,7 @@ enum class BannerKind {
     ChangedLarge, // a clean document over kLargeFileBytes changed: Reload, Ignore
     Returned,     // the file came back after it was deleted or moved: Reload, Keep mine
     NotAsSaved,   // the file does not hold what was just saved: Save Again, Reload
+    HalfSaved,    // a save stopped half way and left a part of each text: Save Again, Save As
 };
 
 struct ExternalAction {
@@ -94,7 +96,8 @@ bool needs_hash(const FileStamp& stamp, const DiskState& disk, bool deleted_on_d
 //     ShowBanner/Returned.
 //     The document's last save read back wrong (not_as_saved, LB-49): never a reload by itself.
 //     ShowBanner/NotAsSaved while the file holds what that save left there (the stamp's hash, or
-//     no hash is known), ShowBanner/Changed once it holds something else.
+//     no hash is known), ShowBanner/Changed once it holds something else. HalfSaved in place of
+//     NotAsSaved when that save stopped half way (half_saved).
 //  3. Time-only stamp: a different time is a change (go to 5); the same time gives UpdateStampOnly
 //     when `hash` is known and Ignore when it is not.
 //  4. Normal stamp: the same time and size give Ignore (no hash needed); otherwise no `hash` gives

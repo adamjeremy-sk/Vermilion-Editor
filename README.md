@@ -83,7 +83,7 @@ Version 1.0. Until then the editor gets fixes and a few small things, and the
 ## Building
 ```bash
 sudo apt install git build-essential cmake pkg-config libgtk-4-dev libgtksourceview-5-dev \
-  libenchant-2-dev hunspell-en-us libgtest-dev librsvg2-bin clang-format gettext locales \
+  libenchant-2-dev libpcre2-dev hunspell-en-us libgtest-dev librsvg2-bin clang-format gettext locales \
   desktop-file-utils appstream
 git clone https://github.com/adamjeremy-sk/Vermilion-Editor.git
 cd Vermilion-Editor

@@ -115,6 +115,10 @@ DocumentId DocumentTabs::add_recovered(Recovered recovered) {
         if (recovered.file_mtime_us) {
             page.editor.expect_file_time(*recovered.path, *recovered.file_mtime_us);
         }
+        page.editor.expect_file_place(recovered.place);
+        if (observer_ != nullptr) {
+            observer_->document_place(id, recovered.place);
+        }
     }
     callbacks_.changed();
     return id;
@@ -245,7 +249,7 @@ void DocumentTabs::refresh_label(Page& page) {
     if (record == nullptr) {
         return;
     }
-    std::string tooltip = record->path.empty() ? record->title : shown_path(record->path);
+    std::string tooltip = record->path.empty() ? record->title : shown_whole_path(record->path);
     const bool last = last_tab_ == page.id;
     if (last) {
         tooltip += std::string("\n") + tr("Last tab: Rearview Diff compares with this one");

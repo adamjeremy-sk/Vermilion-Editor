@@ -45,6 +45,10 @@ public:
         std::optional<Baseline> baseline;
         // The file does not hold what the page last saved to it (EditorPage::read_back()).
         bool not_as_saved = false;
+        // The page's last save stopped half way and left a part of each text in the file.
+        bool half_saved = false;
+        // The file that the name led to when the page read it; empty when that is not known.
+        std::string target;
     };
 
     // Nothing for an id that has no page.
@@ -52,6 +56,9 @@ public:
 
     // The page's baseline becomes this stamp (its path stays).
     virtual void set_baseline(DocumentId id, const FileStamp& stamp) = 0;
+
+    // The mode of the document's file, seen by a look at it. The default does nothing.
+    virtual void file_mode_seen(DocumentId /*id*/, unsigned /*mode*/) {}
 
     // Shows the banner on the document's page with the offer's text, labels and answers, replacing
     // a banner that is already shown. The answers may be called later, from the banner's buttons.
@@ -122,6 +129,9 @@ public:
 
     // The banner's Save Again: saves the document over its file. The default does nothing.
     virtual void save_again(DocumentId /*id*/) {}
+
+    // The banner's Save As. The default does nothing.
+    virtual void save_as(DocumentId /*id*/) {}
 
     // A line for the status bar.
     virtual void message(const std::string& text) = 0;
@@ -233,7 +243,7 @@ private:
                    const FileInspection& seen);
     void conclude(DocumentId id, const FileStamp& stamp, const FileInspection& seen);
     void finish(DocumentId id);
-    void show_banner(DocumentId id, BannerKind kind, bool large = false);
+    void show_banner(DocumentId id, BannerKind kind, const FileStamp& file);
     void settle_banner(DocumentId id);
     void start_scan(DocumentId id, bool silent);
     void on_scanned(DocumentId id, bool silent, const FileProbe::Result& result);

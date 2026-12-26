@@ -19,9 +19,11 @@ namespace vermilion::ui {
 TabsExternalHost::TabsExternalHost(GtkWindow* parent, DocumentTabs& tabs, SettingsFile& settings,
                                    std::function<void(const std::string&)> message,
                                    std::function<void(DocumentId)> show_diff,
-                                   std::function<void(DocumentId)> save_again)
+                                   std::function<void(DocumentId)> save_again,
+                                   std::function<void(DocumentId)> save_as)
     : parent_(parent), tabs_(tabs), settings_(settings), message_(std::move(message)),
-      show_diff_(std::move(show_diff)), save_again_(std::move(save_again)) {}
+      show_diff_(std::move(show_diff)), save_again_(std::move(save_again)),
+      save_as_(std::move(save_as)) {}
 
 std::optional<ExternalChangeHost::PageState> TabsExternalHost::page_state(DocumentId id) const {
     EditorPage* page = tabs_.editor(id); // borrowed
@@ -32,6 +34,8 @@ std::optional<ExternalChangeHost::PageState> TabsExternalHost::page_state(Docume
     state.quiet = page->quiet();
     state.baseline = page->baseline();
     state.not_as_saved = page->read_back() == EditorPage::ReadBack::Differs;
+    state.half_saved = page->read_back() == EditorPage::ReadBack::Half;
+    state.target = page->place().target;
     return state;
 }
 
@@ -152,6 +156,16 @@ void TabsExternalHost::save_again(DocumentId id) {
     if (save_again_) {
         save_again_(id);
     }
+}
+
+void TabsExternalHost::save_as(DocumentId id) {
+    if (save_as_) {
+        save_as_(id);
+    }
+}
+
+void TabsExternalHost::file_mode_seen(DocumentId id, unsigned mode) {
+    tabs_.note_file_mode(id, mode);
 }
 
 void TabsExternalHost::message(const std::string& text) {

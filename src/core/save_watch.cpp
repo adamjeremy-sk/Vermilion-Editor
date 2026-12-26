@@ -40,6 +40,9 @@ SaveUnderWay::SaveUnderWay() {
 // is let go while it runs, and what has come meanwhile is done as well.
 SaveUnderWay::~SaveUnderWay() {
     std::unique_lock<std::mutex> lock(watch().mutex);
+    if (!written_.load()) {
+        watch().unwritten = true;
+    }
     while (watch().count == 1 && !watch().work.empty()) {
         std::vector<std::function<void()>> work;
         work.swap(watch().work);
@@ -58,9 +61,8 @@ SaveUnderWay::~SaveUnderWay() {
     watch().ended.notify_all();
 }
 
-void SaveUnderWay::not_written() {
-    const std::lock_guard<std::mutex> lock(watch().mutex);
-    watch().unwritten = true;
+void SaveUnderWay::written() {
+    written_.store(true);
 }
 
 bool saves_under_way() {

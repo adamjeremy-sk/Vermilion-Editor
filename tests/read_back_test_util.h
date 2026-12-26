@@ -8,10 +8,13 @@
 
 #include <glib.h>
 #include <gtest/gtest.h>
+
 #include <gtk/gtk.h>
 #include <gtksourceview/gtksource.h>
+#include <sys/resource.h>
 
 #include <atomic>
+#include <csignal>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -54,8 +57,8 @@ inline bool g_display = false;
 // How long a quit waits here for a save that does not end, instead of the program's five seconds.
 inline constexpr unsigned kShortLimitMs = 600;
 
-inline bool pump_until(const std::function<bool()>& done) {
-    const gint64 end = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
+inline bool pump_until(const std::function<bool()>& done, int seconds = 10) {
+    const gint64 end = g_get_monotonic_time() + seconds * G_USEC_PER_SEC;
     while (!done() && g_get_monotonic_time() < end) {
         g_main_context_iteration(nullptr, FALSE);
         g_usleep(1000);
@@ -104,6 +107,27 @@ inline GtkWidget* question_button(const std::string& label) {
     }
     return nullptr;
 }
+
+// A disk that is full once a file has `bytes` bytes, for as long as this object lives.
+class FullDisk {
+public:
+    explicit FullDisk(rlim_t bytes) {
+        old_handler_ = std::signal(SIGXFSZ, SIG_IGN);
+        getrlimit(RLIMIT_FSIZE, &old_);
+        const rlimit limit{bytes, old_.rlim_max};
+        setrlimit(RLIMIT_FSIZE, &limit);
+    }
+    ~FullDisk() {
+        setrlimit(RLIMIT_FSIZE, &old_);
+        std::signal(SIGXFSZ, old_handler_);
+    }
+    FullDisk(const FullDisk&) = delete;
+    FullDisk& operator=(const FullDisk&) = delete;
+
+private:
+    rlimit old_{};
+    void (*old_handler_)(int) = SIG_DFL;
+};
 
 class ReadBackTest : public ::testing::Test {
 protected:

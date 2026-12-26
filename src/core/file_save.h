@@ -26,13 +26,15 @@ enum class FileSaveEnd {
 struct FileSaveResult {
     FileSaveEnd end = FileSaveEnd::Failed;
     std::string error;
-    // Failed only: the file may hold something else than before, and `error` says so. Without it
-    // the file is untouched.
+    // Failed only: the file may hold something else than before. Without it the file is untouched.
     bool harmed = false;
 };
 
 struct FileSave {
     std::string path; // absolute, and no symbolic link (link_target in core/file_rewrite.h)
+    // `path` is what file_place() (core/file_place.h) has just given: a folder of it that has
+    // become a link since then is refused.
+    bool exact_place = false;
     // Write into the file that is there. The old bytes are put back when that fails half way.
     bool in_place = false;
     // The mode of a file that is not there: its mode when it was last seen. Without one it gets
@@ -48,7 +50,8 @@ struct FileSave {
 // replaced: the new one, written and flushed to the disk first, takes its place in one step, so a
 // save that fails, or a computer that stops, leaves the old file whole. It gets the old one's
 // owner, group, permission bits (not set-user-ID and set-group-ID), access list and extended
-// attributes. Anything but a regular file is refused. It may block: for a worker thread.
+// attributes. Anything but a regular file is refused. A new file that a killed save left in the
+// folder goes at the first save into it (core/save_leftovers.h). It may block: for a worker thread.
 FileSaveResult save_file(const FileSave& save, const std::string& bytes);
 
 } // namespace vermilion

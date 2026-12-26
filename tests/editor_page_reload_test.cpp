@@ -5,6 +5,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdlib>
 #include <fstream>
 #include <initializer_list>
 #include <string>
@@ -55,6 +56,37 @@ protected:
     }
 
     std::string text() const { return tabs_->editor(id_)->text(); }
+
+    // The line at the top of the view, whole or not.
+    static int first_line(GtkTextView* view) {
+        GdkRectangle visible;
+        gtk_text_view_get_visible_rect(view, &visible);
+        GtkTextIter at;
+        gtk_text_view_get_line_at_y(view, &at, visible.y, nullptr);
+        return gtk_text_iter_get_line(&at);
+    }
+
+    // GTK gives the lines their heights while nothing else is to be done, on a busy computer for
+    // many seconds; until then the lines above the view still push it down.
+    void wait_for_heights(GtkTextView* view) {
+        int line = 0;
+        const auto measured = [this, view, &line] {
+            const int lines = gtk_text_buffer_get_line_count(buffer());
+            for (; line < lines; ++line) {
+                GtkTextIter at;
+                gtk_text_buffer_get_iter_at_line(buffer(), &at, line);
+                int y = 0;
+                int height = 0;
+                gtk_text_view_get_line_yrange(view, &at, &y, &height);
+                if (height == 0) {
+                    return false;
+                }
+            }
+            return true;
+        };
+        EXPECT_TRUE(pump_until(measured, 60));
+        spin(300); // and the scroll bar follows
+    }
 };
 
 // GTK laid the new lines out over and over when the bar went while they came in: the file of 6 MB
@@ -105,6 +137,92 @@ TEST_F(ReloadTest, AReloadIsDoneInOneGo) {
     gtk_text_buffer_undo(buffer());
     EXPECT_FALSE(list_.find(id_)->modified);
     EXPECT_FALSE(gtk_text_buffer_get_can_undo(buffer()));
+}
+
+// A log that grows: the view stays where the person has put it, also when the next line comes
+// before GTK has measured the text again (COMPARE-1 of 0.9.1: it went to the first line and stayed
+// there).
+TEST_F(ReloadTest, TheViewStaysOverOneReloadAfterAnother) {
+    std::string lines;
+    for (int i = 0; i < 60000; ++i) {
+        lines += "line " + std::to_string(i) + "\n";
+    }
+    open_bytes(lines);
+    gtk_text_buffer_undo(buffer());
+    auto* view = GTK_TEXT_VIEW(tabs_->editor(id_)->view());
+    GtkTextIter cursor;
+    gtk_text_buffer_get_iter_at_line(buffer(), &cursor, 45000);
+    gtk_text_buffer_place_cursor(buffer(), &cursor);
+    GtkAdjustment* scroll = gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(view)); // borrowed
+    wait_for_heights(view);
+    gtk_adjustment_set_value(scroll, gtk_adjustment_get_upper(scroll) / 4 * 3 + 5);
+    spin(500);
+    const int before = first_line(view);
+    ASSERT_GT(before, 44000);
+    const double exactly = gtk_adjustment_get_value(scroll);
+    for (int i = 0; i < 12; ++i) {
+        lines += "one more\n";
+        write_file(path_, lines);
+        ASSERT_TRUE(tabs_->reload(id_, scan(), "reloaded"));
+        if (i % 3 != 0) { // after some drawings
+            GdkFrameClock* clock = gtk_widget_get_frame_clock(GTK_WIDGET(view)); // borrowed
+            const gint64 drawn = gdk_frame_clock_get_frame_counter(clock);
+            spin(i % 3 * 60);
+            EXPECT_TRUE(pump_until([view, clock, drawn] {
+                gtk_widget_queue_draw(GTK_WIDGET(view));
+                return gdk_frame_clock_get_frame_counter(clock) > drawn + 2;
+            }));
+            EXPECT_NEAR(first_line(view), before, 1) << i;
+        }
+    }
+    wait_for_heights(view);
+    EXPECT_EQ(first_line(view), before);
+    EXPECT_NEAR(gtk_adjustment_get_value(scroll), exactly, 1.0);
+    // A file that is short for a moment (COMPARE-8).
+    write_file(path_, "line 0\n");
+    ASSERT_TRUE(tabs_->reload(id_, scan(), "reloaded"));
+    spin(200);
+    write_file(path_, lines);
+    ASSERT_TRUE(tabs_->reload(id_, scan(), "reloaded"));
+    wait_for_heights(view);
+    EXPECT_EQ(first_line(view), before);
+    gtk_text_buffer_get_iter_at_mark(buffer(), &cursor, gtk_text_buffer_get_insert(buffer()));
+    EXPECT_EQ(gtk_text_iter_get_line(&cursor), 45000);
+    // Once the cursor has moved, the next reload keeps the new place.
+    gtk_text_buffer_get_start_iter(buffer(), &cursor);
+    gtk_text_buffer_place_cursor(buffer(), &cursor);
+    gtk_adjustment_set_value(scroll, 0);
+    spin(300);
+    ASSERT_TRUE(tabs_->reload(id_, scan(), "reloaded"));
+    spin(500);
+    EXPECT_EQ(first_line(view), 0);
+}
+
+// A drawing that is due right after the text came in: GTK corrects the scroll bar for it and drops
+// its way to the place, and the view stayed at the first line until all of the text was measured.
+TEST_F(ReloadTest, TheViewGoesBackAlsoWhenTheScrollBarMovesFirst) {
+    std::string lines;
+    for (int i = 0; i < 60000; ++i) {
+        lines += "line " + std::to_string(i) + "\n";
+    }
+    open_bytes(lines);
+    auto* view = GTK_TEXT_VIEW(tabs_->editor(id_)->view());
+    GtkAdjustment* scroll = gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(view)); // borrowed
+    wait_for_heights(view);
+    gtk_adjustment_set_value(scroll, gtk_adjustment_get_upper(scroll) / 4 * 3);
+    spin(300);
+    const int before = first_line(view);
+    ASSERT_GT(before, 44000);
+    write_file(path_, lines + "one more\n");
+    ASSERT_TRUE(tabs_->reload(id_, scan(), "reloaded"));
+    gtk_adjustment_set_value(scroll, 0);
+    int turns = 0;
+    // GTK measures 2,000 pixels a turn: a wait for all of the text takes hundreds of turns.
+    while (std::abs(first_line(view) - before) > 1 && turns < 50) {
+        g_main_context_iteration(nullptr, FALSE);
+        ++turns;
+    }
+    EXPECT_LT(turns, 50);
 }
 
 // Bytes that cannot be shown go the long way, which shows them as escapes.

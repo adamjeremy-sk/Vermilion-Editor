@@ -23,21 +23,20 @@ DocumentSaver::DocumentSaver(Request request, Callbacks callbacks)
 
 // On a thread of its own: a network share may never answer. A write that has begun goes on to its
 // end also when this object is gone: the person has asked for it, and a tab or a window that closes
-// takes nothing of that back. It counts as under way from here on, not only once the thread runs.
+// takes nothing of that back.
 void DocumentSaver::write(bool in_place) {
     work_.run<FileSaveResult>(
-        [request = request_, in_place,
-         watched = std::make_shared<SaveUnderWay>()](const CancelCheck& /*cancelled*/) mutable {
+        [request = request_, in_place](const CancelCheck& /*cancelled*/) mutable {
             // Let go here, on this thread: the closure itself lives until the main loop has taken
             // the result, and at the end of the program that loop runs no more.
-            const std::shared_ptr<SaveUnderWay> under_way = std::move(watched);
+            const std::shared_ptr<SaveUnderWay> under_way = std::move(request.under_way);
             const Result<std::string> bytes = bytes_for_file(*request.text, request.format);
             if (!bytes) {
-                under_way->not_written();
                 return FileSaveResult{FileSaveEnd::Failed, bytes.error().message, false};
             }
             FileSave save;
             save.path = request.written;
+            save.exact_place = true;
             save.in_place = in_place;
             save.mode = request.mode;
             if (request.baseline) {
@@ -48,7 +47,11 @@ void DocumentSaver::write(bool in_place) {
                     return !changed_since_baseline(*request.baseline, disk);
                 };
             }
-            return save_file(save, bytes.value());
+            FileSaveResult result = save_file(save, bytes.value());
+            if (result.end == FileSaveEnd::Written && under_way) {
+                under_way->written();
+            }
+            return result;
         },
         [this](const FileSaveResult& result) { on_written(result); }, BackgroundPriority::Promised);
 }
@@ -77,7 +80,7 @@ void DocumentSaver::on_written(const FileSaveResult& result) {
         finish(Outcome::ChangedOnDisk, std::string());
         return;
     case FileSaveEnd::Failed:
-        finish(Outcome::Failed, result.error);
+        finish(result.harmed ? Outcome::Harmed : Outcome::Failed, result.error);
         return;
     }
 }

@@ -61,6 +61,7 @@ public:
     GtkWidget* colour_dropdown() const { return colour_; }
     GtkWidget* language_dropdown() const { return language_; }
     GtkWidget* highlight_check() const { return highlight_; }
+    GtkWidget* word_count_check() const { return word_count_; }
     GtkWidget* system_font_check() const { return system_font_; }
     GtkWidget* font_button() const { return font_button_; }
     GtkWidget* maximized_check() const { return maximized_; }
@@ -90,6 +91,7 @@ private:
     GtkWidget* colour_ = nullptr;
     GtkWidget* language_ = nullptr;
     GtkWidget* highlight_ = nullptr;
+    GtkWidget* word_count_ = nullptr;
     GtkWidget* system_font_ = nullptr;
     GtkWidget* font_button_ = nullptr;
     GtkWidget* maximized_ = nullptr;

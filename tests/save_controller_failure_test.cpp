@@ -28,27 +28,6 @@ namespace {
 
 using vermilion::ui::EditorPage;
 
-// A disk that is full once a file has `bytes` bytes, for as long as this object lives.
-class FullDisk {
-public:
-    explicit FullDisk(rlim_t bytes) {
-        old_handler_ = std::signal(SIGXFSZ, SIG_IGN);
-        getrlimit(RLIMIT_FSIZE, &old_);
-        const rlimit limit{bytes, old_.rlim_max};
-        setrlimit(RLIMIT_FSIZE, &limit);
-    }
-    ~FullDisk() {
-        setrlimit(RLIMIT_FSIZE, &old_);
-        std::signal(SIGXFSZ, old_handler_);
-    }
-    FullDisk(const FullDisk&) = delete;
-    FullDisk& operator=(const FullDisk&) = delete;
-
-private:
-    rlimit old_{};
-    void (*old_handler_)(int) = SIG_DFL;
-};
-
 class SaveFailureTest : public ReadBackTest {
 protected:
     // A document of 45,000 bytes, with no edits, whose file has a second name when `linked`: GIO

@@ -28,6 +28,11 @@ std::string print_failed_message(const std::string& title) {
     return fill(tr("Could not print “{title}”"), {{"title", title}});
 }
 
+std::string nothing_printed_message(const std::string& title) {
+    return fill(tr("No page was printed: “{title}” has none of the pages asked for."),
+                {{"title", title}});
+}
+
 std::string still_printing_message(const std::string& title) {
     return fill(tr("“{title}” is still being printed."), {{"title", title}});
 }

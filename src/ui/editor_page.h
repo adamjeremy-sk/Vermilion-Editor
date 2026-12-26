@@ -15,9 +15,11 @@
 
 #include "core/baseline.h"
 #include "core/editor_look.h"
+#include "core/file_place.h"
 #include "core/held_events.h"
 #include "core/indent_style.h"
 #include "core/open_timing.h"
+#include "core/save_watch.h"
 #include "core/saved_check.h"
 #include "core/text_format.h"
 #include "core/text_merge.h"
@@ -35,6 +37,7 @@
 #include "ui/status_bar.h"
 #include "ui/tab_label.h"
 #include "ui/typewriter_scroll.h"
+#include "ui/view_place.h"
 
 namespace vermilion::ui {
 
@@ -138,8 +141,13 @@ public:
     // harmed the page's file where it is written in place (core/file_save.h), so the file is looked
     // at before the save ends: unless it is as it was, the document is edited, whatever Undo does,
     // as after NotKept. The next save writes over a file that was cut short, and asks before it
-    // writes over what another program put there meanwhile.
-    void save(const std::string& path, const TextFormat& format, bool overwrite_changes);
+    // writes over what another program put there meanwhile. Harmed is such a failure that may have
+    // left a part of each text in the file (read_back() is Half then).
+    // A save to the page's own file goes only where its name led when the text was read (place()):
+    // else it ends with LeadsElsewhere and writes nothing, unless `anywhere` is true (the person
+    // has just chosen the name).
+    void save(const std::string& path, const TextFormat& format, bool overwrite_changes,
+              bool anywhere = false);
 
     // True from the call of save() until its end, also while the file's time is being read and
     // while the file is read back.
@@ -148,8 +156,9 @@ public:
     // What reading the file back after the latest save found: Differs when it holds something else
     // than the text, Unreadable also while there is no answer yet. None before the first save,
     // while a file is read back or after a save that failed, and once a load or a baseline of other
-    // bytes has made it old. While a file is written it still tells of the save before.
-    enum class ReadBack { None, Same, Differs, Unreadable };
+    // bytes has made it old. While a file is written it still tells of the save before. Half after
+    // a save that ended as Harmed.
+    enum class ReadBack { None, Same, Differs, Unreadable, Half };
     ReadBack read_back() const { return read_back_; }
 
     // How a saved file is read back, on a worker thread: check_saved_file with kReadBackLimitMs
@@ -201,21 +210,18 @@ public:
     // See save(). Replaced after a successful save, and dropped by load().
     void expect_file_time(const std::string& path, std::int64_t mtime_us);
 
-    // Where the user is looking: the cursor's place and how far the view is scrolled. A reload
-    // from disk keeps it.
-    struct ViewPosition {
-        int line = 0;         // 0-based line of the cursor
-        int line_offset = 0;  // 0-based character offset of the cursor in its line
-        double scroll = 0.0;  // the vertical scroll position, in pixels
-        bool centred = false; // typewriter mode holds the cursor's line in the middle
-    };
+    // Where the page's file was and its mode when it was last seen: from a load, a save, a look
+    // (note_file_mode) or a recovery copy (expect_file_place).
+    const FilePlace& place() const { return place_; }
+    void note_file_mode(unsigned mode);
+    void expect_file_place(FilePlace place) { place_ = std::move(place); }
 
+    // Where the user is looking (ui/view_place.h). A reload from disk keeps it; until the person
+    // moves it stays the same over one reload after another.
     ViewPosition view_position() const;
 
-    // Puts the cursor back at the saved line and column, clamped to the text as it is now, and the
-    // scroll position back: at once and again from an idle callback, because GTK works out the
-    // height of a long text a little at a time. Does nothing while the page loads. Call it after
-    // finish_load().
+    // Puts the cursor and the view back, clamped to the text as it is now. Does nothing while the
+    // page loads. Call it after finish_load().
     void restore_view_position(const ViewPosition& position);
 
     // True when the page's text and baseline can be trusted: it does not load or save, and is not
@@ -354,8 +360,8 @@ private:
     void on_late_read_back(const std::string& path, const SavedCheck& check);
     void take_read_back(const std::string& path, const SavedCheck& check);
     void end_read_back();
-    void look_after_failure(const std::string& error);
-    void end_failed(bool as_it_was, const std::string& error);
+    void look_after_failure(DocumentSaver::Outcome outcome, const std::string& error);
+    void end_failed(bool as_it_was, DocumentSaver::Outcome outcome, const std::string& error);
     void forget_read_back();
     void end_save(DocumentSaver::Outcome outcome, const std::string& error);
     void set_merge_base(FileText file);
@@ -372,8 +378,6 @@ private:
     void end_history();
     void settle_modified();
     void allow_history();
-    void apply_scroll(double value);
-    static gboolean on_restore_scroll(gpointer ticket);
 
     Callbacks callbacks_;
     gtkx::ObjectPtr<GtkWidget> root_;     // the notebook page; the notebook holds a reference too
@@ -382,6 +386,7 @@ private:
     GtkSourceBuffer* buffer_ = nullptr;   // borrowed; the view holds its reference
     gtkx::ObjectPtr<GtkSourceFile> file_; // files only; also used for saving
     std::unique_ptr<TypewriterScroll> typewriter_;
+    std::unique_ptr<ViewPlace> view_place_;
     std::unique_ptr<TabLabel> label_;
     std::unique_ptr<ChangeBanner> banner_;
     std::function<void()> banner_primary_; // what the banner's buttons do, set by show_banner()
@@ -437,8 +442,12 @@ private:
     TextFormat loading_format_; // and the format of the file then
     bool loaded_mixed_ = false;
     bool loaded_verbatim_ = false; // the text is the file's bytes
-    // The mode of the page's file when it was last read, for a save that finds it gone.
-    std::optional<mode_t> file_mode_;
+    FilePlace place_;              // place()
+    // The save under way: the mark that keeps the recovery copies until it has ended well, the file
+    // that it writes, and whether that is the page's own.
+    std::shared_ptr<SaveUnderWay> under_way_;
+    std::string written_;
+    bool saving_own_ = false;
     // save() is reading the file's time, before it starts the saver or after a save that failed.
     bool checking_ = false;
     unsigned loads_ = 0;
@@ -475,7 +484,6 @@ private:
     // recovered text, a save that went wrong, Keep mine, a merge, another format to save in.
     std::optional<TextMark> file_text_;
     bool editable_before_lock_ = true;
-    double pending_scroll_ = 0.0; // the position restore_view_position() is putting back
     // The looks at a link and the reads of the file back; their answers never outlive the page.
     BackgroundScope checks_;
     gtkx::AsyncGuard<EditorPage> guard_{this}; // last member: it goes first

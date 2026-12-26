@@ -15,6 +15,18 @@ window.vm-main button:hover { background-color: @vm_button_hover; }
 window.vm-main button:active, window.vm-main button:checked { background-color: @vm_button_active; }
 window.vm-main button:disabled { color: @vm_disabled_text; background-color: @vm_chassis; }
 
+/* Boxes without a tick take the palette's colours: under a desktop theme that is dark by its name
+   they were black on a light window, as if they were ticked. A ticked one keeps the theme's. */
+window.vm-main check:not(:checked):not(:indeterminate),
+window.vm-main radio:not(:checked):not(:indeterminate) {
+    background-image: none; background-color: @vm_field_bg; box-shadow: none;
+    border-color: alpha(@vm_text, 0.4);
+}
+window.vm-main check:disabled:not(:checked):not(:indeterminate),
+window.vm-main radio:disabled:not(:checked):not(:indeterminate) {
+    background-color: @vm_chassis; border-color: alpha(@vm_text, 0.2);
+}
+
 /* Menu bar */
 window.vm-main menubar {
     background-color: @vm_chassis; padding: 1px 2px; box-shadow: inset 0 -1px @vm_border;
@@ -108,6 +120,12 @@ window.vm-main menubutton.vm-status-panel > button {
 }
 window.vm-main menubutton.vm-status-panel > button:hover { background-color: @vm_button_hover; }
 window.vm-main menubutton.vm-status-panel > button:active, window.vm-main menubutton.vm-status-panel > button:checked { background-color: @vm_button_active; }
+/* The list of words that finish the one being typed: an edge, for it lies on the text. */
+window.vm-main GtkSourceAssistant.completion {
+    background-color: @vm_field_bg; color: @vm_field_text; border: 1px solid alpha(@vm_text, 0.35); border-radius: 0; padding: 1px;
+}
+window.vm-main GtkSourceAssistant.completion row { padding: 0 6px; }
+
 /* Help → About: GTK gives the keyboard focus to the program name, a selectable label, when the
    dialog opens, which selects all of it. Selected text there is drawn without a highlight. */
 window.aboutdialog label > selection {

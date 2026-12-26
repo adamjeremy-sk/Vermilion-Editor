@@ -131,6 +131,21 @@ TEST_F(SpellViewTest, AWrappedWordGetsARowOnEachLine) {
     EXPECT_GE(rows_of(kMisspeltLight), 2);
 }
 
+// In a row with several fonts the first character can be less high than the row (GUI-6 of 0.9.1:
+// the dots ended there).
+TEST_F(SpellViewTest, ARowOfTwoFontsDoesNotEndTheDots) {
+    show("ab wrold\nHello wrold\nHello wrold\n", nullptr);
+    GtkTextTag* large = gtk_text_buffer_create_tag(text(), nullptr, "scale", 1.6, "rise",
+                                                   -4 * PANGO_SCALE, nullptr);
+    GtkTextIter start;
+    GtkTextIter end;
+    gtk_text_buffer_get_iter_at_offset(text(), &start, 1);
+    gtk_text_buffer_get_iter_at_offset(text(), &end, 2);
+    gtk_text_buffer_apply_tag(text(), large, &start, &end);
+    ASSERT_TRUE(settle());
+    EXPECT_EQ(rows_of(kMisspeltLight), 3);
+}
+
 TEST_F(SpellViewTest, WithoutATagOrWithCheckingOffNothingIsDotted) {
     show("Hello wrold\n", nullptr);
     ASSERT_TRUE(settle());

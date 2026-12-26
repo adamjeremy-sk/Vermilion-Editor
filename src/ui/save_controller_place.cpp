@@ -80,10 +80,10 @@ void SaveController::save_looked(DocumentId id, const std::string& path, const P
     }
     const DocumentRecord* record = list_.find(id);
     if (record != nullptr && record->path == path) {
-        save(id, std::move(done)); // its own file: what a save asks is asked
+        save_own(id, true, std::move(done)); // its own file: what a save asks is asked
         return;
     }
-    start(id, path, false, std::move(done));
+    start(id, path, false, true, std::move(done));
 }
 
 } // namespace vermilion::ui

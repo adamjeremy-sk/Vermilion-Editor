@@ -10,10 +10,38 @@
 
 namespace vermilion::ui {
 
+namespace {
+
+// GTK puts the cursor at every edit that an Undo takes back, and the view lays out that line each
+// time to know where the cursor stands, and frees what it has laid out only when the main loop is
+// idle: 289,000 edits took 5 GB, which stayed (LB-77). So the view does not follow the cursor while
+// an Undo runs, and goes to it once at the end.
+void follow_cursor(GtkTextView* view, bool follow) {
+    GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
+    const guint moved = g_signal_lookup("mark-set", GTK_TYPE_TEXT_BUFFER);
+    const auto match = static_cast<GSignalMatchType>(G_SIGNAL_MATCH_ID | G_SIGNAL_MATCH_DATA);
+    if (!follow) {
+        g_signal_handlers_block_matched(buffer, match, moved, 0, nullptr, nullptr, view);
+        return;
+    }
+    if (g_signal_handlers_unblock_matched(buffer, match, moved, 0, nullptr, nullptr, view) == 0) {
+        return;
+    }
+    for (GtkTextMark* mark :
+         {gtk_text_buffer_get_insert(buffer), gtk_text_buffer_get_selection_bound(buffer)}) {
+        GtkTextIter at;
+        gtk_text_buffer_get_iter_at_mark(buffer, &at, mark);
+        gtk_text_buffer_move_mark(buffer, mark, &at); // tells of it, also when it is there
+    }
+}
+
+} // namespace
+
 // One Undo or Redo can be thousands of edits (a Replace All, a merge): they are told once.
 void EditorPage::begin_history() {
     modified_before_history_ = gtk_text_buffer_get_modified(GTK_TEXT_BUFFER(buffer_)) != FALSE;
     in_history_.hold();
+    follow_cursor(GTK_TEXT_VIEW(view_), false);
 }
 
 // The buffer's own flag cannot be believed after an Undo: GTK 4.14 keeps with each edit whether the
@@ -21,6 +49,7 @@ void EditorPage::begin_history() {
 // an Undo brought back, and which no file holds, came out as saved and was closed without a
 // question. The text itself decides.
 void EditorPage::end_history() {
+    follow_cursor(GTK_TEXT_VIEW(view_), true);
     GtkTextBuffer* buffer = GTK_TEXT_BUFFER(buffer_);
     // While a save writes, the text that the file will have is known only at its end (end_save()).
     const bool modified = in_no_file_ || writing() || !file_text_ || !text_is(*file_text_);

@@ -43,6 +43,8 @@ inline constexpr const char* kDiffChoiceLateMessage = tr_later(
     "The document had changed or was busy, so nothing was chosen. It has been compared again.");
 // After the last open place, after a choice was taken back, and when there is none to take back.
 inline constexpr const char* kDiffAllDecidedMessage = tr_later("Every place is decided.");
+inline constexpr const char* kDiffPlacesHiddenMessage =
+    tr_later("Places are still open, but the file has changed since. Merge again to see them.");
 inline constexpr const char* kDiffTakenBackMessage = tr_later("The last choice was taken back.");
 inline constexpr const char* kDiffNothingToTakeBackMessage =
     tr_later("Nothing to take back: no choice was made here, or the document has changed since.");
@@ -86,6 +88,9 @@ public:
         // The pane titles without their time: "On disk: main.cpp", "In the editor: main.cpp".
         std::string left_label;
         std::string right_label;
+        // May be empty. The same two for each comparison: Save As gives a document another name.
+        std::function<std::string()> left_label_now = {};
+        std::function<std::string()> right_label_now = {};
         // Called on the main loop at the start of every comparison of this request (the first,
         // and each Refresh): both sides afresh, or nothing when what a side comes from is gone (a
         // closed document). Empty counts as nothing. It may read long_line_limit() but must not
@@ -116,6 +121,12 @@ public:
             // Takes the latest choice back; false when there is none, or the text has changed
             // since.
             std::function<bool()> take_back;
+            // Whether places of a merge are still open in the document, also when the comparison
+            // cannot show them because the file has changed since.
+            std::function<bool()> places_open;
+            // The right side is a selected part of the document (choice_edit in
+            // core/diff_choice.h).
+            bool passage = false;
         };
         Target target = {};
         // May be empty. Watches both sides from each comparison on: `changed` is called, once is

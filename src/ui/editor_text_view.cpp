@@ -6,6 +6,10 @@
 
 #include <algorithm>
 
+#include "ui/kept_by_gtk.h"
+#include "ui/search_marks.h"
+#include "ui/view_rows.h"
+
 G_DECLARE_FINAL_TYPE(VermilionEditorTextView, vermilion_editor_text_view, VERMILION,
                      EDITOR_TEXT_VIEW, GtkSourceView)
 
@@ -39,30 +43,14 @@ void dot_row(GtkSnapshot* snapshot, const GdkRGBA& colour, int x, int width, int
     gtk_snapshot_pop(snapshot);
 }
 
-// A row of this many characters is one very long line without word wrap: only its part between the
-// edges of the view is looked at.
-constexpr int kLongRow = 2000;
-
-// Where the character at `at` stands. GTK gives a width below 0 where the text runs from right to
-// left.
-GdkRectangle place_of(GtkTextView* view, const GtkTextIter& at) {
-    GdkRectangle place;
-    gtk_text_view_get_iter_location(view, &at, &place);
-    if (place.width < 0) {
-        place.x += place.width;
-        place.width = -place.width;
-    }
-    return place;
-}
-
 // Dots [start, end), which lies in one row. Only its two ends are measured: each measuring takes
 // longer the longer the line is.
 void dot_range(GtkTextView* view, GtkSnapshot* snapshot, const GdkRGBA& colour,
                const GtkTextIter& start, const GtkTextIter& end, const GdkRectangle& visible) {
     GtkTextIter last = end;
     gtk_text_iter_backward_char(&last);
-    const GdkRectangle first = place_of(view, start);
-    const GdkRectangle final = place_of(view, last);
+    const GdkRectangle first = vermilion::ui::place_of_character(view, start);
+    const GdkRectangle final = vermilion::ui::place_of_character(view, last);
     // Whole periods are left out, so that the dots stand still while the text moves sideways.
     int left = std::min(first.x, final.x);
     left += std::max(visible.x - left, 0) / vermilion::ui::kMisspeltPeriod *
@@ -93,48 +81,20 @@ void dot_part(GtkTextView* view, GtkTextTag* tag, const GdkRGBA& colour, GtkSnap
     }
 }
 
-// The first and the last character of the row at `y`, or of what the view shows of a long one.
-// Returns the end of the row in buffer coordinates.
-int row_at(GtkTextView* view, const GdkRectangle& visible, int y, GtkTextIter* from,
-           GtkTextIter* to) {
-    gtk_text_view_get_iter_at_location(view, from, visible.x, y);
-    gtk_text_view_get_iter_at_location(view, to, visible.x + visible.width, y);
-    const GdkRectangle place = place_of(view, *from);
-    GtkTextIter start = *from;
-    gtk_text_view_backward_display_line_start(view, &start);
-    GtkTextIter end = start;
-    gtk_text_view_forward_display_line_end(view, &end);
-    if (gtk_text_iter_get_offset(&end) - gtk_text_iter_get_offset(&start) <= kLongRow) {
-        *from = start;
-        *to = end;
-    } else {
-        gtk_text_iter_order(from, to);
-        gtk_text_iter_forward_char(to);
-    }
-    return place.y + place.height;
-}
-
 // Every range of `tag` that is in view, row by row.
 void dot_tag(GtkTextView* view, GtkTextTag* tag, const GdkRGBA& colour, GtkSnapshot* snapshot) {
-    GdkRectangle visible;
-    gtk_text_view_get_visible_rect(view, &visible);
-    GtkTextIter document_end;
-    gtk_text_buffer_get_end_iter(gtk_text_view_get_buffer(view), &document_end);
-    for (int y = visible.y; y < visible.y + visible.height;) {
-        GtkTextIter from;
-        GtkTextIter to;
-        const int below = row_at(view, visible, y, &from, &to);
-        dot_part(view, tag, colour, snapshot, from, to, visible);
-        if (below <= y || gtk_text_iter_equal(&to, &document_end)) {
-            break; // the last line
-        }
-        y = below;
-    }
+    vermilion::ui::for_rows_in_view(
+        view, [&](const GtkTextIter& from, const GtkTextIter& to, const GdkRectangle& visible) {
+            dot_part(view, tag, colour, snapshot, from, to, visible);
+        });
 }
 
 void snapshot_layer(GtkTextView* view, GtkTextViewLayer layer, GtkSnapshot* snapshot) {
     GTK_TEXT_VIEW_CLASS(vermilion_editor_text_view_parent_class)
         ->snapshot_layer(view, layer, snapshot);
+    if (layer == GTK_TEXT_VIEW_LAYER_BELOW_TEXT) {
+        vermilion::ui::draw_search_marks(view, snapshot);
+    }
     VermilionEditorTextView* self = VERMILION_EDITOR_TEXT_VIEW(view);
     if (layer == GTK_TEXT_VIEW_LAYER_ABOVE_TEXT && self->underline != nullptr) {
         dot_tag(view, self->underline, self->colour, snapshot);
@@ -145,6 +105,7 @@ void snapshot_layer(GtkTextView* view, GtkTextViewLayer layer, GtkSnapshot* snap
 
 static void vermilion_editor_text_view_class_init(VermilionEditorTextViewClass* klass) {
     GTK_TEXT_VIEW_CLASS(klass)->snapshot_layer = snapshot_layer;
+    vermilion::ui::copy_plain_text(GTK_TEXT_VIEW_CLASS(klass));
 }
 
 static void vermilion_editor_text_view_init(VermilionEditorTextView* self) {
@@ -155,8 +116,10 @@ static void vermilion_editor_text_view_init(VermilionEditorTextView* self) {
 namespace vermilion::ui {
 
 GtkWidget* editor_text_view_new(GtkSourceBuffer* buffer) {
-    return GTK_WIDGET(
-        g_object_new(vermilion_editor_text_view_get_type(), "buffer", buffer, nullptr));
+    auto* view =
+        GTK_WIDGET(g_object_new(vermilion_editor_text_view_get_type(), "buffer", buffer, nullptr));
+    remember_view_of(GTK_TEXT_BUFFER(buffer), GTK_TEXT_VIEW(view));
+    return view;
 }
 
 void editor_text_view_set_underline(GtkWidget* view, GtkTextTag* tag) {

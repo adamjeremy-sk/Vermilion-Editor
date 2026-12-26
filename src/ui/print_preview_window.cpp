@@ -16,6 +16,7 @@
 #include "core/translate.h"
 #include "core/window_size.h"
 #include "core/zoom.h"
+#include "ui/reader_name.h"
 #include "ui/start_size.h"
 #include "ui/window_title.h"
 
@@ -82,6 +83,7 @@ GtkWidget* PrintPreviewWindow::build_bar() {
     next_ = button(tr("_Next"), tr("Next page (Page Down)"), [this] { go_to(page_ + 1); });
     gtk_box_append(GTK_BOX(bar), gtk_label_new(tr("Page")));
     number_ = gtk_spin_button_new_with_range(1, 1, 1);
+    set_reader_name(number_, tr("Page"));
     signals_.push_back(
         gtkx::connect<void(GtkSpinButton*)>(number_, "value-changed", [this](GtkSpinButton* spin) {
             if (!updating_) {

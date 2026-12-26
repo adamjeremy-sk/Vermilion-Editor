@@ -21,6 +21,11 @@ inline constexpr std::size_t kMostWordsDiffering = 500;
 // After them only what two lines have in common at both ends is left out of their marks.
 inline constexpr std::uint64_t kWordSteps = 20000000;
 
+// A line of more bytes than this gets no marks: GTK lays a line out again for each of them, and a
+// few lines of 340,000 letters with thousands of marks took 1.4 GB and stopped the window for
+// seconds.
+inline constexpr std::size_t kLongestMarked = 20000;
+
 // Characters `begin` to `end` (not included) of a line.
 struct WordSpan {
     std::size_t begin = 0;
@@ -36,8 +41,8 @@ struct ChangedWords {
 // is a run of letters, digits, underscores and everything beyond ASCII; a run of blanks and any
 // other character count as words of their own. Two marks with only blanks between them are one.
 // Nothing is marked when the lines are equal, or have so little in common (less than a third of
-// the longer one, blanks aside) that they are different lines rather than two versions of one.
-// `work` counts the steps over many lines.
+// the longer one, blanks aside) that they are different lines rather than two versions of one, or
+// one of them is longer than kLongestMarked. `work` counts the steps over many lines.
 ChangedWords changed_words(std::string_view left, std::string_view right, MyersWork& work);
 
 } // namespace vermilion

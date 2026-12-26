@@ -6,6 +6,7 @@
 
 #include <fcntl.h>
 #include <pty.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -41,13 +42,8 @@ protected:
         g_autofree gchar* made = g_dir_make_tmp("vermilion-ask-XXXXXX", nullptr);
         ASSERT_NE(made, nullptr);
         folder_ = made;
-        g_setenv("DISPLAY", ":0", TRUE); // it is not opened
     }
     void TearDown() override {
-        g_unsetenv("DISPLAY");
-        if (!display_.empty()) {
-            g_setenv("DISPLAY", display_.c_str(), TRUE);
-        }
         std::error_code error;
         fs::remove_all(folder_, error);
     }
@@ -66,8 +62,8 @@ protected:
             for (const std::string& name : names) {
                 argv.push_back(name.c_str());
             }
-            const AskedLaunch launch =
-                ask_about_missing(static_cast<int>(argv.size()), argv.data());
+            const AskedLaunch launch = ask_about_missing(static_cast<int>(argv.size()), argv.data(),
+                                                         [this] { return shows_; });
             std::ofstream file(out);
             for (const std::string& argument : launch.arguments) {
                 file << argument << '\n';
@@ -99,9 +95,7 @@ protected:
     bool there(const std::string& name) const { return fs::exists(folder_ + "/" + name); }
 
     std::string folder_;
-
-private:
-    std::string display_ = g_getenv("DISPLAY") != nullptr ? g_getenv("DISPLAY") : "";
+    bool shows_ = true; // a window can come
 };
 
 TEST_F(AskMissingTest, NothingIsAskedAboutFilesThatAreThere) {
@@ -151,26 +145,30 @@ TEST_F(AskMissingTest, ALinkWhoseFileIsGoneGetsItsFile) {
 }
 
 // A plain ssh: the file was created, and then no window could open.
-TEST_F(AskMissingTest, WithoutADisplayNothingIsAsked) {
-    // GLib reads the folder once, in the child: a Wayland session of this computer is not found.
-    const std::string runtime =
-        g_getenv("XDG_RUNTIME_DIR") != nullptr ? g_getenv("XDG_RUNTIME_DIR") : "";
-    g_setenv("XDG_RUNTIME_DIR", folder_.c_str(), TRUE);
-    g_unsetenv("DISPLAY");
-    const std::string wayland =
-        g_getenv("WAYLAND_DISPLAY") != nullptr ? g_getenv("WAYLAND_DISPLAY") : "";
-    g_unsetenv("WAYLAND_DISPLAY");
+TEST_F(AskMissingTest, WhereNoWindowCanComeNothingIsAsked) {
+    shows_ = false;
     const Asked asked = ask({"no.txt"}, "");
-    if (!wayland.empty()) {
-        g_setenv("WAYLAND_DISPLAY", wayland.c_str(), TRUE);
-    }
-    g_unsetenv("XDG_RUNTIME_DIR");
-    if (!runtime.empty()) {
-        g_setenv("XDG_RUNTIME_DIR", runtime.c_str(), TRUE);
-    }
-    EXPECT_EQ(asked.arguments, (Names{"vermilion", "no.txt"}));
-    EXPECT_EQ(asked.screen, "");
+    EXPECT_NE(asked.screen.find("cannot open a window: no display answers."), std::string::npos)
+        << asked.screen;
+    EXPECT_TRUE(asked.ends);
+    EXPECT_TRUE(asked.failed);
     EXPECT_FALSE(there("no.txt"));
+}
+
+// The DISPLAY of a session that has ended (SYSTEM-9). In a process of its own: GTK starts once.
+TEST_F(AskMissingTest, ADisplayThatDoesNotAnswerShowsNoWindow) {
+    const pid_t child = fork();
+    if (child == 0) {
+        alarm(20);
+        g_setenv("DISPLAY", ":987", TRUE);
+        g_unsetenv("WAYLAND_DISPLAY");
+        g_setenv("XDG_RUNTIME_DIR", folder_.c_str(), TRUE);
+        g_setenv("DBUS_SESSION_BUS_ADDRESS", ("unix:path=" + folder_ + "/none").c_str(), TRUE);
+        _exit(vermilion::ui::can_show_window("io.github.adamjeremy_sk.Nobody") ? 1 : 0);
+    }
+    int status = -1;
+    waitpid(child, &status, 0);
+    EXPECT_TRUE(WIFEXITED(status) && WEXITSTATUS(status) == 0) << status;
 }
 
 TEST_F(AskMissingTest, OddNamesGoOnAsTheyAre) {
@@ -180,6 +178,32 @@ TEST_F(AskMissingTest, OddNamesGoOnAsTheyAre) {
     EXPECT_TRUE(there("-x"));
     EXPECT_TRUE(there(raw));
     EXPECT_EQ(asked.screen.find("\x1B["), std::string::npos);
+}
+
+// Yes makes the file at the end of the link, so the question names it.
+TEST_F(AskMissingTest, ALinkIsAskedAboutWithTheFileThatItLeadsTo) {
+    ASSERT_EQ(symlink("made/later.txt", (folder_ + "/link.txt").c_str()), 0);
+    ASSERT_EQ(mkdir((folder_ + "/made").c_str(), 0755), 0);
+    const Asked asked = ask({"link.txt"}, "y\n");
+    EXPECT_NE(asked.screen.find("'link.txt' leads to '"), std::string::npos) << asked.screen;
+    EXPECT_NE(asked.screen.find("/made/later.txt', which does not exist. Create it? (Y/n)"),
+              std::string::npos)
+        << asked.screen;
+    EXPECT_TRUE(there("made/later.txt"));
+}
+
+TEST_F(AskMissingTest, ALinkAndItsFileAreOneQuestion) {
+    ASSERT_EQ(symlink("target.txt", (folder_ + "/link.txt").c_str()), 0);
+    const Asked asked = ask({"link.txt", "target.txt"}, "y\n");
+    EXPECT_EQ(asked.screen.find("'target.txt' does not exist"), std::string::npos) << asked.screen;
+    EXPECT_FALSE(asked.failed);
+    EXPECT_EQ(asked.arguments, (Names{"vermilion", "--", "link.txt", "target.txt"}));
+}
+
+TEST_F(AskMissingTest, ANameOfAWholeTextIsShortened) {
+    const std::string text(5000, 'x');
+    const Asked asked = ask({text}, "n\n");
+    EXPECT_LT(asked.screen.size(), 400u);
 }
 
 TEST_F(AskMissingTest, AComparisonIsNotAskedAbout) {
@@ -195,7 +219,8 @@ TEST(AskMissing, WithoutATerminalTheArgumentsStayAsTheyAre) {
     ASSERT_GE(dup2(nothing, STDIN_FILENO), 0);
     close(nothing);
     const char* argv[] = {"vermilion", "/nowhere/a.txt"};
-    EXPECT_EQ(ask_about_missing(2, argv).arguments, (Names{"vermilion", "/nowhere/a.txt"}));
+    EXPECT_EQ(ask_about_missing(2, argv, [] { return true; }).arguments,
+              (Names{"vermilion", "/nowhere/a.txt"}));
     if (before >= 0) {
         dup2(before, STDIN_FILENO);
         close(before);

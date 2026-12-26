@@ -14,6 +14,7 @@
 #include "core/settings_keys.h"
 #include "core/translate.h"
 #include "ui/gtkx/object_ptr.h"
+#include "ui/reader_name.h"
 #include "ui/settings_page_layout.h"
 
 namespace vermilion::ui {
@@ -144,6 +145,8 @@ AppearancePage::AppearancePage() {
     add_language_row();
     highlight_ = gtk_check_button_new_with_mnemonic(tr("_Highlight current line")); // floating
     settings_grid_wide_row(GTK_GRID(grid_), highlight_);
+    word_count_ = gtk_check_button_new_with_mnemonic(tr("_Word count in the status bar"));
+    settings_grid_wide_row(GTK_GRID(grid_), word_count_);                      // floating until now
     system_font_ = gtk_check_button_new_with_mnemonic(tr("Use _system font")); // floating
     font_button_ = build_font_button(); // floating; the grid takes it over
     add_row(GTK_GRID(grid_), system_font_, font_button_);
@@ -154,8 +157,10 @@ AppearancePage::AppearancePage() {
         signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
             dropdown, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
     }
-    signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
-        highlight_, "toggled", [this](GtkCheckButton*) { notify_changed(); }));
+    for (GtkWidget* check : {highlight_, word_count_}) {
+        signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
+            check, "toggled", [this](GtkCheckButton*) { notify_changed(); }));
+    }
     signals_.push_back(
         gtkx::connect<void(GtkCheckButton*)>(system_font_, "toggled", [this](GtkCheckButton*) {
             update_font_sensitivity();
@@ -184,12 +189,15 @@ GtkWidget* AppearancePage::build_font_button() {
     gtk_font_dialog_set_filter(dialog.get(), GTK_FILTER(filter.get()));
     GtkWidget* button = gtk_font_dialog_button_new(nullptr); // floating; the row takes it over
     gtk_font_dialog_button_set_dialog(GTK_FONT_DIALOG_BUTTON(button), dialog.get());
+    set_reader_name(button, tr("Editor font"));
     return button;
 }
 
 GtkWidget* AppearancePage::build_size_row() {
     width_ = size_spin(settings::kWindowWidthMin, settings::kWindowWidthMax);
     height_ = size_spin(settings::kWindowHeightMin, settings::kWindowHeightMax);
+    set_reader_name(width_, tr("Window width"));
+    set_reader_name(height_, tr("Window height"));
     use_size_ =
         gtk_button_new_with_mnemonic(tr("Use c_urrent size")); // floating; the row takes it over
     gtk_widget_set_sensitive(use_size_, FALSE);
@@ -240,6 +248,7 @@ void AppearancePage::show_settings(const EditorSettings& settings) {
     gtk_drop_down_set_selected(GTK_DROP_DOWN(colour_), colour_mode_index(settings.colour_mode));
     gtk_drop_down_set_selected(GTK_DROP_DOWN(language_), language_index(settings.language));
     gtk_check_button_set_active(GTK_CHECK_BUTTON(highlight_), settings.highlight_current_line);
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(word_count_), settings.show_word_count);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(maximized_), settings.start_maximized);
     gtk_spin_button_set_value(GTK_SPIN_BUTTON(width_), settings.window_width);
     gtk_spin_button_set_value(GTK_SPIN_BUTTON(height_), settings.window_height);
@@ -256,6 +265,7 @@ void AppearancePage::store(EditorSettings& settings) const {
     settings.language = language_at(gtk_drop_down_get_selected(GTK_DROP_DOWN(language_)));
     settings.highlight_current_line =
         gtk_check_button_get_active(GTK_CHECK_BUTTON(highlight_)) != FALSE;
+    settings.show_word_count = gtk_check_button_get_active(GTK_CHECK_BUTTON(word_count_)) != FALSE;
     settings.start_maximized = gtk_check_button_get_active(GTK_CHECK_BUTTON(maximized_)) != FALSE;
     settings.window_width = typed_number(width_);
     settings.window_height = typed_number(height_);

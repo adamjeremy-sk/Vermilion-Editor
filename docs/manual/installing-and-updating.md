@@ -26,10 +26,10 @@ and never replaces another package with one from it.
 ## On Debian, Fedora, RHEL and openSUSE Leap
 Since version 0.9.1, every release also offers a package for each of these systems. These commands, in the folder that
 contains the package, install it together with every library it needs:
-- Debian 13: `sudo apt install ./vermilion-0.9.1-debian13-amd64.deb`
-- Fedora 44 and 45: `sudo dnf install ./vermilion-0.9.1-fedora44-x86_64.rpm`, or the file named `fedora45`
-- RHEL 10 and Rocky Linux 10: `sudo dnf install ./vermilion-0.9.1-rhel10-x86_64.rpm`
-- openSUSE Leap 16: `sudo zypper install --allow-unsigned-rpm ./vermilion-0.9.1-opensuse-leap16-x86_64.rpm`
+- Debian 13: `sudo apt install ./vermilion-0.9.2-debian13-amd64.deb`
+- Fedora 44 and 45: `sudo dnf install ./vermilion-0.9.2-fedora44-x86_64.rpm`, or the file named `fedora45`
+- RHEL 10 and Rocky Linux 10: `sudo dnf install ./vermilion-0.9.2-rhel10-x86_64.rpm`
+- openSUSE Leap 16: `sudo zypper install --allow-unsigned-rpm ./vermilion-0.9.2-opensuse-leap16-x86_64.rpm`
 
 These packages add no repository, so a newer version is installed the same way, over the previous one, and because they
 carry no signature of their own, zypper requires that additional option, whereas the signed checksums described under
@@ -47,7 +47,8 @@ such as a library together with the package that provides it, and installs nothi
 means no and `install.sh --make-default` answers yes immediately (see [Command-line options](command-line-options.md)).
 It also warns when the package `vermilion` is installed simultaneously, and when `~/.local/bin` is missing from your
 PATH, which Ubuntu adds automatically at your next login; since this folder delivers no updates, a newer version is
-installed the same way, over the previous one.
+installed the same way, over the previous one. When something of your own already stands where one of Vermilion's files
+belongs, such as a script named `~/.local/bin/vermilion`, the script names it and installs nothing.
 
 ## Removing Vermilion
 On Ubuntu, `sudo apt remove vermilion` removes the package, and `sudo apt purge vermilion` additionally removes the PPA

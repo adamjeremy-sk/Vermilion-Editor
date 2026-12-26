@@ -222,6 +222,20 @@ holds 'Yes to the question turns it on' "$mark
 $entry" "$mark
 $pins"
 
+# Turned off by hand in other ways: every line, or only its type, in a comment, and the entry taken
+# out of a file that holds another one (SYSTEM-1). The file stays as the person left it.
+for change in '2,$s/^/#/' 's/^Types/#Types/' 's/^URIs:.*vermilion.*/URIs: http:\/\/example.org\/x/'; do
+  fresh noble
+  install true
+  sed -i "$change" "$ours"
+  left=$(cat "$ours")
+  upgrade
+  upgrade
+  expect "an upgrade leaves it off after $change" "$(cat "$ours")" "$left"
+done
+fresh noble
+install true
+
 # Deleted by hand.
 rm -f "$ours"
 upgrade

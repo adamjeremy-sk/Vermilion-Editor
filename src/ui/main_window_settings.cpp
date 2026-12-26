@@ -55,6 +55,7 @@ void MainWindow::open_settings() {
                 appearance_->apply(chosen);
             }
             apply_spelling(chosen);
+            apply_words(chosen);
             update_state();
         };
         // The focus goes back to the text.

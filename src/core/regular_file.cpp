@@ -14,6 +14,7 @@
 #include <optional>
 
 #include "core/file_stamp.h"
+#include "core/open_file.h"
 #include "core/path_error.h"
 #include "core/translate.h"
 
@@ -52,15 +53,9 @@ Status RegularFile::open(const std::string& path) {
         return Status::err(read_error(path, *reason));
     }
 
-    int fd = -1;
-    while (true) {
-        fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOCTTY | O_NONBLOCK);
-        if (fd >= 0) {
-            break;
-        }
-        if (errno != EINTR) {
-            return Status::err(read_error(path, g_strerror(errno)));
-        }
+    const int fd = open_file(path.c_str(), O_RDONLY);
+    if (fd < 0) {
+        return Status::err(read_error(path, g_strerror(errno)));
     }
 
     struct stat st;

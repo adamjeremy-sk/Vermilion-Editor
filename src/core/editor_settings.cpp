@@ -63,6 +63,8 @@ EditorSettings load_settings(const SettingsFile& file) {
     result.highlight_current_line =
         file.get_bool(settings::kAppearanceGroup, settings::kHighlightCurrentLine,
                       settings::kHighlightCurrentLineDefault);
+    result.show_word_count = file.get_bool(settings::kAppearanceGroup, settings::kShowWordCount,
+                                           settings::kShowWordCountDefault);
     result.font = file.get_string(settings::kEditorGroup, settings::kFont, settings::kFontDefault);
     result.tab_width =
         file.get_int(settings::kEditorGroup, settings::kTabWidth, settings::kTabWidthDefault);
@@ -77,6 +79,8 @@ EditorSettings load_settings(const SettingsFile& file) {
                                            settings::kTypewriterModeDefault);
     result.typewriter_click = file.get_bool(settings::kEditorGroup, settings::kTypewriterClick,
                                             settings::kTypewriterClickDefault);
+    result.suggest_words = file.get_bool(settings::kEditorGroup, settings::kSuggestWords,
+                                         settings::kSuggestWordsDefault);
     result.check_spelling = file.get_bool(settings::kEditorGroup, settings::kCheckSpelling,
                                           settings::kCheckSpellingDefault);
     result.spelling_language = file.get_string(settings::kEditorGroup, settings::kSpellingLanguage,
@@ -120,6 +124,9 @@ void store_settings(const EditorSettings& settings, SettingsFile& file) {
         file.set_bool(settings::kAppearanceGroup, settings::kHighlightCurrentLine,
                       next.highlight_current_line);
     }
+    if (next.show_word_count != now.show_word_count) {
+        file.set_bool(settings::kAppearanceGroup, settings::kShowWordCount, next.show_word_count);
+    }
     if (next.font != now.font) {
         file.set_string(settings::kEditorGroup, settings::kFont, next.font);
     }
@@ -142,6 +149,9 @@ void store_settings(const EditorSettings& settings, SettingsFile& file) {
     }
     if (next.typewriter_click != now.typewriter_click) {
         file.set_bool(settings::kEditorGroup, settings::kTypewriterClick, next.typewriter_click);
+    }
+    if (next.suggest_words != now.suggest_words) {
+        file.set_bool(settings::kEditorGroup, settings::kSuggestWords, next.suggest_words);
     }
     if (next.check_spelling != now.check_spelling) {
         file.set_bool(settings::kEditorGroup, settings::kCheckSpelling, next.check_spelling);

@@ -22,6 +22,10 @@ inline constexpr bool kHighlightCurrentLineDefault = true;
 inline constexpr const char* kLanguage = "language";
 inline constexpr const char* kLanguageDefault = "";
 
+// The status bar shows how many words the document has, and how many of them are selected. Boolean.
+inline constexpr const char* kShowWordCount = "show_word_count";
+inline constexpr bool kShowWordCountDefault = false;
+
 // [editor]
 inline constexpr const char* kEditorGroup = "editor";
 
@@ -78,6 +82,11 @@ inline constexpr bool kSpellingVermilionWordsDefault = true;
 // spelt right, and the right-click menu offers to add a word to it. Boolean.
 inline constexpr const char* kSpellingPersonalWords = "spelling_personal_words";
 inline constexpr bool kSpellingPersonalWordsDefault = true;
+
+// The list of words that can finish the one being typed opens by itself after two letters
+// (ui/word_completion.h); Ctrl+Space opens it in any case. Boolean.
+inline constexpr const char* kSuggestWords = "suggest_words";
+inline constexpr bool kSuggestWordsDefault = false;
 
 // [files]
 inline constexpr const char* kFilesGroup = "files";

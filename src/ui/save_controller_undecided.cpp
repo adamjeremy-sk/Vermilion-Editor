@@ -19,16 +19,16 @@ std::size_t SaveController::undecided(DocumentId id) const {
 }
 
 // The save of a question that has told of the undecided places.
-void SaveController::save_decided(DocumentId id, std::function<void(bool)> done) {
+void SaveController::save_decided(DocumentId id, bool anywhere, std::function<void(bool)> done) {
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr || record->read_only || record->path.empty()) {
         save(id, std::move(done));
         return;
     }
-    start(id, record->path, false, std::move(done));
+    start(id, record->path, false, anywhere, std::move(done));
 }
 
-void SaveController::ask_undecided(DocumentId id, std::size_t places,
+void SaveController::ask_undecided(DocumentId id, std::size_t places, bool anywhere,
                                    std::function<void(bool)> done) {
     const OpenQuestion question = undecided_question(list_.find(id)->title, places);
     if (quit_asking_) { // one question at a time
@@ -40,9 +40,9 @@ void SaveController::ask_undecided(DocumentId id, std::size_t places,
     }
     ask(parent_, question.message, question.detail,
         {tr("Save Anyway"), tr("Show Diff"), tr("Cancel")},
-        [this, id, done = std::move(done)](int button) {
+        [this, id, anywhere, done = std::move(done)](int button) {
             if (button == 0) {
-                save_decided(id, done);
+                save_decided(id, anywhere, done);
                 return;
             }
             if (button == 1 && callbacks_.show_diff) {

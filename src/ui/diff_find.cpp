@@ -6,6 +6,8 @@
 
 #include <utility>
 
+#include "ui/view_place.h"
+
 namespace vermilion::ui {
 
 DiffFind::DiffFind(GtkWindow* window, DiffView& view, std::unique_ptr<DebounceTimer> timer)
@@ -18,6 +20,11 @@ DiffFind::DiffFind(GtkWindow* window, DiffView& view, std::unique_ptr<DebounceTi
     right_buffer_signal_ = gtkx::connect<void(GObject*, GParamSpec*)>(
         view_.right().view(), "notify::buffer",
         [this](GObject*, GParamSpec*) { buffer_changed(); });
+    controller_.set_on_found_later([this](const FindResult& result) {
+        if (result.found) {
+            show_cursor(searched_);
+        }
+    });
     focus_moved();
 }
 

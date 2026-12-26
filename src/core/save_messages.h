@@ -31,6 +31,13 @@ OpenQuestion already_open_error(const std::string& title);
 // "Could not save \u201cT\u201d" with the reason as the detail.
 OpenQuestion save_error(const std::string& title, const std::string& reason);
 
+// The same after a write that stopped half way: "<reason>. The file may be incomplete now."
+OpenQuestion half_saved_error(const std::string& title, const std::string& reason);
+
+// The same for a document whose name has come to lead to the file `target`: nothing is written
+// there unless the person says so.
+OpenQuestion leads_elsewhere_error(const std::string& title, const std::string& target);
+
 // "Saving \u201cT\u201d\u2026"
 std::string saving_message(const std::string& title);
 

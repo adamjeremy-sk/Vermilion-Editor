@@ -31,6 +31,15 @@ if [ "$1" = configure ]; then
         [ -f "$1" ] && head -n 5 "$1" | tr -d '\r' | grep -Fqx "$mark"
     }
 
+    # Whether the file has an entry of the PPA that apt reads: one with an address and a type outside
+    # of comments.
+    has_entry() {
+        tr -d '\r' <"$1" | grep -v '^#' | awk -v RS= '
+            /(^|\n)URIs:[^\n]*(\n[ \t][^\n]*)*net\/adamjeremy-sk\/vermilion([^-A-Za-z0-9]|$)/ &&
+                tolower($0) ~ /(^|\n)types:[ \t]*[^ \t\n]/ { found = 1 }
+            END { exit !found }'
+    }
+
     # What a file holds besides the package's own entries: each paragraph that does not name the
     # PPA, by its address or by its origin (another PPA's name may begin with this one's).
     rest_of() {
@@ -115,10 +124,15 @@ if [ "$1" = configure ]; then
     # version before it): "Enabled: no" in it, and its removal. An answer that was given just now
     # (debian/config, dpkg-reconfigure) starts afresh, and so does an upgrade of the system: that
     # turns every PPA off, and this one is then written for the new release.
+    # Commented out, whole or in part, or taken out of a file that holds other entries is off too:
+    # then nothing in the file is touched.
     enabled=
     gone=
+    off=
     if [ -n "$2" ] && [ -z "${DEBCONF_RECONFIGURE:-}" ] && [ "$answered" != true ]; then
-        if ours "$source"; then
+        if ours "$source" && ! has_entry "$source"; then
+            off=yes
+        elif ours "$source"; then
             enabled=$(awk -v RS= '/net\/adamjeremy-sk\/vermilion([^-A-Za-z0-9]|$)/' "$source" |
                 tr -d '\r' | grep -i '^Enabled:' | head -n 1) || true
         else
@@ -131,11 +145,16 @@ if [ "$1" = configure ]; then
         fi
     fi
     umask 022
-    remove_ours
+    if [ "$answer" != true ] || [ -z "$off" ]; then
+        off=
+        remove_ours
+    fi
     case "$codename" in
     noble | resolute | stonking)
         if listed_elsewhere; then
             write_pin
+        elif [ -n "$off" ]; then
+            : # as the person left it
         elif [ "$answer" = true ] && [ -z "$gone" ]; then
             # The pin first, so that no source is ever left without its pin.
             write_pin

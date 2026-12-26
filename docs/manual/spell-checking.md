@@ -44,7 +44,7 @@ the cursor. On a misspelt word it offers:
 The submenu **Language**, present on every word, lists Default, which follows Settings, and each installed dictionary
 by its tag, such as `en_GB`, with a tick at the document's own choice. Another choice checks the document again in
 that language, which the document keeps until its tab closes, and when no dictionary is installed the submenu says "No
-dictionary is installed".
+dictionary is installed". While the document is not checked, the entry is unavailable (greyed out).
 
 ## Next and previous misspelt word
 Tools → Next Misspelt Word (F7) selects the next marked word after the cursor and scrolls it into view, continuing
@@ -72,7 +72,8 @@ first installed dictionary.
 
 ## The word lists
 Vermilion's own list is `~/.config/vermilion/words.txt` (or under `$XDG_CONFIG_HOME`), a text file with one word per
-line, which any editor can change. A word of at most 100 bytes without a blank counts as it is written, and in two
+line, which any editor can change; an Add only appends its line and leaves everything else in the file as it is, your
+own notes included, and is refused when the file is not UTF-8. A word of at most 100 bytes without a blank counts as it is written, and in two
 more forms: a word written in small letters also counts with a first capital or in capitals, and a word with a first
 capital also counts in capitals, so "hello" accepts "Hello" and "HELLO", whereas "Hello" never accepts "hello". The
 list holds at most 1 MB, and an Add that fails, as on a full list, reports "Could not add" with the word, the file and

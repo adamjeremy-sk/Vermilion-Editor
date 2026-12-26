@@ -31,6 +31,8 @@ namespace vermilion {
 //   group." (count 1), "... has only C groups." (count 2 or more).
 //   By name (\g<name>), looked up with g_regex_get_string_number(): "The replacement names the
 //   group <name in curly quotes>, but the pattern has no group with that name."
+// - The number of \x that is no character's (0, a surrogate, above 10FFFF) is refused: "The number
+//   behind \x is not one of a character."
 // The first problem found, reading the replacement from the left, is the one returned.
 std::optional<std::string> replacement_error(const SearchOptions& options,
                                              const std::string& replacement);

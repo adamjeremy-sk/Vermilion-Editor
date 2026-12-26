@@ -6,6 +6,8 @@
 
 #include <utility>
 
+#include "core/count_text.h"
+#include "core/shown_name.h"
 #include "core/translate.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/menus.h"
@@ -59,6 +61,16 @@ StatusBar::StatusBar()
     gtk_label_set_xalign(GTK_LABEL(message_), 0.0f);
     gtk_label_set_ellipsize(GTK_LABEL(message_), PANGO_ELLIPSIZE_END);
     gtk_widget_set_hexpand(message_, TRUE);
+    counts_ = gtk_menu_button_new(); // floating; the box takes it over, and it the popover
+    gtk_widget_add_css_class(counts_, "vm-status-panel");
+    gtk_menu_button_set_direction(GTK_MENU_BUTTON(counts_), GTK_ARROW_UP);
+    counts_more_ = gtk_label_new("");
+    gtk_label_set_selectable(GTK_LABEL(counts_more_), TRUE);
+    GtkWidget* popover = gtk_popover_new();
+    gtk_popover_set_child(GTK_POPOVER(popover), counts_more_);
+    gtk_menu_button_set_popover(GTK_MENU_BUTTON(counts_), popover);
+    gtk_widget_set_visible(counts_, FALSE);
+    gtk_box_append(GTK_BOX(box_.get()), counts_);
     language_ = add_panel(box_.get(), "vm-status-panel");
     tab_width_ = add_panel(box_.get(), "vm-status-panel");
     encoding_ = add_menu_panel(box_.get(), "encoding-menu");
@@ -85,13 +97,27 @@ void StatusBar::show_document(const CursorStatus& status) {
     }
 }
 
+void StatusBar::show_counts(const std::optional<TextCount>& document,
+                            const std::optional<TextCount>& selection) {
+    gtk_widget_set_visible(counts_, document ? TRUE : FALSE);
+    if (!document) {
+        return;
+    }
+    set_button_text(counts_, selection ? selected_words_text(selection->words, document->words)
+                                       : words_text(document->words));
+    set_text(counts_more_, selection ? counts_text(*selection) + "\n" + counts_text(*document)
+                                     : counts_text(*document));
+}
+
 void StatusBar::show_no_document() {
+    gtk_widget_set_visible(counts_, FALSE);
     for (GtkWidget* panel : panels()) {
         gtk_widget_set_visible(panel, FALSE);
     }
 }
 
-void StatusBar::show_message(const std::string& message, bool lasting) {
+void StatusBar::show_message(const std::string& text, bool lasting) {
+    const std::string message = short_words(text);
     if (message.empty()) {
         message_goes_.stop();
         set_text(message_, std::exchange(lasting_, std::string()));
@@ -104,6 +130,17 @@ void StatusBar::show_message(const std::string& message, bool lasting) {
     } else {
         message_goes_.start(message_ms_,
                             [this] { set_text(message_, std::exchange(lasting_, std::string())); });
+    }
+}
+
+void StatusBar::end_message(const std::string& text) {
+    const std::string message = short_words(text);
+    if (lasting_ != message) {
+        return;
+    }
+    lasting_.clear();
+    if (gtk_label_get_text(GTK_LABEL(message_)) == message) {
+        set_text(message_, std::string());
     }
 }
 

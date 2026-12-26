@@ -122,6 +122,17 @@ TEST(CreateQuestionsTest, AnswersInTheWrongStateAreIgnored) {
     EXPECT_EQ(questions.current()->name, std::string("b.txt"));
 }
 
+// Another program made it, or it was the end of a link answered before it (SYSTEM-3).
+TEST(CreateQuestionsTest, AFileThatIsThereByNowNeedsNoAnswer) {
+    CreateQuestions questions(three());
+    questions.found();
+    EXPECT_EQ(questions.current()->name, std::string("b.txt"));
+    questions.answer(Line("y"));
+    questions.found(); // a yes is carried out first
+    EXPECT_EQ(questions.action(), QuestionAction::Create);
+    EXPECT_EQ(questions.results(), (Flags{true, false, false}));
+}
+
 TEST(CreateQuestionsTest, NothingChangesAfterTheEnd) {
     CreateQuestions questions(three());
     questions.answer(std::nullopt);

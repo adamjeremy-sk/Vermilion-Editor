@@ -138,6 +138,20 @@ TEST(ReplacementError, TheFirstProblemFromTheLeftIsTheOneReturned) {
               Error("The replacement uses group 3, but the pattern has only 2 groups."));
 }
 
+// The match was deleted, and nothing came in its place (GUI-1).
+TEST(ReplacementError, ANumberMustBeThatOfACharacter) {
+    for (const char* good :
+         {"\\x41", "\\x{1F600}", "\\x{10FFFF}", "[\\x{e4}]", "\\\\x00", "\\x411"}) {
+        EXPECT_EQ(replacement_error(regex_of("a"), good), ok()) << good;
+    }
+    for (const char* bad : {"\\x00", "\\x{0}", "[\\x{d800}]", "\\x{DFFF}", "\\x{110000}",
+                            "\\x{ffffffff}", "a\\x{41}\\x{100000000000041}"}) {
+        EXPECT_EQ(replacement_error(regex_of("a"), bad),
+                  Error("The number behind \\x is not one of a character."))
+            << bad;
+    }
+}
+
 TEST(ReplacementError, GLibsSyntaxCheckComesBeforeTheGroupCheck) {
     Error error = replacement_error(regex_of(kTwoGroups), "\\3\\e");
     ASSERT_TRUE(error.has_value());

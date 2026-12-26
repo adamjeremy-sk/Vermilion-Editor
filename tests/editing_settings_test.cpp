@@ -189,6 +189,25 @@ TEST_F(EditingSettingsFile, TypewriterModeAndItsClickAreKeptApart) {
     EXPECT_TRUE(read_back() == settings);
 }
 
+// LB-47, LB-74: both off, each kept under its own name.
+TEST_F(EditingSettingsFile, TheWordCountAndTheSuggestionsAreKept) {
+    EditorSettings settings = default_settings();
+    EXPECT_FALSE(settings.show_word_count);
+    EXPECT_FALSE(settings.suggest_words);
+    settings.show_word_count = true;
+    EXPECT_TRUE(settings != default_settings());
+    store(settings);
+    EXPECT_TRUE(contains(text(), "[appearance]\nshow_word_count=true"));
+    EXPECT_FALSE(contains(text(), "suggest_words"));
+    EXPECT_TRUE(read_back() == settings);
+    settings.show_word_count = false;
+    settings.suggest_words = true;
+    EXPECT_TRUE(settings != default_settings());
+    store(settings);
+    EXPECT_TRUE(contains(text(), "suggest_words=true"));
+    EXPECT_TRUE(read_back() == settings);
+}
+
 TEST_F(EditingSettingsFile, BracketShadingOnWritesOnlyItself) {
     EditorSettings settings = default_settings();
     settings.highlight_matching_brackets = true;

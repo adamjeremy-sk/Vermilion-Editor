@@ -57,11 +57,12 @@ Answer parse_answer(std::string_view text);
 // The texts, with `name` as the user typed it. None ends in a line feed or a full stop, except
 // not_local_message.
 // missing_prompt:             'NAME' does not exist. Create it? (Y/n)
+//   for a link:               'NAME' leads to 'FILE', which does not exist. Create it? (Y/n)
 // directory_message:          NAME is a directory, not a file
 // not_regular_message:        NAME is not a regular file
 // missing_no_terminal_message: NAME does not exist
 // not_local_message:          Cannot open NAME: only files on this computer can be opened.
-std::string missing_prompt(const std::string& name);
+std::string missing_prompt(const std::string& name, const std::string& leads_to = {});
 std::string directory_message(const std::string& name);
 std::string not_regular_message(const std::string& name);
 std::string missing_no_terminal_message(const std::string& name);
@@ -83,6 +84,7 @@ ArgumentFile argument_file(const std::string& name, std::string path);
 struct MissingFile {
     std::string name;
     std::string path;
+    std::string leads_to = {}; // the file that would be made, when the name is a link; as shown
 };
 
 struct OpenRequest {

@@ -13,6 +13,7 @@
 
 #include "core/baseline.h"
 #include "core/file_save.h"
+#include "core/save_watch.h"
 #include "core/text_format.h"
 #include "ui/background_task.h"
 
@@ -25,6 +26,11 @@ public:
         ChangedOnDisk, // the file changed on disk since it was loaded or last saved; nothing
                        // written
         Failed,
+        // Failed, and the file may hold a part of the new text and a part of the old one.
+        Harmed,
+        // The name leads to another file than it did when the document was read; nothing written.
+        // The error text is that file. From EditorPage.
+        LeadsElsewhere,
         // The two below come from EditorPage, which reads the file back before a save counts
         // (LB-49): the document stays edited after them.
         NotKept,     // written, but the file holds something else than the text
@@ -33,8 +39,8 @@ public:
 
     struct Request {
         std::shared_ptr<const std::string> text; // as the editor holds it: UTF-8, LF
-        // The file that gets the text: the document's, or what that leads to when it is a symbolic
-        // link (link_target in core/file_rewrite.h), so that the link stays.
+        // The file that gets the text: where the document's name leads (file_place() in
+        // core/file_place.h), so that a symbolic link stays.
         std::string written;
         TextFormat format; // encoding, byte-order mark, line ending
         // What is known of the file at `written`: when it has changed, the save ends as
@@ -42,6 +48,8 @@ public:
         std::optional<Baseline> baseline;
         // The mode of the document's file when it was last seen, for one that is gone.
         std::optional<mode_t> mode;
+        // The whole save, of which the write is a part; it goes on until the write has ended.
+        std::shared_ptr<SaveUnderWay> under_way;
     };
 
     struct Callbacks {
@@ -50,7 +58,7 @@ public:
         // made safe. It may be called after this object is gone.
         std::function<void(std::function<void()> go_on)> before_in_place;
         // Runs once; never after this object is gone. It may destroy this object. The error text
-        // when Failed.
+        // when Failed or Harmed.
         std::function<void(Outcome, const std::string&)> finished;
     };
 
