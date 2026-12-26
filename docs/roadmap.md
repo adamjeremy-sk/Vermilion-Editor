@@ -6,7 +6,7 @@ What the editor has, what comes before 1.0.0, and how it was built.
 | Version | Contents | State |
 |---|---|---|
 | 0.1.x | The editor from its first release: search and replace, settings, crash recovery, the Compare window, Open Recent, auto-indent, bracket matching and spell checking, as a `.deb` from a PPA and from GitHub, and as a `.tar.gz` | ☑ 0.1.0 to 0.1.8 |
-| 0.9.x | A second look, typewriter mode, Merge, choices in the Compare window, printing, zoom and six more languages in 0.9.0; 56 fixes in 0.9.1; then the last additions below | Under way |
+| 0.9.x | A second look, typewriter mode, Merge, choices in the Compare window, printing, zoom and six more languages in 0.9.0; 56 fixes in 0.9.1 and 47 in 0.9.2; then the last additions below | Under way |
 | 1.0.0~beta | Fixes only: nothing new goes in | ☐ |
 | 1.0.0 | The editor, finished and tried | ☐ |
 

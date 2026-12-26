@@ -26,10 +26,10 @@ and never replaces another package with one from it.
 ## On Debian, Fedora, RHEL and openSUSE Leap
 Since version 0.9.1, every release also offers a package for each of these systems. These commands, in the folder that
 contains the package, install it together with every library it needs:
-- Debian 13: `sudo apt install ./vermilion-0.9.1-debian13-amd64.deb`
-- Fedora 44 and 45: `sudo dnf install ./vermilion-0.9.1-fedora44-x86_64.rpm`, or the file named `fedora45`
-- RHEL 10 and Rocky Linux 10: `sudo dnf install ./vermilion-0.9.1-rhel10-x86_64.rpm`
-- openSUSE Leap 16: `sudo zypper install --allow-unsigned-rpm ./vermilion-0.9.1-opensuse-leap16-x86_64.rpm`
+- Debian 13: `sudo apt install ./vermilion-0.9.2-debian13-amd64.deb`
+- Fedora 44 and 45: `sudo dnf install ./vermilion-0.9.2-fedora44-x86_64.rpm`, or the file named `fedora45`
+- RHEL 10 and Rocky Linux 10: `sudo dnf install ./vermilion-0.9.2-rhel10-x86_64.rpm`
+- openSUSE Leap 16: `sudo zypper install --allow-unsigned-rpm ./vermilion-0.9.2-opensuse-leap16-x86_64.rpm`
 
 These packages add no repository, so a newer version is installed the same way, over the previous one, and because they
 carry no signature of their own, zypper requires that additional option, whereas the signed checksums described under
