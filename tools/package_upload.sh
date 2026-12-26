@@ -10,7 +10,7 @@ set -u -o pipefail
 # them; the script waits for the builds and ends with exit 1 when one fails. Both services sign and
 # publish what was built, so a person's system finds the new version by itself.
 #   copr  needs copr-cli with its token in ~/.config/copr, and rpmbuild
-#   obs   needs osc with its password in ~/.config/osc/oscrc
+#   obs   needs osc 1.0 or newer (pipx install osc) with its sign-in in ~/.config/osc/oscrc
 # --dry-run checks the tools and the tokens and writes the source package, and sends nothing.
 # --ready prints which of the services are set up on this computer, and does nothing else (SOURCES
 # is not read then). VERMILION_PACKAGES_WAIT is the longest wait for the builds in seconds (3600).
@@ -23,6 +23,8 @@ obs_project="home:$owner:$project"
 repositories='openSUSE_Tumbleweed openSUSE:Factory snapshot
 openSUSE_Leap_16.0 openSUSE:Leap:16.0 standard
 Debian_13 Debian:13 standard'
+# The service builds nothing while two packages could give what is needed: which one it takes.
+prefer='libjpeg62-turbo-dev' # Debian's libjpeg-dev
 wait=${VERMILION_PACKAGES_WAIT:-3600}
 
 die() {
@@ -95,6 +97,8 @@ send_obs() {
   printf 'obs: %s, for %s\n' "$obs_project" "$(cut -d ' ' -f 1 <<<"$repositories" | tr '\n' ' ')"
   [ "$dry" -eq 0 ] || return 0
   osc meta prj -F "$work/project.xml" "$obs_project" || die 'osc meta prj'
+  printf 'Prefer: %s\n' "$prefer" >"$work/project.conf"
+  osc meta prjconf -F "$work/project.conf" "$obs_project" || die 'osc meta prjconf'
   printf '<package name="%s" project="%s">\n  <title>Vermilion Editor</title>\n  <description>%s</description>\n</package>\n' \
     "$project" "$obs_project" 'A light, fast text and code editor for Linux.' >"$work/package.xml"
   osc meta pkg -F "$work/package.xml" "$obs_project" "$project" || die 'osc meta pkg'
@@ -129,8 +133,10 @@ wait_obs() {
   while :; do
     looks=$((looks + 1))
     sleep "${VERMILION_PACKAGES_POLL:-30}"
-    results=$(osc results --csv --format '%(repository)s|%(arch)s|%(state)s|%(dirty)s|%(code)s' \
+    # "openSUSE_Leap_16.0","x86_64","building","False","building"
+    results=$(osc results --csv --format repository,arch,state,dirty,code \
       "$obs_project" "$project") || die 'osc results'
+    results=$(tr -d '"' <<<"$results" | tr ',' '|')
     pending=$(awk -F '|' 'NF >= 5 && ($4 == "True" || $5 !~ /^(succeeded|failed|unresolvable|broken|excluded|disabled)$/)' \
       <<<"$results")
     if [ -n "$pending" ]; then

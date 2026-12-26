@@ -99,11 +99,13 @@ checkout) mkdir -p "$3/.osc" && printf 'old\n' >"$3/vermilion-9.9.8-source.tar.g
 status) [ -f "$STUB/same" ] || echo 'M    vermilion.spec' ;;
 commit) ls >"$STUB/committed" ;;
 results)
+  # As osc 1.x: names of columns with commas between them, and every answer in quotes.
+  [ "$3 $4" = '--format repository,arch,state,dirty,code' ] || exit 2
   # The first answer comes before the builds have begun.
-  if [ ! -f "$STUB/asked" ]; then touch "$STUB/asked"; echo 'Debian_13|x86_64|building|False|building'; exit 0; fi
-  echo 'openSUSE_Tumbleweed|x86_64|published|False|succeeded'
-  if [ -f "$STUB/obs-fails" ]; then echo 'Debian_13|x86_64|published|False|failed'
-  else echo 'Debian_13|x86_64|published|False|succeeded'; fi ;;
+  if [ ! -f "$STUB/asked" ]; then touch "$STUB/asked"; echo '"Debian_13","x86_64","building","False","building"'; exit 0; fi
+  echo '"openSUSE_Tumbleweed","x86_64","published","False","succeeded"'
+  if [ -f "$STUB/obs-fails" ]; then echo '"Debian_13","x86_64","published","False","failed"'
+  else echo '"Debian_13","x86_64","published","False","succeeded"'; fi ;;
 esac
 EOF
 chmod +x "$tmp/bin"/*
@@ -128,13 +130,14 @@ expect 'a dry run sends nothing' "$? $(calls)" "0 copr-cli whoami,osc api,rpmbui
 upload "$tmp/out"
 expect 'the first upload: exit 0' "$?" 0
 expect 'the first upload makes both projects and waits' "$(calls)" \
-  "copr-cli whoami,osc api,rpmbuild -bs,copr-cli list,copr-cli create,copr-cli build,osc meta,osc meta,osc checkout,osc addremove,osc status,osc commit,copr-cli watch-build,osc results,osc results,"
+  "copr-cli whoami,osc api,rpmbuild -bs,copr-cli list,copr-cli create,copr-cli build,osc meta,osc meta,osc meta,osc checkout,osc addremove,osc status,osc commit,copr-cli watch-build,osc results,osc results,"
 expect "the Open Build Service's files: this version's, without the PKGBUILD" \
   "$(tr '\n' ' ' <"$STUB/committed")" "$(CDPATH='' cd "$tmp/out" && ls | grep -v PKGBUILD | tr '\n' ' ')"
 if command -v xmllint >/dev/null 2>&1; then
   xmllint --noout "$STUB/prj.xml" "$STUB/pkg.xml"
   expect 'the descriptions are XML' "$?" 0
 fi
+expect 'the project says which of two packages it takes' "$(cat "$STUB/prjconf.xml")" 'Prefer: libjpeg62-turbo-dev'
 expect 'the project builds for three systems' "$(grep -c '<repository name=' "$STUB/prj.xml")" 3
 upload "$tmp/out" copr
 expect 'the next upload changes the project that is there' "$? $(calls)" \
