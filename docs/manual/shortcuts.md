@@ -20,6 +20,7 @@
 | Ctrl+A | Select All |
 | Alt+Up, Alt+Down | Move Line Up, Move Line Down |
 | Ctrl+Enter | Insert Page Break |
+| Ctrl+Space | List the words that complete the one before the cursor |
 | Ctrl+F | Find… |
 | F3 | Find Next |
 | Shift+F3 | Find Previous |
@@ -31,6 +32,7 @@
 | Ctrl+D | Tools → Compare with Disk |
 | Ctrl+Shift+D | Tools → Rearview Diff: compare with the last tab |
 | Alt+T, then B | Tools → Compare with Clipboard |
+| Alt+T, then T | Tools → Statistics |
 | F7 | Tools → Next Misspelt Word, while the document is checked for spelling |
 | Shift+F7 | Tools → Previous Misspelt Word, while the document is checked for spelling |
 | Ctrl+Comma | Tools → Settings… |

@@ -7,7 +7,8 @@ system. The dialog chooses the printer or, as Print to File, a PDF file; besides
 orientation, the range of pages, the number of copies, printing on both sides, and, under Selection, only the text
 that was selected.
 
-- The status bar reports the end of a print together with its number of pages. Vermilion remains usable meanwhile,
+- The status bar reports the end of a print together with its number of pages, in which a page printed twice counts
+  twice, or "No page was printed" when the text has none of the pages you asked for. Vermilion remains usable meanwhile,
   and whatever you type during a print changes nothing on the paper.
 - Closing the window while pages are still on their way first completes the print and closes the window afterwards;
   closing it a second time abandons the print immediately.

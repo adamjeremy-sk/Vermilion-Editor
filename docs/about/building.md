@@ -20,6 +20,7 @@ Besides the unit and display tests, `ctest` runs the repository checks, each a s
 | `PpaFiles.Scripts` | That the package's scripts change only their own entry in apt's list of sources |
 | `TestResource.RegisteredInOnePlace`, `RunTests.Rules` | That the test programs register their resources once, and the rules of `tools/run_tests.sh` |
 | `Workflows.PinnedActions` | That every GitHub action is pinned to a commit |
+| `Workflows.ChangesCode` | Which pull requests change only documents or the website, for which GitHub builds nothing |
 | `InstallScript.Home`, `PpaUpload.DryRun` | The `.tar.gz` installer in a home folder of its own, and the three source packages |
 | `Packages.Upload` | The recipes for the packages of other systems, and their upload with stand-ins for the build services |
 | `ReleaseVersion.Edit`, `Release.Flow` | The version step of a release, and the whole release script against a throw-away repository with stand-ins for GitHub and Launchpad |

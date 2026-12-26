@@ -18,7 +18,8 @@
   afterwards, which keeps enormous files responsive.
 - A file larger than 100 MB (Large file limit, a setting; see [Settings](settings.md)) can take several times its size
   in memory, so Vermilion asks "Open Anyway" or "Cancel" before it reads such a file at all, and Cancel leaves it
-  unread.
+  unread. Lines need memory too, however short they are, so a smaller file with millions of them asks once it is
+  checked, and the question names their number and the memory, for example "“name” has 5,000,000 lines."
 - Only regular files open: a folder, a named pipe, a device or a missing path is refused with a message, from File →
   Open… just as from the command line or Open Recent. So are files whose size the system does not know, such as
   `/proc/version`.
@@ -67,15 +68,20 @@
   to a file that is open in another tab, also through a link or another name of that file, Vermilion refuses and says
   so.
 - The status bar displays "Saving “name”…" and then "Saved “name”.". You can continue typing meanwhile: the save
-  writes the text as it was when you pressed Ctrl+S, and what you typed since is an unsaved modification.
+  writes the text as it was when you pressed Ctrl+S, and what you typed since is an unsaved modification. Ctrl+S pressed
+  again during a save saves once more when that one ends.
 - Vermilion writes exactly what you see: a file without a line break at its end does not acquire one, and a byte-order
   mark is kept. The text goes into a new file beside the original, which then replaces it, so an unsuccessful save
-  leaves the previous file intact. A symbolic link stays a link, and the file it points to is the one replaced. The
+  leaves the previous file intact. A symbolic link stays a link, and the file it points to is the one replaced; when
+  the link has pointed to another file since you opened it, or another user placed it in a shared folder such as `/tmp`,
+  Vermilion refuses to save, names the file it leads to now, and leaves Save As… to you. The
   new file has the owner, the group, the permissions, the access list and the extended attributes of the old one.
 - Where that is impossible, Vermilion writes into the existing file: a file with several names (hard links), so that
   all of them keep the same contents, a file whose owner or group you cannot give to a new one, and a file in a folder
-  that takes no new files. It first makes a recovery copy of your text, and if the save fails halfway it puts the
-  previous contents back.
+  that takes no new files. It first verifies that the disk has sufficient space and makes a recovery copy of your text,
+  and if the save fails halfway it puts the previous contents back. When even that fails, a message says that the file
+  on the disk is incomplete, Save As opens immediately so that your text reaches another place, and a bar above the
+  text offers Save Again, Save As and Show diff until it has.
 - Vermilion then reads the file back to verify it, and a bar above the text appears if it does not hold what you saved
   (see [Files changed on disk](files-changed-on-disk.md)).
 - If the file changed on disk since you opened it or last saved it, Vermilion asks "Save Anyway" or "Cancel", and Save

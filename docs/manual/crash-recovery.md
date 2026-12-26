@@ -15,7 +15,7 @@ a terminated process never costs you your text.
   whenever you quit normally.
 - If a copy cannot be written (the disk is full, the folder is unusable), the status bar reports "Could not write a
   recovery copy." once, and "Recovery copies are working again." as soon as every modified document has its copy
-  again.
+  again; the message disappears by itself when no document needs one any longer.
 
 ## Where the copies are kept
 - The copies reside in your state folder, under `~/.local/state/vermilion/recovery/light/` (or under `$XDG_STATE_HOME`
@@ -45,6 +45,8 @@ a terminated process never costs you your text.
 - **Recover All** appears when two or more copies are waiting, and recovers every readable copy, in order, without
   additional questions.
 - A copy that cannot be read is called damaged, and for it the only alternatives are Discard and Decide Later.
+- When two Vermilions start simultaneously, both ask, and a copy that one of them has recovered or deleted meanwhile is
+  passed over by the other, which says so.
 - When the last question is answered and some copies were kept, the status bar indicates the number of copies that
   remain.
 - When On start in Settings is Reopen last tabs, the tabs of the previous quit open after the last question (see [The

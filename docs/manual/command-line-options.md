@@ -16,11 +16,12 @@ For every name that does not exist, the terminal asks `'name' does not exist. Cr
 Enter creates an empty file and opens it, n or no skips the name, and any other answer repeats the question. The
 command itself asks, before it passes anything to the editor, so an editor that is already running remains usable, and
 Ctrl+C ends only that command. When no name is left to open, the command ends without opening a window. Where the name
-is a link whose file has gone, that file is created.
+is a link whose file has gone, the question names that file, and yes creates it. A file that somebody else creates while
+the question is open is simply opened.
 
 When there is no terminal to ask (the command was started from a launcher or in the background, or its input or output
-is redirected), nothing is created, and the status bar reports "name does not exist". Nothing is asked without a
-display either, because no window can open there.
+is redirected), nothing is created, and the status bar reports "name does not exist". Where no window can open, because
+no editor is running in your session and no display answers, the command says so and creates nothing.
 
 A name whose directory does not exist cannot be created: the terminal reports "Could not create name" and gives the
 reason, and the command ends with exit status 1 when no other name is left. A name on a network share that does not answer within half a second is not asked about
@@ -31,7 +32,8 @@ A folder ("name is a directory, not a file"), a device or any other entry that i
 that is not on this computer, are not opened; the reason appears in the terminal and, once every other file is
 finished, in the status bar.
 In the terminal, a control character within a name appears as a backslash code, such as `\u001b` for Escape, so that
-a file name cannot send commands to the terminal.
+a file name cannot send commands to the terminal, and so does a character that reverses the direction of writing. A name
+of more than 200 characters loses its middle.
 
 ## Comparing two files
 `vermilion --diff FILE1 FILE2` displays FILE1 beside FILE2 in the Compare window (see [Comparing

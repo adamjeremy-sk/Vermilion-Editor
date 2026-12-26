@@ -47,7 +47,8 @@ such as a library together with the package that provides it, and installs nothi
 means no and `install.sh --make-default` answers yes immediately (see [Command-line options](command-line-options.md)).
 It also warns when the package `vermilion` is installed simultaneously, and when `~/.local/bin` is missing from your
 PATH, which Ubuntu adds automatically at your next login; since this folder delivers no updates, a newer version is
-installed the same way, over the previous one.
+installed the same way, over the previous one. When something of your own already stands where one of Vermilion's files
+belongs, such as a script named `~/.local/bin/vermilion`, the script names it and installs nothing.
 
 ## Removing Vermilion
 On Ubuntu, `sudo apt remove vermilion` removes the package, and `sudo apt purge vermilion` additionally removes the PPA
