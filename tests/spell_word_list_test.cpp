@@ -187,20 +187,43 @@ TEST_F(SpellWordListFile, AListThatCannotBeReadIsNotWritten) {
 TEST_F(SpellWordListFile, AddMakesTheFolderAndTheFile) {
     ASSERT_TRUE(add_to_word_list(path_, "Vermilion").is_ok());
     ASSERT_TRUE(add_to_word_list(path_, "Enchant").is_ok());
-    EXPECT_EQ(text(path_), "Enchant\nVermilion\n");
+    EXPECT_EQ(text(path_), "Vermilion\nEnchant\n");
 }
 
 TEST_F(SpellWordListFile, AddKeepsWhatAnotherProgramWrote) {
     ASSERT_TRUE(add_to_word_list(path_, "mango").is_ok());
     put(path_, "mango\nzebra\n"); // the other program's add, after this one read the list
     ASSERT_TRUE(add_to_word_list(path_, "apple").is_ok());
-    EXPECT_EQ(text(path_), "apple\nmango\nzebra\n");
+    EXPECT_EQ(text(path_), "mango\nzebra\napple\n");
 }
 
 TEST_F(SpellWordListFile, AWordTheListHoldsWritesNothing) {
     put(path_, "b\na\n");
     ASSERT_TRUE(add_to_word_list(path_, "a").is_ok());
     EXPECT_EQ(text(path_), "b\na\n");
+}
+
+// RESILIENCE-2: every line that was no single word went when a word was added.
+TEST_F(SpellWordListFile, AddLeavesEveryOtherLineAsItIs) {
+    const std::string own = "zebra\n# names of the team:\nAnna Berg\n\n  mango";
+    put(path_, own);
+    ASSERT_TRUE(add_to_word_list(path_, "apple").is_ok());
+    EXPECT_EQ(text(path_), own + "\napple\n");
+    put(path_, "\xEF\xBB\xBFone\r\ntwo\r\n");
+    ASSERT_TRUE(add_to_word_list(path_, "three").is_ok());
+    EXPECT_EQ(text(path_), "\xEF\xBB\xBFone\r\ntwo\r\nthree\r\n");
+}
+
+TEST_F(SpellWordListFile, AListInAnotherEncodingIsLeftAsItIs) {
+    for (const std::string& own :
+         {std::string("M\xFCller\nmango\n"), std::string("\xFF\xFEm\0a\0\n\0", 8)}) {
+        put(path_, own);
+        const auto refused = add_to_word_list(path_, "apple");
+        ASSERT_FALSE(refused.is_ok());
+        EXPECT_EQ(refused.error().message,
+                  "Could not add apple to " + path_ + ": the word list is not UTF-8 text");
+        EXPECT_EQ(text(path_), own);
+    }
 }
 
 TEST_F(SpellWordListFile, ANonWordIsRefused) {
@@ -235,7 +258,7 @@ TEST_F(SpellWordListFile, ALinkIsFollowedAndKept) {
     EXPECT_EQ(list.value().words(), (Words{"zebra"}));
     ASSERT_TRUE(add_to_word_list(path_, "apple").is_ok());
     EXPECT_TRUE(fs::is_symlink(path_));
-    EXPECT_EQ(text(target), "apple\nzebra\n");
+    EXPECT_EQ(text(target), "zebra\napple\n");
 }
 
 TEST_F(SpellWordListFile, ALinkToNothingIsAnEmptyListThatAddFills) {

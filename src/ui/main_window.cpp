@@ -153,7 +153,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                         }
                         return page->text();
                     },
-                    [this](const std::string& message) { status_.show_message(message, true); }}),
+                    [this](const std::string& message) { status_.show_message(message, true); },
+                    [this](const std::string& message) { status_.end_message(message); }}),
       recent_menu_(recent_section) {
     gtk_widget_add_css_class(GTK_WIDGET(window_), "vm-main");
     gtk_window_set_title(window_, shown_name());

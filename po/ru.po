@@ -550,6 +550,11 @@ msgstr "{number} МБ"
 
 #: src/core/external_messages.cpp
 #, python-brace-format
+msgid "{number} GB"
+msgstr "{number} ГБ"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
 msgid "“{title}” is busy. Try Reload from Disk again in a moment."
 msgstr "«{title}» сейчас занят. Попробуйте «Загрузить с диска заново» чуть позже."
 
@@ -651,6 +656,11 @@ msgstr "нет"
 
 #: src/core/open_arguments.cpp
 #, python-brace-format
+msgid "'{file}' leads to '{target}', which does not exist. Create it? (Y/n)"
+msgstr "«{file}» ведёт к «{target}», которого не существует. Создать? (Д/н)"
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
 msgid "'{file}' does not exist. Create it? (Y/n)"
 msgstr "«{file}» не существует. Создать? (Д/н)"
 
@@ -694,6 +704,19 @@ msgstr[2] "В «{title}» есть строка из {count} символов."
 #: src/core/open_messages.cpp
 msgid "Lines this long can make the editor slow or stop responding."
 msgstr "Из-за таких длинных строк редактор может работать медленно или перестать отвечать."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” has {count} line."
+msgid_plural "“{title}” has {count} lines."
+msgstr[0] "В «{title}» {count} строка."
+msgstr[1] "В «{title}» {count} строки."
+msgstr[2] "В «{title}» {count} строк."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
+msgstr "Столько строк, даже коротких, займут в памяти около {size} и могут замедлить редактор."
 
 #: src/core/open_messages.cpp
 #, python-brace-format
@@ -1408,6 +1431,10 @@ msgstr "Не удалось добавить {word} в {path}: {reason}"
 msgid "not a word"
 msgstr "это не слово"
 
+#: src/core/spell_word_list.cpp
+msgid "the word list is not UTF-8 text"
+msgstr "список слов не в кодировке UTF-8"
+
 #: src/core/spell_word_list.h
 msgid "the word list is larger than 1 MB"
 msgstr "список слов больше 1 МБ"
@@ -1448,6 +1475,10 @@ msgstr "Документ изменился или был занят, поэто
 #: src/ui/diff_launcher.h
 msgid "Every place is decided."
 msgstr "Все места решены."
+
+#: src/ui/diff_launcher.h
+msgid "Places are still open, but the file has changed since. Merge again to see them."
+msgstr "Есть нерешённые места, но файл с тех пор изменился. Объедините ещё раз, чтобы их увидеть."
 
 #: src/ui/diff_launcher.h
 msgid "The last choice was taken back."
@@ -1918,6 +1949,10 @@ msgstr "Копии для восстановления снова работаю
 #: src/ui/recovery_prompt.cpp
 msgid "Delete"
 msgstr "Удалить"
+
+#: src/ui/recovery_prompt.cpp
+msgid "That recovery copy is gone: another window has recovered or deleted it."
+msgstr "Этой копии для восстановления больше нет: её восстановило или удалило другое окно."
 
 #: src/ui/replace_window.cpp
 msgid "Re_place with:"
@@ -2429,25 +2464,6 @@ msgstr "Преобразовать в"
 #~ msgstr[2] "{count} строк"
 
 #, python-brace-format
-#~ msgid "{number} GB"
-#~ msgstr "{number} ГБ"
-
-#, python-brace-format
-#~ msgid "'{file}' leads to '{target}', which does not exist. Create it? (Y/n)"
-#~ msgstr "«{file}» ведёт к «{target}», которого не существует. Создать? (Д/н)"
-
-#, python-brace-format
-#~ msgid "“{title}” has {count} line."
-#~ msgid_plural "“{title}” has {count} lines."
-#~ msgstr[0] "В «{title}» {count} строка."
-#~ msgstr[1] "В «{title}» {count} строки."
-#~ msgstr[2] "В «{title}» {count} строк."
-
-#, python-brace-format
-#~ msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
-#~ msgstr "Столько строк, даже коротких, займут в памяти около {size} и могут замедлить редактор."
-
-#, python-brace-format
 #~ msgid "No page was printed: “{title}” has none of the pages asked for."
 #~ msgstr "Ничего не напечатано: в «{title}» нет запрошенных страниц."
 
@@ -2460,18 +2476,9 @@ msgstr "Преобразовать в"
 #~ msgid "The number behind \\x is not one of a character."
 #~ msgstr "Число после \\x не соответствует никакому символу."
 
-#~ msgid "the word list is not UTF-8 text"
-#~ msgstr "список слов не в кодировке UTF-8"
-
 #, python-brace-format
 #~ msgid "{program} cannot open a window: no display answers."
 #~ msgstr "{program} не может открыть окно: ни один дисплей не отвечает."
-
-#~ msgid "Places are still open, but the file has changed since. Merge again to see them."
-#~ msgstr "Есть нерешённые места, но файл с тех пор изменился. Объедините ещё раз, чтобы их увидеть."
-
-#~ msgid "That recovery copy is gone: another window has recovered or deleted it."
-#~ msgstr "Этой копии для восстановления больше нет: её восстановило или удалило другое окно."
 
 #~ msgid "_Word count in the status bar"
 #~ msgstr "_Число слов в строке состояния"

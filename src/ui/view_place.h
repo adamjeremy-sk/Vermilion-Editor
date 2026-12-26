@@ -68,4 +68,9 @@ private:
     gtkx::AsyncGuard<ViewPlace> guard_{this}; // last member: it goes first
 };
 
+// Brings the cursor into view, some way from the edges, after a command moved it: the one way for
+// Find, Replace, the next misspelt word, a merge and the edits by command. ViewPlace and typewriter
+// scrolling follow the cursor themselves and have the last word where they are on.
+void show_cursor(GtkTextView* view);
+
 } // namespace vermilion::ui

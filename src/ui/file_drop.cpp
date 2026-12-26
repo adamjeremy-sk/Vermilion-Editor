@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "core/open_messages.h"
+#include "core/shown_name.h"
 #include "core/translate.h"
 #include "ui/gtkx/string.h"
 
@@ -83,7 +84,7 @@ bool FileDrop::take(const GValue* value) {
         if (!path.empty()) {
             paths.push_back(std::move(path));
         } else if (elsewhere.empty()) {
-            elsewhere = gtkx::take_string(g_file_get_parse_name(file));
+            elsewhere = shown_name(gtkx::take_string(g_file_get_parse_name(file)));
         } else {
             ++others;
         }

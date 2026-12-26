@@ -182,4 +182,9 @@ void ViewPlace::hold() {
     moving_ = false;
 }
 
+void show_cursor(GtkTextView* view) {
+    GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
+    gtk_text_view_scroll_to_mark(view, gtk_text_buffer_get_insert(buffer), 0.1, FALSE, 0.0, 0.0);
+}
+
 } // namespace vermilion::ui

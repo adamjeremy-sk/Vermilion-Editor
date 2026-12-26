@@ -524,6 +524,11 @@ msgstr ""
 
 #: src/core/external_messages.cpp
 #, python-brace-format
+msgid "{number} GB"
+msgstr ""
+
+#: src/core/external_messages.cpp
+#, python-brace-format
 msgid "“{title}” is busy. Try Reload from Disk again in a moment."
 msgstr ""
 
@@ -625,6 +630,11 @@ msgstr ""
 
 #: src/core/open_arguments.cpp
 #, python-brace-format
+msgid "'{file}' leads to '{target}', which does not exist. Create it? (Y/n)"
+msgstr ""
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
 msgid "'{file}' does not exist. Create it? (Y/n)"
 msgstr ""
 
@@ -666,6 +676,18 @@ msgstr[1] ""
 
 #: src/core/open_messages.cpp
 msgid "Lines this long can make the editor slow or stop responding."
+msgstr ""
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” has {count} line."
+msgid_plural "“{title}” has {count} lines."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
 msgstr ""
 
 #: src/core/open_messages.cpp
@@ -1365,6 +1387,10 @@ msgstr ""
 msgid "not a word"
 msgstr ""
 
+#: src/core/spell_word_list.cpp
+msgid "the word list is not UTF-8 text"
+msgstr ""
+
 #: src/core/spell_word_list.h
 msgid "the word list is larger than 1 MB"
 msgstr ""
@@ -1404,6 +1430,10 @@ msgstr ""
 
 #: src/ui/diff_launcher.h
 msgid "Every place is decided."
+msgstr ""
+
+#: src/ui/diff_launcher.h
+msgid "Places are still open, but the file has changed since. Merge again to see them."
 msgstr ""
 
 #: src/ui/diff_launcher.h
@@ -1872,6 +1902,10 @@ msgstr ""
 
 #: src/ui/recovery_prompt.cpp
 msgid "Delete"
+msgstr ""
+
+#: src/ui/recovery_prompt.cpp
+msgid "That recovery copy is gone: another window has recovered or deleted it."
 msgstr ""
 
 #: src/ui/replace_window.cpp

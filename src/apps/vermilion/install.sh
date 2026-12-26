@@ -26,10 +26,19 @@ case $HOME in
     exit 1
     ;;
 esac
+# The list of what was installed has one path on each line.
+case ${XDG_DATA_HOME:-} in
+  *$'\n'*)
+    printf 'install.sh needs an XDG_DATA_HOME without a line break.\n' >&2
+    exit 1
+    ;;
+esac
 bin_dir=$(plain "$HOME/.local/bin")
 data_dir=$(folder_of "${XDG_DATA_HOME:-}" "$HOME/.local/share")
 keep_dir="$data_dir/vermilion"
 list="$keep_dir/installed-files"
+# The list of an earlier install without XDG_DATA_HOME: the program itself goes to the same place.
+usual_list="$HOME/.local/share/vermilion/installed-files"
 settings_dir=$(folder_of "${XDG_CONFIG_HOME:-}" "$HOME/.config")/vermilion
 here=$(cd "$(dirname "$0")" && pwd -P) || exit 1
 
@@ -63,6 +72,7 @@ package_for() {
     libgtksourceview-5.so.0) printf 'libgtksourceview-5-0' ;;
     libgraphene-1.0.so.0) printf 'libgraphene-1.0-0' ;;
     libenchant-2.so.2) printf 'libenchant-2-2' ;;
+    libpcre2-8.so.0) printf 'libpcre2-8-0' ;;
     libpango-1.0.so.0) printf 'libpango-1.0-0' ;;
     libglib-2.0.so.0|libgobject-2.0.so.0|libgio-2.0.so.0) printf 'libglib2.0-0t64' ;;
     'libstdc++.so.6') printf 'libstdc++6' ;;
@@ -87,7 +97,8 @@ missing_glibc() {
 # Keeps the version when the program runs; otherwise prints what is missing and returns 1.
 check() {
   local output status
-  output=$("$here/bin/vermilion" --version 2>&1)
+  # What the loader or a library has to say comes on standard error and is no failure.
+  output=$("$here/bin/vermilion" --version 2>/dev/null)
   status=$?
   if [ "$status" -eq 0 ]; then
     case $output in
@@ -97,6 +108,7 @@ check() {
         ;;
     esac
   fi
+  output=$("$here/bin/vermilion" --version 2>&1)
   printf 'Vermilion cannot run on this system:\n' >&2
   local libraries packages library package known
   libraries=$(missing_libraries "$output")
@@ -128,12 +140,9 @@ check() {
 }
 
 # Copies the source to a new file beside the destination, with its mode, then renames it over the
-# destination: a rename never fails with "Text file busy". What a first install finds in the way
-# waits until the end in the folder `before`, under its number in the list `kept`. The global `copied`
-# gets each destination, one absolute path per line, just before the new file is there.
+# destination: a rename never fails with "Text file busy". The global `copied` gets each destination,
+# one absolute path per line, just before the new file is there.
 copied=''
-before=''
-kept=()
 new='' # the file that is being written
 copy_file() {
   local source=$1 destination=$2 mode=644
@@ -141,12 +150,8 @@ copy_file() {
     mode=755
   fi
   mkdir -p "$(dirname "$destination")" || return 1
-  if [ -d "$destination" ]; then
-    printf '%s is a folder, where a file of Vermilion belongs.\n' "$destination" >&2
-    return 1
-  fi
   new=$(mktemp "$destination.XXXXXX") || return 1
-  if cp "$source" "$new" && chmod "$mode" "$new" && keep "$destination"; then
+  if cp "$source" "$new" && chmod "$mode" "$new"; then
     copied="$copied$destination
 "
     mv -fT "$new" "$destination" && return 0
@@ -155,25 +160,15 @@ copy_file() {
   return 1
 }
 
-keep() {
-  if [ "$first" = no ] || { [ ! -e "$1" ] && [ ! -L "$1" ]; }; then
-    return 0
-  fi
-  if [ -z "$before" ]; then
-    before=$(mktemp -d "$keep_dir/before.XXXXXX") || return 1
-  fi
-  kept+=("$1") # before the move: an interrupted one is put back too
-  mv -T "$1" "$before/$((${#kept[@]} - 1))"
-}
-
-# After a copy that failed: a first install takes its files away again and puts back what was there.
+# After a copy that failed: a first install takes its files away again. One over an earlier install,
+# its list here or in the usual place, keeps what it has copied: the program was there before.
 # Over an older one the files stay, and the list names the new ones too, for --uninstall.
 undo_copy() {
   trap '' INT TERM HUP # a second run would take away what the first has put back
-  local path number
+  local path
   [ -z "$new" ] || rm -f "$new"
   if [ "$first" = no ]; then
-    { cat "$list" && printf '%s' "$copied"; } | LC_ALL=C sort -u >"$list.new" \
+    { cat "$list" 2>/dev/null; printf '%s' "$copied"; } | LC_ALL=C sort -u >"$list.new" \
       && mv -f "$list.new" "$list"
     printf 'The new version was not copied completely. Run install.sh again.\n' >&2
     return
@@ -182,28 +177,56 @@ undo_copy() {
     [ -n "$path" ] && rm -f "$path"
   done <<<"$copied"
   rm -f "$list.new"
-  for number in "${!kept[@]}"; do
-    if [ -e "$before/$number" ] || [ -L "$before/$number" ]; then
-      mv -fT "$before/$number" "${kept[number]}"
-    fi
-  done
-  [ -z "$before" ] || rmdir "$before"
   rmdir "$keep_dir" 2>/dev/null
   printf 'Nothing was installed.\n' >&2
 }
 
-# Copies every file under here/bin and here/share, and the script itself to keep_dir.
-copy_files() {
-  local source name
+# The files to install, each ended by a NUL: the source, then its destination.
+files() {
+  local source
   for source in "$here"/bin/*; do
     [ -e "$source" ] || continue
-    name=${source##*/}
-    copy_file "$source" "$bin_dir/$name" || return 1
+    printf '%s\0%s\0' "$source" "$bin_dir/${source##*/}"
   done
-  while IFS= read -r source; do
-    copy_file "$source" "$data_dir/${source#"$here/share/"}" || return 1
-  done < <(find "$here/share" -type f | LC_ALL=C sort)
-  copy_file "$here/install.sh" "$keep_dir/install.sh"
+  while IFS= read -r -d '' source; do
+    printf '%s\0%s\0' "$source" "$data_dir/${source#"$here/share/"}"
+  done < <(find "$here/share" -type f -print0 | LC_ALL=C sort -z)
+  printf '%s\0%s\0' "$here/install.sh" "$keep_dir/install.sh"
+}
+
+# Names what stands where a file belongs and was not installed by this script, and returns 1 then:
+# it is the person's own, and only they can say what is to become of it.
+nothing_in_the_way() {
+  local source destination found=''
+  while IFS= read -r -d '' source && IFS= read -r -d '' destination; do
+    if [ ! -e "$destination" ] && [ ! -L "$destination" ]; then
+      continue
+    fi
+    if [ ! -d "$destination" ] &&
+      { grep -Fxqs -- "$destination" "$list" || grep -Fxqs -- "$destination" "$usual_list"; }; then
+      continue
+    fi
+    # The same file, left by an install that a loss of power ended.
+    if [ -f "$destination" ] && [ ! -L "$destination" ] && cmp -s "$source" "$destination"; then
+      continue
+    fi
+    found="$found  $destination
+"
+  done < <(files)
+  [ -n "$found" ] || return 0
+  printf 'These are in the way, and were not installed by install.sh:\n%s' "$found" >&2
+  printf 'Move them elsewhere or delete them, then run install.sh again.\n' >&2
+  printf 'If an earlier install put them there, set XDG_DATA_HOME as it was then instead.\n' >&2
+  printf 'Nothing was installed.\n' >&2
+  return 1
+}
+
+# Copies every file under here/bin and here/share, and the script itself to keep_dir.
+copy_files() {
+  local source destination
+  while IFS= read -r -d '' source && IFS= read -r -d '' destination; do
+    copy_file "$source" "$destination" || return 1
+  done < <(files)
 }
 
 # Removes the old list's paths the new install did not write, but only the ones that are ours,
@@ -286,15 +309,17 @@ install() {
     exit 1
   fi
   check || exit 1
+  nothing_in_the_way || exit 1
   first=yes
-  [ ! -f "$list" ] || first=no
+  if [ -f "$list" ] || grep -Fxqs -- "$bin_dir/vermilion" "$usual_list"; then
+    first=no
+  fi
   mkdir -p "$keep_dir" || exit 1
   trap 'undo_copy; exit 130' INT TERM HUP
   if ! copy_files || ! write_list; then
     undo_copy
     exit 1
   fi
-  [ -z "$before" ] || rm -rf "$before"
   trap - INT TERM HUP
   refresh
   warn

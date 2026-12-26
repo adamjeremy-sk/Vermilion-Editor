@@ -80,11 +80,19 @@ TEST(ChangedWords, WhereVeryManyWordsDifferTheyAreNotToldApart) {
         middle_left += "a" + std::to_string(i) + ",";
         middle_right += (i % 2 == 0 ? "a" : "b") + std::to_string(i) + ",";
     }
-    const std::string start(20000, 's');
+    const std::string start(9000, 's');
     const ChangedWords words =
         changed_words(start + ",x" + middle_left + "end", start + ",y" + middle_right + "end");
     ASSERT_EQ(words.left.size(), 1u);
-    EXPECT_EQ(words.left[0].begin, 20001u);
+    EXPECT_EQ(words.left[0].begin, 9001u);
+}
+
+// GTK lays a line out again for every mark in it.
+TEST(ChangedWords, AVeryLongLineGetsNoMarks) {
+    const std::string start(vermilion::kLongestMarked - 3, 's');
+    EXPECT_EQ(changed_words(start + " ab", start + " cd").left.size(), 1u);
+    EXPECT_TRUE(changed_words(start + "s ab", start + "s cd").left.empty());
+    EXPECT_TRUE(changed_words("a " + start, "b " + start + "ss").right.empty());
 }
 
 // The steps are for all the lines of a comparison: hostile ones cannot keep it busy.

@@ -334,8 +334,8 @@ void ExternalChangeController::on_scanned(DocumentId id, bool silent,
         host_.message(reload_failed_message(record->title));
         return;
     }
-    const OpenWarning warning =
-        reload_warning(scanned.scan, long_line_limit_, record->encoding_chosen);
+    const OpenWarning warning = reload_warning(scanned.scan, long_line_limit_,
+                                               record->encoding_chosen, large_file_limit_mb_);
     if (silent) {
         if (!state->quiet) {
             running_.erase(id);
@@ -357,8 +357,7 @@ void ExternalChangeController::on_scanned(DocumentId id, bool silent,
         return;
     }
     if (warning != OpenWarning::None) {
-        const OpenQuestion question =
-            open_question(record->title, warning, scanned.scan.longest_line);
+        const OpenQuestion question = open_question(record->title, warning, scanned.scan);
         running_.erase(id);
         ScanResult scan = scanned.scan;
         host_.ask_reload_anyway(question.message, question.detail,

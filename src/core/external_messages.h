@@ -132,6 +132,8 @@ std::string dont_ask_again_label();
 // A size in megabytes (1 MB here is 1048576 bytes) with one decimal, rounded to the nearest tenth:
 // 0 gives "0.0 MB", 1572864 gives "1.5 MB", 10485761 gives "10.0 MB".
 std::string size_in_megabytes(std::uint64_t bytes);
+// An amount of memory, roughly: "880 MB", "1.7 GB".
+std::string memory_size(std::uint64_t bytes);
 
 // Status lines of File > Reload from Disk:
 // busy:    "\u201cT\u201d is busy. Try Reload from Disk again in a moment."

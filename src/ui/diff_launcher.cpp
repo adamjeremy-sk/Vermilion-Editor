@@ -203,6 +203,12 @@ void DiffLauncher::take_sides() {
         release_read();
         return;
     }
+    if (current_.left_label_now) {
+        current_.left_label = current_.left_label_now();
+    }
+    if (current_.right_label_now) {
+        current_.right_label = current_.right_label_now();
+    }
     const std::string time = clock_();
     view.set_titles(diff_title(current_.left_label, time), diff_title(current_.right_label, time));
     if (!again_) {
@@ -246,7 +252,8 @@ void DiffLauncher::on_report(DiffReport report) {
     const bool place = std::any_of(report.layout.changes.begin(), report.layout.changes.end(),
                                    [](const DiffChange& c) { return c.place != kNoPlace; });
     if (message.empty() && again.had_place && !place) {
-        message = std::string(tr(kDiffAllDecidedMessage));
+        const bool open = current_.target.places_open && current_.target.places_open();
+        message = std::string(tr(open ? kDiffPlacesHiddenMessage : kDiffAllDecidedMessage));
     }
     window_->view().show_again(report, again.right_line, message, [this] { set_busy(false); });
 }

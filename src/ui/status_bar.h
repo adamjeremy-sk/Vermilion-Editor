@@ -46,6 +46,8 @@ public:
     // until the next one, and comes back once when that has gone: a start with a file says "Opened"
     // right after it has said that the settings could not be read.
     void show_message(const std::string& message, bool lasting = false);
+    // Takes a lasting message away that is true no more; another one stays.
+    void end_message(const std::string& message);
     static constexpr unsigned kMessageMs = 20000;
     void set_message_ms(unsigned ms) { message_ms_ = ms; } // for the tests
 

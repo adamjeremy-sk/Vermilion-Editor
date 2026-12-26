@@ -44,6 +44,10 @@ public:
     // Finished.
     void answer(const std::optional<std::string_view>& line);
 
+    // The current file is there by now (made by another program, or as the end of a link that was
+    // answered before it): in the Prompt state it counts as created, without a question.
+    void found();
+
     // The outcome of creating the current file in the Create state; ignored in any other state.
     // Records it and moves on to the next file.
     void created(bool ok);

@@ -528,6 +528,11 @@ msgstr "{number} MB"
 
 #: src/core/external_messages.cpp
 #, python-brace-format
+msgid "{number} GB"
+msgstr "{number} GB"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
 msgid "“{title}” is busy. Try Reload from Disk again in a moment."
 msgstr "“{title}” sedang sibuk. Coba lagi Muat Ulang dari Diska sebentar lagi."
 
@@ -629,6 +634,11 @@ msgstr "tidak"
 
 #: src/core/open_arguments.cpp
 #, python-brace-format
+msgid "'{file}' leads to '{target}', which does not exist. Create it? (Y/n)"
+msgstr "“{file}” mengarah ke “{target}”, yang tidak ada. Buat berkas ini? (Y/t)"
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
 msgid "'{file}' does not exist. Create it? (Y/n)"
 msgstr "“{file}” tidak ada. Buat berkas ini? (Y/t)"
 
@@ -670,6 +680,17 @@ msgstr[0] "“{title}” memiliki baris sepanjang {count} karakter."
 #: src/core/open_messages.cpp
 msgid "Lines this long can make the editor slow or stop responding."
 msgstr "Baris sepanjang ini dapat membuat editor lambat atau tidak merespons."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” has {count} line."
+msgid_plural "“{title}” has {count} lines."
+msgstr[0] "“{title}” memiliki {count} baris."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
+msgstr "Baris sebanyak ini memakai sekitar {size} memori, sependek apa pun, dan dapat membuat editor lambat."
 
 #: src/core/open_messages.cpp
 #, python-brace-format
@@ -1356,6 +1377,10 @@ msgstr "Tidak dapat menambahkan {word} ke {path}: {reason}"
 msgid "not a word"
 msgstr "bukan kata"
 
+#: src/core/spell_word_list.cpp
+msgid "the word list is not UTF-8 text"
+msgstr "daftar kata bukan teks UTF-8"
+
 #: src/core/spell_word_list.h
 msgid "the word list is larger than 1 MB"
 msgstr "daftar kata lebih besar dari 1 MB"
@@ -1396,6 +1421,10 @@ msgstr "Dokumen sudah berubah atau sedang sibuk, jadi tidak ada yang dipilih. Do
 #: src/ui/diff_launcher.h
 msgid "Every place is decided."
 msgstr "Semua tempat sudah diputuskan."
+
+#: src/ui/diff_launcher.h
+msgid "Places are still open, but the file has changed since. Merge again to see them."
+msgstr "Masih ada tempat yang belum diputuskan, tetapi berkas telah berubah sejak itu. Gabungkan lagi untuk melihatnya."
 
 #: src/ui/diff_launcher.h
 msgid "The last choice was taken back."
@@ -1862,6 +1891,10 @@ msgstr "Salinan pemulihan berfungsi lagi."
 #: src/ui/recovery_prompt.cpp
 msgid "Delete"
 msgstr "Hapus"
+
+#: src/ui/recovery_prompt.cpp
+msgid "That recovery copy is gone: another window has recovered or deleted it."
+msgstr "Salinan pemulihan itu sudah tidak ada: jendela lain telah memulihkan atau menghapusnya."
 
 #: src/ui/replace_window.cpp
 msgid "Re_place with:"
@@ -2365,23 +2398,6 @@ msgstr "Ubah ke"
 #~ msgstr[0] "{count} baris"
 
 #, python-brace-format
-#~ msgid "{number} GB"
-#~ msgstr "{number} GB"
-
-#, python-brace-format
-#~ msgid "'{file}' leads to '{target}', which does not exist. Create it? (Y/n)"
-#~ msgstr "“{file}” mengarah ke “{target}”, yang tidak ada. Buat berkas ini? (Y/t)"
-
-#, python-brace-format
-#~ msgid "“{title}” has {count} line."
-#~ msgid_plural "“{title}” has {count} lines."
-#~ msgstr[0] "“{title}” memiliki {count} baris."
-
-#, python-brace-format
-#~ msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
-#~ msgstr "Baris sebanyak ini memakai sekitar {size} memori, sependek apa pun, dan dapat membuat editor lambat."
-
-#, python-brace-format
 #~ msgid "No page was printed: “{title}” has none of the pages asked for."
 #~ msgstr "Tidak ada halaman yang dicetak: “{title}” tidak memiliki halaman yang diminta."
 
@@ -2394,18 +2410,9 @@ msgstr "Ubah ke"
 #~ msgid "The number behind \\x is not one of a character."
 #~ msgstr "Angka setelah \\x bukan nomor suatu karakter."
 
-#~ msgid "the word list is not UTF-8 text"
-#~ msgstr "daftar kata bukan teks UTF-8"
-
 #, python-brace-format
 #~ msgid "{program} cannot open a window: no display answers."
 #~ msgstr "{program} tidak dapat membuka jendela: tidak ada tampilan yang menjawab."
-
-#~ msgid "Places are still open, but the file has changed since. Merge again to see them."
-#~ msgstr "Masih ada tempat yang belum diputuskan, tetapi berkas telah berubah sejak itu. Gabungkan lagi untuk melihatnya."
-
-#~ msgid "That recovery copy is gone: another window has recovered or deleted it."
-#~ msgstr "Salinan pemulihan itu sudah tidak ada: jendela lain telah memulihkan atau menghapusnya."
 
 #~ msgid "_Word count in the status bar"
 #~ msgstr "_Jumlah kata di bilah status"

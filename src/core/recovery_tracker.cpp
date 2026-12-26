@@ -205,8 +205,8 @@ std::vector<std::string> RecoveryTracker::copy_ids() const {
 
 RecoveryEffects RecoveryTracker::stop_copies(DocumentId id) {
     schedule_.forget(id);
-    failed_.erase(id);
     RecoveryEffects effects;
+    effects.failure_over = failed_.erase(id) != 0 && failed_.empty();
     auto it = entries_.find(id);
     if (it != entries_.end() && it->second.copy_exists) {
         effects.delete_id = it->second.recovery_id;

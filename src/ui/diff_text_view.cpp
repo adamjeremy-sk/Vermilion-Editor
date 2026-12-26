@@ -8,6 +8,8 @@
 
 #include <cstddef>
 
+#include "ui/kept_by_gtk.h"
+
 G_DECLARE_FINAL_TYPE(VermilionDiffTextView, vermilion_diff_text_view, VERMILION, DIFF_TEXT_VIEW,
                      GtkSourceView)
 
@@ -65,6 +67,7 @@ void snapshot_layer(GtkTextView* view, GtkTextViewLayer layer, GtkSnapshot* snap
 
 static void vermilion_diff_text_view_class_init(VermilionDiffTextViewClass* klass) {
     GTK_TEXT_VIEW_CLASS(klass)->snapshot_layer = snapshot_layer;
+    vermilion::ui::copy_plain_text(GTK_TEXT_VIEW_CLASS(klass));
 }
 
 static void vermilion_diff_text_view_init(VermilionDiffTextView* self) {

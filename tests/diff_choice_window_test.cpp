@@ -85,7 +85,7 @@ protected:
             sides.right.name = std::string(vermilion::kEditorName);
             sides.right.place = std::string(vermilion::kEditorPlace);
             sides.places = places_;
-            sides.places_of = file_;
+            sides.places_of = merged_;
             return sides;
         };
         if (document) {
@@ -105,6 +105,7 @@ protected:
                 }
                 return true;
             };
+            request.target.places_open = [this] { return !places_.empty(); };
             request.target.take_back = [this] {
                 if (before_.empty()) {
                     return false;
@@ -180,6 +181,7 @@ protected:
     std::unique_ptr<DiffLauncher> launcher_;
     std::shared_ptr<const std::string> file_ =
         std::make_shared<const std::string>("1\ntheirs\n3\n4\ntheirs too\n6\nfile only\n");
+    std::shared_ptr<const std::string> merged_ = file_; // the text that the places name
     std::string text_ = "1\nmine\n3\n4\nmine too\n6\n";
     std::vector<DiffPlace> places_;
     std::vector<Step> before_;
@@ -266,6 +268,15 @@ TEST_F(DiffChoiceWindowTest, NextAndPreviousGoToTheOpenPlacesFirst) {
     const std::size_t at = view().current_change();
     press("win.next-change"); // through all of them now
     EXPECT_NE(view().current_change(), at);
+}
+
+// The file changed again during a merge: the places cannot be shown, but they are open (COMPARE-3).
+TEST_F(DiffChoiceWindowTest, PlacesThatCannotBeShownAreNotCalledDecided) {
+    places_ = {{1, 2, 1, 2}, {4, 5, 4, 5}};
+    open();
+    file_ = std::make_shared<const std::string>(*merged_ + "one more\n");
+    press("win.keep-mine");
+    EXPECT_EQ(view().message(), vermilion::ui::kDiffPlacesHiddenMessage);
 }
 
 TEST_F(DiffChoiceWindowTest, ControlZTakesTheLatestChoiceBack) {

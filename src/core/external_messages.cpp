@@ -215,6 +215,18 @@ std::string size_in_megabytes(std::uint64_t bytes) {
                 {{"number", std::to_string(tenths / 10) + point + std::to_string(tenths % 10)}});
 }
 
+std::string memory_size(std::uint64_t bytes) {
+    constexpr std::uint64_t kGigabyte = std::uint64_t{1} << 30;
+    if (bytes < kGigabyte) {
+        const std::uint64_t megabytes = bytes >> 20;
+        return fill(tr("{number} MB"), {{"number", std::to_string((megabytes + 5) / 10 * 10)}});
+    }
+    const std::uint64_t tenths = (bytes * 10 + kGigabyte / 2) / kGigabyte;
+    return fill(tr("{number} GB"),
+                {{"number", std::to_string(tenths / 10) + tr_in("decimal separator", ".") +
+                                std::to_string(tenths % 10)}});
+}
+
 std::string reload_busy_message(const std::string& title) {
     return fill(tr("“{title}” is busy. Try Reload from Disk again in a moment."),
                 {{"title", title}});

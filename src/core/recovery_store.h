@@ -96,6 +96,9 @@ public:
     // The whole copy, checked the same way, with the text after the header.
     Result<RecoveryCopy> read(std::string_view id) const;
 
+    // Whether the copy is there (still): another editor may have taken it over or deleted it.
+    bool exists(std::string_view id) const;
+
     // Deletes the copy's file (never anything the file links to). Success when it is already gone.
     // An error for an invalid id or when the file cannot be deleted.
     Status remove(std::string_view id) const;

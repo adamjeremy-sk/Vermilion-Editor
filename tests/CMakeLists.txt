@@ -308,7 +308,7 @@ gtest_discover_tests(vermilion_font_style_tests)
 add_executable(vermilion_page_look_tests editor_page_look_test.cpp editor_page_edit_test.cpp editor_page_banner_test.cpp
     document_tabs_order_test.cpp document_tabs_opened_test.cpp document_tabs_reopen_test.cpp
     document_tabs_save_test.cpp document_tabs_read_back_test.cpp format_commands_test.cpp document_tabs_spelling_test.cpp
-    editor_page_history_test.cpp status_bar_test.cpp)
+    editor_page_history_test.cpp kept_by_gtk_test.cpp status_bar_test.cpp)
 target_link_libraries(vermilion_page_look_tests PRIVATE
     GTest::gtest_main
     vermilion_editor

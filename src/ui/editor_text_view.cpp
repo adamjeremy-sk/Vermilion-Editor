@@ -6,6 +6,8 @@
 
 #include <algorithm>
 
+#include "ui/kept_by_gtk.h"
+
 G_DECLARE_FINAL_TYPE(VermilionEditorTextView, vermilion_editor_text_view, VERMILION,
                      EDITOR_TEXT_VIEW, GtkSourceView)
 
@@ -152,6 +154,7 @@ void snapshot_layer(GtkTextView* view, GtkTextViewLayer layer, GtkSnapshot* snap
 
 static void vermilion_editor_text_view_class_init(VermilionEditorTextViewClass* klass) {
     GTK_TEXT_VIEW_CLASS(klass)->snapshot_layer = snapshot_layer;
+    vermilion::ui::copy_plain_text(GTK_TEXT_VIEW_CLASS(klass));
 }
 
 static void vermilion_editor_text_view_init(VermilionEditorTextView* self) {

@@ -105,6 +105,18 @@ TEST(StatusBarTest, AMessageGoesAfterAWhile) {
     bar.show_message("saved");
     wait(150);
     EXPECT_EQ(label_with(bar.widget(), "a failure"), nullptr);
+    // One that is true no more goes, shown or not.
+    bar.show_message("a failure", true);
+    bar.end_message("another");
+    EXPECT_NE(label_with(bar.widget(), "a failure"), nullptr);
+    bar.end_message("a failure");
+    EXPECT_EQ(label_with(bar.widget(), "a failure"), nullptr);
+    bar.show_message("a failure", true);
+    bar.show_message("opened");
+    bar.end_message("a failure");
+    EXPECT_NE(label_with(bar.widget(), "opened"), nullptr);
+    wait(150);
+    EXPECT_EQ(label_with(bar.widget(), "a failure"), nullptr);
 }
 
 } // namespace

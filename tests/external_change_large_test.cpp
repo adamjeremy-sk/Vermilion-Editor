@@ -72,7 +72,7 @@ void write_file(const std::string& path, const std::string& text) {
 // Lines of text, at least `bytes` bytes in all.
 std::string text_of_size(std::uint64_t bytes) {
     std::string text;
-    const std::string line = "a line of text\n";
+    const std::string line = "a line of text long enough not to count as one of many lines\n";
     text.reserve(bytes + line.size());
     while (text.size() < bytes) {
         text += line;

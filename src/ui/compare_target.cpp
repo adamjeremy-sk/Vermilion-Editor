@@ -89,6 +89,10 @@ void CompareTarget::join(DiffLauncher::Request& request, std::string file,
     request.target.can_change = [self] { return self->can_change(); };
     request.target.choose = [self](const DiffLauncher::Made& made) { return self->choose(made); };
     request.target.take_back = [self] { return self->take_back(); };
+    request.target.places_open = [self] {
+        const EditorPage* page = self->tabs_.editor(self->id_); // borrowed
+        return page != nullptr && !page->open_places().empty();
+    };
     request.watch = [self, file = std::move(file),
                      other](std::function<void(const std::string&)> changed) {
         auto watch = std::make_shared<CompareWatch>(std::move(changed));

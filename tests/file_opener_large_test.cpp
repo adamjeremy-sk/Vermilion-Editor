@@ -94,7 +94,7 @@ protected:
     // and returns the file's path.
     std::string write_text(const std::string& name, std::size_t bytes) {
         const std::string path = (fs::path(root_) / name).string();
-        const std::string line = "a line of plain text\n";
+        const std::string line = "a line of plain text long enough not to be one of many lines\n";
         std::string text;
         while (text.size() < bytes) {
             text += line;
@@ -173,6 +173,20 @@ TEST_F(FileOpenerQuestionTest, OpenAnywayChecksTheFileAndOpensIt) {
     EXPECT_EQ(opened_, std::vector<std::string>{"big.txt"});
     EXPECT_GT(opener_->check_us(), 0);
     EXPECT_EQ(asked_.size(), std::size_t{1});
+}
+
+// GTK keeps some 160 bytes for each line, so a small file of very many lines asks too (SECURITY-2).
+TEST_F(FileOpenerQuestionTest, ASmallFileOfVeryManyLinesAsksAfterItsCheck) {
+    opener_->set_large_file_limit(1);
+    const std::string path = (fs::path(root_) / "lines.txt").string();
+    std::ofstream(path, std::ios::binary) << std::string(100000, '\n');
+    opener_->open_path(path);
+    ASSERT_TRUE(pump_until([this] { return asked_.size() == 1; }));
+    EXPECT_NE(asked_[0].message.find("has 100,000 lines."), std::string::npos) << asked_[0].message;
+    EXPECT_TRUE(opened_.empty());
+    asked_[0].answer(0);
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    EXPECT_EQ(opened_, std::vector<std::string>{"lines.txt"});
 }
 
 TEST_F(FileOpenerQuestionTest, AFileOfExactlyTheLimitOpensWithoutAQuestion) {

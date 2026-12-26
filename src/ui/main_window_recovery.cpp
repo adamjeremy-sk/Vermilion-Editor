@@ -38,7 +38,8 @@ void MainWindow::offer_recovery() {
                         std::optional<std::int64_t> file_mtime_us) {
         return recovery_.adopt(id, recovery_id, file_mtime_us);
     };
-    host.message = [this](const std::string& message) { status_.show_message(message); };
+    // Lasting: the tabs of the last quit open right after it, and say so.
+    host.message = [this](const std::string& message) { status_.show_message(message, true); };
     host.compare = [this](RecoveryPrompt::Comparison comparison) {
         compare_recovered(std::move(comparison));
     };

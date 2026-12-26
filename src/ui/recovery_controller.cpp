@@ -192,6 +192,9 @@ void RecoveryController::apply(const RecoveryEffects& effects) {
     if (effects.announce_failure) {
         callbacks_.message(tr(kFailedMessage));
     }
+    if (effects.failure_over && callbacks_.message_over) {
+        callbacks_.message_over(tr(kFailedMessage));
+    }
     if (effects.announce_working) {
         callbacks_.message(tr(kWorkingAgainMessage));
     }

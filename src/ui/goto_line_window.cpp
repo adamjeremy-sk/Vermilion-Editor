@@ -11,6 +11,7 @@
 #include <utility>
 
 #include "core/translate.h"
+#include "ui/kept_by_gtk.h"
 #include "ui/line_jump.h"
 
 namespace vermilion::ui {
@@ -133,7 +134,7 @@ void GotoLineWindow::open() {
     refresh_range();
     gtk_window_present(window_);
     gtk_widget_grab_focus(entry_);
-    gtk_editable_select_region(GTK_EDITABLE(entry_), 0, -1);
+    select_entry(entry_, view);
 }
 
 void GotoLineWindow::close() {
@@ -161,7 +162,7 @@ void GotoLineWindow::go() {
     if (result.kind == JumpKind::Invalid) {
         show_status(result.message, true);
         gtk_widget_grab_focus(entry_);
-        gtk_editable_select_region(GTK_EDITABLE(entry_), 0, -1);
+        select_entry(entry_, view);
         return;
     }
     scroll_to_cursor(view);

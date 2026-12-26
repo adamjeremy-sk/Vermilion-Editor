@@ -6,7 +6,9 @@
 
 #include <gtk/gtk.h>
 
+#include <cstdio>
 #include <string>
+#include <string_view>
 
 #include "core/editor_settings.h"
 #include "core/settings_file.h"
@@ -35,6 +37,25 @@ bool has_translations(const char* folder) {
     return found;
 }
 
+// In the locale C every letter beyond ASCII came out as "?" (SYSTEM-2), although the texts were in
+// the language of the settings: GLib changes what it prints into the locale's own characters. A
+// terminal of today reads UTF-8 whatever the locale says. Another charset (Latin-1) is real, and
+// GLib goes on writing it.
+void print_letters_as_they_are() {
+    const char* charset = nullptr; // borrowed
+    if (g_get_charset(&charset) != FALSE || std::string_view(charset) != "ANSI_X3.4-1968") {
+        return;
+    }
+    g_set_print_handler([](const char* text) {
+        std::fputs(text, stdout);
+        std::fflush(stdout);
+    });
+    g_set_printerr_handler([](const char* text) {
+        std::fputs(text, stderr);
+        std::fflush(stderr);
+    });
+}
+
 } // namespace
 
 std::string translations_folder(const std::string& program) {
@@ -57,6 +78,7 @@ void start_language() {
     const std::string program = gtkx::take_string(g_file_read_link("/proc/self/exe", nullptr));
     start_translations(translations_folder(program), load_settings(file).language);
     gtk_disable_setlocale(); // it is done, and GTK's own would undo a part of it
+    print_letters_as_they_are();
 }
 
 } // namespace vermilion::ui

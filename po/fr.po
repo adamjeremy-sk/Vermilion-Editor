@@ -539,6 +539,11 @@ msgstr "{number} Mo"
 
 #: src/core/external_messages.cpp
 #, python-brace-format
+msgid "{number} GB"
+msgstr "{number} Go"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
 msgid "“{title}” is busy. Try Reload from Disk again in a moment."
 msgstr "« {title} » est occupé. Réessayez Recharger depuis le disque dans un moment."
 
@@ -640,6 +645,11 @@ msgstr "non"
 
 #: src/core/open_arguments.cpp
 #, python-brace-format
+msgid "'{file}' leads to '{target}', which does not exist. Create it? (Y/n)"
+msgstr "« {file} » mène à « {target} », qui n’existe pas. Le créer ? (O/n)"
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
 msgid "'{file}' does not exist. Create it? (Y/n)"
 msgstr "« {file} » n’existe pas. Le créer ? (O/n)"
 
@@ -682,6 +692,18 @@ msgstr[1] "« {title} » a une ligne de {count} caractères."
 #: src/core/open_messages.cpp
 msgid "Lines this long can make the editor slow or stop responding."
 msgstr "Des lignes aussi longues peuvent ralentir ou bloquer l’éditeur."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” has {count} line."
+msgid_plural "“{title}” has {count} lines."
+msgstr[0] "« {title} » a {count} ligne."
+msgstr[1] "« {title} » a {count} lignes."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
+msgstr "Autant de lignes prennent environ {size} de mémoire, même courtes, et peuvent ralentir l’éditeur."
 
 #: src/core/open_messages.cpp
 #, python-brace-format
@@ -1382,6 +1404,10 @@ msgstr "Impossible d’ajouter {word} à {path} : {reason}"
 msgid "not a word"
 msgstr "ce n’est pas un mot"
 
+#: src/core/spell_word_list.cpp
+msgid "the word list is not UTF-8 text"
+msgstr "la liste de mots n’est pas du texte UTF-8"
+
 #: src/core/spell_word_list.h
 msgid "the word list is larger than 1 MB"
 msgstr "la liste de mots dépasse 1 Mo"
@@ -1422,6 +1448,10 @@ msgstr "Le document avait changé ou était occupé, rien n’a donc été chois
 #: src/ui/diff_launcher.h
 msgid "Every place is decided."
 msgstr "Tous les endroits sont décidés."
+
+#: src/ui/diff_launcher.h
+msgid "Places are still open, but the file has changed since. Merge again to see them."
+msgstr "Des endroits restent à décider, mais le fichier a changé depuis. Fusionnez à nouveau pour les voir."
 
 #: src/ui/diff_launcher.h
 msgid "The last choice was taken back."
@@ -1890,6 +1920,10 @@ msgstr "Les copies de récupération fonctionnent de nouveau."
 #: src/ui/recovery_prompt.cpp
 msgid "Delete"
 msgstr "Supprimer"
+
+#: src/ui/recovery_prompt.cpp
+msgid "That recovery copy is gone: another window has recovered or deleted it."
+msgstr "Cette copie de récupération n’est plus là : une autre fenêtre l’a récupérée ou supprimée."
 
 #: src/ui/replace_window.cpp
 msgid "Re_place with:"
@@ -2397,24 +2431,6 @@ msgstr "Convertir en"
 #~ msgstr[1] "{count} lignes"
 
 #, python-brace-format
-#~ msgid "{number} GB"
-#~ msgstr "{number} Go"
-
-#, python-brace-format
-#~ msgid "'{file}' leads to '{target}', which does not exist. Create it? (Y/n)"
-#~ msgstr "« {file} » mène à « {target} », qui n’existe pas. Le créer ? (O/n)"
-
-#, python-brace-format
-#~ msgid "“{title}” has {count} line."
-#~ msgid_plural "“{title}” has {count} lines."
-#~ msgstr[0] "« {title} » a {count} ligne."
-#~ msgstr[1] "« {title} » a {count} lignes."
-
-#, python-brace-format
-#~ msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
-#~ msgstr "Autant de lignes prennent environ {size} de mémoire, même courtes, et peuvent ralentir l’éditeur."
-
-#, python-brace-format
 #~ msgid "No page was printed: “{title}” has none of the pages asked for."
 #~ msgstr "Aucune page n’a été imprimée : « {title} » n’a aucune des pages demandées."
 
@@ -2427,18 +2443,9 @@ msgstr "Convertir en"
 #~ msgid "The number behind \\x is not one of a character."
 #~ msgstr "Le nombre après \\x ne correspond à aucun caractère."
 
-#~ msgid "the word list is not UTF-8 text"
-#~ msgstr "la liste de mots n’est pas du texte UTF-8"
-
 #, python-brace-format
 #~ msgid "{program} cannot open a window: no display answers."
 #~ msgstr "{program} ne peut pas ouvrir de fenêtre : aucun affichage ne répond."
-
-#~ msgid "Places are still open, but the file has changed since. Merge again to see them."
-#~ msgstr "Des endroits restent à décider, mais le fichier a changé depuis. Fusionnez à nouveau pour les voir."
-
-#~ msgid "That recovery copy is gone: another window has recovered or deleted it."
-#~ msgstr "Cette copie de récupération n’est plus là : une autre fenêtre l’a récupérée ou supprimée."
 
 #~ msgid "_Word count in the status bar"
 #~ msgstr "Nom_bre de mots dans la barre d’état"

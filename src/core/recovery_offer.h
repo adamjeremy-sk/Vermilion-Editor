@@ -64,6 +64,9 @@ public:
     // finished. The damaged ones among the rest count in kept(). Empty when finished.
     std::vector<RecoveryItem> take_valid();
 
+    // The ids of the damaged copies from the current one on.
+    std::vector<std::string> damaged_ids() const;
+
     // How many copies were put off or skipped as damaged by take_valid().
     std::size_t kept() const { return kept_; }
 

@@ -88,8 +88,16 @@ void BackgroundScope::start(BackgroundPriority priority, std::function<void()> w
     g_task_set_task_data(task, job.release(), free_job); // the task frees the job
     if (priority != BackgroundPriority::Normal) {
         const char* name = priority == BackgroundPriority::Low ? "vermilion-low" : "vermilion-own";
-        GThread* thread = g_thread_new(name, run_own_thread, task); // owns the reference
-        g_thread_unref(thread); // never joined: the thread ends with its job
+        GThread* thread = g_thread_try_new(name, run_own_thread, task, nullptr);
+        if (thread != nullptr) {    // it owns the reference
+            g_thread_unref(thread); // never joined: the thread ends with its job
+            return;
+        }
+        // The person's limit of processes is used up, by this program or by another. A save or the
+        // look at a file is done here, then, and holds the window for as long as it takes.
+        work_of(*static_cast<Job*>(g_task_get_task_data(task)));
+        g_task_return_boolean(task, TRUE);
+        g_object_unref(task);
         return;
     }
     g_task_run_in_thread(task, run_job);

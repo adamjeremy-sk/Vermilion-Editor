@@ -24,6 +24,7 @@
 #include "ui/diff_colours.h"
 #include "ui/diff_text_view.h"
 #include "ui/font_css.h"
+#include "ui/gtkx/object_ptr.h"
 
 namespace {
 
@@ -268,6 +269,25 @@ TEST_F(DiffPaneTest, ClearStopsTheFillAndEmptiesThePane) {
     EXPECT_EQ(buffer_of(pane), empty);
     EXPECT_EQ(gtk_text_buffer_get_char_count(empty), 0);
     EXPECT_TRUE(diff_text_view_paint(pane.view())->runs.empty());
+}
+
+// GtkSourceView keeps every buffer that a view showed (STABILITY-1), so what it keeps is empty.
+TEST_F(DiffPaneTest, ATextThatIsNoLongerShownIsEmptied) {
+    auto pane = std::make_unique<DiffPane>(PaneSide::Left);
+    const auto fill = [&pane](const char* text) {
+        bool done = false;
+        pane->show(text, DiffLayout{}, [&done] { done = true; });
+        run_until(done);
+        GtkTextBuffer* shown = buffer_of(*pane);
+        EXPECT_EQ(text_of(shown), text);
+        return vermilion::gtkx::ObjectPtr<GtkTextBuffer>::ref(shown);
+    };
+    const auto cleared = fill("first");
+    pane->clear();
+    EXPECT_EQ(text_of(cleared.get()), "");
+    const auto closed = fill("second");
+    pane.reset();
+    EXPECT_EQ(text_of(closed.get()), "");
 }
 
 TEST_F(DiffPaneTest, APaneDestroyedDuringAFillCallsNothing) {

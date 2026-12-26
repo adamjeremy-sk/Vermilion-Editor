@@ -153,6 +153,37 @@ TEST(LargeFileLimit, ALimitTooLargeToCountInBytesIsNeverExceeded) {
     EXPECT_TRUE(over_large_file_limit(highest * kMegabyte + 1, highest));
 }
 
+TEST(LargeFileLimit, LinesCountByTheMemoryThatTheyTake) {
+    vermilion::ScanResult scan;
+    scan.size = 5 * kMegabyte;
+    scan.endings.lf = 5 * kMegabyte;
+    EXPECT_EQ(vermilion::memory_needed(scan), 810 * kMegabyte);
+    EXPECT_TRUE(vermilion::needs_much_memory(scan, 100));
+    EXPECT_EQ(vermilion::open_warning(scan, 1000, 100), vermilion::OpenWarning::ManyLines);
+    EXPECT_EQ(vermilion::open_warning(scan, 1000), vermilion::OpenWarning::None);
+    scan.endings.lf = 1000;
+    scan.endings.crlf = 20;
+    scan.endings.cr = 3;
+    EXPECT_EQ(vermilion::line_count(scan), 1023u);
+    EXPECT_FALSE(vermilion::needs_much_memory(scan, 100));
+    scan.size = 200 * kMegabyte; // asked about by its size
+    scan.endings.lf = 200 * kMegabyte;
+    EXPECT_FALSE(vermilion::needs_much_memory(scan, 100));
+}
+
+TEST(LargeFileLimit, TheQuestionAboutManyLinesNamesThemAndTheirMemory) {
+    vermilion::ScanResult scan;
+    scan.size = 12000000;
+    scan.endings.lf = 12000000;
+    const OpenQuestion question =
+        vermilion::open_question("a.log", vermilion::OpenWarning::ManyLines, scan);
+    EXPECT_EQ(question.message, std::string("\u201c"
+                                            "a.log"
+                                            "\u201d has 12,000,000 lines."));
+    EXPECT_EQ(question.detail, std::string("So many lines take about 1.8 GB of memory, however "
+                                           "short they are, and can make the editor slow."));
+}
+
 TEST(LargeFileLimit, TheQuestionGivesTheSizeWithOneDecimal) {
     const OpenQuestion question = vermilion::large_file_question("big.log", 412345678);
     EXPECT_EQ(question.message, std::string("\u201c"

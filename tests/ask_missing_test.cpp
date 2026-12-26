@@ -6,6 +6,7 @@
 
 #include <fcntl.h>
 #include <pty.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -180,6 +181,32 @@ TEST_F(AskMissingTest, OddNamesGoOnAsTheyAre) {
     EXPECT_TRUE(there("-x"));
     EXPECT_TRUE(there(raw));
     EXPECT_EQ(asked.screen.find("\x1B["), std::string::npos);
+}
+
+// Yes makes the file at the end of the link, so the question names it.
+TEST_F(AskMissingTest, ALinkIsAskedAboutWithTheFileThatItLeadsTo) {
+    ASSERT_EQ(symlink("made/later.txt", (folder_ + "/link.txt").c_str()), 0);
+    ASSERT_EQ(mkdir((folder_ + "/made").c_str(), 0755), 0);
+    const Asked asked = ask({"link.txt"}, "y\n");
+    EXPECT_NE(asked.screen.find("'link.txt' leads to '"), std::string::npos) << asked.screen;
+    EXPECT_NE(asked.screen.find("/made/later.txt', which does not exist. Create it? (Y/n)"),
+              std::string::npos)
+        << asked.screen;
+    EXPECT_TRUE(there("made/later.txt"));
+}
+
+TEST_F(AskMissingTest, ALinkAndItsFileAreOneQuestion) {
+    ASSERT_EQ(symlink("target.txt", (folder_ + "/link.txt").c_str()), 0);
+    const Asked asked = ask({"link.txt", "target.txt"}, "y\n");
+    EXPECT_EQ(asked.screen.find("'target.txt' does not exist"), std::string::npos) << asked.screen;
+    EXPECT_FALSE(asked.failed);
+    EXPECT_EQ(asked.arguments, (Names{"vermilion", "--", "link.txt", "target.txt"}));
+}
+
+TEST_F(AskMissingTest, ANameOfAWholeTextIsShortened) {
+    const std::string text(5000, 'x');
+    const Asked asked = ask({text}, "n\n");
+    EXPECT_LT(asked.screen.size(), 400u);
 }
 
 TEST_F(AskMissingTest, AComparisonIsNotAskedAbout) {

@@ -32,6 +32,9 @@ struct RecoveryEffects {
     // end_copy(): a copy was written, and with it every document whose copy had failed has one
     // again; show a status message in the place of that one.
     bool announce_working = false;
+    // The message of announce_failure is true no more, and nothing takes its place: the last
+    // document without a copy needs none now (saved, undone or closed). Take that message away.
+    bool failure_over = false;
 };
 
 // One copy to write: the document, the id of its file, and the header for it. header.length is 0:

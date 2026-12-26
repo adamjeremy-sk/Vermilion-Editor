@@ -11,6 +11,7 @@
 #include "ui/diff_colours.h"
 #include "ui/editor_scheme.h"
 #include "ui/font_css.h"
+#include "ui/kept_by_gtk.h"
 #include "ui/source_language.h"
 
 namespace vermilion::ui {
@@ -73,6 +74,9 @@ DiffPane::~DiffPane() {
     stop_scroll();
     gutter_.reset();
     diff_text_view_set_paint(view_, nullptr); // the view may live on in a parent
+    if (shown_) {
+        release_text(GTK_TEXT_BUFFER(shown_.get()));
+    }
 }
 
 void DiffPane::apply_look(const EditorLook& look) {
@@ -269,7 +273,11 @@ void DiffPane::attach() {
     set_buffer(buffer);
     // The language only now: the text and its folds went in without it (design item 17).
     gtk_source_buffer_set_language(next_.get(), language_.get());
-    shown_ = std::move(next_);
+    std::swap(shown_, next_);
+    if (next_) {
+        release_text(GTK_TEXT_BUFFER(next_.get()));
+        next_.reset();
+    }
     shown_tags_ = next_tags_;
     next_tags_ = FoldTags{};
     shown_folds_ = std::move(folds_);
@@ -320,6 +328,9 @@ void DiffPane::set_buffer(GtkTextBuffer* buffer) {
 void DiffPane::show_empty() {
     stop_scroll();
     set_buffer(GTK_TEXT_BUFFER(empty_.get()));
+    if (shown_) {
+        release_text(GTK_TEXT_BUFFER(shown_.get()));
+    }
     shown_.reset();
     shown_tags_ = FoldTags{};
     shown_word_ = nullptr;

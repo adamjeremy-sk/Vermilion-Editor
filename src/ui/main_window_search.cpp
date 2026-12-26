@@ -15,6 +15,7 @@
 #include "core/search_messages.h"
 #include "ui/editor_page.h"
 #include "ui/gtkx/signal.h"
+#include "ui/view_place.h"
 
 namespace vermilion::ui {
 
@@ -76,9 +77,7 @@ void MainWindow::find_again(bool forward) {
     FindResult result = forward ? search_.find_next() : search_.find_previous();
     GtkTextView* view = active_text_view(); // borrowed
     if (result.found && view != nullptr) {
-        GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-        gtk_text_view_scroll_to_mark(view, gtk_text_buffer_get_insert(buffer), 0.1, FALSE, 0.0,
-                                     0.0);
+        show_cursor(view);
     }
     // The message for the main status bar: with the windows closed, nothing else shows it.
     std::string message = search_.status();

@@ -39,6 +39,8 @@ public:
         std::function<std::optional<std::string>(DocumentId)> take_text;
         // A line for the status bar's message panel; called from the main loop.
         std::function<void(const std::string&)> message;
+        // May be empty. That line is true no more, and no other takes its place.
+        std::function<void(const std::string&)> message_over = {};
     };
 
     // list is borrowed and must outlive this object. root is the folder that holds one subfolder

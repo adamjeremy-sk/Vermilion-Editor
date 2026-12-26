@@ -227,21 +227,40 @@ bool over_large_file_limit(std::uint64_t size, std::uint64_t limit_mb) {
     return size > limit_mb * megabyte;
 }
 
-OpenWarning open_warning(const ScanResult& result, std::uint64_t long_line_limit) {
+std::uint64_t line_count(const ScanResult& result) {
+    return result.endings.lf + result.endings.crlf + result.endings.cr;
+}
+
+std::uint64_t memory_needed(const ScanResult& result) {
+    constexpr std::uint64_t kForEachLine = 160;
+    return 2 * result.size + kForEachLine * line_count(result);
+}
+
+bool needs_much_memory(const ScanResult& result, std::uint64_t limit_mb) {
+    constexpr std::uint64_t kTimesTheSize = 8;
+    return !over_large_file_limit(result.size, limit_mb) &&
+           over_large_file_limit(memory_needed(result) / kTimesTheSize, limit_mb);
+}
+
+OpenWarning open_warning(const ScanResult& result, std::uint64_t long_line_limit,
+                         std::optional<std::uint64_t> large_file_mb) {
     if (result.binary) {
         return OpenWarning::Binary;
     }
     if (result.longest_line > long_line_limit) {
         return OpenWarning::LongLine;
     }
+    if (large_file_mb && needs_much_memory(result, *large_file_mb)) {
+        return OpenWarning::ManyLines;
+    }
     return OpenWarning::None;
 }
 
 OpenWarning reload_warning(const ScanResult& result, std::uint64_t long_line_limit,
-                           bool encoding_chosen) {
+                           bool encoding_chosen, std::optional<std::uint64_t> large_file_mb) {
     ScanResult seen = result;
     seen.binary = result.binary && !encoding_chosen;
-    return open_warning(seen, long_line_limit);
+    return open_warning(seen, long_line_limit, large_file_mb);
 }
 
 } // namespace vermilion

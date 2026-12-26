@@ -249,7 +249,7 @@ void DocumentTabs::refresh_label(Page& page) {
     if (record == nullptr) {
         return;
     }
-    std::string tooltip = record->path.empty() ? record->title : shown_path(record->path);
+    std::string tooltip = record->path.empty() ? record->title : shown_whole_path(record->path);
     const bool last = last_tab_ == page.id;
     if (last) {
         tooltip += std::string("\n") + tr("Last tab: Rearview Diff compares with this one");

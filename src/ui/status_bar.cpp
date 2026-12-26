@@ -107,6 +107,16 @@ void StatusBar::show_message(const std::string& message, bool lasting) {
     }
 }
 
+void StatusBar::end_message(const std::string& message) {
+    if (lasting_ != message) {
+        return;
+    }
+    lasting_.clear();
+    if (gtk_label_get_text(GTK_LABEL(message_)) == message) {
+        set_text(message_, std::string());
+    }
+}
+
 std::array<GtkWidget*, 6> StatusBar::panels() const {
     return {language_, tab_width_, encoding_, line_ending_, position_, mode_};
 }

@@ -21,6 +21,7 @@
 #include "core/launch_arguments.h"
 #include "core/open_arguments.h"
 #include "core/open_messages.h"
+#include "core/shown_name.h"
 #include "core/terminal_text.h"
 #include "core/translate.h"
 #include "ui/argument_looks.h"
@@ -75,7 +76,15 @@ std::vector<MissingFile> missing_of(const std::vector<ArgumentFile>& files) {
                         ArgumentLooks::Callbacks{end, end});
     looks.start();
     g_main_loop_run(loop.get());
-    return make_open_request(looks.arguments(), looks.looks()).missing;
+    std::vector<MissingFile> missing = make_open_request(looks.arguments(), looks.looks()).missing;
+    // Yes makes the file that a link leads to, which its name does not tell.
+    for (MissingFile& file : missing) {
+        const Result<std::string> end = link_target(file.path);
+        if (end && g_file_test(file.path.c_str(), G_FILE_TEST_IS_SYMLINK) != FALSE) {
+            file.leads_to = shown_path(end.value());
+        }
+    }
+    return missing;
 }
 
 // One line of standard input, or nothing at its end (Ctrl+D).
@@ -90,7 +99,13 @@ std::optional<std::string> read_line() {
     return std::string(line, static_cast<std::size_t>(length));
 }
 
-// A name can be a link whose file is gone: then that file is made.
+// Links are followed.
+bool is_there(const std::string& path) {
+    return g_file_test(path.c_str(), G_FILE_TEST_EXISTS) != FALSE;
+}
+
+// A name can be a link whose file is gone: then that file is made. One that somebody else has made
+// since the question is as good: it opens.
 bool create(const MissingFile& missing) {
     const Result<std::string> end = link_target(missing.path);
     if (!end) {
@@ -102,6 +117,9 @@ bool create(const MissingFile& missing) {
     auto stream = gtkx::ObjectPtr<GFileOutputStream>::adopt(
         g_file_create(file.get(), G_FILE_CREATE_NONE, nullptr, &raw));
     std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
+    if (!stream && is_there(missing.path)) {
+        return true;
+    }
     if (!stream) {
         say_failed(missing.name, error ? error->message : tr("unknown error"));
         return false;
@@ -115,6 +133,10 @@ std::vector<std::string> ask_all(const std::vector<MissingFile>& missing, bool& 
     for (;;) {
         switch (questions.action()) {
         case QuestionAction::Prompt: {
+            if (is_there(questions.current()->path)) {
+                questions.found();
+                break;
+            }
             g_print("%s ", terminal_text(questions.prompt()).c_str());
             const std::optional<std::string> line = read_line();
             questions.answer(line ? std::optional<std::string_view>(*line) : std::nullopt);

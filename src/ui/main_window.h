@@ -280,6 +280,8 @@ private:
     void compare_document(DocumentId id);
     // A choice of the diff window went into the document.
     void places_changed(DocumentId id);
+    // The name of the document now, for the Compare window's titles; empty once it is closed.
+    std::string title_of(DocumentId id) const;
     // The quick compares (main_window_quick_compare.cpp): follows the clipboard; and brings the
     // order of the tabs, the last tab's mark and the two commands up to date.
     void start_quick_compare();

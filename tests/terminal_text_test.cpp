@@ -45,6 +45,11 @@ TEST(TerminalText, C1CharactersAreMadeVisible) {
     EXPECT_EQ(terminal_text("\xc2\xa0\xc2\xbf"), std::string("\xc2\xa0\xc2\xbf"));
 }
 
+TEST(TerminalText, WhatTurnsTheTextRoundIsShownByItsCode) {
+    EXPECT_EQ(terminal_text("report\u202Etxt.sh"), std::string("report\\u202etxt.sh"));
+    EXPECT_EQ(terminal_text("a\u2067b\u200Fc\u2028"), std::string("a\\u2067b\\u200fc\\u2028"));
+}
+
 TEST(TerminalText, InvalidBytesAreShownByTheirValue) {
     EXPECT_EQ(terminal_text("caf\xe9.txt"), std::string("caf\\xe9.txt"));
     EXPECT_EQ(terminal_text("\x80"), std::string("\\x80"));
