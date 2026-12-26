@@ -16,7 +16,8 @@
 
 #include "core/document_list.h"
 #include "diff_pixels.h"
-#include "spell_test_enchant.h"
+#include "spell_test_util.h"
+#include "test_environment.h"
 #include "test_resource.h"
 #include "ui/document_tabs.h"
 #include "ui/editor_text_view.h"
@@ -32,17 +33,13 @@ using vermilion::ui::SpellAdapter;
 using vermilion::ui::SpellChecker;
 
 bool g_display = false;
-std::string g_cache_root; // XDG_CACHE_HOME of the suite, set before GTK starts
 
 class TabsSpellingTest : public ::testing::Test {
 protected:
-    // The suite's own cache folder: GTK and the GL driver write there, never into ~/.cache.
+    // The cache folder and Enchant's are the process's own, named before GTK starts.
     static void SetUpTestSuite() {
-        g_autofree char* cache = g_dir_make_tmp("vermilion-tabs-spell-cache-XXXXXX", nullptr);
-        if (cache != nullptr) {
-            g_cache_root = cache;
-            g_setenv("XDG_CACHE_HOME", cache, TRUE);
-        }
+        test_environment::cache_folder();
+        spell_test::name_test_enchant();
         g_display = gtk_init_check();
         if (g_display) {
             gtk_source_init();
@@ -50,10 +47,7 @@ protected:
         }
     }
 
-    static void TearDownTestSuite() {
-        std::error_code ec;
-        fs::remove_all(g_cache_root, ec);
-    }
+    static void TearDownTestSuite() { test_environment::remove_cache_folder(); }
 
     void SetUp() override {
         if (!g_display) {
@@ -61,8 +55,7 @@ protected:
         }
         g_autofree char* made = g_dir_make_tmp("vermilion-tabs-spell-XXXXXX", nullptr);
         root_ = made;
-        spell_test::use_test_enchant(root_ + "/enchant");
-        g_setenv("XDG_CACHE_HOME", root_.c_str(), TRUE);
+        spell_test::fill_test_enchant(spell_test::g_enchant);
         checker_ =
             std::make_unique<SpellChecker>(root_ + "/words.txt", std::vector<std::string>{"en_US"});
         vermilion::ui::SpellOptions options;
@@ -86,7 +79,6 @@ protected:
         }
         tabs_.reset();
         checker_.reset();
-        spell_test::leave_test_enchant();
         std::error_code ec;
         fs::remove_all(root_, ec);
     }

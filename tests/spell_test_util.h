@@ -18,6 +18,7 @@
 
 #include "diff_pixels.h"
 #include "spell_test_enchant.h"
+#include "test_environment.h"
 #include "ui/editor_text_view.h"
 #include "ui/gtkx/string.h"
 #include "ui/spell_adapter.h"
@@ -26,29 +27,32 @@
 namespace spell_test {
 
 inline bool g_display = false;
-inline std::string g_cache_root; // XDG_CACHE_HOME of the suite, before GTK starts
+inline std::string g_enchant; // Enchant's folder, named to it once, before GTK starts
 
-// Each suite gets a cache folder of its own (GTK and the GL driver write there, never into the
-// person's ~/.cache), and each test a folder for Enchant (spell_test_enchant.h) and Vermilion's
-// list; the tests skip without a display.
+// Names Enchant's folder to it, once for the process and before GTK starts.
+inline void name_test_enchant() {
+    if (g_enchant.empty()) {
+        g_enchant = test_environment::cache_folder() + "/enchant";
+        test_environment::set_before_gtk("ENCHANT_CONFIG_DIR", g_enchant);
+        test_environment::set_before_gtk("ASPELL_CONF", "home-dir " + g_enchant);
+    }
+}
+
+// The process has a cache folder of its own (test_environment.h) with Enchant's folder in it, which
+// each test finds as spell_test_enchant.h fills it; Vermilion's list is in a folder of the test's.
+// The tests skip without a display.
 class SpellDisplayTest : public ::testing::Test {
 protected:
     static void SetUpTestSuite() {
-        g_autofree char* cache = g_dir_make_tmp("vermilion-spell-cache-XXXXXX", nullptr);
-        if (cache != nullptr) {
-            g_cache_root = cache;
-            g_setenv("XDG_CACHE_HOME", cache, TRUE);
-        }
+        test_environment::cache_folder();
+        name_test_enchant();
         g_display = gtk_init_check();
         if (g_display) {
             gtk_source_init();
         }
     }
 
-    static void TearDownTestSuite() {
-        std::error_code ec;
-        std::filesystem::remove_all(g_cache_root, ec);
-    }
+    static void TearDownTestSuite() { test_environment::remove_cache_folder(); }
 
     void SetUp() override {
         if (!g_display) {
@@ -57,7 +61,7 @@ protected:
         g_autofree char* made = g_dir_make_tmp("vermilion-spell-view-XXXXXX", nullptr);
         ASSERT_NE(made, nullptr);
         root_ = made;
-        use_test_enchant(root_ + "/enchant");
+        fill_test_enchant(g_enchant);
         checker_ = std::make_unique<vermilion::ui::SpellChecker>(
             root_ + "/vermilion/words.txt",
             std::vector<std::string>{"en_US.UTF-8", "en_US", "en", "C"});
@@ -72,7 +76,6 @@ protected:
             gtk_window_destroy(GTK_WINDOW(window_));
         }
         checker_.reset();
-        leave_test_enchant();
         std::error_code ec;
         std::filesystem::remove_all(root_, ec);
     }

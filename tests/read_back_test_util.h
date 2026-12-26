@@ -32,6 +32,7 @@
 #include "core/saved_check.h"
 #include "core/settings_file.h"
 #include "core/text_scan.h"
+#include "test_environment.h"
 #include "test_resource.h"
 #include "ui/document_tabs.h"
 #include "ui/external_change_controller.h"
@@ -132,12 +133,15 @@ private:
 class ReadBackTest : public ::testing::Test {
 protected:
     static void SetUpTestSuite() {
+        test_environment::cache_folder();
         g_display = gtk_init_check();
         if (g_display) {
             gtk_source_init();
             test_resource::register_once();
         }
     }
+
+    static void TearDownTestSuite() { test_environment::remove_cache_folder(); }
 
     void SetUp() override {
         if (!g_display) {
@@ -147,7 +151,6 @@ protected:
         std::unique_ptr<gchar, decltype(&g_free)> folder(made, &g_free);
         ASSERT_TRUE(folder);
         folder_ = folder.get();
-        g_setenv("XDG_CACHE_HOME", folder_.c_str(), TRUE);
         path_ = folder_ + "/a.txt";
         parent_ = GTK_WINDOW(gtk_window_new()); // toplevel; destroyed in TearDown
         tabs_ = std::make_unique<DocumentTabs>(
