@@ -803,6 +803,11 @@ msgstr "Не удалось напечатать «{title}»"
 
 #: src/core/print_messages.cpp
 #, python-brace-format
+msgid "No page was printed: “{title}” has none of the pages asked for."
+msgstr "Ничего не напечатано: в «{title}» нет запрошенных страниц."
+
+#: src/core/print_messages.cpp
+#, python-brace-format
 msgid "“{title}” is still being printed."
 msgstr "«{title}» ещё печатается."
 
@@ -1850,7 +1855,7 @@ msgstr "_Номера строк"
 msgid "_Header with the name and the page"
 msgstr "_Колонтитул с именем и страницей"
 
-#: src/ui/print_layout.cpp
+#: src/ui/print_layout.cpp src/ui/print_preview_pages.cpp
 #, python-brace-format
 msgid "Page {number} of {total}"
 msgstr "Страница {number} из {total}"
@@ -2061,6 +2066,14 @@ msgstr "Запускать _развёрнутым"
 #: src/ui/settings_page_appearance.cpp
 msgid "Editor font"
 msgstr "Шрифт редактора"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Window width"
+msgstr "Ширина окна"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Window height"
+msgstr "Высота окна"
 
 #: src/ui/settings_page_appearance.cpp
 msgid "Use c_urrent size"
@@ -2463,10 +2476,6 @@ msgstr "Преобразовать в"
 #~ msgstr[1] "{count} строки"
 #~ msgstr[2] "{count} строк"
 
-#, python-brace-format
-#~ msgid "No page was printed: “{title}” has none of the pages asked for."
-#~ msgstr "Ничего не напечатано: в «{title}» нет запрошенных страниц."
-
 #~ msgid "The text is too long to search for."
 #~ msgstr "Текст слишком длинный для поиска."
 
@@ -2482,12 +2491,6 @@ msgstr "Преобразовать в"
 
 #~ msgid "_Word count in the status bar"
 #~ msgstr "_Число слов в строке состояния"
-
-#~ msgid "Window width"
-#~ msgstr "Ширина окна"
-
-#~ msgid "Window height"
-#~ msgstr "Высота окна"
 
 #~ msgid "S_uggest words while typing"
 #~ msgstr "П_редлагать слова при наборе"

@@ -175,7 +175,7 @@ TEST_F(FileOpenerQuestionTest, OpenAnywayChecksTheFileAndOpensIt) {
     EXPECT_EQ(asked_.size(), std::size_t{1});
 }
 
-// GTK keeps some 160 bytes for each line, so a small file of very many lines asks too (SECURITY-2).
+// GTK keeps some 170 bytes for each line, so a small file of very many lines asks too (SECURITY-2).
 TEST_F(FileOpenerQuestionTest, ASmallFileOfVeryManyLinesAsksAfterItsCheck) {
     opener_->set_large_file_limit(1);
     const std::string path = (fs::path(root_) / "lines.txt").string();

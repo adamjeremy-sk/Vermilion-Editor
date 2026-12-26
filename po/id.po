@@ -771,6 +771,11 @@ msgstr "Tidak dapat mencetak “{title}”"
 
 #: src/core/print_messages.cpp
 #, python-brace-format
+msgid "No page was printed: “{title}” has none of the pages asked for."
+msgstr "Tidak ada halaman yang dicetak: “{title}” tidak memiliki halaman yang diminta."
+
+#: src/core/print_messages.cpp
+#, python-brace-format
 msgid "“{title}” is still being printed."
 msgstr "“{title}” masih dicetak."
 
@@ -1792,7 +1797,7 @@ msgstr "_Nomor baris"
 msgid "_Header with the name and the page"
 msgstr "_Kepala halaman dengan nama dan halaman"
 
-#: src/ui/print_layout.cpp
+#: src/ui/print_layout.cpp src/ui/print_preview_pages.cpp
 #, python-brace-format
 msgid "Page {number} of {total}"
 msgstr "Halaman {number} dari {total}"
@@ -2003,6 +2008,14 @@ msgstr "Mulai _maksimal"
 #: src/ui/settings_page_appearance.cpp
 msgid "Editor font"
 msgstr "Fonta editor"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Window width"
+msgstr "Lebar jendela"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Window height"
+msgstr "Tinggi jendela"
 
 #: src/ui/settings_page_appearance.cpp
 msgid "Use c_urrent size"
@@ -2397,10 +2410,6 @@ msgstr "Ubah ke"
 #~ msgid_plural "{count} lines"
 #~ msgstr[0] "{count} baris"
 
-#, python-brace-format
-#~ msgid "No page was printed: “{title}” has none of the pages asked for."
-#~ msgstr "Tidak ada halaman yang dicetak: “{title}” tidak memiliki halaman yang diminta."
-
 #~ msgid "The text is too long to search for."
 #~ msgstr "Teks ini terlalu panjang untuk dicari."
 
@@ -2416,12 +2425,6 @@ msgstr "Ubah ke"
 
 #~ msgid "_Word count in the status bar"
 #~ msgstr "_Jumlah kata di bilah status"
-
-#~ msgid "Window width"
-#~ msgstr "Lebar jendela"
-
-#~ msgid "Window height"
-#~ msgstr "Tinggi jendela"
 
 #~ msgid "S_uggest words while typing"
 #~ msgstr "Sarankan kata saat men_getik"

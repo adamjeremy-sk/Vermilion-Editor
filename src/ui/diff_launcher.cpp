@@ -158,8 +158,8 @@ void DiffLauncher::choose(const DiffChange& change, DiffChoice choice) {
     Made made{change, choice, std::nullopt, places_hold(*compared_)};
     std::size_t after = change.b_end; // the line of the right text after what is chosen
     if (choice != DiffChoice::KeepMine) {
-        made.edit =
-            choice_edit(compared_->left.side.text, compared_->right.side.text, change, choice);
+        made.edit = choice_edit(compared_->left.side.text, compared_->right.side.text, change,
+                                choice, current_.target.passage);
         after = made.edit->begin + line_starts(made.edit->text).size() - 1;
     }
     watch_.reset(); // the choice changes the text too

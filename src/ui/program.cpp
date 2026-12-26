@@ -230,7 +230,8 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
         return answer_early(early, info);
     }
     // The command itself asks, never an editor that runs already.
-    AskedLaunch launch = ask_about_missing(argc, argv);
+    AskedLaunch launch = ask_about_missing(
+        argc, argv, [&info] { return vermilion::ui::can_show_window(info.application_id); });
     if (launch.ends) {
         return launch.failed ? 1 : 0;
     }

@@ -4,7 +4,7 @@
 
 #include "ui/ask_missing.h"
 
-#include <gio/gio.h>
+#include <gtk/gtk.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -39,17 +39,25 @@ bool can_ask() {
            tcgetpgrp(STDIN_FILENO) == getpgrp();
 }
 
-// Without a display (a plain ssh, a text console) no window comes, so nothing is created for one.
-// Wayland's first socket is found without a variable, too.
-bool has_display() {
-    for (const char* name : {"WAYLAND_DISPLAY", "DISPLAY"}) {
-        const char* value = g_getenv(name);
-        if (value != nullptr && *value != '\0') {
-            return true;
-        }
+// Whether an editor of this ID runs in the session.
+bool runs_already(const std::string& application_id) {
+    auto bus = gtkx::ObjectPtr<GDBusConnection>::adopt(
+        g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr));
+    if (!bus) {
+        return false;
     }
-    g_autofree char* socket = g_build_filename(g_get_user_runtime_dir(), "wayland-0", nullptr);
-    return g_file_test(socket, G_FILE_TEST_EXISTS) != FALSE;
+    constexpr int kWaitMs = 1000;
+    GVariant* answer = g_dbus_connection_call_sync(
+        bus.get(), "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+        "NameHasOwner", g_variant_new("(s)", application_id.c_str()), G_VARIANT_TYPE("(b)"),
+        G_DBUS_CALL_FLAGS_NONE, kWaitMs, nullptr, nullptr);
+    if (answer == nullptr) {
+        return false;
+    }
+    gboolean owned = FALSE;
+    g_variant_get(answer, "(b)", &owned);
+    g_variant_unref(answer);
+    return owned != FALSE;
 }
 
 std::vector<ArgumentFile> resolved(const std::vector<std::string>& names) {
@@ -163,18 +171,23 @@ std::vector<std::string> ask_all(const std::vector<MissingFile>& missing, bool& 
 
 } // namespace
 
-AskedLaunch ask_about_missing(int argc, const char* const* argv) {
+bool can_show_window(const std::string& application_id) {
+    return runs_already(application_id) || gtk_init_check() != FALSE;
+}
+
+AskedLaunch ask_about_missing(int argc, const char* const* argv,
+                              const std::function<bool()>& can_show) {
     AskedLaunch launch;
     for (int i = 0; argv != nullptr && i < argc && argv[i] != nullptr; ++i) {
         launch.arguments.emplace_back(argv[i]);
     }
     const LaunchArguments given = split_launch_arguments(argc, argv);
-    if (given.diff || given.files.empty() || !can_ask() || !has_display()) {
+    if (given.diff || given.files.empty() || !can_ask()) {
         return launch;
     }
     const std::vector<ArgumentFile> files = resolved(given.files);
     const std::vector<MissingFile> missing = missing_of(files);
-    if (missing.empty()) {
+    if (missing.empty() || !can_show()) {
         return launch;
     }
     const std::vector<std::string> without = ask_all(missing, launch.failed);

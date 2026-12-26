@@ -17,6 +17,9 @@ std::string printed_to_file_message(const std::string& title, const std::string&
 // "Could not print “T”"; the reason is the dialog's detail.
 std::string print_failed_message(const std::string& title);
 
+// The pages that were asked for are none of the text's.
+std::string nothing_printed_message(const std::string& title);
+
 // "“T” is still being printed.": why nothing else is printed just now; and what a window
 // says that was to close: "Printing “T”, then closing. Close again to stop now."
 std::string still_printing_message(const std::string& title);

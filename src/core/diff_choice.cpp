@@ -24,7 +24,7 @@ bool can_choose(const DiffChange& change, DiffChoice choice) {
 }
 
 MergeEdit choice_edit(std::string_view left, std::string_view right, const DiffChange& change,
-                      DiffChoice choice) {
+                      DiffChoice choice, bool passage) {
     const std::vector<std::size_t> starts = line_starts(left);
     MergeEdit edit;
     edit.begin = choice == DiffChoice::UseBoth ? change.b_end : change.b_begin;
@@ -33,6 +33,20 @@ MergeEdit choice_edit(std::string_view left, std::string_view right, const DiffC
     const std::size_t right_lines = line_starts(right).size() - 1;
     if (!edit.text.empty() && edit.text.back() != '\n' && change.b_end < right_lines) {
         edit.text.push_back('\n'); // the left text ends here, the document goes on
+    }
+    if (passage && change.b_end == right_lines) {
+        const bool ends = right.empty() || right.back() == '\n';
+        if (!ends && !edit.text.empty() && edit.text.back() == '\n') {
+            edit.text.pop_back();
+        } else if (ends && !edit.text.empty() && edit.text.back() != '\n') {
+            edit.text.push_back('\n');
+        } else if (!ends && edit.text.empty() && edit.begin > 0 && edit.begin < edit.end) {
+            // The last lines go: the one before them gives its end to what follows the passage.
+            --edit.begin;
+            edit.text =
+                std::string(lines_of(right, line_starts(right), edit.begin, edit.begin + 1));
+            edit.text.pop_back();
+        }
     }
     if (choice == DiffChoice::UseBoth && !right.empty() && right.back() != '\n' &&
         change.b_end == right_lines) {

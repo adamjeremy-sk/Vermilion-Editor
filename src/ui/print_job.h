@@ -10,7 +10,6 @@
 #include <functional>
 #include <memory>
 #include <optional>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -46,7 +45,8 @@ public:
         Written,   // a file; `detail` is its path
         Previewed, // the dialog's Preview was pressed
         Cancelled,
-        Failed, // `detail` is the reason
+        Failed,  // `detail` is the reason
+        Nothing, // the pages that were asked for are none of the text's
     };
     struct Outcome {
         End end = End::Cancelled;
@@ -86,6 +86,7 @@ private:
     bool paginate();
     bool preview(GtkPrintOperationPreview* preview, GtkPrintContext* context);
     void done(GtkPrintOperationResult result);
+    bool asked_for_none() const;
     void look_at_status();
     void finish(Outcome outcome);
 
@@ -96,7 +97,7 @@ private:
     std::vector<gtkx::SignalConnection> signals_;
     PrintPart part_;
     std::unique_ptr<PrintLayout> layout_;
-    std::set<int> drawn_;          // the pages printed: a range of pages can be asked for
+    std::size_t drawn_ = 0;        // the pages printed: of a range, or one of them twice
     GtkWidget* options_ = nullptr; // the dialog's tab with the ticks; null when the dialog is gone
     GtkWidget* colours_ = nullptr; // the ticks, borrowed: alive while the dialog is
     GtkWidget* numbers_ = nullptr;

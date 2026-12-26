@@ -157,7 +157,7 @@ TEST(LargeFileLimit, LinesCountByTheMemoryThatTheyTake) {
     vermilion::ScanResult scan;
     scan.size = 5 * kMegabyte;
     scan.endings.lf = 5 * kMegabyte;
-    EXPECT_EQ(vermilion::memory_needed(scan), 810 * kMegabyte);
+    EXPECT_EQ(vermilion::memory_needed(scan), 860 * kMegabyte);
     EXPECT_TRUE(vermilion::needs_much_memory(scan, 100));
     EXPECT_EQ(vermilion::open_warning(scan, 1000, 100), vermilion::OpenWarning::ManyLines);
     EXPECT_EQ(vermilion::open_warning(scan, 1000), vermilion::OpenWarning::None);
@@ -180,7 +180,7 @@ TEST(LargeFileLimit, TheQuestionAboutManyLinesNamesThemAndTheirMemory) {
     EXPECT_EQ(question.message, std::string("\u201c"
                                             "a.log"
                                             "\u201d has 12,000,000 lines."));
-    EXPECT_EQ(question.detail, std::string("So many lines take about 1.8 GB of memory, however "
+    EXPECT_EQ(question.detail, std::string("So many lines take about 1.9 GB of memory, however "
                                            "short they are, and can make the editor slow."));
 }
 

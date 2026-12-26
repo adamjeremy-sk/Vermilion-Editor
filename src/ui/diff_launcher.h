@@ -124,6 +124,9 @@ public:
             // Whether places of a merge are still open in the document, also when the comparison
             // cannot show them because the file has changed since.
             std::function<bool()> places_open;
+            // The right side is a selected part of the document (choice_edit in
+            // core/diff_choice.h).
+            bool passage = false;
         };
         Target target = {};
         // May be empty. Watches both sides from each comparison on: `changed` is called, once is

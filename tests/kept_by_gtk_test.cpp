@@ -149,7 +149,11 @@ TEST_F(KeptByGtkTest, AnEntryTakesItsSelectionAndTheTextKeepsItsOwn) {
     show(vermilion::ui::editor_text_view_new(buffer_.get()));
     gtk_editable_set_text(GTK_EDITABLE(entry_), "word");
     select(4, 7);
-    vermilion::ui::select_entry(entry_, view_);
+    {
+        const vermilion::ui::KeepSelection keep(view_, entry_);
+        gtk_widget_grab_focus(entry_); // this selects too
+        gtk_editable_select_region(GTK_EDITABLE(entry_), 0, -1);
+    }
     while (g_main_context_iteration(nullptr, FALSE) != FALSE) {
     }
     int from = 0;
@@ -161,7 +165,24 @@ TEST_F(KeptByGtkTest, AnEntryTakesItsSelectionAndTheTextKeepsItsOwn) {
     ASSERT_TRUE(gtk_text_buffer_get_selection_bounds(text(), &start, &end));
     EXPECT_EQ(gtk_text_iter_get_offset(&start), 4);
     EXPECT_EQ(gtk_text_iter_get_offset(&end), 7);
-    vermilion::ui::select_entry(entry_, nullptr); // without a text
+    const vermilion::ui::KeepSelection none(nullptr, entry_);
+}
+
+// The lines that a comparison has folded are not in view, and not in what is copied.
+TEST_F(KeptByGtkTest, WhatIsHiddenIsNotCopied) {
+    GtkWidget* pane = vermilion::ui::diff_text_view_new();
+    gtk_text_view_set_buffer(GTK_TEXT_VIEW(pane), text());
+    show(pane);
+    GtkTextTag* tag =
+        gtk_text_buffer_create_tag(text(), nullptr, "invisible", TRUE, nullptr); // borrowed
+    GtkTextIter start;
+    GtkTextIter end;
+    gtk_text_buffer_get_iter_at_offset(text(), &start, 4);
+    gtk_text_buffer_get_iter_at_offset(text(), &end, 8);
+    gtk_text_buffer_apply_tag(text(), tag, &start, &end);
+    select(0, 13);
+    g_signal_emit_by_name(view_, "copy-clipboard");
+    EXPECT_EQ(clipboard_text(), "one three");
 }
 
 } // namespace

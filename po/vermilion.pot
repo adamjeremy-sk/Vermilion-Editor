@@ -772,6 +772,11 @@ msgstr ""
 
 #: src/core/print_messages.cpp
 #, python-brace-format
+msgid "No page was printed: “{title}” has none of the pages asked for."
+msgstr ""
+
+#: src/core/print_messages.cpp
+#, python-brace-format
 msgid "“{title}” is still being printed."
 msgstr ""
 
@@ -1804,7 +1809,7 @@ msgstr ""
 msgid "_Header with the name and the page"
 msgstr ""
 
-#: src/ui/print_layout.cpp
+#: src/ui/print_layout.cpp src/ui/print_preview_pages.cpp
 #, python-brace-format
 msgid "Page {number} of {total}"
 msgstr ""
@@ -2014,6 +2019,14 @@ msgstr ""
 
 #: src/ui/settings_page_appearance.cpp
 msgid "Editor font"
+msgstr ""
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Window width"
+msgstr ""
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Window height"
 msgstr ""
 
 #: src/ui/settings_page_appearance.cpp

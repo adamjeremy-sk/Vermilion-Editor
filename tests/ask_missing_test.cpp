@@ -42,13 +42,8 @@ protected:
         g_autofree gchar* made = g_dir_make_tmp("vermilion-ask-XXXXXX", nullptr);
         ASSERT_NE(made, nullptr);
         folder_ = made;
-        g_setenv("DISPLAY", ":0", TRUE); // it is not opened
     }
     void TearDown() override {
-        g_unsetenv("DISPLAY");
-        if (!display_.empty()) {
-            g_setenv("DISPLAY", display_.c_str(), TRUE);
-        }
         std::error_code error;
         fs::remove_all(folder_, error);
     }
@@ -67,8 +62,8 @@ protected:
             for (const std::string& name : names) {
                 argv.push_back(name.c_str());
             }
-            const AskedLaunch launch =
-                ask_about_missing(static_cast<int>(argv.size()), argv.data());
+            const AskedLaunch launch = ask_about_missing(static_cast<int>(argv.size()), argv.data(),
+                                                         [this] { return shows_; });
             std::ofstream file(out);
             for (const std::string& argument : launch.arguments) {
                 file << argument << '\n';
@@ -100,9 +95,7 @@ protected:
     bool there(const std::string& name) const { return fs::exists(folder_ + "/" + name); }
 
     std::string folder_;
-
-private:
-    std::string display_ = g_getenv("DISPLAY") != nullptr ? g_getenv("DISPLAY") : "";
+    bool shows_ = true; // a window can come
 };
 
 TEST_F(AskMissingTest, NothingIsAskedAboutFilesThatAreThere) {
@@ -152,26 +145,28 @@ TEST_F(AskMissingTest, ALinkWhoseFileIsGoneGetsItsFile) {
 }
 
 // A plain ssh: the file was created, and then no window could open.
-TEST_F(AskMissingTest, WithoutADisplayNothingIsAsked) {
-    // GLib reads the folder once, in the child: a Wayland session of this computer is not found.
-    const std::string runtime =
-        g_getenv("XDG_RUNTIME_DIR") != nullptr ? g_getenv("XDG_RUNTIME_DIR") : "";
-    g_setenv("XDG_RUNTIME_DIR", folder_.c_str(), TRUE);
-    g_unsetenv("DISPLAY");
-    const std::string wayland =
-        g_getenv("WAYLAND_DISPLAY") != nullptr ? g_getenv("WAYLAND_DISPLAY") : "";
-    g_unsetenv("WAYLAND_DISPLAY");
+TEST_F(AskMissingTest, WhereNoWindowCanComeNothingIsAsked) {
+    shows_ = false;
     const Asked asked = ask({"no.txt"}, "");
-    if (!wayland.empty()) {
-        g_setenv("WAYLAND_DISPLAY", wayland.c_str(), TRUE);
-    }
-    g_unsetenv("XDG_RUNTIME_DIR");
-    if (!runtime.empty()) {
-        g_setenv("XDG_RUNTIME_DIR", runtime.c_str(), TRUE);
-    }
     EXPECT_EQ(asked.arguments, (Names{"vermilion", "no.txt"}));
     EXPECT_EQ(asked.screen, "");
     EXPECT_FALSE(there("no.txt"));
+}
+
+// The DISPLAY of a session that has ended (SYSTEM-9). In a process of its own: GTK starts once.
+TEST_F(AskMissingTest, ADisplayThatDoesNotAnswerShowsNoWindow) {
+    const pid_t child = fork();
+    if (child == 0) {
+        alarm(20);
+        g_setenv("DISPLAY", ":987", TRUE);
+        g_unsetenv("WAYLAND_DISPLAY");
+        g_setenv("XDG_RUNTIME_DIR", folder_.c_str(), TRUE);
+        g_setenv("DBUS_SESSION_BUS_ADDRESS", ("unix:path=" + folder_ + "/none").c_str(), TRUE);
+        _exit(vermilion::ui::can_show_window("io.github.adamjeremy_sk.Nobody") ? 1 : 0);
+    }
+    int status = -1;
+    waitpid(child, &status, 0);
+    EXPECT_TRUE(WIFEXITED(status) && WEXITSTATUS(status) == 0) << status;
 }
 
 TEST_F(AskMissingTest, OddNamesGoOnAsTheyAre) {
@@ -222,7 +217,8 @@ TEST(AskMissing, WithoutATerminalTheArgumentsStayAsTheyAre) {
     ASSERT_GE(dup2(nothing, STDIN_FILENO), 0);
     close(nothing);
     const char* argv[] = {"vermilion", "/nowhere/a.txt"};
-    EXPECT_EQ(ask_about_missing(2, argv).arguments, (Names{"vermilion", "/nowhere/a.txt"}));
+    EXPECT_EQ(ask_about_missing(2, argv, [] { return true; }).arguments,
+              (Names{"vermilion", "/nowhere/a.txt"}));
     if (before >= 0) {
         dup2(before, STDIN_FILENO);
         close(before);

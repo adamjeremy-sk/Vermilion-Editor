@@ -3,6 +3,7 @@
 // Builds the body of the diff window and shows a report in it: the panes, titles and status line.
 
 #include "ui/diff_view.h"
+#include "ui/reader_name.h"
 
 #include <algorithm>
 #include <cmath>
@@ -125,6 +126,8 @@ void DiffView::set_syntax_files(const std::string& left, const std::string& righ
 void DiffView::set_titles(const std::string& left, const std::string& right) {
     gtk_label_set_text(GTK_LABEL(left_title_), left.c_str());
     gtk_label_set_text(GTK_LABEL(right_title_), right.c_str());
+    set_reader_name(left_.view(), left);
+    set_reader_name(right_.view(), right);
 }
 
 std::string DiffView::left_title() const {

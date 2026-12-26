@@ -787,6 +787,11 @@ msgstr "Impossible d’imprimer « {title} »"
 
 #: src/core/print_messages.cpp
 #, python-brace-format
+msgid "No page was printed: “{title}” has none of the pages asked for."
+msgstr "Aucune page n’a été imprimée : « {title} » n’a aucune des pages demandées."
+
+#: src/core/print_messages.cpp
+#, python-brace-format
 msgid "“{title}” is still being printed."
 msgstr "« {title} » est encore en cours d’impression."
 
@@ -1821,7 +1826,7 @@ msgstr "_Numéros de ligne"
 msgid "_Header with the name and the page"
 msgstr "En-_tête avec le nom et la page"
 
-#: src/ui/print_layout.cpp
+#: src/ui/print_layout.cpp src/ui/print_preview_pages.cpp
 #, python-brace-format
 msgid "Page {number} of {total}"
 msgstr "Page {number} sur {total}"
@@ -2032,6 +2037,14 @@ msgstr "Démarrer a_grandi"
 #: src/ui/settings_page_appearance.cpp
 msgid "Editor font"
 msgstr "Police de l’éditeur"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Window width"
+msgstr "Largeur de la fenêtre"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Window height"
+msgstr "Hauteur de la fenêtre"
 
 #: src/ui/settings_page_appearance.cpp
 msgid "Use c_urrent size"
@@ -2430,10 +2443,6 @@ msgstr "Convertir en"
 #~ msgstr[0] "{count} ligne"
 #~ msgstr[1] "{count} lignes"
 
-#, python-brace-format
-#~ msgid "No page was printed: “{title}” has none of the pages asked for."
-#~ msgstr "Aucune page n’a été imprimée : « {title} » n’a aucune des pages demandées."
-
 #~ msgid "The text is too long to search for."
 #~ msgstr "Le texte est trop long pour être recherché."
 
@@ -2449,12 +2458,6 @@ msgstr "Convertir en"
 
 #~ msgid "_Word count in the status bar"
 #~ msgstr "Nom_bre de mots dans la barre d’état"
-
-#~ msgid "Window width"
-#~ msgstr "Largeur de la fenêtre"
-
-#~ msgid "Window height"
-#~ msgstr "Hauteur de la fenêtre"
 
 #~ msgid "S_uggest words while typing"
 #~ msgstr "S_uggérer des mots pendant la frappe"

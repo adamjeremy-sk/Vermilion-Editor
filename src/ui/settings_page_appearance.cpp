@@ -14,6 +14,7 @@
 #include "core/settings_keys.h"
 #include "core/translate.h"
 #include "ui/gtkx/object_ptr.h"
+#include "ui/reader_name.h"
 #include "ui/settings_page_layout.h"
 
 namespace vermilion::ui {
@@ -184,12 +185,15 @@ GtkWidget* AppearancePage::build_font_button() {
     gtk_font_dialog_set_filter(dialog.get(), GTK_FILTER(filter.get()));
     GtkWidget* button = gtk_font_dialog_button_new(nullptr); // floating; the row takes it over
     gtk_font_dialog_button_set_dialog(GTK_FONT_DIALOG_BUTTON(button), dialog.get());
+    set_reader_name(button, tr("Editor font"));
     return button;
 }
 
 GtkWidget* AppearancePage::build_size_row() {
     width_ = size_spin(settings::kWindowWidthMin, settings::kWindowWidthMax);
     height_ = size_spin(settings::kWindowHeightMin, settings::kWindowHeightMax);
+    set_reader_name(width_, tr("Window width"));
+    set_reader_name(height_, tr("Window height"));
     use_size_ =
         gtk_button_new_with_mnemonic(tr("Use c_urrent size")); // floating; the row takes it over
     gtk_widget_set_sensitive(use_size_, FALSE);

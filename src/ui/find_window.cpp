@@ -238,9 +238,10 @@ void FindWindow::open(const std::optional<std::string>& selection) {
     listening_ = true;
     controller_.refresh_status();
     update_status();
+    const KeepSelection keep(host_.active_view ? host_.active_view() : nullptr, entry_);
     gtk_window_present(window_);
     gtk_widget_grab_focus(entry_);
-    select_entry(entry_, host_.active_view ? host_.active_view() : nullptr);
+    gtk_editable_select_region(GTK_EDITABLE(entry_), 0, -1);
 }
 
 void FindWindow::close() {

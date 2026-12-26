@@ -18,9 +18,25 @@ void release_text(GtkTextBuffer* buffer);
 // keep a copy of the buffer for each time, some seven times as large as the text. For class_init.
 void copy_plain_text(GtkTextViewClass* klass);
 
-// Selects the whole text of an entry while `view` (may be null) keeps its own selection. X11 has
-// one primary selection, and GTK's text buffer drops what is selected in it when another widget
-// takes that over.
-void select_entry(GtkWidget* entry, GtkTextView* view);
+// Keeps what is selected in a text view while this object lives, and lets an entry select its own
+// text meanwhile. X11 has one primary selection, and GTK's text buffer drops what is selected in it
+// when another widget takes that over, as an entry does when it gets the keyboard. For the windows
+// that open over a text: Find, Replace, Go to Line.
+class KeepSelection {
+public:
+    // Both are borrowed and must outlive this object; `view` may be null. `entry` is the one that
+    // gets the keyboard: now, or when the window manager gives its window the focus.
+    KeepSelection(GtkTextView* view, GtkWidget* entry);
+    ~KeepSelection();
+
+    KeepSelection(const KeepSelection&) = delete;
+    KeepSelection& operator=(const KeepSelection&) = delete;
+
+private:
+    GtkTextView* view_;
+    GtkWidget* entry_;
+    int insert_ = 0;
+    int bound_ = 0;
+};
 
 } // namespace vermilion::ui

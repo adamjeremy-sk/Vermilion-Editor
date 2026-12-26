@@ -132,9 +132,10 @@ void GotoLineWindow::open() {
     gtk_editable_set_text(GTK_EDITABLE(entry_), std::to_string(current_line_of(buffer)).c_str());
     show_status("", false);
     refresh_range();
+    const KeepSelection keep(view, entry_);
     gtk_window_present(window_);
     gtk_widget_grab_focus(entry_);
-    select_entry(entry_, view);
+    gtk_editable_select_region(GTK_EDITABLE(entry_), 0, -1);
 }
 
 void GotoLineWindow::close() {
@@ -161,8 +162,9 @@ void GotoLineWindow::go() {
     JumpResult result = jump_to_line(buffer, tab_width, typed);
     if (result.kind == JumpKind::Invalid) {
         show_status(result.message, true);
+        const KeepSelection keep(view, entry_);
         gtk_widget_grab_focus(entry_);
-        select_entry(entry_, view);
+        gtk_editable_select_region(GTK_EDITABLE(entry_), 0, -1);
         return;
     }
     scroll_to_cursor(view);

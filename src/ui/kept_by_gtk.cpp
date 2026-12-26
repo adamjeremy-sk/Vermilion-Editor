@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// release_text(), copy_plain_text() and select_entry().
+// release_text(), copy_plain_text() and KeepSelection.
 
 #include "ui/kept_by_gtk.h"
 
@@ -10,7 +10,8 @@ namespace vermilion::ui {
 
 namespace {
 
-// False, and the clipboard as it was, with nothing selected.
+// False, and the clipboard as it was, with nothing selected. Lines that a comparison has folded
+// are not in view and not copied, as with GTK's own Copy.
 bool copy_selection(GtkTextView* view) {
     GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
     GtkTextIter start;
@@ -19,7 +20,7 @@ bool copy_selection(GtkTextView* view) {
         return false;
     }
     const std::unique_ptr<char, decltype(&g_free)> text(
-        gtk_text_buffer_get_text(buffer, &start, &end, TRUE), &g_free);
+        gtk_text_buffer_get_text(buffer, &start, &end, FALSE), &g_free);
     gdk_clipboard_set_text(gtk_widget_get_clipboard(GTK_WIDGET(view)), text.get());
     return true;
 }
@@ -45,29 +46,40 @@ void copy_plain_text(GtkTextViewClass* klass) {
     };
 }
 
-// Without its link to the primary selection the buffer takes a selection back without asking for
-// it, so that the entry keeps its own.
-void select_entry(GtkWidget* entry, GtkTextView* view) {
+KeepSelection::KeepSelection(GtkTextView* view, GtkWidget* entry) : view_(view), entry_(entry) {
     GtkTextBuffer* buffer = view != nullptr ? gtk_text_view_get_buffer(view) : nullptr; // borrowed
     if (buffer == nullptr || !gtk_text_buffer_get_has_selection(buffer) ||
         !gtk_widget_get_realized(GTK_WIDGET(view))) {
-        gtk_editable_select_region(GTK_EDITABLE(entry), 0, -1);
+        view_ = nullptr;
         return;
     }
     GtkTextIter at;
     gtk_text_buffer_get_iter_at_mark(buffer, &at, gtk_text_buffer_get_insert(buffer));
-    const int insert = gtk_text_iter_get_offset(&at);
+    insert_ = gtk_text_iter_get_offset(&at);
     gtk_text_buffer_get_iter_at_mark(buffer, &at, gtk_text_buffer_get_selection_bound(buffer));
-    const int bound = gtk_text_iter_get_offset(&at);
-    GdkClipboard* primary = gtk_widget_get_primary_clipboard(GTK_WIDGET(view)); // borrowed
-    // Only now, when the clipboard is the entry's: giving it back first sends word of that through
-    // the X server, which would come after the entry took it, and end the entry's selection.
-    gtk_editable_select_region(GTK_EDITABLE(entry), 0, -1);
+    bound_ = gtk_text_iter_get_offset(&at);
+}
+
+// Without its link to the primary selection the buffer takes a selection back without asking for
+// it, so that the entry keeps its own, and keeps it when the entry asks for the primary selection
+// later: a window that is only now shown gets the focus after this. The link goes only here, when
+// the entry may have the clipboard already: giving it back before sends word of that through the X
+// server, which would come after the entry took it, and end the entry's selection.
+KeepSelection::~KeepSelection() {
+    if (view_ == nullptr) {
+        return;
+    }
+    GtkTextBuffer* buffer = gtk_text_view_get_buffer(view_); // borrowed
+    if (gtk_text_buffer_get_has_selection(buffer) &&
+        *gtk_editable_get_text(GTK_EDITABLE(entry_)) == '\0') {
+        return; // an empty entry takes nothing, and the selection can be pasted into it
+    }
+    GdkClipboard* primary = gtk_widget_get_primary_clipboard(GTK_WIDGET(view_)); // borrowed
     gtk_text_buffer_remove_selection_clipboard(buffer, primary);
     GtkTextIter from;
     GtkTextIter to;
-    gtk_text_buffer_get_iter_at_offset(buffer, &from, insert);
-    gtk_text_buffer_get_iter_at_offset(buffer, &to, bound);
+    gtk_text_buffer_get_iter_at_offset(buffer, &from, insert_);
+    gtk_text_buffer_get_iter_at_offset(buffer, &to, bound_);
     gtk_text_buffer_select_range(buffer, &from, &to);
     gtk_text_buffer_add_selection_clipboard(buffer, primary);
 }

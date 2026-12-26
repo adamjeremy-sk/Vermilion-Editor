@@ -443,9 +443,10 @@ void ReplaceWindow::open(const std::optional<std::string>& selection) {
     }
     update_status();
     update_scope();
+    const KeepSelection keep(host_.active_view ? host_.active_view() : nullptr, find_entry_);
     gtk_window_present(window_);
     gtk_widget_grab_focus(find_entry_);
-    select_entry(find_entry_, host_.active_view ? host_.active_view() : nullptr);
+    gtk_editable_select_region(GTK_EDITABLE(find_entry_), 0, -1);
 }
 
 void ReplaceWindow::close() {

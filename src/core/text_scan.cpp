@@ -232,12 +232,12 @@ std::uint64_t line_count(const ScanResult& result) {
 }
 
 std::uint64_t memory_needed(const ScanResult& result) {
-    constexpr std::uint64_t kForEachLine = 160;
+    constexpr std::uint64_t kForEachLine = 170;
     return 2 * result.size + kForEachLine * line_count(result);
 }
 
 bool needs_much_memory(const ScanResult& result, std::uint64_t limit_mb) {
-    constexpr std::uint64_t kTimesTheSize = 8;
+    constexpr std::uint64_t kTimesTheSize = 5;
     return !over_large_file_limit(result.size, limit_mb) &&
            over_large_file_limit(memory_needed(result) / kTimesTheSize, limit_mb);
 }

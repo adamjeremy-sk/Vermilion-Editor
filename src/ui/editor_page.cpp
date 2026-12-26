@@ -18,6 +18,7 @@
 #include "core/text_codec.h"
 #include "ui/editor_text_view.h"
 #include "ui/gtkx/string.h"
+#include "ui/reader_name.h"
 #include "ui/source_language.h"
 
 namespace vermilion::ui {
@@ -217,6 +218,7 @@ const std::string& EditorPage::banner_text() const {
 
 void EditorPage::set_label(const std::string& title, const std::string& tooltip, bool modified) {
     label_->set(title, tooltip, modified);
+    set_reader_name(GTK_WIDGET(view_), title);
 }
 
 bool EditorPage::contains_close_button(GtkWidget* widget) const {

@@ -16,6 +16,7 @@
 #include "core/translate.h"
 #include "core/zoom.h"
 #include "ui/gtkx/object_ptr.h"
+#include "ui/reader_name.h"
 
 namespace vermilion::ui {
 
@@ -144,6 +145,9 @@ void PrintPreviewWindow::draw() {
     const gtkx::ObjectPtr<GdkTexture> texture = page_texture(
         *layout_, page_, paper_, scale, gtk_widget_get_scale_factor(GTK_WIDGET(window_)));
     gtk_picture_set_paintable(GTK_PICTURE(sheet_), GDK_PAINTABLE(texture.get()));
+    set_reader_name(
+        sheet_, fill(tr("Page {number} of {total}"),
+                     {{"number", std::to_string(page_ + 1)}, {"total", std::to_string(pages())}}));
     gtk_widget_set_visible(sheet_, TRUE);
     gtk_widget_set_size_request(sheet_, static_cast<int>(paper_.width * scale + 0.5),
                                 static_cast<int>(paper_.height * scale + 0.5));

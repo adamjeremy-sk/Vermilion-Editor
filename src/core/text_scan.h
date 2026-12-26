@@ -112,14 +112,14 @@ OpenWarning reload_warning(const ScanResult& result, std::uint64_t long_line_lim
                            std::optional<std::uint64_t> large_file_mb = std::nullopt);
 
 // How many lines the scan found, and about how much memory the editor takes for its text, in bytes.
-// GTK keeps some 160 bytes for each line, however short (measured: 5 million line breaks, 5 MB,
+// GTK keeps some 170 bytes for each line, however short (measured: 5 million line breaks, 5 MB,
 // take 900 MB; a log of 99 MB with lines of 70 letters takes 480 MB).
 std::uint64_t line_count(const ScanResult& result);
 std::uint64_t memory_needed(const ScanResult& result);
 
-// Whether that is more than the limit of `limit_mb` megabytes stands for: eight times as much,
-// which is what a file of that size with lines of some thirty letters takes. False for a file over
-// the limit itself, which has been asked about by its size.
+// Whether that is more than the limit of `limit_mb` megabytes stands for: five times as much, which
+// is what a file of that size with lines of some fifty letters takes. False for a file over the
+// limit itself, which has been asked about by its size.
 bool needs_much_memory(const ScanResult& result, std::uint64_t limit_mb);
 
 // True when a file of `size` bytes is larger than `limit_mb` megabytes of 1,048,576 bytes each
