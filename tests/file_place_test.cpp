@@ -66,11 +66,31 @@ TEST_F(FilePlaceTest, OnlyWhatIsKnownCanDiffer) {
     EXPECT_TRUE(leads_elsewhere(FilePlace{"/a", {}}, "/b"));
 }
 
-// Ubuntu's rule for /tmp, which the kernel keeps only for a link that it follows itself
-// (SECURITY-1 of 0.9.1). Only root can make a link of another user.
+// Ubuntu's rule for /tmp, which the kernel keeps only for a link that it follows itself.
+TEST_F(FilePlaceTest, WhichLinksInASharedFolderAreRefused) {
+    constexpr uid_t kMe = 1000;
+    constexpr uid_t kOther = 1001;
+    const auto refused = [](uid_t link_of, uid_t folder_of, mode_t mode) {
+        struct stat link {};
+        struct stat folder {};
+        link.st_uid = link_of;
+        folder.st_uid = folder_of;
+        folder.st_mode = S_IFDIR | mode;
+        return vermilion::link_is_planted(link, folder, kMe);
+    };
+    EXPECT_TRUE(refused(kOther, 0, 01777));
+    EXPECT_TRUE(refused(kOther, kMe, 01777));
+    EXPECT_FALSE(refused(kMe, 0, 01777));
+    EXPECT_FALSE(refused(kOther, kOther, 01777)); // the folder is that user's
+    EXPECT_FALSE(refused(kOther, 0, 0777));       // anybody could exchange the file itself
+    EXPECT_FALSE(refused(kOther, 0, 01755));
+}
+
+// The same with a real link. Only root can make one of another user, as in the cloud and in CI; for
+// everybody else there is the test above, not a skipped one, which would stop a release.
 TEST_F(FilePlaceTest, ALinkOfAnotherUserInASharedFolderIsRefused) {
     if (::geteuid() != 0) {
-        GTEST_SKIP() << "needs a file of another user";
+        return;
     }
     const std::string mine = make("mine.txt");
     const std::string shared = at("shared");

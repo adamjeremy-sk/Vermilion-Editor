@@ -30,11 +30,15 @@ bool planted(const fs::path& link) {
     if (::lstat(link.c_str(), &own) != 0 || ::stat(link.parent_path().c_str(), &folder) != 0) {
         return false;
     }
-    return (folder.st_mode & (S_ISVTX | S_IWOTH)) == (S_ISVTX | S_IWOTH) &&
-           own.st_uid != ::geteuid() && own.st_uid != folder.st_uid;
+    return link_is_planted(own, folder, ::geteuid());
 }
 
 } // namespace
+
+bool link_is_planted(const struct stat& link, const struct stat& folder, uid_t user) {
+    return (folder.st_mode & (S_ISVTX | S_IWOTH)) == (S_ISVTX | S_IWOTH) && link.st_uid != user &&
+           link.st_uid != folder.st_uid;
+}
 
 Result<std::string> link_target(const std::string& path) {
     std::error_code ec;
