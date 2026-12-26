@@ -30,6 +30,8 @@ The window reads the settings file again whenever it opens.
   POSIX, as in most containers), the choice has no effect. Where the program is translated, **Report a wrong translation** beside the choice opens the page
   on GitHub where a mistake can be reported.
 - **Highlight current line**, on by default, shades the line that currently contains the cursor.
+- **Word count in the status bar**, off by default, displays the number of words in the active document; see [The window
+  and tabs](window-and-tabs.md).
 - **Use system font**, on by default, gives the editor the desktop's monospace font; the font button beside it is then
   unavailable and displays Monospace 12, the system's generic monospace family. Turning the box off makes that family
   the initial font, and the font button, which offers exclusively fixed-width fonts, selects another.
@@ -52,6 +54,8 @@ The window reads the settings file again whenever it opens.
   commands](edit-commands.md).
 - **Matching brackets**, off by default, shades the bracket beside the cursor together with its corresponding partner;
   the Compare window never shades either, whatever this setting specifies.
+- **Suggest words while typing**, off by default, opens the list of words that could complete the one you are typing
+  after its second letter; Ctrl+Space opens the list in either case, see [Edit commands](edit-commands.md).
 - **Typewriter mode**, off by default, holds the cursor's line in the middle of the window while the text moves past
   it, whether you type, press the arrow keys or jump with Find; the empty space below the last line lets that one
   reach the middle too, whereas the first lines of a text remain at the top. The mouse wheel and the scroll bar work
@@ -73,7 +77,8 @@ The window reads the settings file again whenever it opens.
   from 10,000 to 5,000,000, with 350,000 as the default. The Compare window applies the identical limit and refuses to
   compare a side with a longer line.
 - **Large file limit** is the size, in megabytes, above which Vermilion asks "Open Anyway" or "Cancel" before it opens
-  a file (see [Opening and saving files](open-and-save.md)): any number from 10 to 10,000, with 100 as the default.
+  a file (see [Opening and saving files](open-and-save.md)): any number from 10 to 10,000, with 100 as the default. A
+  smaller file with so many lines that it would need more than five times that amount of memory asks as well.
 - **Ask before reloading files over 10 MB** is the same setting as "Do not ask again" in the confirmation that File →
   Reload from Disk displays for an enormous file; see [Files changed on disk](files-changed-on-disk.md).
 
@@ -87,12 +92,14 @@ the file it points to is written.
 |---|---|---|---|
 | `[appearance]` | `colour_mode` | `system`; `standard_light` and `standard_dark` for Light and Dark; `classic_system`, `light` and `dark` for the Classic themes | `system` |
 | `[appearance]` | `highlight_current_line` | `true`, `false` | `true` |
+| `[appearance]` | `show_word_count` | `true`, `false` | `false` |
 | `[appearance]` | `language` | `en`, `id`, `de`, `es`, `fr`, `pt_BR`, `ru`; empty means the system's language | empty (the system's language) |
 | `[editor]` | `font` | a font name such as `DejaVu Sans Mono 11`; empty means the system monospace font | empty (the system monospace font) |
 | `[editor]` | `tab_width` | `4`, `8` | `4` |
 | `[editor]` | `indent_with` | `spaces`, `tabs` | `spaces` |
 | `[editor]` | `auto_indent` | `true`, `false` | `true` |
 | `[editor]` | `highlight_matching_brackets` | `true`, `false` | `false` |
+| `[editor]` | `suggest_words` | `true`, `false` | `false` |
 | `[editor]` | `typewriter_mode` | `true`, `false` | `false` |
 | `[editor]` | `typewriter_click` | `true`, `false` | `false` |
 | `[editor]` | `check_spelling` | `true`, `false` | `false` |

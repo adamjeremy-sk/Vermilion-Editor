@@ -22,6 +22,10 @@ std::string reloaded_message(const std::string& title);
 // label as encoding_label() gives it ("UTF-8", "Windows-1252", ...).
 std::string reloaded_encoding_message(const std::string& title, const std::string& label);
 
+// The status line after a silent reload of a file that the name did not lead to before: a link was
+// changed, or a folder on the way. `target` is the file that was read.
+std::string reloaded_elsewhere_message(const std::string& title, const std::string& target);
+
 // The status line when the file is found missing: "\u201cT\u201d was deleted or moved on disk".
 std::string deleted_message(const std::string& title);
 
@@ -35,9 +39,9 @@ std::string banner_text(BannerKind kind, const std::string& title);
 
 // The button labels of the banner.
 struct BannerButtons {
-    std::string reload;    // always "Reload"
+    std::string reload;    // "Reload", empty for HalfSaved: it would load the damaged file
     std::string secondary; // "Keep mine" for Changed and Returned, "Ignore" for ChangedLarge, empty
-                           // for NotAsSaved
+                           // for NotAsSaved, "Save As" for HalfSaved
     // "Show diff" for Changed, Returned and NotAsSaved; empty for ChangedLarge, whose file is over
     // the 10 MiB that the diff window compares, so the banner has no third button.
     std::string diff;
@@ -128,6 +132,8 @@ std::string dont_ask_again_label();
 // A size in megabytes (1 MB here is 1048576 bytes) with one decimal, rounded to the nearest tenth:
 // 0 gives "0.0 MB", 1572864 gives "1.5 MB", 10485761 gives "10.0 MB".
 std::string size_in_megabytes(std::uint64_t bytes);
+// An amount of memory, roughly: "880 MB", "1.7 GB".
+std::string memory_size(std::uint64_t bytes);
 
 // Status lines of File > Reload from Disk:
 // busy:    "\u201cT\u201d is busy. Try Reload from Disk again in a moment."

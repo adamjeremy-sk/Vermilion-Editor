@@ -8,7 +8,7 @@
 #include <utility>
 
 #include "core/file_hash.h"
-#include "core/file_rewrite.h"
+#include "core/file_place.h"
 #include "core/save_messages.h"
 #include "ui/editor_page.h"
 #include "ui/file_inspector.h"
@@ -16,9 +16,18 @@
 
 namespace vermilion::ui {
 
-// Where a link leads is looked up on a thread of its own, because a network share may never answer.
-// It comes first: whatever another program writes until it has answered is seen by the check.
-void EditorPage::save(const std::string& path, const TextFormat& format, bool overwrite_changes) {
+// Where the name leads is looked up on a thread of its own, because a network share may never
+// answer. It comes first: whatever another program writes until it has answered is seen by the
+// check. The save is under way from here on: a window that goes while one of the looks waits for
+// its disk must not take the recovery copies with it.
+void EditorPage::save(const std::string& path, const TextFormat& format, bool overwrite_changes,
+                      bool anywhere) {
+    under_way_ = std::make_shared<SaveUnderWay>();
+    GFile* location = file_ ? gtk_source_file_get_location(file_.get()) : nullptr; // borrowed
+    auto target = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(path.c_str()));
+    // A recovered document has no location before its first save, but it knows whose text it is.
+    saving_own_ = location != nullptr ? g_file_equal(location, target.get()) != FALSE
+                                      : baseline_ && baseline_->path == path;
     saving_text_ = std::make_shared<const std::string>(text());
     modified_before_save_ = gtk_text_buffer_get_modified(GTK_TEXT_BUFFER(buffer_)) != FALSE;
     edited_while_writing_ = false;
@@ -26,13 +35,18 @@ void EditorPage::save(const std::string& path, const TextFormat& format, bool ov
     checking_ = true;
     undone_while_saving_ = false;
     checks_.run<Result<std::string>>(
-        [path](const CancelCheck& /*cancelled*/) { return link_target(path); },
-        [this, path, format, overwrite_changes](const Result<std::string>& written) {
+        [path](const CancelCheck& /*cancelled*/) { return file_place(path); },
+        [this, path, format, overwrite_changes, anywhere](const Result<std::string>& written) {
             checking_ = false;
             if (!written) {
                 end_save(DocumentSaver::Outcome::Failed, written.error().message);
                 return;
             }
+            if (saving_own_ && !anywhere && leads_elsewhere(place_, written.value())) {
+                end_save(DocumentSaver::Outcome::LeadsElsewhere, written.value());
+                return;
+            }
+            written_ = written.value();
             check_file(path, written.value(), format, overwrite_changes);
         },
         BackgroundPriority::Own);
@@ -50,7 +64,7 @@ void EditorPage::check_file(const std::string& path, const std::string& written,
     }
     checking_ = true;
     inspect_file(
-        path, false,
+        written, false,
         [this, ticket = guard_.ticket(), path, written, format](const FileInspection& inspection) {
             if (gtkx::AsyncGuard<EditorPage>::take(ticket) == nullptr) {
                 return;
@@ -73,15 +87,13 @@ void EditorPage::begin_save(const std::string& path, const std::string& written,
     if (!file_) {
         file_ = gtkx::ObjectPtr<GtkSourceFile>::adopt(gtk_source_file_new());
     }
-    GFile* location = gtk_source_file_get_location(file_.get()); // borrowed
-    auto target = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(path.c_str()));
-    const bool own = location != nullptr && g_file_equal(location, target.get()) != FALSE;
     DocumentSaver::Request request;
     request.text = saving_text_;
     request.written = written;
     request.format = format;
     request.baseline = std::move(known);
-    request.mode = own ? file_mode_ : std::nullopt;
+    request.mode = saving_own_ ? place_.mode : std::nullopt;
+    request.under_way = under_way_;
     saver_ = std::make_unique<DocumentSaver>(
         std::move(request),
         DocumentSaver::Callbacks{callbacks_.at_risk, [this, path](DocumentSaver::Outcome outcome,
@@ -103,8 +115,8 @@ void EditorPage::on_saved(DocumentSaver::Outcome outcome, const std::string& err
         gtk_text_buffer_set_modified(GTK_TEXT_BUFFER(buffer_), FALSE); // while saving() is true
     }
     saver_.reset();
-    if (outcome == DocumentSaver::Outcome::Failed) {
-        look_after_failure(error);
+    if (outcome == DocumentSaver::Outcome::Failed || outcome == DocumentSaver::Outcome::Harmed) {
+        look_after_failure(outcome, error);
         return;
     }
     if (outcome != DocumentSaver::Outcome::Saved) {
@@ -112,6 +124,7 @@ void EditorPage::on_saved(DocumentSaver::Outcome outcome, const std::string& err
         return;
     }
     baseline_.reset();
+    place_.target = written_;
     file_text_.reset();
     set_merge_base(FileText{});
     undone_since_written_ = undone_while_saving_; // what was written is the text before that Undo
@@ -121,23 +134,23 @@ void EditorPage::on_saved(DocumentSaver::Outcome outcome, const std::string& err
 
 // A page without a baseline knows nothing of its file: one that has a file is taken for harmed. A
 // save under another name that failed has left the page's own file as it was, and the look says so.
-void EditorPage::look_after_failure(const std::string& error) {
+void EditorPage::look_after_failure(DocumentSaver::Outcome outcome, const std::string& error) {
     forget_read_back();
     if (!baseline_) {
-        end_failed(gtk_source_file_get_location(file_.get()) == nullptr, error);
+        end_failed(gtk_source_file_get_location(file_.get()) == nullptr, outcome, error);
         return;
     }
     checking_ = true;
-    read_back_timer_.start(read_back_limit_ms_, [this, error] {
+    read_back_timer_.start(read_back_limit_ms_, [this, outcome, error] {
         ++read_number_;
-        end_failed(false, error);
+        end_failed(false, outcome, error);
     });
     checks_.run<SavedCheck>(
-        [path = baseline_->path, saved = saving_text_, format = saved_format_,
-         checker = saved_checker_](const CancelCheck& /*cancelled*/) {
+        [path = saving_own_ ? written_ : baseline_->path, saved = saving_text_,
+         format = saved_format_, checker = saved_checker_](const CancelCheck& /*cancelled*/) {
             return checker(path, *saved, format);
         },
-        [this, error, number = read_number_](const SavedCheck& check) {
+        [this, outcome, error, number = read_number_](const SavedCheck& check) {
             if (number != read_number_) {
                 return;
             }
@@ -147,10 +160,14 @@ void EditorPage::look_after_failure(const std::string& error) {
             const bool as_it_was =
                 check.readable && (!changed_since_baseline(*baseline_, disk) ||
                                    (known.has_value() && known == check.stamp.hash));
-            if (check.readable && (as_it_was || check.same || check.cut_off)) {
+            const bool half = saving_own_ && outcome == DocumentSaver::Outcome::Harmed;
+            if (check.readable && (as_it_was || check.same || check.cut_off || half)) {
                 baseline_->stamp = check.stamp;
             }
-            end_failed(as_it_was, error);
+            // A file that is whole after all is none that was harmed; of another file nothing is
+            // known here.
+            end_failed(as_it_was,
+                       as_it_was && saving_own_ ? DocumentSaver::Outcome::Failed : outcome, error);
         },
         BackgroundPriority::Own);
 }
@@ -158,8 +175,12 @@ void EditorPage::look_after_failure(const std::string& error) {
 // What the save left in the file is no version of its own: the next save writes over it unasked.
 // Anything else there is another program's, or cannot be read: the page keeps what it knew of its
 // file, and the next save asks.
-void EditorPage::end_failed(bool as_it_was, const std::string& error) {
+void EditorPage::end_failed(bool as_it_was, DocumentSaver::Outcome outcome,
+                            const std::string& error) {
     if (!as_it_was) {
+        if (saving_own_ && outcome == DocumentSaver::Outcome::Harmed) {
+            read_back_ = ReadBack::Half;
+        }
         file_text_.reset();
         set_merge_base(FileText{});
         in_no_file_ = true;
@@ -167,7 +188,7 @@ void EditorPage::end_failed(bool as_it_was, const std::string& error) {
         gtk_text_buffer_set_modified(GTK_TEXT_BUFFER(buffer_), TRUE);
     }
     checking_ = false;
-    end_save(DocumentSaver::Outcome::Failed, error);
+    end_save(outcome, error);
 }
 
 // The answers still to come are of a file or a text that is no longer the page's.
@@ -202,12 +223,12 @@ void EditorPage::read_file_back() {
     const std::shared_ptr<const std::string> saved = saving_text_;
     const auto mark = std::make_shared<TextMark>(); // the worker fills it in before it answers
     checks_.run<SavedCheck>(
-        [path, saved, mark, format = saved_format_,
+        [written = written_, saved, mark, format = saved_format_,
          checker = saved_checker_](const CancelCheck& /*cancelled*/) {
             mark->characters =
                 static_cast<int>(g_utf8_strlen(saved->data(), static_cast<gssize>(saved->size())));
             mark->hash = hash_bytes(saved->data(), saved->size());
-            return checker(path, *saved, format);
+            return checker(written, *saved, format);
         },
         [this, path, saved, mark, number = read_number_](SavedCheck check) {
             if (number != read_number_) {
@@ -236,7 +257,7 @@ void EditorPage::take_read_back(const std::string& path, const SavedCheck& check
     }
     read_back_ = check.same ? ReadBack::Same : ReadBack::Differs;
     baseline_ = Baseline{path, check.stamp};
-    file_mode_ = check.mode != 0 ? std::optional<mode_t>(check.mode) : file_mode_;
+    note_file_mode(check.mode);
 }
 
 void EditorPage::on_read_back(const std::string& path, const SavedCheck& check) {
@@ -286,6 +307,7 @@ void EditorPage::on_late_read_back(const std::string& path, const SavedCheck& ch
 // The page's callback runs last, because it may destroy the page.
 void EditorPage::end_save(DocumentSaver::Outcome outcome, const std::string& error) {
     GtkTextBuffer* buffer = GTK_TEXT_BUFFER(buffer_);
+    under_way_.reset();
     saving_text_.reset();
     const bool written = outcome == DocumentSaver::Outcome::Saved ||
                          outcome == DocumentSaver::Outcome::NotKept ||

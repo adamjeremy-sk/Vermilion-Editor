@@ -134,6 +134,20 @@ TEST(DiffChoice, BothAtAnEndWithoutALineEnd) {
     EXPECT_EQ(applied(right, {choice_edit(left, right, change, DiffChoice::UseLeft)}), left);
 }
 
+// The right side is a selection: what follows it in the document joined its last line, or came
+// below an empty one (COMPARE-2).
+TEST(DiffChoice, TheEndOfASelectionStaysAsItIs) {
+    const auto chosen = [](const std::string& left, const std::string& right, DiffChoice choice) {
+        return applied(right, {choice_edit(left, right, only_change(left, right), choice, true)});
+    };
+    EXPECT_EQ(chosen("NEW", "l2\n", DiffChoice::UseLeft), "NEW\n");
+    EXPECT_EQ(chosen("NEW\n", "l2", DiffChoice::UseLeft), "NEW");
+    EXPECT_EQ(chosen("NEW", "l2\n", DiffChoice::UseBoth), "l2\nNEW\n");
+    EXPECT_EQ(chosen("NEW\n", "l2", DiffChoice::UseBoth), "l2\nNEW");
+    EXPECT_EQ(chosen("l1\n", "l1\nl2", DiffChoice::UseLeft), "l1");
+    EXPECT_EQ(chosen("NEW\nl2", "l1\nl2", DiffChoice::UseLeft), "NEW\nl2");
+}
+
 TEST(DiffChoice, WhatCanBeChosen) {
     const DiffChange both = only_change("a\n", "b\n");
     EXPECT_TRUE(can_choose(both, DiffChoice::UseLeft));

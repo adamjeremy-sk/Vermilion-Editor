@@ -111,6 +111,19 @@ Result<std::string> read_list_file(const std::string& path) {
     return Result<std::string>::ok(std::move(text));
 }
 
+// `text` with a line for `word` at its end, broken as its first line is.
+std::string with_line(std::string text, std::string_view word) {
+    const std::size_t end = text.find('\n');
+    const bool windows = end != std::string::npos && end > 0 && text[end - 1] == '\r';
+    const char* line_break = windows ? "\r\n" : "\n";
+    if (!text.empty() && text.back() != '\n') {
+        text += line_break;
+    }
+    text += word;
+    text += line_break;
+    return text;
+}
+
 } // namespace
 
 bool is_list_word(std::string_view word) {
@@ -225,11 +238,14 @@ Status add_to_word_list(const std::string& path, std::string_view word) {
     if (!text.is_ok()) {
         return refused(path_error_reason(path, text.error().message));
     }
-    WordList list = WordList::parse(text.value());
-    if (!list.add(word)) {
+    // A word written in UTF-8 into a file of another encoding would spoil it for both.
+    if (!g_utf8_validate(text.value().data(), static_cast<gssize>(text.value().size()), nullptr)) {
+        return refused(tr("the word list is not UTF-8 text"));
+    }
+    if (WordList::parse(text.value()).contains(word)) {
         return ok_status();
     }
-    const std::string written = list.text();
+    const std::string written = with_line(std::move(text).value(), word);
     if (written.size() > kWordListLimit) {
         return refused(tr(kWordListTooLarge));
     }

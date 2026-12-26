@@ -39,6 +39,8 @@ public:
         std::function<std::optional<std::string>(DocumentId)> take_text;
         // A line for the status bar's message panel; called from the main loop.
         std::function<void(const std::string&)> message;
+        // May be empty. That line is true no more, and no other takes its place.
+        std::function<void(const std::string&)> message_over = {};
     };
 
     // list is borrowed and must outlive this object. root is the folder that holds one subfolder
@@ -83,6 +85,7 @@ public:
     void document_at_risk(DocumentId id, std::function<void()> go_on) override;
     void document_reloading(DocumentId id) override;
     void document_synced(DocumentId id, std::optional<std::int64_t> file_mtime_us) override;
+    void document_place(DocumentId id, const FilePlace& place) override;
     void document_deleted_on_disk(DocumentId id, std::uint64_t chars) override;
     void document_closing(DocumentId id) override;
 

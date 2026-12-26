@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests for the status bar's two menu buttons: their labels are built anew only when they change.
+// Tests for the status bar's buttons, whose labels are built anew only when they change, and for
+// the word count: its panel and the Statistics window.
 
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
 
+#include <optional>
 #include <string>
 
+#include "core/text_words.h"
 #include "test_resource.h"
+#include "ui/statistics_window.h"
 #include "ui/status_bar.h"
 
 namespace {
@@ -105,6 +109,86 @@ TEST(StatusBarTest, AMessageGoesAfterAWhile) {
     bar.show_message("saved");
     wait(150);
     EXPECT_EQ(label_with(bar.widget(), "a failure"), nullptr);
+    // One that is true no more goes, shown or not.
+    bar.show_message("a failure", true);
+    bar.end_message("another");
+    EXPECT_NE(label_with(bar.widget(), "a failure"), nullptr);
+    bar.end_message("a failure");
+    EXPECT_EQ(label_with(bar.widget(), "a failure"), nullptr);
+    bar.show_message("a failure", true);
+    bar.show_message("opened");
+    bar.end_message("a failure");
+    EXPECT_NE(label_with(bar.widget(), "opened"), nullptr);
+    wait(150);
+    EXPECT_EQ(label_with(bar.widget(), "a failure"), nullptr);
+}
+
+// LB-47: hidden until there is a count; a selection is counted beside the whole text.
+TEST(StatusBarTest, TheWordCountShowsWhatIsCounted) {
+    if (!gtk_init_check()) {
+        GTEST_SKIP() << "no display";
+    }
+    test_resource::register_once();
+    StatusBar bar;
+    bar.show_document(status_of("UTF-8", 1));
+    EXPECT_EQ(button_label(bar, "1 word"), nullptr);
+    vermilion::TextCount all;
+    all.words = 1204;
+    all.characters = 7000;
+    all.lines = 1;
+    vermilion::TextCount part;
+    part.words = 35;
+    part.characters = 1;
+    part.lines = 2;
+    bar.show_counts(all, std::nullopt);
+    GtkWidget* count = button_label(bar, "1,204 words");
+    ASSERT_NE(count, nullptr);
+    GtkWidget* button = gtk_widget_get_ancestor(count, GTK_TYPE_MENU_BUTTON);
+    EXPECT_TRUE(gtk_widget_get_visible(button));
+    bar.show_counts(all, part);
+    EXPECT_NE(button_label(bar, "35 of 1,204 words"), nullptr);
+    bar.show_counts(std::nullopt, std::nullopt);
+    EXPECT_FALSE(gtk_widget_get_visible(button));
+    bar.show_counts(all, std::nullopt);
+    bar.show_no_document();
+    EXPECT_FALSE(gtk_widget_get_visible(button));
+}
+
+// The numbers of the Statistics window, in the order of its rows.
+TEST(StatisticsWindowTest, ItShowsTheTextAndTheSelectionAndClosesWithoutGoing) {
+    if (!gtk_init_check()) {
+        GTEST_SKIP() << "no display";
+    }
+    GtkWindow* parent = GTK_WINDOW(gtk_window_new());
+    int closed = 0;
+    vermilion::ui::StatisticsWindow window(parent, [&closed] { ++closed; });
+    GtkWidget* top = GTK_WIDGET(window.window());
+    EXPECT_FALSE(window.is_open());
+    window.open();
+    EXPECT_TRUE(window.is_open());
+    window.show("notes.txt", std::nullopt, std::nullopt); // not counted yet
+    EXPECT_NE(label_with(top, "notes.txt"), nullptr);
+    EXPECT_NE(label_with(top, "\u2026"), nullptr);
+    vermilion::TextCount all;
+    all.words = 1204;
+    all.characters = 7001;
+    all.lines = 12;
+    vermilion::TextCount part;
+    part.words = 35;
+    window.show("notes.txt", all, part);
+    for (const char* text : {"1,204", "7,001", "12", "35"}) {
+        EXPECT_NE(label_with(top, text), nullptr) << text;
+    }
+    window.show("", std::nullopt, std::nullopt);
+    EXPECT_NE(label_with(top, "No document"), nullptr);
+    EXPECT_EQ(label_with(top, "1,204"), nullptr);
+    window.close();
+    window.close();
+    EXPECT_FALSE(window.is_open());
+    EXPECT_EQ(closed, 1);
+    window.open();
+    EXPECT_TRUE(window.is_open());
+    gtk_window_destroy(parent);
 }
 
 } // namespace

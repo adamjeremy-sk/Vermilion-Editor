@@ -158,8 +158,8 @@ void DiffLauncher::choose(const DiffChange& change, DiffChoice choice) {
     Made made{change, choice, std::nullopt, places_hold(*compared_)};
     std::size_t after = change.b_end; // the line of the right text after what is chosen
     if (choice != DiffChoice::KeepMine) {
-        made.edit =
-            choice_edit(compared_->left.side.text, compared_->right.side.text, change, choice);
+        made.edit = choice_edit(compared_->left.side.text, compared_->right.side.text, change,
+                                choice, current_.target.passage);
         after = made.edit->begin + line_starts(made.edit->text).size() - 1;
     }
     watch_.reset(); // the choice changes the text too
@@ -202,6 +202,12 @@ void DiffLauncher::take_sides() {
         view.show_message(current_.gone ? current_.gone() : std::string(tr(kDiffGoneMessage)));
         release_read();
         return;
+    }
+    if (current_.left_label_now) {
+        current_.left_label = current_.left_label_now();
+    }
+    if (current_.right_label_now) {
+        current_.right_label = current_.right_label_now();
     }
     const std::string time = clock_();
     view.set_titles(diff_title(current_.left_label, time), diff_title(current_.right_label, time));
@@ -246,7 +252,8 @@ void DiffLauncher::on_report(DiffReport report) {
     const bool place = std::any_of(report.layout.changes.begin(), report.layout.changes.end(),
                                    [](const DiffChange& c) { return c.place != kNoPlace; });
     if (message.empty() && again.had_place && !place) {
-        message = std::string(tr(kDiffAllDecidedMessage));
+        const bool open = current_.target.places_open && current_.target.places_open();
+        message = std::string(tr(open ? kDiffPlacesHiddenMessage : kDiffAllDecidedMessage));
     }
     window_->view().show_again(report, again.right_line, message, [this] { set_busy(false); });
 }

@@ -27,6 +27,7 @@ TEST_F(DocumentSaverTest, ASaveEndsWithoutTheMainLoop) {
     DocumentSaver::Request request;
     request.text = std::make_shared<const std::string>("kept\n");
     request.written = path_of("a.txt");
+    request.under_way = std::make_shared<vermilion::SaveUnderWay>();
     bool finished = false;
     auto saver = std::make_unique<DocumentSaver>(
         std::move(request),

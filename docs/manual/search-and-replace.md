@@ -13,19 +13,24 @@ and no longer than 256 characters, is already entered when the window opens.
   has closed, and Shift+Enter in the search box finds the previous match.
 - Ctrl+H in the Find window continues in Replace, and Ctrl+F in the Replace window returns to Find.
 - Match case restricts the matches to text with identical capital letters.
-- Match whole word only accepts a match exclusively when it is an entire word, not part of a longer word.
+- Match whole word only accepts a match exclusively when it is an entire word, not part of a longer word: no letter,
+  digit or underscore stands beside it.
+- A letter is found with the accent it has: `u` does not find `ü`, and `s` does not find `ß`, whereas `é` is found
+  whether the file holds it as one character or as a letter followed by its accent.
 - Regular expression interprets the text as a pattern, in the syntax of GLib (similar to Perl); with it off, every
   character is literal, including a backslash.
 - A pattern that matches places instead of characters, such as `^`, `$` or `\b`, gives Find nothing to select; the
   window then says "Only places without text: for Replace All".
 - Every match in the document is highlighted, and the window identifies the current match and the total, for example
-  "3 of 12 matches"; an invalid pattern is explained in the window, and nothing is searched.
+  "3 of 12 matches"; an invalid pattern is explained in the window, and nothing is searched. Find, the total, Replace
+  and Replace All always agree on what a match is.
 
 ## Replace
 Replace… (Ctrl+H) opens the Replace window, which offers the same options as Find and an additional field, Replace
 with.
 
-- Replace modifies the current match and advances to the following one.
+- Replace modifies the current match and advances to the following one, and pressing it repeatedly gives exactly what
+  Replace All gives, except for matches without a character, which only Replace All fills.
 - Replace All modifies every match in the scope simultaneously; the scope, selected above the buttons, is either Whole
   document or Selection only (the text that was selected when you opened the window or chose the scope). When that
   text has gone since, because it was deleted or moved, the document was loaded again, or another tab is in front,
@@ -33,10 +38,12 @@ with.
 - A replacement is never searched again: which matches there are is determined by the text as it was before the
   operation, so replacing `^` followed by four spaces with nothing removes exactly one level of indentation.
 - Replace All with `^` or `$` inserts the replacement at the start or the end of every line: `^` replaced with `> `
-  quotes a text. The empty line after the last line break does not count.
+  quotes a text. The empty line after the last line break does not count, and a page break within a line does not end
+  the line.
 - With Regular expression on, the replacement may contain `\1` to `\9` or `\g<name>` for a group of the pattern, `\0`
   for the entire match, `\n` and `\t`, and the case switches `\U`, `\L`, `\u`, `\l` and `\E`. A replacement that names
-  a group the pattern does not define is refused with a message instead of deleting text, and with Regular expression
+  a group the pattern does not define, or a character that does not exist, such as `\x{d800}`, is refused with a
+  message instead of deleting text, and with Regular expression
   off, the replacement is literal.
 - Replace All counts as one step of Undo, however many matches it modifies, so Edit → Undo takes the entire operation
   back.
@@ -50,9 +57,8 @@ Redo do nothing while the operation continues.
 
 Two observations, measured on a text of 50 MB with 289,000 matches, deserve particular attention:
 - Replace All took about 10 seconds for the entire document.
-- Undoing an especially large operation takes longer than the operation itself, and the window does not respond
-  meanwhile; undoing those 289,000 replacements took about 26 seconds and occupied approximately 5 GB of memory, which
-  a reload from the disk avoids (see Limits below).
+- Undoing an especially large operation takes longer than the operation itself, for those 289,000 replacements about one
+  and a half times as long, and the window does not respond meanwhile (see Limits below).
 
 Every open copy of such a file additionally occupies memory of its own, approximately two to five times the file's
 size, so close every copy that you no longer need.
@@ -67,8 +73,8 @@ The line containing the cursor is shaded, so that it is easily visible, and the 
 **Highlight current line** in Tools → Settings…, on the Appearance tab, switches it off (see [Settings](settings.md)).
 
 ## Limits
-- A document consisting of one enormous line with numerous highlighted matches may make the window slow or
-  unresponsive, because the display highlights every match; search for something rarer in such a file.
+- In one enormous line with numerous matches, at most 200 of the matches visible at the same time are highlighted; the
+  total counts all of them.
 - Undoing a Replace All in a very large document can take noticeably longer than the replacement itself took, so when
   the document had no unsaved changes before it, File → Reload from Disk (Ctrl+R) is the quicker way back.
 - A regular expression that needs too much work on the text, such as `(a+)+` on a long run of the letter a, stops

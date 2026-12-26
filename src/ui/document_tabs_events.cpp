@@ -130,9 +130,21 @@ void DocumentTabs::report_baseline(DocumentId id) {
         const std::optional<Baseline>& baseline = page->editor.baseline();
         observer_->document_synced(
             id, baseline ? std::optional<std::int64_t>(baseline->stamp.mtime_us) : std::nullopt);
+        observer_->document_place(id, page->editor.place());
     }
     if (callbacks_.settled) {
         callbacks_.settled(id);
+    }
+}
+
+void DocumentTabs::note_file_mode(DocumentId id, unsigned mode) {
+    Page* page = find_page(id);
+    if (page == nullptr || page->editor.place().mode == static_cast<mode_t>(mode)) {
+        return;
+    }
+    page->editor.note_file_mode(mode);
+    if (observer_ != nullptr) {
+        observer_->document_place(id, page->editor.place());
     }
 }
 

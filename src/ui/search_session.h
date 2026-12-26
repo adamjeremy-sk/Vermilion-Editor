@@ -11,8 +11,13 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
+#include "core/pattern_walk.h"
 #include "core/search_options.h"
+#include "core/text_matches.h"
+#include "ui/background_task.h"
 #include "ui/glib_timer.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
@@ -26,6 +31,10 @@ struct FindResult {
     // True only when a match was found and the search had to run past the end of the text (Find
     // Next) or past its start (Find Previous) to find it. Never true when nothing was found.
     bool wrapped = false;
+    // It takes longer than a moment, so nothing is selected yet: the match is selected when it is
+    // known (set_on_found_later()), unless the text, the options or the selection change before.
+    bool later = false;
+    bool forward = true; // the direction
 };
 
 // What Replace did.
@@ -51,14 +60,13 @@ struct ReplaceAllResult {
     bool disturbed = false;
 };
 
-// The search that the Find and Replace windows run on one document's buffer. It owns the
-// library's GtkSourceSearchSettings and GtkSourceSearchContext (the context counts the matches and
-// highlights them in every view of the buffer), creates no widget and includes no window code, so
-// it runs and is tested without a display. Everything runs on the main loop. The windows make one
-// session per buffer; scrolling the view to a match is theirs (the session only selects it).
-//
-// While the search is not active (empty text, or a regular expression that does not compile) the
-// library is handed an empty search text: it highlights nothing and finds nothing.
+// The search that the Find and Replace windows run on one document's buffer. Where the matches are
+// is settled by find_text_matches() (core/text_matches.h) for the whole text, and everything goes
+// by that one list: the count, the position, Find, Replace and the highlights (ui/search_marks.h).
+// It is made on a worker thread, and again after an edit; the old list moves with the edit until
+// then. Replace All (ReplaceRun) walks through the same matches. The session creates no widget and
+// runs without a display. Everything runs on the main loop. The windows make one session per
+// buffer; scrolling the view to a match is theirs (the session only selects it).
 class SearchSession {
 public:
     // The buffer is borrowed: the session takes a reference of its own and keeps the buffer alive
@@ -78,7 +86,7 @@ public:
     // pattern_error() of the current options: why the regular expression does not compile.
     const std::optional<std::string>& error() const { return error_; }
 
-    // True when the library has something to look for: the text is not empty and the pattern, when
+    // True when there is something to look for: the text is not empty and the pattern, when
     // there is one, compiles.
     bool active() const { return search_enabled(options_) && !error_.has_value(); }
 
@@ -93,23 +101,21 @@ public:
     // while the position is still unknown.
     int position() const;
 
-    // True when the library gave up the search because the regular expression needed too much
-    // work on this text (PCRE2's match, depth or heap limit: an error of the domain G_REGEX_ERROR
-    // with the code G_REGEX_ERROR_MATCH, read with gtk_source_search_context_get_regex_error()).
-    // From then on the library finds nothing, so Find Next and Previous find nothing and the count
-    // stops where it was, until the options or the text change. Always false while the search is
-    // not active. Found by the scan of the buffer, and at once by any search that meets it.
+    // True when the search gave up because the regular expression needed too much work on this text
+    // (PCRE2's match, depth or heap limit). What it had found before stays: Find goes through it,
+    // and it is the count. Always false while the search is not active. Known when the scan has
+    // ended, and at once after a search that met it.
     bool gave_up() const;
 
-    // Whether a regular expression that finds nothing matches places without text (`^`), which only
-    // Replace All can fill. In a text of more than a million characters some patterns that do are
-    // not known.
-    bool places_only();
+    // Whether a regular expression that finds no text matches places without any (`^`), which only
+    // Replace All can fill. Known when the scan has ended.
+    bool places_only() const;
 
     // Selects the next match, searching from the END of the current selection (from the cursor
     // when nothing is selected) and wrapping past the end of the text. The cursor is left at the
     // end of the match. When there is no match, or the search is not active, nothing changes.
-    // Works at once, before the scan has finished.
+    // Works at once, before the scan has finished, where that takes no longer than a moment; if
+    // not, the result says `later`.
     FindResult find_next();
 
     // Selects the previous match, searching from the START of the current selection and wrapping
@@ -120,7 +126,8 @@ public:
     // If the current selection is exactly a match, replaces it with `replacement` (one undo step),
     // puts the cursor after the replacement and selects the next match as find_next() does;
     // otherwise only selects the next match. The next match is the next one of the text as it was
-    // before, and after the last one the search goes on from the top. The replacement is literal
+    // before (as with Replace All, however often Replace is pressed), and after the last one the
+    // search goes on from the top. The replacement is literal
     // when regex is off; with regex on GLib's replacement syntax applies (\0 to \9, \n, ...).
     // Nothing happens, and `refused` is set, when error() has a value or
     // replacement_error(options(), replacement) has one. With the search not active (empty text)
@@ -131,8 +138,8 @@ public:
     // (Adam, 2026-11-16: the library's own replace_all froze the window on a 50 MB file). A run
     // replaces the matches of the text as it was at its start, one by one, in text order
     // (ReplaceRun); it stops after every slice and is carried on by the caller from the main loop.
-    // Whole document: from 0 to the number of characters of the text. The library's own search is
-    // off from the first replacement to the end, so nothing is highlighted and count() is 0. While
+    // Whole document: from 0 to the number of characters of the text. The search is off until the
+    // end, so nothing is highlighted and count() is 0. While
     // a run is active the caller must not edit the buffer, change the options or use any other
     // function of this session that changes the text or the selection (the Replace window locks the
     // document); the selection is left alone until the run ends.
@@ -164,38 +171,78 @@ public:
     // active run it does nothing and returns a count of 0.
     ReplaceAllResult end_replace_run();
 
-    // Called on the main loop whenever the library reports a new count (a scan has finished, the
-    // search was switched off, or an edit of the buffer changed the matches) and whenever gave_up()
-    // may have changed. It may also be called from inside set_options() and from inside any call
-    // that searches (find_next(), find_previous(), replace(), replace_run_slice()). Replaces the
-    // previous callback; an empty function removes it.
+    // Called on the main loop whenever there is a new count (a scan has finished, the search was
+    // switched off) and whenever gave_up() may have changed. It may also be called from inside
+    // set_options() and from inside any call that searches (find_next(), find_previous(),
+    // replace(), replace_run_slice()). Replaces the previous callback; an empty function removes
+    // it.
     void set_on_count_changed(std::function<void()> callback);
 
+    // Called on the main loop with the end of a search whose result said `later`. Replaces the
+    // previous callback; an empty function removes it.
+    void set_on_found_later(std::function<void(const FindResult&)> callback);
+
+    // How long Find, and a Replace, may hold the window while they look for a match.
+    static constexpr std::int64_t kMomentUs = 500000;
+    void set_moment_us(std::int64_t moment_us) { moment_us_ = moment_us; } // for the tests
+
 private:
-    void set_search_text();
+    // One Replace after another: the matches of the text as it was before the first of them.
+    struct Plan {
+        Plan(const SearchOptions& options, std::string text, std::size_t from)
+            : walk(options, std::move(text), from) {}
+        PatternWalk walk; // at the match that is replaced next
+        int shift = 0;    // how much longer the text has become since
+    };
+
+    // Where a search goes on when it is known where the matches are.
+    struct Later {
+        bool forward = true;
+        int start = 0; // the selection then
+        int end = 0;
+    };
+    // The match that was looked for, or that it is not known yet.
+    struct Next {
+        std::optional<TextMatch> match;
+        bool later = false;
+    };
+
+    std::string text() const;
+    void scan_soon(unsigned wait_ms);
+    void scan();
+    bool scan_at_once();
+    void take(TextMatches made);
     FindResult find(bool forward);
-    bool is_match(const GtkTextIter& start, const GtkTextIter& end) const;
-    std::optional<std::string> expanded(const std::string& replacement, int start, int end) const;
+    FindResult find_later(bool forward);
+    void go_on_later();
+    Next next_match(int at, bool forward);
+    Next next_match_slowly(int at, bool forward) const;
+    void select(const TextMatch& match, bool cursor_at_end);
+    std::unique_ptr<Plan> plan_for(int start, int end);
     bool refuses(const std::string& replacement) const;
     void count_changed();
-    void on_edit(const GtkTextIter& start, const GtkTextIter& end);
-    void resume();
+    void on_edit(int at, int removed, int added);
 
     gtkx::ObjectPtr<GtkSourceBuffer> buffer_;
-    // Before context_, whose own handlers of these signals come after them.
     gtkx::SignalConnection inserting_;
     gtkx::SignalConnection deleting_;
-    gtkx::ObjectPtr<GtkSourceSearchSettings> settings_;
-    gtkx::ObjectPtr<GtkSourceSearchContext> context_;
-    gtkx::SignalConnection count_connection_;
-    gtkx::SignalConnection error_connection_; // notify::regex-error: gave_up() may have changed
     SearchOptions options_;
     std::optional<std::string> error_;
     std::function<void()> on_count_changed_;
-    bool paused_ = false;             // on_edit()
-    std::optional<bool> places_only_; // places_only(), once it was asked
-    GlibTimer resume_;
+    std::function<void(const FindResult&)> on_found_later_;
+    std::optional<Later> later_;
+    std::vector<TextMatch> matches_; // of the text at the last scan, moved with the edits since
+    bool known_ = true;              // no edit since, and no other options
+    bool places_ = false;
+    bool gave_up_ = false;
+    bool replacing_ = false; // the edit is replace()'s own
+    std::unique_ptr<Plan> plan_;
     std::unique_ptr<ReplaceRun> run_; // an active Replace All
+    std::int64_t moment_us_ = kMomentUs;
+    std::size_t moved_ = 0; // matches that edits have moved since the main loop last ran
+    GlibTimer moved_soon_;
+    GlibTimer soon_;
+    std::unique_ptr<BackgroundScope> scope_; // the scan under way; last member: it goes first
 };
 
 } // namespace vermilion::ui

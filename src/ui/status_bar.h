@@ -7,8 +7,10 @@
 #include <gtk/gtk.h>
 
 #include <array>
+#include <optional>
 #include <string>
 
+#include "core/text_words.h"
 #include "core/translate.h"
 #include "ui/glib_timer.h"
 #include "ui/gtkx/object_ptr.h"
@@ -41,11 +43,18 @@ public:
     // Hides the document panels; only the message panel stays.
     void show_no_document();
 
+    // The word count, "1,204 words", with a selection "35 of 1,204 words"; a click shows the
+    // characters and lines. Hidden without `document`, and by show_no_document().
+    void show_counts(const std::optional<TextCount>& document,
+                     const std::optional<TextCount>& selection);
+
     // Replaces the text of the message panel at the left. It goes after kMessageMs, so that what
     // was true of another tab or an earlier command does not stay; one that is `lasting` stays
     // until the next one, and comes back once when that has gone: a start with a file says "Opened"
     // right after it has said that the settings could not be read.
     void show_message(const std::string& message, bool lasting = false);
+    // Takes a lasting message away that is true no more; another one stays.
+    void end_message(const std::string& message);
     static constexpr unsigned kMessageMs = 20000;
     void set_message_ms(unsigned ms) { message_ms_ = ms; } // for the tests
 
@@ -55,8 +64,10 @@ private:
     gtkx::ObjectPtr<GtkWidget> box_;
     unsigned message_ms_ = kMessageMs;
     GlibTimer message_goes_;
-    std::string lasting_;          // the one that is shown, or that comes back
-    GtkWidget* message_ = nullptr; // the labels are borrowed; box_ owns them
+    std::string lasting_;              // the one that is shown, or that comes back
+    GtkWidget* message_ = nullptr;     // the labels are borrowed; box_ owns them
+    GtkWidget* counts_ = nullptr;      // a menu button
+    GtkWidget* counts_more_ = nullptr; // what a click on it shows
     GtkWidget* language_ = nullptr;
     GtkWidget* tab_width_ = nullptr;
     GtkWidget* encoding_ = nullptr;

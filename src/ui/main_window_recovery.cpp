@@ -38,7 +38,8 @@ void MainWindow::offer_recovery() {
                         std::optional<std::int64_t> file_mtime_us) {
         return recovery_.adopt(id, recovery_id, file_mtime_us);
     };
-    host.message = [this](const std::string& message) { status_.show_message(message); };
+    // Lasting: the tabs of the last quit open right after it, and say so.
+    host.message = [this](const std::string& message) { status_.show_message(message, true); };
     host.compare = [this](RecoveryPrompt::Comparison comparison) {
         compare_recovered(std::move(comparison));
     };
@@ -69,6 +70,7 @@ RecoveryPrompt::Added MainWindow::add_recovered_document(RecoveryPrompt::Documen
     recovered.format = document.format;
     recovered.mixed_line_endings = document.mixed_line_endings;
     recovered.file_mtime_us = document.file_mtime_us;
+    recovered.place = std::move(document.place);
     recovered.text = std::move(document.text);
     DocumentId id = tabs_.add_recovered(std::move(recovered));
     const DocumentRecord* record = list_.find(id); // borrowed

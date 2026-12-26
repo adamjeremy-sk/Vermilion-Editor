@@ -80,11 +80,12 @@ TEST_F(AppearanceLayoutTest, TheThemeAndTheLanguageComeFirstAndTheBoxesFollow) {
     EXPECT_EQ(cell_of(grid, left[1]), std::vector<int>({0, 1, 1}));
     EXPECT_EQ(cell_of(grid, page_->language_dropdown()), std::vector<int>({1, 1, 1}));
     EXPECT_EQ(cell_of(grid, page_->highlight_check()), std::vector<int>({0, 2, 2}));
-    EXPECT_EQ(cell_of(grid, page_->system_font_check()), std::vector<int>({0, 3, 1}));
-    EXPECT_EQ(cell_of(grid, page_->font_button()), std::vector<int>({1, 3, 1}));
-    EXPECT_EQ(cell_of(grid, page_->maximized_check()), std::vector<int>({0, 4, 1}));
+    EXPECT_EQ(cell_of(grid, page_->word_count_check()), std::vector<int>({0, 3, 2}));
+    EXPECT_EQ(cell_of(grid, page_->system_font_check()), std::vector<int>({0, 4, 1}));
+    EXPECT_EQ(cell_of(grid, page_->font_button()), std::vector<int>({1, 4, 1}));
+    EXPECT_EQ(cell_of(grid, page_->maximized_check()), std::vector<int>({0, 5, 1}));
     EXPECT_EQ(cell_of(grid, gtk_widget_get_parent(page_->width_spin())),
-              std::vector<int>({1, 4, 1}));
+              std::vector<int>({1, 5, 1}));
 }
 
 TEST_F(AppearanceLayoutTest, TheBoxesHaveShortLabelsWithTheirAccessLetters) {
@@ -93,6 +94,7 @@ TEST_F(AppearanceLayoutTest, TheBoxesHaveShortLabelsWithTheirAccessLetters) {
         const char* label;
     };
     for (const Box& box : {Box{page_->highlight_check(), "_Highlight current line"},
+                           Box{page_->word_count_check(), "_Word count in the status bar"},
                            Box{page_->system_font_check(), "Use _system font"},
                            Box{page_->maximized_check(), "Start ma_ximized"}}) {
         GtkCheckButton* check = GTK_CHECK_BUTTON(box.widget);
@@ -101,7 +103,7 @@ TEST_F(AppearanceLayoutTest, TheBoxesHaveShortLabelsWithTheirAccessLetters) {
     }
 }
 
-TEST_F(AppearanceLayoutTest, TheGridHoldsNineWidgetsAndNoOtherLabel) {
+TEST_F(AppearanceLayoutTest, TheGridHoldsTenWidgetsAndNoOtherLabel) {
     int children = 0;
     std::vector<std::string> labels;
     for (GtkWidget* child = gtk_widget_get_first_child(page_->widget()); child != nullptr;
@@ -111,7 +113,7 @@ TEST_F(AppearanceLayoutTest, TheGridHoldsNineWidgetsAndNoOtherLabel) {
             labels.push_back(label_text(child));
         }
     }
-    EXPECT_EQ(children, 9);
+    EXPECT_EQ(children, 10);
     EXPECT_EQ(labels, (std::vector<std::string>{"_Theme:", "_Language:"}));
 }
 

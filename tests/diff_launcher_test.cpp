@@ -308,6 +308,22 @@ TEST_F(DiffLauncherTest, RefreshTakesTheSidesAgainWithANewTime) {
     EXPECT_EQ(pane_text(launcher_->window()->view().right()), "x");
 }
 
+// Save As gives the document another name (COMPARE-6).
+TEST_F(DiffLauncherTest, RefreshTakesTheTitlesAgain) {
+    std::string name = "d.txt";
+    DiffLauncher::Request request = text_request("a\n", "b\n");
+    request.left_label_now = [&name] { return "Left: " + name; };
+    request.right_label_now = [&name] { return "Right: " + name; };
+    launcher_->compare(std::move(request));
+    ASSERT_TRUE(settle());
+    EXPECT_EQ(launcher_->window()->view().right_title().find("Right: d.txt ("), 0u);
+    name = "e.txt";
+    activate("win.refresh");
+    ASSERT_TRUE(settle());
+    EXPECT_EQ(launcher_->window()->view().left_title().find("Left: e.txt ("), 0u);
+    EXPECT_EQ(launcher_->window()->view().right_title().find("Right: e.txt ("), 0u);
+}
+
 TEST_F(DiffLauncherTest, WhenASideIsGoneRefreshSaysSoAndKeepsTheTitles) {
     DiffLauncher::Request request = text_request("", "");
     request.take = [this]() -> std::optional<DiffRequest> {

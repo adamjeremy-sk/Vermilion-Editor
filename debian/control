@@ -12,6 +12,7 @@ Build-Depends: debhelper-compat (= 13),
                libgtk-4-dev,
                libgtksourceview-5-dev,
                libenchant-2-dev,
+               libpcre2-dev,
                hunspell-en-us,
                libgtest-dev,
 Standards-Version: 4.6.2

@@ -64,7 +64,8 @@ void EditorPage::begin_load(const std::string& path, const ScanResult& scan,
     loading_baseline_ = Baseline{path, file_stamp(scan)};
     loading_format_ = scan.format;
     loading_format_.encoding = encoding;
-    file_mode_ = scan.mode != 0 ? std::optional<mode_t>(scan.mode) : std::nullopt;
+    place_ = FilePlace{scan.target, std::nullopt};
+    note_file_mode(scan.mode);
     gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), FALSE);
     gtk_text_buffer_begin_irreversible_action(GTK_TEXT_BUFFER(buffer_));
     clearing_ = true;

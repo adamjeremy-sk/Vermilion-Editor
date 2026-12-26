@@ -31,5 +31,16 @@ spaces and tabs that begin the previous line, whereas Shift+Enter always starts 
 indentation. Ctrl+Z immediately after Enter takes back the indentation first and the line break second, and text that
 you paste, or that a file already contains when it opens, is never indented; see [Settings](settings.md).
 
+## Completing a word
+Ctrl+Space opens a list, beneath the cursor, of the words that begin with the letters you have typed, gathered from every
+open document. Down and Up choose a word, Enter or Tab inserts the chosen one, and Escape closes the list; as long as you
+have not chosen anything, Enter begins a new line as usual, and one Undo takes an inserted word back.
+- With **Suggest words while typing** on (Settings → Editor; off by default), the list also opens by itself after the
+  second letter of a word.
+- Words with the capital letters that you typed come first, and those that differ only in their capitals follow.
+- A word consists of letters, digits and underscores, has at least three characters and does not begin with a digit.
+- The words come from every open document, so a password in an open settings file may be offered too. A document of more
+  than 10 MB contributes none.
+
 Find, Replace and Go to Line reside separately in the Search menu; see [Find, Replace and Go to
 Line](search-and-replace.md).

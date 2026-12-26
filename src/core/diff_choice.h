@@ -23,8 +23,10 @@ enum class DiffChoice {
 bool can_choose(const DiffChange& change, DiffChoice choice);
 
 // The edit of the right text that makes `choice` for `change`, for UseLeft and UseBoth. Both texts
-// have LF line endings, as in DiffSide::text.
+// have LF line endings, as in DiffSide::text. With `passage` the right text is a selected part of a
+// document that goes on after it: whether its last line has an end then stays as it is, whatever
+// the left text ends with, so that no two lines of the document join and no empty one is added.
 MergeEdit choice_edit(std::string_view left, std::string_view right, const DiffChange& change,
-                      DiffChoice choice);
+                      DiffChoice choice, bool passage = false);
 
 } // namespace vermilion

@@ -45,6 +45,9 @@ void PrintController::ended(const PrintJob::Outcome& outcome) {
     case PrintJob::End::Written:
         host_.message(printed_to_file_message(name_, outcome.detail, outcome.pages));
         break;
+    case PrintJob::End::Nothing:
+        host_.message(nothing_printed_message(name_));
+        break;
     case PrintJob::End::Failed:
         host_.error(print_failed_message(name_), outcome.detail);
         break;

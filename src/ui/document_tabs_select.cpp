@@ -9,6 +9,7 @@
 
 #include "ui/document_tabs_page.h"
 #include "ui/gtkx/soon.h"
+#include "ui/kept_by_gtk.h"
 
 namespace vermilion::ui {
 
@@ -45,14 +46,7 @@ void DocumentTabs::close(DocumentId id) {
     }
     select_active();
     callbacks_.changed();
-    // GtkSourceView 5.12 keeps the buffer of every view that showed line numbers until the program
-    // ends: what it keeps is empty.
-    gtk_text_buffer_set_enable_undo(GTK_TEXT_BUFFER(text.get()), FALSE);
-    // It is no edit: a comparison of the text would say that it had changed.
-    g_signal_handlers_block_matched(text.get(), G_SIGNAL_MATCH_ID,
-                                    g_signal_lookup("changed", GTK_TYPE_TEXT_BUFFER), 0, nullptr,
-                                    nullptr, nullptr);
-    gtk_text_buffer_set_text(GTK_TEXT_BUFFER(text.get()), "", 0);
+    release_text(GTK_TEXT_BUFFER(text.get()));
 }
 
 void DocumentTabs::select_next() {

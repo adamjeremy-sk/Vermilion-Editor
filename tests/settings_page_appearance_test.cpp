@@ -357,6 +357,20 @@ TEST_F(AppearancePageTest, AFontThePersonDidNotTouchIsStoredAsItWasRead) {
     EXPECT_EQ(stored().font, font_a_ + " bold 9");
 }
 
+// LB-47: the word count in the status bar, off until it is ticked.
+TEST_F(AppearancePageTest, TheWordCountHasABox) {
+    load(EditorSettings{});
+    EXPECT_FALSE(active(page_->word_count_check()));
+    set_active(page_->word_count_check(), true);
+    EXPECT_EQ(changes_, 1);
+    const EditorSettings settings = stored();
+    EXPECT_TRUE(settings.show_word_count);
+    load(EditorSettings{});
+    EXPECT_FALSE(active(page_->word_count_check()));
+    load(settings);
+    EXPECT_TRUE(active(page_->word_count_check()));
+}
+
 TEST_F(AppearancePageTest, LoadingIsNotAChange) {
     EditorSettings settings;
     settings.colour_mode = ColourMode::Dark;

@@ -80,13 +80,14 @@ Result<WordList> read_word_list(const std::string& path);
 // "Could not add WORD to PATH: REASON".
 Error word_not_added(const std::string& path, std::string_view word, const std::string& reason);
 
-// Adds `word` to the list at `path`: the file is read again (another program may have added to
-// it), the word put in its place, and the whole list written through a temporary file renamed over
-// it (rewrite_file: a link stays and leads to the file written, the mode is kept), the folder made
-// when it is missing. Nothing is written when the list holds the word already. Every error reads
-// "Could not add WORD to PATH: REASON", and nothing is written then: "not a word" when `word` is
-// not is_list_word(), the reason of read_word_list() when the file cannot be read, and
-// kWordListTooLarge when the list would grow past kWordListLimit.
+// Adds a line for `word` at the end of the list at `path`, and leaves every other byte of the file
+// as it is: the person may keep notes, an order of their own or names of two words in it. The file
+// is read again (another program may have added to it) and written through a temporary file renamed
+// over it (rewrite_file: a link stays and leads to the file written, the mode is kept), the folder
+// made when it is missing. Nothing is written when the list holds the word already. Every error
+// reads "Could not add WORD to PATH: REASON", and nothing is written then: "not a word" when `word`
+// is not is_list_word(), the reason of read_word_list() when the file cannot be read, "the word
+// list is not UTF-8 text", and kWordListTooLarge when the list would grow past kWordListLimit.
 Status add_to_word_list(const std::string& path, std::string_view word);
 
 } // namespace vermilion

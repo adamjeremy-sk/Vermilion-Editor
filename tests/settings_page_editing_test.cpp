@@ -85,14 +85,15 @@ TEST_F(EditingPageTest, TheTabWidthRowComesFirstAndTheBoxesFollowAlone) {
     EXPECT_EQ(cell_of(grid, page_->indent_with_dropdown()), std::vector<int>({1, 1, 1}));
     EXPECT_EQ(cell_of(grid, page_->auto_indent_check()), std::vector<int>({0, 2, 2}));
     EXPECT_EQ(cell_of(grid, page_->brackets_check()), std::vector<int>({0, 3, 2}));
-    EXPECT_EQ(cell_of(grid, page_->typewriter_check()), std::vector<int>({0, 4, 2}));
-    EXPECT_EQ(cell_of(grid, page_->typewriter_click_check()), std::vector<int>({0, 5, 2}));
+    EXPECT_EQ(cell_of(grid, page_->suggest_check()), std::vector<int>({0, 4, 2}));
+    EXPECT_EQ(cell_of(grid, page_->typewriter_check()), std::vector<int>({0, 5, 2}));
+    EXPECT_EQ(cell_of(grid, page_->typewriter_click_check()), std::vector<int>({0, 6, 2}));
     // Spell checking below them (LB-34); without a dictionary the Language row says so.
-    EXPECT_EQ(cell_of(grid, page_->spelling_check()), std::vector<int>({0, 6, 2}));
-    EXPECT_EQ(cell_of(grid, page_->left_cells()[2]), std::vector<int>({0, 7, 1}));
-    EXPECT_EQ(cell_of(grid, page_->no_dictionary_label()), std::vector<int>({1, 7, 1}));
-    EXPECT_EQ(cell_of(grid, page_->vermilion_words_check()), std::vector<int>({0, 8, 2}));
-    EXPECT_EQ(cell_of(grid, page_->personal_words_check()), std::vector<int>({0, 9, 2}));
+    EXPECT_EQ(cell_of(grid, page_->spelling_check()), std::vector<int>({0, 7, 2}));
+    EXPECT_EQ(cell_of(grid, page_->left_cells()[2]), std::vector<int>({0, 8, 1}));
+    EXPECT_EQ(cell_of(grid, page_->no_dictionary_label()), std::vector<int>({1, 8, 1}));
+    EXPECT_EQ(cell_of(grid, page_->vermilion_words_check()), std::vector<int>({0, 9, 2}));
+    EXPECT_EQ(cell_of(grid, page_->personal_words_check()), std::vector<int>({0, 10, 2}));
 }
 
 TEST_F(EditingPageTest, TheTabHasNoNotes) {
@@ -101,7 +102,7 @@ TEST_F(EditingPageTest, TheTabHasNoNotes) {
          child = gtk_widget_get_next_sibling(child)) {
         ++children;
     }
-    EXPECT_EQ(children, 13); // eight of the editing settings, five of spell checking
+    EXPECT_EQ(children, 14); // nine of the editing settings, five of spell checking
 }
 
 TEST_F(EditingPageTest, TheBoxesHaveTheirLabelsAndAccessLetters) {
@@ -137,6 +138,24 @@ TEST_F(EditingPageTest, TypewriterModeHasABoxAndItsClickAnother) {
     EXPECT_FALSE(ticked(mode));
     EXPECT_TRUE(ticked(click)); // kept while the first is off
     EXPECT_FALSE(gtk_widget_get_sensitive(GTK_WIDGET(click)));
+}
+
+// LB-74: the list of words by itself, off until it is ticked.
+TEST_F(EditingPageTest, SuggestingWordsWhileTypingHasABox) {
+    GtkCheckButton* box = GTK_CHECK_BUTTON(page_->suggest_check());
+    EXPECT_EQ(std::string(gtk_check_button_get_label(box)),
+              std::string("S_uggest words while typing"));
+    page_->load(vermilion::default_settings());
+    EXPECT_FALSE(ticked(box));
+    changes_ = 0;
+    gtk_check_button_set_active(box, TRUE);
+    EXPECT_EQ(changes_, 1);
+    const EditorSettings settings = stored();
+    EXPECT_TRUE(settings.suggest_words);
+    page_->load(vermilion::default_settings());
+    EXPECT_FALSE(ticked(box));
+    page_->load(settings);
+    EXPECT_TRUE(ticked(box));
 }
 
 TEST_F(EditingPageTest, WhatToIndentWithIsStoredAndLoaded) {

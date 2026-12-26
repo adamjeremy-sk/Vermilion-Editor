@@ -14,7 +14,8 @@ namespace vermilion::ui {
 std::string translations_folder(const std::string& program);
 
 // Starts the translations (core/translate.h) in the language of settings.ini, or in the system's.
-// Call it first of all: an option such as --help is answered before GTK starts.
+// Call it first of all: an option such as --help is answered before GTK starts. What is printed
+// comes out in UTF-8 in the locale C too.
 void start_language();
 
 } // namespace vermilion::ui

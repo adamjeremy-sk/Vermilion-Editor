@@ -15,6 +15,7 @@
 #include <string>
 #include <string_view>
 
+#include "core/shown_name.h"
 #include "core/translate.h"
 
 namespace vermilion {
@@ -107,7 +108,11 @@ Answer parse_answer(std::string_view text) {
     return Answer::Ask;
 }
 
-std::string missing_prompt(const std::string& name) {
+std::string missing_prompt(const std::string& name, const std::string& leads_to) {
+    if (!leads_to.empty()) {
+        return fill(tr("'{file}' leads to '{target}', which does not exist. Create it? (Y/n)"),
+                    {{"file", name}, {"target", leads_to}});
+    }
     return fill(tr("'{file}' does not exist. Create it? (Y/n)"), {{"file", name}});
 }
 
@@ -131,7 +136,7 @@ std::string not_local_message(const std::string& name) {
 ArgumentFile argument_file(const std::string& name, std::string path) {
     g_autofree char* shown = g_filename_display_name(name.c_str());
     ArgumentFile argument;
-    argument.name = name.empty() ? "''" : shown;
+    argument.name = name.empty() ? "''" : shortened(shown);
     g_autofree char* host = nullptr;
     g_autofree char* local = g_filename_from_uri(name.c_str(), &host, nullptr);
     const bool elsewhere = host != nullptr && g_ascii_strcasecmp(host, "localhost") != 0 &&

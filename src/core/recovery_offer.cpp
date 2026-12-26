@@ -95,6 +95,16 @@ void RecoveryOffer::decide_later() {
     }
 }
 
+std::vector<std::string> RecoveryOffer::damaged_ids() const {
+    std::vector<std::string> ids;
+    for (std::size_t i = next_; i < items_.size(); ++i) {
+        if (items_[i].damaged) {
+            ids.push_back(items_[i].id);
+        }
+    }
+    return ids;
+}
+
 std::vector<RecoveryItem> RecoveryOffer::take_valid() {
     std::vector<RecoveryItem> taken;
     for (std::size_t i = next_; i < items_.size(); ++i) {

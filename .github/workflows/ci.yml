@@ -4,7 +4,8 @@
 # the display tests under a virtual X server. A gate branch reuses the compiled files of its last
 # run (ccache); main builds from nothing. A second job builds the package as the PPA does, on 26.10,
 # and fails on any warning. On pull requests a third checks that every commit carries its author's
-# sign-off. A push to a gate branch runs nothing: there CI runs only when asked (workflow_dispatch).
+# sign-off, and one that changes only documents or the website builds nothing. A push to a gate
+# branch runs nothing: there CI runs only when asked (workflow_dispatch).
 # Every action is pinned to a full commit hash with its version in a comment, so that a moved tag
 # runs no new code here (LB-15; the test Workflows.PinnedActions). The pins are moved by hand.
 name: CI
@@ -37,7 +38,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    # Whether a pull request changes more than documents and the website (tools/changes_code.sh). The
+    # jobs below run in any case and leave out their steps: the branch rules wait for each of them by
+    # name, and a job that is skipped as a whole never gets the names of its matrix.
+    name: What changes
+    runs-on: ubuntu-24.04
+    outputs:
+      code: ${{ steps.look.outputs.code }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # the merge of the pull request and its two parents
+
+      - name: Look at the changed files
+        id: look
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            git diff --no-renames --name-only 'HEAD^1' HEAD | tools/changes_code.sh >> "$GITHUB_OUTPUT"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build-and-test:
+    needs: changes
     # One job for each Ubuntu release the PPA builds for: 24.04 and 26.04 on GitHub's own runners,
     # 26.10 in Ubuntu's image on a 24.04 runner (GitHub has no 26.10 runner). An empty container
     # runs the job on the runner itself; in Ubuntu's image the job is root and has no sudo.
@@ -66,6 +93,7 @@ jobs:
       SUDO: ${{ matrix.sudo }}
     steps:
       - name: Check out
+        if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # at-spi2-core gives the tests' session bus the accessibility service a desktop has, so GTK
@@ -74,6 +102,7 @@ jobs:
       # GitHub's runners carry Microsoft's package source, which CI does not use: it is removed
       # first, since its failure alone failed apt-get update and the run (2026-12-14).
       - name: Install packages
+        if: needs.changes.outputs.code == 'true'
         run: |
           for f in /etc/apt/sources.list.d/*; do
             if grep -qs packages.microsoft.com "$f"; then $SUDO rm -f "$f"; fi
@@ -82,12 +111,15 @@ jobs:
           $SUDO apt-get install -y --no-install-recommends build-essential cmake pkg-config \
             libgtk-4-dev libgtksourceview-5-dev libgtest-dev librsvg2-bin clang-format ccache \
             xvfb xauth dbus-daemon at-spi2-core libgl1-mesa-dri desktop-file-utils \
-            gtk-update-icon-cache appstream libenchant-2-dev hunspell-en-us gettext locales
+            gtk-update-icon-cache appstream libenchant-2-dev libpcre2-dev hunspell-en-us gettext \
+            locales
 
       - name: Set the compiler cache folder
+        if: needs.changes.outputs.code == 'true'
         run: echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
 
       - name: Show tool versions
+        if: needs.changes.outputs.code == 'true'
         run: |
           grep PRETTY_NAME /etc/os-release
           cmake --version | head -n 1
@@ -100,7 +132,7 @@ jobs:
       # from those of the last merge into main, so a step recompiles only what it changed. main and
       # pull requests restore nothing: the merge is a full build from nothing.
       - name: Restore the compiler cache
-        if: startsWith(github.ref, 'refs/heads/gate/')
+        if: needs.changes.outputs.code == 'true' && startsWith(github.ref, 'refs/heads/gate/')
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.ccache
@@ -110,11 +142,13 @@ jobs:
             ccache-${{ matrix.release }}-main-
 
       - name: Configure
+        if: needs.changes.outputs.code == 'true'
         run: >
           cmake -S . -B build -DCMAKE_C_COMPILER_LAUNCHER=ccache
           -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Build
+        if: needs.changes.outputs.code == 'true'
         # A bare --parallel is an unlimited "gmake -j" here: it ended a run with exit code 143.
         run: |
           ccache --max-size=500M
@@ -125,7 +159,9 @@ jobs:
       # Saved before the tests, so a failing test does not throw the compiled files away; by pushes
       # and by runs by hand, not by pull requests.
       - name: Save the compiler cache
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        if: >-
+          needs.changes.outputs.code == 'true' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.ccache
@@ -136,11 +172,13 @@ jobs:
       # -noreset: Xvfb otherwise resets when its last client leaves, and a test that connects then
       # finds no display (three of 1888 skipped so in the first run).
       - name: Test
+        if: needs.changes.outputs.code == 'true'
         run: |
           xvfb-run -a -s "-screen 0 1600x1000x24 -noreset" dbus-run-session -- \
             ctest --test-dir build --output-on-failure --timeout 120 --parallel "$(nproc)"
 
       - name: Check that the display tests ran
+        if: needs.changes.outputs.code == 'true'
         run: |
           if grep -q "no display" build/Testing/Temporary/LastTest.log; then
             echo "Display tests were skipped: the virtual X server did not work."
@@ -149,6 +187,7 @@ jobs:
           echo "CRITICAL lines in the log: $(grep -c CRITICAL build/Testing/Temporary/LastTest.log)"
 
   package:
+    needs: changes
     # The package as the PPA builds it, on the newest release it builds for (26.10, the newest GCC):
     # Ubuntu's own build flags, link-time optimisation included, and the tests that need no display,
     # which the package build runs. The package build does not turn warnings into errors, so the
@@ -161,9 +200,11 @@ jobs:
       DEBIAN_FRONTEND: noninteractive
     steps:
       - name: Check out
+        if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install the packaging tools and the build dependencies
+        if: needs.changes.outputs.code == 'true'
         run: |
           apt-get update
           apt-get install -y --no-install-recommends dpkg-dev debhelper
@@ -172,6 +213,7 @@ jobs:
       # As an ordinary user, as on Launchpad: some tests check files that root could read anyway.
       # The copy has no .git, so PpaUpload.DryRun skips itself, as in a package build.
       - name: Build the package
+        if: needs.changes.outputs.code == 'true'
         run: |
           set -o pipefail
           useradd -m builder
@@ -183,6 +225,7 @@ jobs:
             tee /b/build.log
 
       - name: Check that the package build gave no warning
+        if: needs.changes.outputs.code == 'true'
         run: |
           if grep -n ': warning: ' /b/build.log; then
             echo "The package build printed the warnings above."

@@ -5,12 +5,17 @@
 
 #pragma once
 
+#include <atomic>
 #include <chrono>
 #include <functional>
 
 namespace vermilion {
 
-// One save, from its first byte to its end. save_file() makes one; any thread.
+// One save, from the moment the person asks for it to its end: the looks before the first byte and
+// the recovery copy that a write in place waits for belong to it, and each of them can wait for a
+// disk that does not answer. The document makes it and shares it with the worker threads; it ends
+// with the last of them. A save that ends without written() has not written its file: it failed, or
+// its window went before the first byte. Any thread.
 class SaveUnderWay {
 public:
     SaveUnderWay();
@@ -18,8 +23,11 @@ public:
     SaveUnderWay(const SaveUnderWay&) = delete;
     SaveUnderWay& operator=(const SaveUnderWay&) = delete;
 
-    // The save has ended, and its file does not hold the text.
-    void not_written();
+    // The file holds the text.
+    void written();
+
+private:
+    std::atomic<bool> written_{false};
 };
 
 bool saves_under_way();

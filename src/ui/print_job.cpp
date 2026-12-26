@@ -97,7 +97,7 @@ void PrintJob::connect_signals() {
         [this](GtkPrintOperation*, GtkPrintContext*) { return paginate() ? TRUE : FALSE; }));
     signals_.push_back(gtkx::connect<void(GtkPrintOperation*, GtkPrintContext*, int)>(
         operation, "draw-page", [this](GtkPrintOperation*, GtkPrintContext* context, int page) {
-            drawn_.insert(page);
+            ++drawn_;
             if (layout_) {
                 layout_->draw(gtk_print_context_get_cairo_context(context),
                               static_cast<std::size_t>(page));
@@ -212,8 +212,10 @@ void PrintJob::done(GtkPrintOperationResult result) {
     outcome.part = part_;
     if (previewing_) {
         outcome.end = End::Previewed;
+    } else if (result != GTK_PRINT_OPERATION_RESULT_ERROR && drawn_ == 0 && asked_for_none()) {
+        outcome.end = End::Nothing; // GTK calls it cancelled
     } else if (result == GTK_PRINT_OPERATION_RESULT_APPLY) {
-        outcome.pages = drawn_.size();
+        outcome.pages = drawn_;
         outcome.detail = written_file(gtk_print_operation_get_print_settings(operation_.get()));
         outcome.end = outcome.detail.empty() ? End::Printed : End::Written;
         on_its_way_ = outcome;
@@ -227,6 +229,22 @@ void PrintJob::done(GtkPrintOperationResult result) {
         outcome.detail = error ? error->message : tr("unknown error");
     }
     finish(outcome);
+}
+
+// Whether the text is laid out, and the ranges that were typed hold none of its pages.
+bool PrintJob::asked_for_none() const {
+    GtkPrintSettings* settings =
+        gtk_print_operation_get_print_settings(operation_.get()); // borrowed
+    if (settings == nullptr || !layout_ || !layout_->done() ||
+        gtk_print_settings_get_print_pages(settings) != GTK_PRINT_PAGES_RANGES) {
+        return false;
+    }
+    int count = 0;
+    const std::unique_ptr<GtkPageRange, decltype(&g_free)> ranges(
+        gtk_print_settings_get_page_ranges(settings, &count), &g_free);
+    const int pages = static_cast<int>(layout_->pages());
+    return std::none_of(ranges.get(), ranges.get() + count,
+                        [pages](const GtkPageRange& range) { return range.start < pages; });
 }
 
 // "done" comes when the last page is drawn, while they are still on their way.

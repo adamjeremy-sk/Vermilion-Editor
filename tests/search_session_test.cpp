@@ -357,6 +357,25 @@ TEST_F(SearchSessionTest, AnEditBesideManyTouchingMatchesTakesNoTime) {
     EXPECT_LT(g_get_monotonic_time() - start, 3 * G_USEC_PER_SEC);
 }
 
+// GtkSourceView looked through the whole line for it: seconds for 1,000 of them (GUI-8, GUI-10).
+TEST_F(SearchSessionTest, InALineOfManyTouchingMatchesNothingTakesLong) {
+    set_text(("key: " + std::string(5000, 'x') + " end").c_str());
+    SearchSession session(buffer_.get());
+    session.set_options(plain("x"));
+    wait_for_count(session, 5000);
+    const gint64 start = g_get_monotonic_time();
+    GtkTextIter end;
+    gtk_text_buffer_get_end_iter(text_buffer(), &end);
+    gtk_text_buffer_insert(text_buffer(), &end, "a", 1);
+    wait_for_count(session, 5000);
+    select(5005, 5005);
+    for (int i = 0; i < 100; ++i) {
+        ASSERT_TRUE(session.find_previous().found);
+        EXPECT_EQ(session.position(), 5000 - i);
+    }
+    EXPECT_LT(g_get_monotonic_time() - start, 2 * G_USEC_PER_SEC);
+}
+
 // The same beside the end of what is deleted, and before the first search has ended.
 TEST_F(SearchSessionTest, ADeletionUpToTouchingMatchesTakesNoTime) {
     set_text(("foo\n" + std::string(1200, 'x') + "\n").c_str());
@@ -426,6 +445,100 @@ TEST_F(SearchSessionTest, APatternForPlacesOnlySaysSo) {
     gtk_text_buffer_insert_at_cursor(text_buffer(), "c", 1);
     wait_for_count(session, 0);
     EXPECT_TRUE(session.places_only());
+}
+
+// The review of 0.9.2: each edit of a Redo moved all matches behind it, 47 seconds for 60,000.
+TEST_F(SearchSessionTest, UndoAndRedoOfThousandsOfEditsTakeNoTime) {
+    std::string text;
+    for (int i = 0; i < 60000; ++i) {
+        text += "foo\n"; // in lines of their own: GTK is slow in one very long line
+    }
+    set_text(text.c_str());
+    SearchSession session(buffer_.get());
+    session.set_options(plain("foo"));
+    wait_for_count(session, 60000);
+    ASSERT_TRUE(session.begin_replace_run("foobar", 0, 240000));
+    while (!session.replace_run_slice(0, 0).finished) {
+    }
+    EXPECT_EQ(session.end_replace_run().count, 60000U);
+    wait_for_count(session, 60000);
+    const gint64 start = g_get_monotonic_time();
+    gtk_text_buffer_undo(text_buffer());
+    gtk_text_buffer_redo(text_buffer());
+    EXPECT_LT(g_get_monotonic_time() - start, 5 * G_USEC_PER_SEC);
+    EXPECT_TRUE(session.searching());
+    wait_for_count(session, 60000);
+    EXPECT_EQ(session.count(), 60000);
+}
+
+// A pattern that finds nothing for a long time holds nothing up: the match is selected when it is
+// known, unless the person has gone on meanwhile.
+TEST_F(SearchSessionTest, ASlowPatternIsFoundLater) {
+    std::string text = "start\n";
+    while (text.size() < 150000) {
+        text += "some ordinary words in a line of sixty characters or about so\n";
+    }
+    const int length = static_cast<int>(text.size());
+    set_text((text + "a b c!\n").c_str());
+    SearchSession session(buffer_.get());
+    int later = 0;
+    FindResult last;
+    session.set_on_found_later([&](const FindResult& result) {
+        ++later;
+        last = result;
+    });
+    session.set_moment_us(50000);
+    session.set_options(regex_of("\\w+.*\\w+.*\\w+.*!$"));
+    const gint64 start = g_get_monotonic_time();
+    const FindResult first = session.find_next();
+    EXPECT_LT(g_get_monotonic_time() - start, 4 * G_USEC_PER_SEC);
+    EXPECT_TRUE(first.later);
+    EXPECT_FALSE(first.found);
+    EXPECT_EQ(later, 0);
+    const gint64 end = g_get_monotonic_time() + 120 * G_USEC_PER_SEC;
+    while (later == 0 && g_get_monotonic_time() < end) {
+        g_main_context_iteration(nullptr, TRUE);
+    }
+    EXPECT_EQ(later, 1);
+    EXPECT_TRUE(last.found);
+    EXPECT_FALSE(last.wrapped);
+    EXPECT_EQ(selection_start(), length);
+    EXPECT_EQ(session.count(), 1);
+}
+
+TEST_F(SearchSessionTest, AFindThatComesTooLateSelectsNothing) {
+    std::string text;
+    while (text.size() < 150000) {
+        text += "some ordinary words in a line of sixty characters or about so\n";
+    }
+    set_text((text + "a b c!\n").c_str());
+    SearchSession session(buffer_.get());
+    bool called = false;
+    session.set_on_found_later([&called](const FindResult&) { called = true; });
+    session.set_moment_us(50000);
+    session.set_options(regex_of("\\w+.*\\w+.*\\w+.*!$"));
+    ASSERT_TRUE(session.find_next().later);
+    select(3, 5);
+    const gint64 end = g_get_monotonic_time() + 120 * G_USEC_PER_SEC;
+    while (session.searching() && g_get_monotonic_time() < end) {
+        g_main_context_iteration(nullptr, TRUE);
+    }
+    EXPECT_EQ(session.count(), 1);
+    EXPECT_FALSE(called);
+    EXPECT_EQ(selection_start(), 3);
+}
+
+// Thousands of places without a character are no reason to hold the window either.
+TEST_F(SearchSessionTest, FindDoesNotGoThroughEveryPlaceWithoutText) {
+    set_text(std::string(3000000, 'a').c_str());
+    SearchSession session(buffer_.get());
+    session.set_moment_us(50000);
+    session.set_options(regex_of("z*"));
+    const gint64 start = g_get_monotonic_time();
+    const FindResult result = session.find_next();
+    EXPECT_TRUE(result.later || g_get_monotonic_time() - start < 500000);
+    EXPECT_LT(g_get_monotonic_time() - start, 2 * G_USEC_PER_SEC);
+    EXPECT_TRUE(session.find_previous().later || !session.searching());
 }
 
 } // namespace

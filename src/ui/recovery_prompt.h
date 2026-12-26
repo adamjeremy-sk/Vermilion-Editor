@@ -13,6 +13,7 @@
 
 #include "core/diff_job.h"
 #include "core/document_list.h"
+#include "core/file_place.h"
 #include "core/recovery_store.h"
 #include "core/text_format.h"
 #include "ui/recovery_io.h"
@@ -44,6 +45,7 @@ public:
         TextFormat format;
         bool mixed_line_endings = false;
         std::optional<std::int64_t> file_mtime_us; // the file time the copy's text was based on
+        FilePlace place;                           // where that file was, and its mode
         std::string text;
     };
 

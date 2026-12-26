@@ -5,6 +5,8 @@
 #include "core/file_rewrite.h"
 
 #include <glib.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include <filesystem>
 #include <system_error>
@@ -18,7 +20,25 @@ namespace {
 
 namespace fs = std::filesystem;
 
+// Ubuntu's kernel does not follow a link that another user has put into a folder where everybody
+// may write and nobody may remove the others' files (/tmp), unless the folder is that user's
+// (fs.protected_symlinks). Here the link is read and its end opened by name, which the kernel does
+// not see, so the same rule is kept by hand, also where it is switched off.
+bool planted(const fs::path& link) {
+    struct stat own {};
+    struct stat folder {};
+    if (::lstat(link.c_str(), &own) != 0 || ::stat(link.parent_path().c_str(), &folder) != 0) {
+        return false;
+    }
+    return link_is_planted(own, folder, ::geteuid());
+}
+
 } // namespace
+
+bool link_is_planted(const struct stat& link, const struct stat& folder, uid_t user) {
+    return (folder.st_mode & (S_ISVTX | S_IWOTH)) == (S_ISVTX | S_IWOTH) && link.st_uid != user &&
+           link.st_uid != folder.st_uid;
+}
 
 Result<std::string> link_target(const std::string& path) {
     std::error_code ec;
@@ -32,6 +52,11 @@ Result<std::string> link_target(const std::string& path) {
         if (followed == kMaxLinksFollowed) {
             return Result<std::string>::err(
                 Error{fill(tr("Too many levels of symbolic links: {path}"), {{"path", path}})});
+        }
+        if (planted(target)) {
+            return Result<std::string>::err(
+                Error{fill(tr("{path} is a link that another user has put into a shared folder"),
+                           {{"path", target.string()}})});
         }
         const fs::path link = fs::read_symlink(target, ec);
         if (ec) {

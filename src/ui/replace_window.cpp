@@ -3,6 +3,8 @@
 // Builds the Replace window and connects its widgets to the shared search and the replace logic.
 
 #include "ui/replace_window.h"
+#include "ui/kept_by_gtk.h"
+#include "ui/view_place.h"
 
 #include <gtk/gtk.h>
 
@@ -441,6 +443,7 @@ void ReplaceWindow::open(const std::optional<std::string>& selection) {
     }
     update_status();
     update_scope();
+    const KeepSelection keep(host_.active_view ? host_.active_view() : nullptr, find_entry_);
     gtk_window_present(window_);
     gtk_widget_grab_focus(find_entry_);
     gtk_editable_select_region(GTK_EDITABLE(find_entry_), 0, -1);
@@ -475,8 +478,7 @@ void ReplaceWindow::scroll_to_match() {
     if (view == nullptr) {
         return;
     }
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-    gtk_text_view_scroll_to_mark(view, gtk_text_buffer_get_insert(buffer), 0.1, FALSE, 0.0, 0.0);
+    show_cursor(view);
 }
 
 } // namespace vermilion::ui

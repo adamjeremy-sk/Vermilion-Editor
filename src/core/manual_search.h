@@ -27,22 +27,12 @@ inline bool operator==(const SearchMatch& a, const SearchMatch& b) {
     return a.begin == b.begin && a.end == b.end;
 }
 
-// All matches of `options` in `text` (valid UTF-8), in order, none overlapping, at most
-// kMaxMatches. The search runs with GLib's GRegex and G_REGEX_MULTILINE ("^" and "$" match at
-// every line):
-//  - Nothing is found when the search text is empty, when it holds a NUL byte, when `text` is
-//    empty, when `text` is not valid UTF-8, or when pattern_error(options) has a value.
-//  - With regex off the search text is literal (g_regex_escape_string); with regex on it is the
-//    pattern.
-//  - With match_case off the match ignores case (G_REGEX_CASELESS), also for non-ASCII letters.
-//  - With whole_word on, the character before a match and the character after it must not be a
-//    word character (a letter, a digit or "_": \p{L}, \p{N}, "_"), or must not exist. Whole word
-//    is done as "(?<![\p{L}\p{N}_])(?:" + pattern + ")(?![\p{L}\p{N}_])", so "foo|bar" never
-//    matches inside "foobar".
-//  - A match with no characters (a regular expression that matches the empty string) is skipped.
-//  - When `gave_up` is not null it is set: true when the search stopped because the pattern needed
-//    too much work on the text (PCRE2's match, depth or heap limit, which GLib reports as
-//    G_REGEX_ERROR_MATCH), false otherwise. The matches found before the stop are kept.
+// All matches of `options` in `text`, in order, none overlapping, at most
+// kMaxMatches, as find_text_matches() (core/text_matches.h) finds them. Nothing is found when the
+// search text is empty or holds a NUL byte, when `text` is empty or no
+// valid UTF-8, or when pattern_error(options)
+// has a value. When `gave_up` is not null it is set: true when the search stopped because the
+// pattern needed too much work on the text; the matches found before the stop are kept.
 std::vector<SearchMatch> find_matches(std::string_view text, const SearchOptions& options,
                                       bool* gave_up = nullptr);
 

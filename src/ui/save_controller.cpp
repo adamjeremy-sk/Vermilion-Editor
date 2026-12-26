@@ -44,6 +44,14 @@ SaveController::~SaveController() {
 }
 
 void SaveController::save(DocumentId id, std::function<void(bool)> done) {
+    if (!done && pending_.count(id) != 0) {
+        again_.insert(id);
+        return;
+    }
+    save_own(id, false, std::move(done));
+}
+
+void SaveController::save_own(DocumentId id, bool anywhere, std::function<void(bool)> done) {
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr || record->read_only) {
         report(done, false);
@@ -55,10 +63,10 @@ void SaveController::save(DocumentId id, std::function<void(bool)> done) {
     }
     const std::size_t places = undecided(id);
     if (places > 0) {
-        ask_undecided(id, places, std::move(done));
+        ask_undecided(id, places, anywhere, std::move(done));
         return;
     }
-    start(id, record->path, false, std::move(done));
+    start(id, record->path, false, anywhere, std::move(done));
 }
 
 // Full references from _new (not floating); save() keeps its own while the dialog is shown. Only
@@ -163,7 +171,7 @@ void SaveController::continue_close(DocumentId id, FileLook look) {
     ask(parent_, question.message, question.detail,
         {tr("Save"), tr("Close Without Saving"), tr("Cancel")}, [this, id](int button) {
             if (button == kSave) {
-                save_decided(id, [this, id](bool saved) {
+                save_decided(id, false, [this, id](bool saved) {
                     if (saved) {
                         tabs_.close(id);
                     }
@@ -174,129 +182,10 @@ void SaveController::continue_close(DocumentId id, FileLook look) {
         });
 }
 
-void SaveController::ask_before_quit(std::function<void()> quit) {
-    if (quitting_ && (quit_saving_ == 0 || pending_.count(quit_saving_) == 0)) {
-        return;
-    }
-    quitting_ = true;
-    ++quit_round_;
-    quit_saving_ = 0;
-    quit_waited_ = false;
-    quit_skipped_.clear();
-    quit_looks_.clear();
-    quit_ = std::move(quit);
-    std::vector<DocumentId> ids;
-    for (const DocumentRecord& record : list_.records()) {
-        ids.push_back(record.id);
-    }
-    quit_waiting_ = ids.size();
-    if (ids.empty()) {
-        next_quit_question();
-        return;
-    }
-    for (DocumentId id : ids) {
-        look_at(id, [this, id](FileLook look) { quit_looked(id, look); });
-    }
-}
-
-// One look at quit answered; when every look has, the questions start from the main loop.
-void SaveController::quit_looked(DocumentId id, FileLook look) {
-    quit_looks_[id] = look;
-    if (quit_waiting_ > 0) {
-        --quit_waiting_;
-    }
-    if (quit_waiting_ == 0) {
-        defer([this] { next_quit_question(); });
-    }
-}
-
 // Without a look, or when it takes longer than its limit, the answer is Unknown: the usual
 // question.
 void SaveController::look_at(DocumentId id, std::function<void(FileLook)> done) {
     look_limit_.start(id, std::move(done));
-}
-
-// While "Save Anyway?" is open the wait has no end: the person is answering.
-void SaveController::wait_for_saves() {
-    quit_after_saves_ = true; // go_on_after_save() comes back to the questions
-    if (save_anyway_open_ > 0) {
-        return;
-    }
-    save_wait_.start(look_limit_ms_, [this] {
-        quit_after_saves_ = false;
-        quit_waited_ = true;
-        next_quit_question();
-    });
-}
-
-// The quit itself is deferred: it destroys the window, and with it this object.
-void SaveController::next_quit_question() {
-    // The save of a tab that was closed meanwhile never ends here.
-    for (auto it = pending_.begin(); it != pending_.end();) {
-        it = list_.find(it->first) == nullptr ? pending_.erase(it) : std::next(it);
-    }
-    if ((!pending_.empty() && !quit_waited_) || save_anyway_open_ > 0) {
-        wait_for_saves();
-        return;
-    }
-    std::vector<DocumentId> ids;
-    for (const DocumentRecord& record : list_.records()) {
-        const auto looked = quit_looks_.find(record.id);
-        const FileLook look = looked != quit_looks_.end() ? looked->second : FileLook::Unknown;
-        if (must_ask(record, look) || pending_.count(record.id) != 0) {
-            ids.push_back(record.id);
-        }
-    }
-    auto next = std::find_if(ids.begin(), ids.end(), [this](DocumentId id) {
-        return std::find(quit_skipped_.begin(), quit_skipped_.end(), id) == quit_skipped_.end();
-    });
-    if (next == ids.end()) {
-        quitting_ = false;
-        quit_looks_.clear();
-        defer(std::move(quit_));
-        quit_ = nullptr;
-        return;
-    }
-    DocumentId id = *next;
-    tabs_.select(id);
-    const DocumentRecord* record = list_.find(id);
-    auto looked = quit_looks_.find(id);
-    const FileLook look = looked != quit_looks_.end() ? looked->second : FileLook::Unknown;
-    const bool still_saving = pending_.count(id) != 0;
-    OpenQuestion question = close_question_for(
-        record->title,
-        still_saving ? CloseCase::StillSaving
-                     : close_case(record->modified, record->deleted_on_disk, look),
-        undecided(id));
-    quit_asking_ = true;
-    ask(parent_, question.message, question.detail,
-        {still_saving ? tr("Wait") : tr("Save"), tr("Close Without Saving"), tr("Cancel")},
-        [this, id, still_saving](int button) {
-            quit_asking_ = false;
-            if (button == kSave && still_saving) {
-                quit_waited_ = false;
-                next_quit_question(); // it may have ended while the question was open
-            } else if (button == kSave) {
-                quit_saving_ = id;
-                save_decided(id, [this, id, round = quit_round_](bool saved) {
-                    if (round != quit_round_) {
-                        return; // the quit has begun again since
-                    }
-                    quit_saving_ = 0;
-                    if (saved) {
-                        quit_looks_[id] = FileLook::Same;
-                        next_quit_question();
-                    } else {
-                        quitting_ = false;
-                    }
-                });
-            } else if (button == kCloseWithoutSaving) {
-                quit_skipped_.push_back(id);
-                next_quit_question();
-            } else {
-                quitting_ = false;
-            }
-        });
 }
 
 // Runs inside the saver's callback chain; closing the tab or the window is safe from the main loop.
@@ -306,7 +195,7 @@ void SaveController::on_saved(DocumentId id, DocumentSaver::Outcome outcome,
 }
 
 void SaveController::start(DocumentId id, const std::string& path, bool overwrite_changes,
-                           std::function<void(bool)> done) {
+                           bool anywhere, std::function<void(bool)> done) {
     const DocumentRecord* record = list_.find(id);
     EditorPage* editor = tabs_.editor(id);
     if (record == nullptr || editor == nullptr) {
@@ -319,8 +208,8 @@ void SaveController::start(DocumentId id, const std::string& path, bool overwrit
         report(done, false);
         return;
     }
-    pending_[id] = Pending{path, record->format, std::move(done)};
-    editor->save(path, record->format, overwrite_changes);
+    pending_[id] = Pending{path, record->format, std::move(done), anywhere};
+    editor->save(path, record->format, overwrite_changes, anywhere);
     callbacks_.changed();
 }
 
@@ -343,22 +232,46 @@ void SaveController::finish(DocumentId id, DocumentSaver::Outcome outcome,
         ask_save_anyway(id, pending);
         return;
     }
-    if (outcome == DocumentSaver::Outcome::Failed) {
-        const bool own = pending.path == record->path; // not a Save As
-        OpenQuestion problem =
-            save_error(own ? record->title : shown_basename(pending.path), error);
-        callbacks_.message(problem.message + ".");
-        callbacks_.error(problem.message, problem.detail);
-        report(pending.done, false);
-        go_on_after_save(id, false);
+    if (outcome == DocumentSaver::Outcome::Failed || outcome == DocumentSaver::Outcome::Harmed ||
+        outcome == DocumentSaver::Outcome::LeadsElsewhere) {
+        tell_failed(id, outcome, error, pending);
         return;
     }
     finish_written(id, outcome, pending);
 }
 
+// Nothing is saved. After a write that has left the file in pieces the whole text is in the editor
+// alone, and the disk is most likely full: the person is to put it somewhere else first (Adam,
+// 2026-12-25), so the message leads to Save As. The bar offers it too for whoever dismisses that.
+void SaveController::tell_failed(DocumentId id, DocumentSaver::Outcome outcome,
+                                 const std::string& error, const Pending& pending) {
+    const DocumentRecord* record = list_.find(id);
+    again_.erase(id);
+    const std::string title =
+        pending.path == record->path ? record->title : shown_basename(pending.path);
+    const bool harmed = outcome == DocumentSaver::Outcome::Harmed;
+    const OpenQuestion problem = outcome == DocumentSaver::Outcome::LeadsElsewhere
+                                     ? leads_elsewhere_error(title, shown_path(error))
+                                 : harmed ? half_saved_error(title, error)
+                                          : save_error(title, error);
+    callbacks_.message(problem.message + ".");
+    if (harmed && pending.path == record->path && callbacks_.not_as_saved) {
+        callbacks_.not_as_saved(id);
+    }
+    if (harmed && !quit_asking_) {
+        ask(parent_, problem.message, problem.detail, {tr("Save As")},
+            [this, id](int /*button*/) { save_as(id); });
+    } else {
+        callbacks_.error(problem.message, problem.detail);
+    }
+    report(pending.done, false);
+    go_on_after_save(id, false);
+}
+
 // The file changed since the document was opened. One question at a time: with a question at quit
 // open the save is given up, and the document keeps what it has.
 void SaveController::ask_save_anyway(DocumentId id, const Pending& pending) {
+    again_.erase(id);
     const OpenQuestion question = changed_on_disk_question(list_.find(id)->title);
     if (quit_asking_) {
         callbacks_.message(question.message);
@@ -372,7 +285,7 @@ void SaveController::ask_save_anyway(DocumentId id, const Pending& pending) {
         [this, id, pending](int button) {
             --save_anyway_open_;
             if (button == 0) {
-                start(id, pending.path, true, pending.done);
+                start(id, pending.path, true, pending.anywhere, pending.done);
             } else {
                 callbacks_.message(std::string()); // "Saving..." is over
                 report(pending.done, false);
@@ -421,6 +334,10 @@ void SaveController::finish_written(DocumentId id, DocumentSaver::Outcome outcom
         tell_read_back(id);
     }
     report(pending.done, saved && !modified);
+    // Asked for during the save, so what was typed since is meant too.
+    if (again_.erase(id) != 0 && saved && modified && list_.find(id) != nullptr) {
+        save(id);
+    }
     go_on_after_save(id, saved);
 }
 

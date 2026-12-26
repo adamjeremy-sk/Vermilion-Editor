@@ -6,6 +6,7 @@
 #include "core/recovery_store.h"
 
 #include <glib.h>
+#include <sys/stat.h>
 
 #include <algorithm>
 #include <cerrno>
@@ -194,6 +195,12 @@ Result<RecoveryCopy> RecoveryStore::read(std::string_view id) const {
     copy.header = parsed.value().header;
     copy.text = std::move(bytes);
     return Result<RecoveryCopy>::ok(std::move(copy));
+}
+
+bool RecoveryStore::exists(std::string_view id) const {
+    const std::string path = path_of(id);
+    struct stat info {};
+    return !path.empty() && lstat(path.c_str(), &info) == 0;
 }
 
 Status RecoveryStore::remove(std::string_view id) const {

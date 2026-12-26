@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <random>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "core/search_options.h"
@@ -470,6 +471,45 @@ TEST_F(SearchSessionReplaceTest, AfterTheLastOfManyTouchingMatchesComesTheFirst)
     EXPECT_TRUE(result.replaced);
     EXPECT_TRUE(result.next.found);
     EXPECT_TRUE(result.next.wrapped);
+}
+
+// The next press went by the pairs of the changed text, and passed over the match that was selected
+// (GUI-4).
+TEST_F(SearchSessionReplaceTest, OnePressAfterAnotherIsReplaceAll) {
+    for (const auto& [text, pattern, with] :
+         {std::tuple("one;;;;two", ";;", ";"), std::tuple("a    b", "  ", " "),
+          std::tuple("xaaaax aa", "aa", "a")}) {
+        set_text(text);
+        SearchSession session(buffer_.get());
+        session.set_options(plain(pattern));
+        ASSERT_TRUE(session.find_next().found);
+        ReplaceResult result;
+        do {
+            result = session.replace(with);
+            EXPECT_TRUE(result.replaced);
+        } while (result.next.found && !result.next.wrapped);
+        const std::string pressed = this->text();
+        set_text(text);
+        ASSERT_TRUE(
+            session.begin_replace_run(with, 0, gtk_text_buffer_get_char_count(text_buffer())));
+        while (!session.replace_run_slice(0, 0).finished) {
+        }
+        session.end_replace_run();
+        EXPECT_EQ(pressed, this->text()) << text;
+    }
+}
+
+TEST_F(SearchSessionReplaceTest, AnEditBetweenTwoPressesEndsThePlan) {
+    set_text("ab;;;;cd");
+    SearchSession session(buffer_.get());
+    session.set_options(plain(";;"));
+    ASSERT_TRUE(session.find_next().found);
+    EXPECT_TRUE(session.replace(";").replaced); // ab;[;;]cd
+    GtkTextIter at;
+    gtk_text_buffer_get_start_iter(text_buffer(), &at);
+    gtk_text_buffer_insert(text_buffer(), &at, "x", 1);
+    EXPECT_FALSE(session.replace(";").replaced); // the pairs of this text begin at the first one
+    EXPECT_EQ(text(), "xab;;;cd");
 }
 
 } // namespace

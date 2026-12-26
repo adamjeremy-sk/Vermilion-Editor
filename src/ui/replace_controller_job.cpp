@@ -90,6 +90,7 @@ ReplaceStart ReplaceController::start_replace_all() {
     }
     const int from = in_range ? range_from : 0;
     const int to = in_range ? range_to : characters;
+    const int count = session->count(); // of a search that is off during the run
     if (!session->begin_replace_run(replacement_, from, to)) {
         search_.show_message(replaced_message(0));
         return ReplaceStart::NothingToReplace;
@@ -99,7 +100,6 @@ ReplaceStart ReplaceController::start_replace_all() {
     job.in_range = in_range;
     job.range_characters = to - from;
     job.characters = characters;
-    const int count = session->count();
     job.total = (!in_range && count > 0) ? static_cast<std::uint64_t>(count) : 0;
     job.started_us = g_get_monotonic_time();
     job.rss_start_kb = memory_kb("VmRSS");

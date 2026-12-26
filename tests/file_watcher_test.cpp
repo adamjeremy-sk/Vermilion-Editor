@@ -398,4 +398,51 @@ TEST(FileWatcher, TheFileThatALinkLeadsToIsWatchedToo) {
     EXPECT_EQ(looks, before);
 }
 
+// The ways in which a path comes to another file without an event at either (COMPARE-4 of 0.9.1): a
+// link on the way to it, and a folder above it that another one takes the place of.
+class FileWatcherPollTest : public ::testing::TestWithParam<bool> {};
+
+TEST_P(FileWatcherPollTest, AnotherFileUnderTheSamePathIsSeen) {
+    TempDir dir;
+    for (const char* release : {"r1/sub", "r2/sub"}) {
+        fs::create_directories(dir.path(release));
+        write_file(dir.path(std::string(release) + "/a.txt"), release);
+    }
+    const bool link = GetParam();
+    if (link) {
+        fs::create_directory_symlink("r1", dir.path("current"));
+    } else {
+        fs::rename(dir.path("r1"), dir.path("current"));
+    }
+    const std::string path = dir.path("current/sub/a.txt");
+    int looks = 0;
+    auto watcher = make_watcher(&looks);
+    watcher->set_poll_ms(100);
+    watcher->watch(path);
+    pump(400);
+    ASSERT_EQ(looks, 0) << "a look of the watcher's own is no news";
+    if (link) {
+        fs::create_directory_symlink("r2", dir.path("next"));
+        fs::rename(dir.path("next"), dir.path("current"));
+    } else {
+        fs::rename(dir.path("current"), dir.path("before"));
+        fs::rename(dir.path("r2"), dir.path("current"));
+    }
+    pump(500);
+    EXPECT_GE(looks, 1);
+    // The new file is watched, and the old one is not any more.
+    pump(300);
+    looks = 0;
+    watcher->set_poll_ms(100000);
+    pump(200); // the last short pause runs out
+    append_file(dir.path(link ? "r1/sub/a.txt" : "before/sub/a.txt"), "old");
+    pump(300);
+    EXPECT_EQ(looks, 0);
+    append_file(path, "new");
+    pump(300);
+    EXPECT_GE(looks, 1);
+}
+
+INSTANTIATE_TEST_SUITE_P(FileWatcher, FileWatcherPollTest, ::testing::Bool());
+
 } // namespace

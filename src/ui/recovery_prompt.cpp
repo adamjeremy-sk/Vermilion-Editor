@@ -4,6 +4,7 @@
 
 #include "ui/recovery_prompt.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <utility>
 
@@ -38,6 +39,10 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     // file is shown with the file's time, read off the main loop; every other copy is shown at
     // once with no time.
     void next() {
+        // Another editor may have asked about a copy too, and got its answer.
+        while (!offer.finished() && !store.exists(offer.current()->id)) {
+            offer.answered();
+        }
         if (offer.finished()) {
             finish();
             return;
@@ -100,7 +105,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
             recover_all();
             break;
         case RecoveryAnswer::DecideLater:
-            offer.decide_later();
+            keep(item.id);
             next();
             break;
         }
@@ -133,7 +138,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
         } else {
             logging::warning("recovery: cannot delete the copy " + item.id + ": " +
                              removed.error().message);
-            offer.decide_later();
+            keep(item.id);
         }
         next();
     }
@@ -160,18 +165,42 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     // The result of reading a copy for Recover: a whole copy becomes a document, a bad one is
     // shown again as damaged.
     void read_done(RecoveryItem item, CopyRead read) {
+        if (gone(item.id)) {
+            return;
+        }
         if (!read.copy.has_value()) {
             show_unreadable(std::move(item), std::move(read.problem));
             return;
         }
+        const std::string id = item.id;
         bool adopted =
             !leave_for_ide(read, host.message) && open(std::move(item), std::move(*read.copy));
         if (adopted) {
             offer.answered();
+        } else if (gone(id)) {
+            return;
         } else {
-            offer.decide_later();
+            keep(id);
         }
         next();
+    }
+
+    // Another editor has taken the copy over, or deleted it, since the question came up: says so
+    // and goes on. False while it is there.
+    bool gone(const std::string& id) {
+        if (store.exists(id)) {
+            return false;
+        }
+        host.message(tr("That recovery copy is gone: another window has recovered or deleted it."));
+        offer.answered();
+        next();
+        return true;
+    }
+
+    // The copy stays on the disk for the next start.
+    void keep(const std::string& id) {
+        kept.push_back(id);
+        offer.decide_later();
     }
 
     // A copy that could not be read for Recover or Compare is asked about again as damaged.
@@ -199,12 +228,15 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     // goes to the diff window, and the question returns when the window closes. The offer stays
     // on this copy meanwhile.
     void compare_read(RecoveryItem item, CopyRead read) {
+        if (gone(item.id)) {
+            return;
+        }
         if (!read.copy.has_value()) {
             show_unreadable(std::move(item), std::move(read.problem));
             return;
         }
         if (leave_for_ide(read, host.message)) {
-            offer.decide_later();
+            keep(item.id);
             next();
             return;
         }
@@ -232,6 +264,9 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
 
     // Recover All: every remaining valid copy is recovered in order, with no further question.
     void recover_all() {
+        for (const std::string& id : offer.damaged_ids()) {
+            kept.push_back(id);
+        }
         queue = offer.take_valid();
         queue_next = 0;
         recover_next();
@@ -253,10 +288,10 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
             }
             if (!read.copy.has_value()) {
                 logging::warning("recovery: cannot read the copy " + item.id + ": " + read.problem);
-                ++self->skipped;
+                self->kept.push_back(item.id);
             } else if (leave_for_ide(read, self->host.message) ||
-                       !self->open(std::move(item), std::move(*read.copy))) {
-                ++self->skipped;
+                       !self->open(item, std::move(*read.copy))) {
+                self->kept.push_back(item.id);
             }
             ++self->queue_next;
             self->recover_next();
@@ -281,6 +316,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
         document.format = copy.header.format;
         document.mixed_line_endings = copy.header.mixed_line_endings;
         document.file_mtime_us = copy.header.file_mtime_us;
+        document.place = recovery_place(copy.header);
         document.text = std::move(copy.text);
         Added added = host.add_document(std::move(document));
         bool adopted = host.adopt(added.id, id, copy.header.file_mtime_us);
@@ -293,7 +329,10 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     // The end of the walk: the closing message, when any copy was kept, then Host::ended.
     void finish() {
         finished_ = true;
-        std::string message = recovery_kept_message(offer.kept() + skipped);
+        // Of the copies kept, those that another editor has not taken since.
+        const auto left = std::count_if(kept.begin(), kept.end(),
+                                        [this](const std::string& id) { return store.exists(id); });
+        std::string message = recovery_kept_message(static_cast<std::size_t>(left));
         if (!message.empty()) {
             host.message(message);
         }
@@ -316,7 +355,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     bool started = false;
     bool finished_ = false;
     bool blank_closed = false;
-    std::size_t skipped = 0;
+    std::vector<std::string> kept; // the ids of the copies that nobody dealt with
     std::vector<RecoveryItem> queue;
     std::size_t queue_next = 0;
     PlaceLook look = place_of_file;

@@ -62,8 +62,7 @@ void EditorPage::make_edits(const GatheredEdits& gathered) {
     gtk_text_buffer_get_iter_at_offset(buffer, &bound,
                                        static_cast<int>(moved_offset(gathered.moves, bound_at)));
     gtk_text_buffer_select_range(buffer, &cursor, &bound);
-    gtk_text_view_scroll_to_mark(GTK_TEXT_VIEW(view_), gtk_text_buffer_get_insert(buffer), 0.1,
-                                 FALSE, 0.0, 0.0);
+    show_cursor(GTK_TEXT_VIEW(view_));
 }
 
 // The next edits are a step of their own in the undo history: without this empty one, GTK would

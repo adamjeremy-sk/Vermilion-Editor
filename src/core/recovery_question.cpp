@@ -24,6 +24,19 @@ std::optional<std::string> recovery_path(const RecoveryHeader& header) {
     return std::string(path);
 }
 
+// The two know each other's order of bits: only the type is missing, which is a regular file's.
+FilePlace recovery_place(const RecoveryHeader& header) {
+    FilePlace place;
+    if (header.leads_to) {
+        g_autofree char* target = g_filename_from_uri(header.leads_to->c_str(), nullptr, nullptr);
+        place.target = target != nullptr ? target : "";
+    }
+    if (header.mode) {
+        place.mode = static_cast<mode_t>(*header.mode);
+    }
+    return place;
+}
+
 std::string recovery_name(const RecoveryHeader& header) {
     if (auto path = recovery_path(header); path.has_value()) {
         return shown_basename(*path);

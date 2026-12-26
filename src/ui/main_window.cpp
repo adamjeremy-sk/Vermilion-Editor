@@ -153,7 +153,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                         }
                         return page->text();
                     },
-                    [this](const std::string& message) { status_.show_message(message, true); }}),
+                    [this](const std::string& message) { status_.show_message(message, true); },
+                    [this](const std::string& message) { status_.end_message(message); }}),
       recent_menu_(recent_section) {
     gtk_widget_add_css_class(GTK_WIDGET(window_), "vm-main");
     gtk_window_set_title(window_, shown_name());
@@ -177,12 +178,14 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
     external_host_ = std::make_unique<TabsExternalHost>(
         window_, tabs_, settings_,
         [this](const std::string& message) { status_.show_message(message); },
-        [this](DocumentId id) { compare_document(id); },
-        [this](DocumentId id) { saves_.save(id); });
+        [this](DocumentId id) { compare_document(id); }, [this](DocumentId id) { saves_.save(id); },
+        [this](DocumentId id) { saves_.save_as(id); });
     external_ = std::make_unique<ExternalChangeController>(list_, *external_host_,
                                                            std::make_unique<GlibTimer>());
     start_appearance(style, font_style);
     start_spelling();
+    start_words();
+    search_.set_on_found_later([this](const FindResult& result) { show_found(result); });
     if (program().starts_with_blank_page) {
         tabs_.add_untitled();
         blank_id_ = list_.active();
@@ -213,6 +216,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
 // first. Then recovery_ waits for its worker and deletes the copies of the open documents (a
 // clean end: every unsaved document was saved or given up).
 MainWindow::~MainWindow() {
+    completion_.reset();
+    counts_.reset();
     printing_.reset();
     menu_focus_.reset();
     file_drop_.reset();
@@ -285,6 +290,9 @@ void MainWindow::update_state() {
     for (const char* action : kWriteActions) {
         set_enabled(action, idle && !record->read_only);
     }
+    if (editor != nullptr && record != nullptr && editor->saving() && !record->read_only) {
+        set_enabled("save", true); // it is done once more when this one ends
+    }
     set_enabled("reopen-encoding", idle && !record->path.empty());
     set_enabled("reload-from-disk", idle && !record->path.empty());
     set_enabled("compare-with-disk", idle && can_compare_with_disk(*record));
@@ -296,12 +304,14 @@ void MainWindow::update_state() {
     }
     update_quick_compare();
     update_spelling_state();
+    follow_words();
     std::optional<CursorStatus> status = tabs_.active_status();
     if (status) {
         status_.show_document(*status);
     } else {
         status_.show_no_document();
     }
+    show_counts();
 }
 
 void MainWindow::set_enabled(const char* name, bool enabled) {

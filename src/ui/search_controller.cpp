@@ -30,6 +30,12 @@ void SearchController::set_buffer(GtkSourceBuffer* buffer) {
     if (buffer != nullptr) {
         session_ = std::make_unique<SearchSession>(buffer);
         session_->set_on_count_changed([this]() { refresh_status(); });
+        session_->set_on_found_later([this](const FindResult& result) {
+            show_found(result);
+            if (on_found_later_) {
+                on_found_later_(result);
+            }
+        });
         session_->set_options(applied_);
     }
     refresh_status();
@@ -103,11 +109,15 @@ FindResult SearchController::find(bool forward) {
     if (session_ != nullptr) {
         result = forward ? session_->find_next() : session_->find_previous();
     }
+    show_found(result);
+    return result;
+}
+
+void SearchController::show_found(const FindResult& result) {
     if (result.found && result.wrapped) {
-        message_ = vermilion::wrapped_message(forward);
+        message_ = vermilion::wrapped_message(result.forward);
     }
     refresh_status();
-    return result;
 }
 
 void SearchController::show_message(const std::string& message) {
@@ -125,7 +135,8 @@ void SearchController::refresh_status() {
         text = message_;
     } else if (session_ != nullptr && vermilion::search_enabled(applied_)) {
         if (session_->error().has_value()) {
-            text = vermilion::pattern_problem_message(*session_->error());
+            text = applied_.regex ? vermilion::pattern_problem_message(*session_->error())
+                                  : *session_->error();
             problem = true;
         } else if (session_->gave_up()) {
             text = vermilion::search_gave_up_message();

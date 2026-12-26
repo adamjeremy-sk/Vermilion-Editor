@@ -17,6 +17,7 @@
 
 #include "core/changed_words.h"
 #include "core/diff_messages.h"
+#include "core/open_file.h"
 #include "core/text_lines.h"
 #include "core/translate.h"
 
@@ -87,12 +88,7 @@ ReadOutcome read_capped(int fd, std::size_t cap, std::string& bytes, int& error,
 FileRead read_file(const std::string& path, const std::function<bool()>& cancelled) {
     FileRead out;
     Descriptor descriptor;
-    while (true) {
-        descriptor.fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOCTTY | O_NONBLOCK);
-        if (descriptor.fd >= 0 || errno != EINTR) {
-            break;
-        }
-    }
+    descriptor.fd = open_file(path.c_str(), O_RDONLY);
     if (descriptor.fd < 0) {
         if (errno == ENOENT || errno == ENOTDIR) {
             out.problem = ReadProblem::Missing;

@@ -193,13 +193,6 @@ TEST_F(SearchSessionRunTest, ADeadlineThatHasPassedEndsASliceAfterOneMatch) {
     SearchSession session(buffer_.get());
     session.set_options(plain("ab"));
     ASSERT_TRUE(session.begin_replace_run("X", 0, 9));
-    // First every match is found, one in a slice.
-    for (int i = 0; i < 3; ++i) {
-        const ReplaceSlice looking = session.replace_run_slice(0, 1);
-        EXPECT_EQ(looking.replaced, 0u);
-        EXPECT_FALSE(looking.finished);
-        EXPECT_EQ(text(), many_ab(3));
-    }
     for (int i = 0; i < 3; ++i) {
         const ReplaceSlice slice = session.replace_run_slice(0, 1);
         EXPECT_EQ(slice.replaced, 1u);
@@ -400,7 +393,7 @@ TEST_F(SearchSessionRunTest, CharactersThatUnfoldDoNotMoveThePlaces) {
     EXPECT_EQ(replaced("Stra\u00DFe.s", "S", false), "\\0!tra\u00DFe.\\0!");
     EXPECT_EQ(replaced("\u00DF a.b aab", "a.b", false), "\u00DF \\0! aab");
     EXPECT_EQ(replaced("\u00DF ab abc", "AB", true), "\u00DF \\0! abc");
-    EXPECT_EQ(replaced("\u00DF -foo a-foo", "-foo", true), "\u00DF -foo a-foo");
+    EXPECT_EQ(replaced("\u00DF -foo a-foo", "-foo", true), "\u00DF \\0! a-foo");
     EXPECT_EQ(replaced("\u00DF \u00E9 e\u0301", "\u00C9", false), "\u00DF \\0! \\0!");
 }
 

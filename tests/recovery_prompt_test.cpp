@@ -252,6 +252,52 @@ TEST_F(PromptTest, StartingASecondTimeDoesNothing) {
     EXPECT_EQ(1u, fake.asked.size());
 }
 
+// Two editors that start together ask about the same copies (RESILIENCE-3).
+TEST_F(PromptTest, ACopyThatAnotherEditorTookIsNeitherDamagedNorKept) {
+    put(kA, untitled("Untitled 1", 100), "first");
+    put(kB, untitled("Untitled 2", 200), "second");
+    put(kC, untitled("Untitled 3", 300), "third");
+    start();
+    ASSERT_TRUE(wait_question());
+    fs::remove(store.path_of(kA));
+    fs::remove(store.path_of(kB)); // its question never comes
+    fake.answer("Recover");
+    ASSERT_TRUE(wait_question());
+    EXPECT_TRUE(has(fake.asked[1].message, "Untitled 3"));
+    EXPECT_EQ((Strings{"message That recovery copy is gone: another window has recovered or "
+                       "deleted it."}),
+              fake.events);
+    fake.answer("Decide Later");
+    ASSERT_TRUE(wait_finished());
+    EXPECT_EQ(fake.asked.size(), 2u);
+    EXPECT_EQ(fake.events.back(), kKept1);
+}
+
+TEST_F(PromptTest, OnlyCopiesThatAreStillThereCountAsKept) {
+    put(kA, untitled("Untitled 1", 100), "first");
+    put(kB, untitled("Untitled 2", 200), "second");
+    start();
+    ASSERT_TRUE(wait_question());
+    fake.answer("Decide Later");
+    ASSERT_TRUE(wait_question());
+    fs::remove(store.path_of(kA));
+    fake.answer("Decide Later");
+    ASSERT_TRUE(wait_finished());
+    EXPECT_EQ((Strings{kKept1}), fake.events);
+}
+
+TEST_F(PromptTest, RecoverAllPassesOverCopiesThatAreGone) {
+    put(kA, untitled("Untitled 1", 100), "first");
+    put(kB, untitled("Untitled 2", 200), "second");
+    start();
+    ASSERT_TRUE(wait_question());
+    fs::remove(store.path_of(kA));
+    fs::remove(store.path_of(kB));
+    fake.answer("Recover All");
+    ASSERT_TRUE(wait_finished());
+    EXPECT_TRUE(fake.events.empty());
+}
+
 TEST_F(PromptTest, RecoverOpensTheFileAndTakesOverTheCopy) {
     std::string path = make_file("notes.txt");
     std::int64_t mtime = time_of(path);

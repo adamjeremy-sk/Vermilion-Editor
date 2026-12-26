@@ -23,7 +23,8 @@ const MissingFile* CreateQuestions::current() const {
 }
 
 std::string CreateQuestions::prompt() const {
-    return finished_ ? std::string() : missing_prompt(missing_[index_].name);
+    return finished_ ? std::string()
+                     : missing_prompt(missing_[index_].name, missing_[index_].leads_to);
 }
 
 void CreateQuestions::answer(const std::optional<std::string_view>& line) {
@@ -44,6 +45,14 @@ void CreateQuestions::answer(const std::optional<std::string_view>& line) {
     case Answer::Ask:
         break;
     }
+}
+
+void CreateQuestions::found() {
+    if (finished_ || creating_) {
+        return;
+    }
+    results_[index_] = true;
+    advance();
 }
 
 void CreateQuestions::created(bool ok) {

@@ -15,6 +15,7 @@
 #include "core/search_messages.h"
 #include "ui/editor_page.h"
 #include "ui/gtkx/signal.h"
+#include "ui/view_place.h"
 
 namespace vermilion::ui {
 
@@ -73,19 +74,21 @@ void MainWindow::find_again(bool forward) {
         open_find(selected_search_text());
         return;
     }
-    FindResult result = forward ? search_.find_next() : search_.find_previous();
+    show_found(forward ? search_.find_next() : search_.find_previous());
+}
+
+// Also called when a search ends that took longer (FindResult::later).
+void MainWindow::show_found(const FindResult& result) {
     GtkTextView* view = active_text_view(); // borrowed
     if (result.found && view != nullptr) {
-        GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-        gtk_text_view_scroll_to_mark(view, gtk_text_buffer_get_insert(buffer), 0.1, FALSE, 0.0,
-                                     0.0);
+        show_cursor(view);
     }
     // The message for the main status bar: with the windows closed, nothing else shows it.
     std::string message = search_.status();
     const SearchSession* session = search_.session(); // borrowed
     if (result.found && !result.wrapped && session != nullptr && session->searching()) {
         message.clear(); // the scan has not ended, so there is no count to show yet
-    } else if (!result.found && !search_.status_is_problem()) {
+    } else if (!result.found && !result.later && !search_.status_is_problem()) {
         message = match_count_message(0, 0); // "Not found"
     }
     status_.show_message(message);

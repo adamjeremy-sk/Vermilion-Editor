@@ -38,9 +38,9 @@ void run(GTask* task, gpointer /*source_object*/, gpointer task_data,
     GFile* file = g_file_new_for_path(job->path.c_str());
     GFileInfo* info =
         g_file_query_info(file,
-                          G_FILE_ATTRIBUTE_STANDARD_TYPE "," G_FILE_ATTRIBUTE_STANDARD_SIZE
-                                                         "," G_FILE_ATTRIBUTE_TIME_MODIFIED
-                                                         "," G_FILE_ATTRIBUTE_TIME_MODIFIED_USEC,
+                          G_FILE_ATTRIBUTE_STANDARD_TYPE
+                          "," G_FILE_ATTRIBUTE_STANDARD_SIZE "," G_FILE_ATTRIBUTE_TIME_MODIFIED
+                          "," G_FILE_ATTRIBUTE_TIME_MODIFIED_USEC "," G_FILE_ATTRIBUTE_UNIX_MODE,
                           G_FILE_QUERY_INFO_NONE, nullptr, &raw);
     // For a link that leads nowhere GIO gives what it knows of the link itself.
     const bool other = info != nullptr && g_file_info_get_file_type(info) != G_FILE_TYPE_REGULAR;
@@ -48,6 +48,7 @@ void run(GTask* task, gpointer /*source_object*/, gpointer task_data,
         job->result.readable = true;
         job->result.disk.exists = true;
         job->result.disk.size = g_file_info_get_size(info);
+        job->result.disk.mode = g_file_info_get_attribute_uint32(info, G_FILE_ATTRIBUTE_UNIX_MODE);
         // The two numbers, not a GDateTime, which holds the years 1 to 9999 only (LB-30).
         job->result.disk.mtime_us = file_time_us(
             static_cast<std::int64_t>(

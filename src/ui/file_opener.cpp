@@ -57,7 +57,7 @@ void FileOpener::on_chosen(GObject* source, GAsyncResult* result, gpointer ticke
     }
     std::string path = gtkx::take_string(g_file_get_path(file.get()));
     if (path.empty()) {
-        std::string name = gtkx::take_string(g_file_get_parse_name(file.get()));
+        std::string name = shown_name(gtkx::take_string(g_file_get_parse_name(file.get())));
         self->callbacks_.error(fill(tr("Could not open “{title}”"), {{"title", name}}),
                                tr("Only files on this computer can be opened."));
         return;
@@ -318,13 +318,13 @@ void FileOpener::on_checked(const FileProbe::Result& checked) {
         file_done();
         return;
     }
-    OpenWarning warning = open_warning(checked.scan, long_line_limit_);
+    OpenWarning warning = open_warning(checked.scan, long_line_limit_, large_file_limit_);
     if (warning == OpenWarning::None) {
         callbacks_.open(file_path, file_title, checked.scan, turn_->batch->remember);
         file_done();
         return;
     }
-    OpenQuestion question = open_question(file_title, warning, checked.scan.longest_line);
+    OpenQuestion question = open_question(file_title, warning, checked.scan);
     callbacks_.message(question.message);
     put_question(question, [this, file_path, file_title, scan = checked.scan,
                             remember = turn_->batch->remember](int answer) {

@@ -43,6 +43,32 @@ TEST(RecoveryFile, EncodesAFileHeaderWithEveryField) {
     EXPECT_EQ(vermilion::encode_header(file_header(18342)), std::optional<std::string>(expected));
 }
 
+// Since 0.9.2; a version before it ignores both, as any key it does not know.
+TEST(RecoveryFile, KnowsWhereTheFileWasAndItsMode) {
+    RecoveryHeader header = file_header(7);
+    header.leads_to = "file:///srv/release-1/main.cpp";
+    header.mode = 0600;
+    const std::optional<std::string> encoded = vermilion::encode_header(header);
+    ASSERT_TRUE(encoded.has_value());
+    EXPECT_NE(encoded->find("\nleads-to: file:///srv/release-1/main.cpp\nmode: 600\n"),
+              std::string::npos);
+    const Result<RecoveryParse> parsed = parse_whole(*encoded + "abcdefg");
+    ASSERT_TRUE(parsed.is_ok());
+    EXPECT_EQ(parsed.value().header.leads_to, header.leads_to);
+    EXPECT_EQ(parsed.value().header.mode, header.mode);
+    for (const char* bad : {"mode: 8", "mode: 07777", "mode: ", "leads-to: /srv/a"}) {
+        std::string text = *encoded;
+        const std::size_t at = text.find(bad[0] == 'm' ? "mode: 600"
+                                                       : "leads-to: file:///srv/"
+                                                         "release-1/main.cpp");
+        text.replace(at, text.find('\n', at) - at, bad);
+        EXPECT_FALSE(parse_whole(text + "abcdefg").is_ok()) << bad;
+    }
+    // What cannot stand in a header is left out, and the copy is made.
+    header.leads_to = "file:///a\nb";
+    EXPECT_EQ(vermilion::encode_header(header)->find("leads-to"), std::string::npos);
+}
+
 TEST(RecoveryFile, RoundTripsBothKinds) {
     for (RecoveryHeader header : {untitled_header(7), file_header(7)}) {
         std::optional<std::string> encoded = vermilion::encode_header(header);

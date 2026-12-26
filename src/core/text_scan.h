@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "core/file_hash.h"
@@ -38,7 +39,8 @@ struct ScanResult {
     // (file_stamp() below) as its baseline, so the file is not read a second time (F1).
     std::shared_ptr<const std::string> bytes;
     std::int64_t mtime_us = 0;
-    unsigned mode = 0; // the file's type and permission bits then (st_mode)
+    unsigned mode = 0;  // the file's type and permission bits then (st_mode)
+    std::string target; // where the name led (file_place() in core/file_place.h)
 };
 
 // The stamp of the bytes a scan read (core/file_stamp.h): the file's time at the open, the number
@@ -94,15 +96,31 @@ private:
 };
 
 // Why opening a file asks first.
-enum class OpenWarning { None, Binary, LongLine };
+enum class OpenWarning { None, Binary, LongLine, ManyLines };
 
-// Binary wins over a long line; a line longer than long_line_limit characters is a long line.
-OpenWarning open_warning(const ScanResult& result, std::uint64_t long_line_limit);
+// Binary wins over a long line, and that over many lines; a line longer than long_line_limit
+// characters is a long line, and there are many lines when the text takes more memory than the
+// large-file limit stands for (needs_much_memory). Without a limit in megabytes nobody asks for
+// those.
+OpenWarning open_warning(const ScanResult& result, std::uint64_t long_line_limit,
+                         std::optional<std::uint64_t> large_file_mb = std::nullopt);
 
 // The same for a reload. Without the user's choice of an encoding a NUL byte means a binary file;
 // with one it is what that encoding makes of it (UTF-16 without a byte-order mark has many).
 OpenWarning reload_warning(const ScanResult& result, std::uint64_t long_line_limit,
-                           bool encoding_chosen);
+                           bool encoding_chosen,
+                           std::optional<std::uint64_t> large_file_mb = std::nullopt);
+
+// How many lines the scan found, and about how much memory the editor takes for its text, in bytes.
+// GTK keeps some 170 bytes for each line, however short (measured: 5 million line breaks, 5 MB,
+// take 900 MB; a log of 99 MB with lines of 70 letters takes 480 MB).
+std::uint64_t line_count(const ScanResult& result);
+std::uint64_t memory_needed(const ScanResult& result);
+
+// Whether that is more than the limit of `limit_mb` megabytes stands for: five times as much, which
+// is what a file of that size with lines of some fifty letters takes. False for a file over the
+// limit itself, which has been asked about by its size.
+bool needs_much_memory(const ScanResult& result, std::uint64_t limit_mb);
 
 // True when a file of `size` bytes is larger than `limit_mb` megabytes of 1,048,576 bytes each
 // (the large-file limit of the settings): opening it asks first. A limit too large to be counted

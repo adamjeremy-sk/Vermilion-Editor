@@ -13,6 +13,10 @@ add_test(NAME SourceCheck.Rules
 add_test(NAME Workflows.PinnedActions
     COMMAND grep -rnP "uses:(?! *[^ @]+@[0-9a-f]{40} # v[0-9])" ${PROJECT_SOURCE_DIR}/.github/workflows)
 set_tests_properties(Workflows.PinnedActions PROPERTIES WILL_FAIL TRUE)
+# Which pull requests need no build (LB-50).
+add_test(NAME Workflows.ChangesCode
+    COMMAND ${PROJECT_SOURCE_DIR}/tools/changes_code_test.sh ${PROJECT_SOURCE_DIR})
+set_tests_properties(Workflows.ChangesCode PROPERTIES SKIP_RETURN_CODE 77)
 # No test registers the program's resource itself: test_resource.h does it once per program (LB-24).
 # grep finds nothing and ends with 1, which is the pass here.
 add_test(NAME TestResource.RegisteredInOnePlace

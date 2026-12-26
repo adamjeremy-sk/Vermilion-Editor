@@ -35,6 +35,7 @@ void MainWindow::compare_document(DocumentId id) {
     request.parent = window_;
     request.left_label = disk_label(record->title);
     request.right_label = editor_label(record->title);
+    request.right_label_now = [this, id] { return editor_label(title_of(id)); };
     auto target = std::make_shared<CompareTarget>(tabs_, id, nullptr,
                                                   [this](DocumentId at) { places_changed(at); });
     target->join(request, path, std::nullopt);
@@ -49,6 +50,11 @@ void MainWindow::compare_document(DocumentId id) {
         return sides;
     };
     diff_.compare(std::move(request));
+}
+
+std::string MainWindow::title_of(DocumentId id) const {
+    const DocumentRecord* record = list_.find(id); // borrowed
+    return record != nullptr ? record->title : std::string();
 }
 
 void MainWindow::places_changed(DocumentId id) {

@@ -97,6 +97,19 @@ TEST_F(RecoveryTrackerTest, AFailedWriteIsAnnouncedOnceUntilOneWorks) {
     EXPECT_TRUE(tracker_.end_copy(21000, 0, false).announce_failure);
 }
 
+// The message stayed although nothing lacked a copy any more (RESILIENCE-4).
+TEST_F(RecoveryTrackerTest, AFailureIsOverWhenNoDocumentNeedsTheCopy) {
+    const DocumentId one = edited_untitled(0);
+    const DocumentId two = edited_untitled(1);
+    ASSERT_EQ(begin(5000)->document, one);
+    tracker_.end_copy(5000, 0, false);
+    ASSERT_EQ(begin(5001)->document, two);
+    tracker_.end_copy(5001, 0, false);
+    EXPECT_FALSE(tracker_.note_clean(one).failure_over);
+    EXPECT_TRUE(tracker_.note_closed(two).failure_over);
+    EXPECT_FALSE(tracker_.note_closed(one).failure_over);
+}
+
 // One flag for all made it say "working again" as soon as another document's copy was written.
 TEST_F(RecoveryTrackerTest, CopiesWorkAgainWhenEveryDocumentHasOne) {
     const DocumentId bad = edited_untitled(0);

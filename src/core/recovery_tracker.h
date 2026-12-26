@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "core/document_list.h"
+#include "core/file_place.h"
 #include "core/recovery_file.h"
 #include "core/recovery_schedule.h"
 
@@ -31,6 +32,9 @@ struct RecoveryEffects {
     // end_copy(): a copy was written, and with it every document whose copy had failed has one
     // again; show a status message in the place of that one.
     bool announce_working = false;
+    // The message of announce_failure is true no more, and nothing takes its place: the last
+    // document without a copy needs none now (saved, undone or closed). Take that message away.
+    bool failure_over = false;
 };
 
 // One copy to write: the document, the id of its file, and the header for it. header.length is 0:
@@ -86,6 +90,9 @@ public:
     // for a document that is not in the list.
     void set_file_mtime(DocumentId id, std::optional<std::int64_t> mtime_us);
 
+    // Where the document's file is and its mode, for its next copies, like the time.
+    void set_file_place(DocumentId id, const FilePlace& place);
+
     // The document was recovered from the copy with this id (the start-up question): it takes the
     // id over, so its next copy replaces that file, and the copy counts as existing, so it is
     // deleted when the document is cleaned or closed. file_mtime_us is the file time the copy's
@@ -135,6 +142,7 @@ private:
     struct Entry {
         std::string recovery_id; // empty until the first copy is needed
         std::optional<std::int64_t> file_mtime_us;
+        FilePlace place;
         bool copy_exists = false; // a copy was written and has not been deleted
         bool too_large_announced = false;
     };

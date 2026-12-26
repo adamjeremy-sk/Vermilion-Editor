@@ -381,11 +381,12 @@ TEST(RecoveryControllerEnd, KeepsTheCopiesUntilTheLastSaveHasEnded) {
     ASSERT_TRUE(clock.run_until([&copied] { return copied; }));
     const RecoveryStore store(root, "light");
     {
-        const vermilion::SaveUnderWay save;
+        vermilion::SaveUnderWay save;
         session.controller.reset();
         const std::vector<std::string> ids = store.list().value();
         ASSERT_EQ(ids.size(), 1u);
         EXPECT_TRUE(store.in_use(ids.front()));
+        save.written();
     }
     EXPECT_TRUE(std::filesystem::is_empty(store.folder())); // the copy, and the mark after it
     std::error_code ignored;

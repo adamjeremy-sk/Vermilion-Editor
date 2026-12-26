@@ -81,3 +81,17 @@ width ("Spaces: 4" or "Tabs: 4"; see [Edit commands](edit-commands.md)), the enc
 either one opens its menu; see [Encodings and line endings](encodings-and-line-endings.md)), the line and column of the
 cursor (a tab counts as every column it covers), and INS or OVR, between which the Insert key alternates (inserting or
 overwriting).
+
+With **Word count in the status bar** on (Settings → Appearance; off by default), the first of these is the number of
+words, for example "1,204 words", or "35 of 1,204 words" while text is selected, and clicking it displays the number of
+characters and lines as well.
+
+## Statistics
+Tools → Statistics opens a small window with the words, characters and lines of the active document and, beside them, of
+the selected text. It remains open while you continue editing, follows every modification and every other tab, and
+closes with Escape.
+- A word is whatever stands between blanks, as the command `wc -w` counts, and in Chinese and Japanese every character
+  is a word of its own.
+- Characters include blanks and line breaks, and an empty line after the last line break does not count as a line.
+- An enormous document is counted in brief slices, so the application stays responsive, and until the first count is
+  complete the window displays "…".

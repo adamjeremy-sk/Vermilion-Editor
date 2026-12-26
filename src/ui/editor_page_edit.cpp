@@ -44,7 +44,7 @@ void EditorPage::insert(const std::string& text) {
     gtk_text_buffer_insert(buffer, &start, text.c_str(), static_cast<int>(text.size()));
     gtk_text_buffer_end_user_action(buffer);
     gtk_text_buffer_place_cursor(buffer, &start);
-    gtk_text_view_scroll_mark_onscreen(GTK_TEXT_VIEW(view_), gtk_text_buffer_get_insert(buffer));
+    show_cursor(GTK_TEXT_VIEW(view_));
 }
 
 // GtkSourceView's own command does the moving. It leaves the moved lines selected, where the next
@@ -65,7 +65,7 @@ void EditorPage::move_lines(bool down) {
     const GtkTextIter cursor_at = iter_at(buffer, cursor);
     const GtkTextIter other_at = iter_at(buffer, other);
     gtk_text_buffer_select_range(buffer, &cursor_at, &other_at);
-    gtk_text_view_scroll_mark_onscreen(GTK_TEXT_VIEW(view_), gtk_text_buffer_get_insert(buffer));
+    show_cursor(GTK_TEXT_VIEW(view_));
 }
 
 } // namespace vermilion::ui

@@ -74,7 +74,7 @@ std::vector<WordSpan> spans_of(const std::vector<Word>& words, const std::vector
 } // namespace
 
 ChangedWords changed_words(std::string_view left, std::string_view right, MyersWork& work) {
-    if (left == right) {
+    if (left == right || std::max(left.size(), right.size()) > kLongestMarked) {
         return ChangedWords{};
     }
     const std::vector<Word> a = words_of(left);

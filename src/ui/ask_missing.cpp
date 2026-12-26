@@ -4,7 +4,7 @@
 
 #include "ui/ask_missing.h"
 
-#include <gio/gio.h>
+#include <gtk/gtk.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -17,10 +17,12 @@
 
 #include "core/create_questions.h"
 #include "core/early_option.h"
+#include "core/editor_program.h"
 #include "core/file_rewrite.h"
 #include "core/launch_arguments.h"
 #include "core/open_arguments.h"
 #include "core/open_messages.h"
+#include "core/shown_name.h"
 #include "core/terminal_text.h"
 #include "core/translate.h"
 #include "ui/argument_looks.h"
@@ -38,17 +40,25 @@ bool can_ask() {
            tcgetpgrp(STDIN_FILENO) == getpgrp();
 }
 
-// Without a display (a plain ssh, a text console) no window comes, so nothing is created for one.
-// Wayland's first socket is found without a variable, too.
-bool has_display() {
-    for (const char* name : {"WAYLAND_DISPLAY", "DISPLAY"}) {
-        const char* value = g_getenv(name);
-        if (value != nullptr && *value != '\0') {
-            return true;
-        }
+// Whether an editor of this ID runs in the session.
+bool runs_already(const std::string& application_id) {
+    auto bus = gtkx::ObjectPtr<GDBusConnection>::adopt(
+        g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr));
+    if (!bus) {
+        return false;
     }
-    g_autofree char* socket = g_build_filename(g_get_user_runtime_dir(), "wayland-0", nullptr);
-    return g_file_test(socket, G_FILE_TEST_EXISTS) != FALSE;
+    constexpr int kWaitMs = 1000;
+    GVariant* answer = g_dbus_connection_call_sync(
+        bus.get(), "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+        "NameHasOwner", g_variant_new("(s)", application_id.c_str()), G_VARIANT_TYPE("(b)"),
+        G_DBUS_CALL_FLAGS_NONE, kWaitMs, nullptr, nullptr);
+    if (answer == nullptr) {
+        return false;
+    }
+    gboolean owned = FALSE;
+    g_variant_get(answer, "(b)", &owned);
+    g_variant_unref(answer);
+    return owned != FALSE;
 }
 
 std::vector<ArgumentFile> resolved(const std::vector<std::string>& names) {
@@ -75,7 +85,15 @@ std::vector<MissingFile> missing_of(const std::vector<ArgumentFile>& files) {
                         ArgumentLooks::Callbacks{end, end});
     looks.start();
     g_main_loop_run(loop.get());
-    return make_open_request(looks.arguments(), looks.looks()).missing;
+    std::vector<MissingFile> missing = make_open_request(looks.arguments(), looks.looks()).missing;
+    // Yes makes the file that a link leads to, which its name does not tell.
+    for (MissingFile& file : missing) {
+        const Result<std::string> end = link_target(file.path);
+        if (end && g_file_test(file.path.c_str(), G_FILE_TEST_IS_SYMLINK) != FALSE) {
+            file.leads_to = shown_path(end.value());
+        }
+    }
+    return missing;
 }
 
 // One line of standard input, or nothing at its end (Ctrl+D).
@@ -90,7 +108,13 @@ std::optional<std::string> read_line() {
     return std::string(line, static_cast<std::size_t>(length));
 }
 
-// A name can be a link whose file is gone: then that file is made.
+// Links are followed.
+bool is_there(const std::string& path) {
+    return g_file_test(path.c_str(), G_FILE_TEST_EXISTS) != FALSE;
+}
+
+// A name can be a link whose file is gone: then that file is made. One that somebody else has made
+// since the question is as good: it opens.
 bool create(const MissingFile& missing) {
     const Result<std::string> end = link_target(missing.path);
     if (!end) {
@@ -102,6 +126,9 @@ bool create(const MissingFile& missing) {
     auto stream = gtkx::ObjectPtr<GFileOutputStream>::adopt(
         g_file_create(file.get(), G_FILE_CREATE_NONE, nullptr, &raw));
     std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
+    if (!stream && is_there(missing.path)) {
+        return true;
+    }
     if (!stream) {
         say_failed(missing.name, error ? error->message : tr("unknown error"));
         return false;
@@ -115,6 +142,10 @@ std::vector<std::string> ask_all(const std::vector<MissingFile>& missing, bool& 
     for (;;) {
         switch (questions.action()) {
         case QuestionAction::Prompt: {
+            if (is_there(questions.current()->path)) {
+                questions.found();
+                break;
+            }
             g_print("%s ", terminal_text(questions.prompt()).c_str());
             const std::optional<std::string> line = read_line();
             questions.answer(line ? std::optional<std::string_view>(*line) : std::nullopt);
@@ -141,18 +172,31 @@ std::vector<std::string> ask_all(const std::vector<MissingFile>& missing, bool& 
 
 } // namespace
 
-AskedLaunch ask_about_missing(int argc, const char* const* argv) {
+bool can_show_window(const std::string& application_id) {
+    return runs_already(application_id) || gtk_init_check() != FALSE;
+}
+
+AskedLaunch ask_about_missing(int argc, const char* const* argv,
+                              const std::function<bool()>& can_show) {
     AskedLaunch launch;
     for (int i = 0; argv != nullptr && i < argc && argv[i] != nullptr; ++i) {
         launch.arguments.emplace_back(argv[i]);
     }
     const LaunchArguments given = split_launch_arguments(argc, argv);
-    if (given.diff || given.files.empty() || !can_ask() || !has_display()) {
+    if (given.diff || given.files.empty() || !can_ask()) {
         return launch;
     }
     const std::vector<ArgumentFile> files = resolved(given.files);
     const std::vector<MissingFile> missing = missing_of(files);
     if (missing.empty()) {
+        return launch;
+    }
+    if (!can_show()) {
+        const std::string line = fill(tr("{program} cannot open a window: no display answers."),
+                                      {{"program", program().name}});
+        g_printerr("%s\n", terminal_text(line).c_str());
+        launch.ends = true;
+        launch.failed = true;
         return launch;
     }
     const std::vector<std::string> without = ask_all(missing, launch.failed);

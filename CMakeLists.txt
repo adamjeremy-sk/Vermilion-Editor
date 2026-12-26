@@ -2,7 +2,7 @@
 # this folder with add_subdirectory(), links vermilion_editor and names itself when it starts
 # (src/core/editor_program.h). Every path below is this project's own (PROJECT_SOURCE_DIR).
 cmake_minimum_required(VERSION 3.28)
-project(vermilion VERSION 0.9.1 LANGUAGES CXX)
+project(vermilion VERSION 0.9.2 LANGUAGES CXX)
 # A pre-release mark after the version, such as "~rc1"; empty for a release. A plain variable, not
 # a cache entry, so that every build folder takes the value written here.
 set(VERMILION_VERSION_SUFFIX "")
@@ -37,6 +37,8 @@ pkg_check_modules(GTKSOURCEVIEW5 REQUIRED IMPORTED_TARGET gtksourceview-5)
 pkg_check_modules(GLIB2 REQUIRED IMPORTED_TARGET glib-2.0)
 pkg_check_modules(GIO2 REQUIRED IMPORTED_TARGET gio-2.0)
 pkg_check_modules(GIOUNIX2 REQUIRED IMPORTED_TARGET gio-unix-2.0)
+# The search (src/core/pattern_walk.cpp): the library that GLib's regular expressions use, too.
+pkg_check_modules(PCRE2 REQUIRED IMPORTED_TARGET libpcre2-8)
 # Spell checking (LB-34): Enchant 2, linked by the editor base.
 pkg_check_modules(ENCHANT REQUIRED IMPORTED_TARGET enchant-2)
 

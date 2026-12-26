@@ -171,7 +171,7 @@ TEST_F(LookTest, AReloadKeepsThePlaceInTypewriterMode) {
             }
         }
     };
-    const auto put_back = [&](const EditorPage::ViewPosition& place) {
+    const auto put_back = [&](const vermilion::ui::ViewPosition& place) {
         gtk_text_buffer_set_text(buffer, ("one more\n" + text).c_str(), -1);
         page.restore_view_position(place);
         settle();
@@ -188,11 +188,16 @@ TEST_F(LookTest, AReloadKeepsThePlaceInTypewriterMode) {
     EXPECT_NEAR(gtk_adjustment_get_value(scroll), middle, 1.0);
     EXPECT_TRUE(page.view_position().centred);
 
-    EditorPage::ViewPosition away = page.view_position();
+    vermilion::ui::ViewPosition away = page.view_position();
     away.centred = false; // as after a turn of the wheel
-    away.scroll = 120.0;
+    away.top_line = 8;
+    away.above = 5;
     put_back(away);
-    EXPECT_NEAR(gtk_adjustment_get_value(scroll), 120.0, 1.0);
+    GtkTextIter eighth;
+    gtk_text_buffer_get_iter_at_line(buffer, &eighth, 8);
+    int y = 0;
+    gtk_text_view_get_line_yrange(GTK_TEXT_VIEW(page.view()), &eighth, &y, nullptr);
+    EXPECT_NEAR(gtk_adjustment_get_value(scroll), y - 5, 1.0);
     EXPECT_FALSE(page.view_position().centred);
     gtk_window_set_child(window, nullptr);
     gtk_window_destroy(window);

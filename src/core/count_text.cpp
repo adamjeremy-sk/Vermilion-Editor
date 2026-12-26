@@ -35,4 +35,22 @@ std::string with_commas(std::uint64_t n) {
     return with_commas_text(n);
 }
 
+std::string words_text(std::uint64_t words) {
+    return fill(tr_count("{count} word", "{count} words", words), {{"count", with_commas(words)}});
+}
+
+std::string selected_words_text(std::uint64_t selected, std::uint64_t words) {
+    return fill(tr_count("{selected} of {count} word", "{selected} of {count} words", words),
+                {{"selected", with_commas(selected)}, {"count", with_commas(words)}});
+}
+
+std::string counts_text(const TextCount& count) {
+    const std::string characters =
+        fill(tr_count("{count} character", "{count} characters", count.characters),
+             {{"count", with_commas(count.characters)}});
+    const std::string lines = fill(tr_count("{count} line", "{count} lines", count.lines),
+                                   {{"count", with_commas(count.lines)}});
+    return characters + ", " + lines;
+}
+
 } // namespace vermilion

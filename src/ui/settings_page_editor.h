@@ -53,6 +53,7 @@ public:
     GtkWidget* auto_indent_check() const { return auto_indent_; }
     GtkWidget* brackets_check() const { return brackets_; }
     GtkWidget* typewriter_check() const { return typewriter_; }
+    GtkWidget* suggest_check() const { return suggest_; }
     GtkWidget* typewriter_click_check() const { return typewriter_click_; }
     GtkWidget* spelling_check() const { return spelling_; }
     GtkWidget* language_dropdown() const { return language_; }
@@ -75,6 +76,7 @@ private:
     GtkWidget* auto_indent_ = nullptr;
     GtkWidget* brackets_ = nullptr;
     GtkWidget* typewriter_ = nullptr;
+    GtkWidget* suggest_ = nullptr;
     GtkWidget* typewriter_click_ = nullptr;
     GtkWidget* spelling_ = nullptr;
     GtkWidget* language_ = nullptr;

@@ -136,6 +136,9 @@ void on_next_misspelt(GSimpleAction*, GVariant*, gpointer data) {
 void on_previous_misspelt(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->next_misspelt(false);
 }
+void on_statistics(GSimpleAction*, GVariant*, gpointer data) {
+    self(data)->show_statistics();
+}
 void on_reopen_encoding(GSimpleAction*, GVariant* parameter, gpointer data) {
     self(data)->reopen_as(text_of(parameter));
 }
@@ -195,6 +198,7 @@ const GActionEntry kActions[] = {
     {"check-spelling", nullptr, nullptr, "false", on_check_spelling, {0, 0, 0}},
     {"next-misspelt", on_next_misspelt, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"previous-misspelt", on_previous_misspelt, nullptr, nullptr, nullptr, {0, 0, 0}},
+    {"statistics", on_statistics, nullptr, nullptr, nullptr, {0, 0, 0}},
     {"reopen-encoding", on_reopen_encoding, "s", nullptr, nullptr, {0, 0, 0}},
     {"save-encoding", on_save_encoding, "s", nullptr, nullptr, {0, 0, 0}},
     {"line-ending", on_line_ending, "s", nullptr, nullptr, {0, 0, 0}},

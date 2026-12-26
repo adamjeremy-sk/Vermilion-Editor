@@ -11,18 +11,15 @@
 #include <string>
 #include <string_view>
 
+#include "core/shown_name.h"
+
 namespace vermilion {
 
 namespace {
 
-// A C0 control character, DEL or a C1 control character.
-bool is_control(gunichar c) {
-    return c < 0x20 || c == 0x7f || (c >= 0x80 && c < 0xa0);
-}
-
 // Appends a backslash, u and the four hex digits of c.
 void append_code(std::string& out, gunichar c) {
-    char code[8];
+    char code[16];
     std::snprintf(code, sizeof code, "\\u%04x", static_cast<unsigned>(c));
     out += code;
 }
@@ -43,7 +40,7 @@ std::string terminal_text(std::string_view text) {
     while (i < text.size()) {
         const unsigned char byte = static_cast<unsigned char>(text[i]);
         if (byte < 0x80) {
-            if (is_control(byte)) {
+            if (never_shown_raw(byte)) {
                 append_code(out, byte);
             } else {
                 out += static_cast<char>(byte);
@@ -59,7 +56,7 @@ std::string terminal_text(std::string_view text) {
             continue;
         }
         const std::size_t length = static_cast<std::size_t>(g_utf8_next_char(start) - start);
-        if (is_control(c)) {
+        if (never_shown_raw(c)) {
             append_code(out, c);
         } else {
             out.append(start, length);

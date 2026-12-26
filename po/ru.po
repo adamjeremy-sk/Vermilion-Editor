@@ -54,6 +54,38 @@ msgctxt "thousands separator"
 msgid ","
 msgstr " "
 
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} word"
+msgid_plural "{count} words"
+msgstr[0] "{count} слово"
+msgstr[1] "{count} слова"
+msgstr[2] "{count} слов"
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{selected} of {count} word"
+msgid_plural "{selected} of {count} words"
+msgstr[0] "{selected} из {count} слова"
+msgstr[1] "{selected} из {count} слов"
+msgstr[2] "{selected} из {count} слов"
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} character"
+msgid_plural "{count} characters"
+msgstr[0] "{count} символ"
+msgstr[1] "{count} символа"
+msgstr[2] "{count} символов"
+
+#: src/core/count_text.cpp
+#, python-brace-format
+msgid "{count} line"
+msgid_plural "{count} lines"
+msgstr[0] "{count} строка"
+msgstr[1] "{count} строки"
+msgstr[2] "{count} строк"
+
 #: src/core/default_apps.cpp
 msgid "it is not a valid mimeapps.list"
 msgstr "это не файл mimeapps.list"
@@ -289,8 +321,7 @@ msgstr "У {program} нет параметра {option}."
 msgid "A native Linux text and code editor."
 msgstr "Редактор текста и кода для Linux."
 
-#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp
-#: src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
 #, python-brace-format
 msgid "Could not open “{title}”"
 msgstr "Не удалось открыть «{title}»"
@@ -337,6 +368,11 @@ msgstr "«{title}» загружен заново (изменился на ди�
 
 #: src/core/external_messages.cpp
 #, python-brace-format
+msgid "Reloaded “{title}”, which leads to another file now: {path}"
+msgstr "«{title}» загружен заново; имя теперь ведёт к другому файлу: {path}"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
 msgid "“{title}” was deleted or moved on disk"
 msgstr "Файл «{title}» удалён или перемещён на диске"
 
@@ -361,6 +397,11 @@ msgid "“{title}” was saved, but the file holds something else."
 msgstr "Файл «{title}» сохранён, но в нём оказалось что-то другое."
 
 #: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” is damaged on disk: the save stopped half way. Your text is whole here."
+msgstr "«{title}» повреждён на диске: сохранение прервалось на полпути. Здесь ваш текст цел."
+
+#: src/core/external_messages.cpp
 msgid "Reload"
 msgstr "Загрузить заново"
 
@@ -383,6 +424,10 @@ msgstr "Пропустить"
 #: src/core/external_messages.cpp
 msgid "Save Again"
 msgstr "Сохранить ещё раз"
+
+#: src/core/external_messages.cpp src/ui/save_controller.cpp
+msgid "Save As"
+msgstr "Сохранить как"
 
 #: src/core/external_messages.cpp
 #, python-brace-format
@@ -536,6 +581,11 @@ msgstr "{number} МБ"
 
 #: src/core/external_messages.cpp
 #, python-brace-format
+msgid "{number} GB"
+msgstr "{number} ГБ"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
 msgid "“{title}” is busy. Try Reload from Disk again in a moment."
 msgstr "«{title}» сейчас занят. Попробуйте «Загрузить с диска заново» чуть позже."
 
@@ -576,6 +626,11 @@ msgstr "Слишком много уровней символических сс
 
 #: src/core/file_rewrite.cpp
 #, python-brace-format
+msgid "{path} is a link that another user has put into a shared folder"
+msgstr "{path} — ссылка, которую другой пользователь поместил в общую папку"
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
 msgid "Could not read the link {path}: {reason}"
 msgstr "Не удалось прочитать ссылку {path}: {reason}"
 
@@ -596,8 +651,8 @@ msgstr "Не удалось сохранить права доступа {path}:
 
 #: src/core/file_save.cpp
 #, python-brace-format
-msgid "{reason}. The file may be incomplete now."
-msgstr "{reason}. Возможно, файл теперь неполный."
+msgid "The folder {path} has just been replaced"
+msgstr "Папка {path} только что была заменена"
 
 #. Translators: the line numbers that can be typed: "1 to 250".
 #: src/core/goto_line.cpp
@@ -629,6 +684,11 @@ msgstr "н"
 msgctxt "typed answer"
 msgid "no"
 msgstr "нет"
+
+#: src/core/open_arguments.cpp
+#, python-brace-format
+msgid "'{file}' leads to '{target}', which does not exist. Create it? (Y/n)"
+msgstr "«{file}» ведёт к «{target}», которого не существует. Создать? (Д/н)"
 
 #: src/core/open_arguments.cpp
 #, python-brace-format
@@ -675,6 +735,19 @@ msgstr[2] "В «{title}» есть строка из {count} символов."
 #: src/core/open_messages.cpp
 msgid "Lines this long can make the editor slow or stop responding."
 msgstr "Из-за таких длинных строк редактор может работать медленно или перестать отвечать."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” has {count} line."
+msgid_plural "“{title}” has {count} lines."
+msgstr[0] "В «{title}» {count} строка."
+msgstr[1] "В «{title}» {count} строки."
+msgstr[2] "В «{title}» {count} строк."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
+msgstr "Столько строк, даже коротких, займут в памяти около {size} и могут замедлить редактор."
 
 #: src/core/open_messages.cpp
 #, python-brace-format
@@ -758,6 +831,11 @@ msgstr[2] "«{title}» напечатан в {path}: {count} страниц."
 #, python-brace-format
 msgid "Could not print “{title}”"
 msgstr "Не удалось напечатать «{title}»"
+
+#: src/core/print_messages.cpp
+#, python-brace-format
+msgid "No page was printed: “{title}” has none of the pages asked for."
+msgstr "Ничего не напечатано: в «{title}» нет запрошенных страниц."
 
 #: src/core/print_messages.cpp
 #, python-brace-format
@@ -918,6 +996,14 @@ msgstr "copied — не число"
 #: src/core/recovery_file.cpp
 msgid "file-mtime is not a number"
 msgstr "file-mtime — не число"
+
+#: src/core/recovery_file.cpp
+msgid "leads-to does not start with file:///"
+msgstr "leads-to не начинается с file:///"
+
+#: src/core/recovery_file.cpp
+msgid "mode is not a number"
+msgstr "mode — не число"
 
 #: src/core/recovery_file.cpp
 msgid "length is not a number"
@@ -1148,6 +1234,20 @@ msgstr "Сначала закройте ту вкладку или выбери�
 
 #: src/core/save_messages.cpp
 #, python-brace-format
+msgid "{reason}. The file may be incomplete now."
+msgstr "{reason}. Возможно, файл теперь неполный."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid ""
+"Its name leads to another file now than when it was opened: {path}\n"
+"Nothing was written. Save As lets you choose where your text goes; Reload from Disk goes on with that file."
+msgstr ""
+"Имя теперь ведёт к другому файлу, чем при открытии: {path}\n"
+"Ничего не записано. «Сохранить как» позволяет выбрать место для текста, а «Загрузить с диска заново» продолжит работу с тем файлом."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
 msgid "Saving “{title}”…"
 msgstr "Сохранение «{title}»…"
 
@@ -1311,6 +1411,14 @@ msgstr "Документ открыт только для чтения, поэт
 msgid "Not a valid regular expression."
 msgstr "Неверное регулярное выражение."
 
+#: src/core/search_options.cpp
+msgid "The text is too long to search for."
+msgstr "Текст слишком длинный для поиска."
+
+#: src/core/search_options.cpp
+msgid "\\C is not possible here: it can find a part of a character."
+msgstr "\\C здесь недопустим: он может найти часть символа."
+
 #: src/core/search_replacement.cpp
 #, python-brace-format
 msgid "The replacement uses group {group}, but the pattern has no groups."
@@ -1333,6 +1441,10 @@ msgstr "В тексте замены названа группа «{name}», н�
 #, python-brace-format
 msgid "A backslash followed by two or more digits is ambiguous: use {group} for a group, or {character} for a character."
 msgstr "Обратная косая черта с двумя и более цифрами неоднозначна: пишите {group} для группы или {character} для символа."
+
+#: src/core/search_replacement.cpp
+msgid "The number behind \\x is not one of a character."
+msgstr "Число после \\x не соответствует никакому символу."
 
 #: src/core/search_replacement.cpp
 msgid "Not a valid replacement."
@@ -1367,6 +1479,10 @@ msgstr "Не удалось добавить {word} в {path}: {reason}"
 msgid "not a word"
 msgstr "это не слово"
 
+#: src/core/spell_word_list.cpp
+msgid "the word list is not UTF-8 text"
+msgstr "список слов не в кодировке UTF-8"
+
 #: src/core/spell_word_list.h
 msgid "the word list is larger than 1 MB"
 msgstr "список слов больше 1 МБ"
@@ -1385,9 +1501,12 @@ msgstr "Текст нельзя записать в {encoding}. Файл не и
 msgid "unknown error"
 msgstr "неизвестная ошибка"
 
-#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
-#: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
-#: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
+#: src/ui/ask_missing.cpp
+#, python-brace-format
+msgid "{program} cannot open a window: no display answers."
+msgstr "{program} не может открыть окно: ни один дисплей не отвечает."
+
+#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp src/ui/recovery_prompt.cpp src/ui/save_controller.cpp src/ui/save_controller_quit.cpp src/ui/save_controller_undecided.cpp
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -1406,6 +1525,10 @@ msgstr "Документ изменился или был занят, поэто
 #: src/ui/diff_launcher.h
 msgid "Every place is decided."
 msgstr "Все места решены."
+
+#: src/ui/diff_launcher.h
+msgid "Places are still open, but the file has changed since. Merge again to see them."
+msgstr "Есть нерешённые места, но файл с тех пор изменился. Объедините ещё раз, чтобы их увидеть."
 
 #: src/ui/diff_launcher.h
 msgid "The last choice was taken back."
@@ -1777,7 +1900,7 @@ msgstr "_Номера строк"
 msgid "_Header with the name and the page"
 msgstr "_Колонтитул с именем и страницей"
 
-#: src/ui/print_layout.cpp
+#: src/ui/print_layout.cpp src/ui/print_preview_pages.cpp
 #, python-brace-format
 msgid "Page {number} of {total}"
 msgstr "Страница {number} из {total}"
@@ -1877,6 +2000,10 @@ msgstr "Копии для восстановления снова работаю
 msgid "Delete"
 msgstr "Удалить"
 
+#: src/ui/recovery_prompt.cpp
+msgid "That recovery copy is gone: another window has recovered or deleted it."
+msgstr "Этой копии для восстановления больше нет: её восстановило или удалило другое окно."
+
 #: src/ui/replace_window.cpp
 msgid "Re_place with:"
 msgstr "За_менить на:"
@@ -1913,25 +2040,21 @@ msgstr "Только в_ыделение"
 msgid "C_ancel"
 msgstr "О_тмена"
 
-#: src/ui/save_controller.cpp
-msgid "Save As"
-msgstr "Сохранить как"
-
-#: src/ui/save_controller.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
 msgid "Save"
 msgstr "Сохранить"
 
-#: src/ui/save_controller.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
 msgid "Close Without Saving"
 msgstr "Закрыть без сохранения"
-
-#: src/ui/save_controller.cpp
-msgid "Wait"
-msgstr "Подождать"
 
 #: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
 msgid "Save Anyway"
 msgstr "Всё равно сохранить"
+
+#: src/ui/save_controller_quit.cpp
+msgid "Wait"
+msgstr "Подождать"
 
 #: src/ui/save_controller_undecided.cpp
 msgid "Show Diff"
@@ -1978,6 +2101,10 @@ msgid "_Highlight current line"
 msgstr "_Подсвечивать текущую строку"
 
 #: src/ui/settings_page_appearance.cpp
+msgid "_Word count in the status bar"
+msgstr "_Число слов в строке состояния"
+
+#: src/ui/settings_page_appearance.cpp
 msgid "Use _system font"
 msgstr "_Системный шрифт"
 
@@ -1988,6 +2115,14 @@ msgstr "Запускать _развёрнутым"
 #: src/ui/settings_page_appearance.cpp
 msgid "Editor font"
 msgstr "Шрифт редактора"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Window width"
+msgstr "Ширина окна"
+
+#: src/ui/settings_page_appearance.cpp
+msgid "Window height"
+msgstr "Высота окна"
 
 #: src/ui/settings_page_appearance.cpp
 msgid "Use c_urrent size"
@@ -2024,6 +2159,10 @@ msgstr "_Автоотступ"
 #: src/ui/settings_page_editor.cpp
 msgid "_Matching brackets"
 msgstr "Подсвечивать парные _скобки"
+
+#: src/ui/settings_page_editor.cpp
+msgid "S_uggest words while typing"
+msgstr "П_редлагать слова при наборе"
 
 #: src/ui/settings_page_editor.cpp
 msgid "T_ypewriter mode"
@@ -2130,6 +2269,38 @@ msgstr "Добавить в словарь проекта"
 #: src/ui/spell_menu.h
 msgid "Add to Personal Dictionary"
 msgstr "Добавить в личный словарь"
+
+#: src/ui/statistics_window.cpp
+msgid "Statistics"
+msgstr "Статистика"
+
+#: src/ui/statistics_window.cpp
+msgid "Document"
+msgstr "Документ"
+
+#: src/ui/statistics_window.cpp
+msgid "Selection"
+msgstr "Выделение"
+
+#: src/ui/statistics_window.cpp
+msgid "Words"
+msgstr "Слова"
+
+#: src/ui/statistics_window.cpp
+msgid "Characters"
+msgstr "Символы"
+
+#: src/ui/statistics_window.cpp
+msgid "Lines"
+msgstr "Строки"
+
+#: src/ui/statistics_window.cpp
+msgid "_Close"
+msgstr "_Закрыть"
+
+#: src/ui/statistics_window.cpp
+msgid "No document"
+msgstr "Нет документа"
 
 #: src/ui/status_bar.cpp
 msgid "Ready"
@@ -2329,6 +2500,10 @@ msgstr "_Следующее слово с ошибкой"
 #: src/ui/resources/menus.ui
 msgid "_Previous Misspelt Word"
 msgstr "_Предыдущее слово с ошибкой"
+
+#: src/ui/resources/menus.ui
+msgid "S_tatistics"
+msgstr "С_татистика"
 
 #: src/ui/resources/menus.ui
 msgid "_Settings…"
