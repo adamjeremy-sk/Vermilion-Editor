@@ -145,20 +145,28 @@ TEST_F(KeptByGtkTest, CutInAReadOnlyViewOnlyCopies) {
     EXPECT_EQ(whole(), "one two three");
 }
 
+// Every program of a display shares one primary selection, and a test beside this one that selects
+// something takes it away from the entry, as X means it. That is not so for a whole second; a
+// selection that the text itself takes back is.
 TEST_F(KeptByGtkTest, AnEntryTakesItsSelectionAndTheTextKeepsItsOwn) {
     show(vermilion::ui::editor_text_view_new(buffer_.get()));
     gtk_editable_set_text(GTK_EDITABLE(entry_), "word");
-    select(4, 7);
-    {
-        const vermilion::ui::KeepSelection keep(view_, entry_);
-        gtk_widget_grab_focus(entry_); // this selects too
-        gtk_editable_select_region(GTK_EDITABLE(entry_), 0, -1);
-    }
-    while (g_main_context_iteration(nullptr, FALSE) != FALSE) {
-    }
     int from = 0;
     int to = 0;
-    EXPECT_TRUE(gtk_editable_get_selection_bounds(GTK_EDITABLE(entry_), &from, &to));
+    for (int i = 0; i < 50 && to != 4; ++i) {
+        g_usleep(static_cast<gulong>(i) * 1000);
+        gtk_widget_grab_focus(GTK_WIDGET(view_));
+        select(4, 7);
+        {
+            const vermilion::ui::KeepSelection keep(view_, entry_);
+            gtk_widget_grab_focus(entry_); // this selects too
+            gtk_editable_select_region(GTK_EDITABLE(entry_), 0, -1);
+        }
+        while (g_main_context_iteration(nullptr, FALSE) != FALSE) {
+        }
+        gtk_editable_get_selection_bounds(GTK_EDITABLE(entry_), &from, &to);
+    }
+    EXPECT_EQ(from, 0);
     EXPECT_EQ(to, 4);
     GtkTextIter start;
     GtkTextIter end;
