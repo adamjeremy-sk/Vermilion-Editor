@@ -3,6 +3,49 @@
 # Changelog
 Every release of Vermilion Editor, newest first.
 
+## 0.9.2 (2026-12-26)
+A second round of tests found 47 faults in 0.9.1, most of them in rare cases. This version corrects them by their causes, and counts and completes words.
+### Added
+- Tools > Statistics counts the words, characters and lines of the text and of what is selected, and keeps up while you write.
+- A word count in the status bar, off until you turn it on in Settings, Appearance tab.
+- Ctrl+Space lists the words of your open documents that complete the one you are typing. With a box in Settings, Editor tab, the list also opens by itself after two letters.
+### Changed
+- Find, the number of matches, the highlighting, Replace and Replace All now go through one search of our own, so they always agree. Until now there were three, and they did not. Without Match case, `ß` is no longer found by `s` or `ss`, nor `ﬁ` by `fi`.
+- When a link leads somewhere else than when you opened the file, or somebody else put it into a shared folder such as `/tmp`, a save is refused and names the file the link leads to now. Save As is there for the rest.
+- A file whose number of lines would take more memory than the Large file limit allows for asks before it opens, however small it is.
+- `install.sh` installs nothing when files that are not Vermilion's are in its way, and names them.
+- Undo and Redo of a very large Replace All take about half the time and a tenth of the memory: 289,000 replacements in a text of 50 MB needed 5 GB until now.
+- Where neither an editor nor a display answers, the command says so and ends, instead of creating a file and then failing.
+### Fixed
+- A save that ran out of space on some file systems (btrfs) could leave half of the old text and half of the new one. The space is checked first now, and if a file is left incomplete after all, a message says so and Save As opens at once.
+- A save on a full disk took all the space that was left and kept it. A save over sshfs took the old file away before the new one was in place. A save of a file that Samba or NFS had lent to somebody failed at once; it now waits for a moment. So does opening one.
+- A file that was deleted could not be saved again where the file system knows no permissions, and one that only you could read could still come back readable by everybody.
+- Quitting without saving while a save waited for its disk deleted the recovery copy, and the file was never written.
+- Ctrl+S during a save was forgotten, although the status bar said "Saved". It now saves once more.
+- A save that was killed left its whole text in a hidden file beside the document. The next save there removes it.
+- "Add to Vermilion's Dictionary" deleted every line of the word list that it could not read. It only adds its line now.
+- Replacing with `\x{d800}`, or another number that is no character, deleted the matches. It is refused now.
+- In a text with `ß` or a ligature, Find and Replace took the wrong letters, and Replace All took letters off their accents. `^` and `$` no longer match around a page break. Replace no longer passes over a match that touches the one before.
+- Find Previous stopped the window for up to minutes in a line with many matches that touch, and so did typing in such a line.
+- Opening Find or Replace dropped the selection in the text.
+- The dots under misspelt words were missing below certain lines, such as one in Hebrew or Arabic that ends with a full stop.
+- The right-click menu could stick on its Language page after Check Spelling was switched off and on, and end the program.
+- A file that is written without pause was shown from its top after each reload. The view and the cursor now stay where they are, also when another program empties the file and writes it again slowly.
+- A file is still watched when a folder on the way to it is exchanged or a link on the way leads elsewhere.
+- "Keep mine" had to be pressed twice in one case.
+- In the Compare window, Use Left and Use Both with the clipboard could join two lines. After the file had changed again during a merge, it said that every place was decided. After Save As it still showed the old name. A few very long lines that differ in every word stop it for a shorter time.
+- The memory of a closed Compare window, and of each copied text, is given back.
+- The program no longer ends when the system refuses it another thread, or a file larger than `ulimit -f` allows.
+- File names with marks that reverse the direction of writing are shown with a code in their place, and very long names lose their middle, in the window as in the terminal. One name of 100,000 characters stopped the window.
+- The terminal shows letters with accents also when the language is chosen in Settings and the system has the locale C.
+- A file that appears while the terminal asks "Create it?" is opened, not refused.
+- "Could not write a recovery copy." goes away when it is no longer true. A copy that another window has recovered meanwhile is no longer called damaged.
+- An upgrade of the .deb turned a PPA on again that had been switched off with a `#`, or whose entry had been deleted from a file with other entries.
+- In the light looks, empty boxes looked ticked on a desktop with a dark GTK theme such as Yaru-dark.
+- Screen readers now hear a name for each control of Settings and of the Compare window.
+- Printing a range without pages says so, and a page printed twice counts twice.
+- `install.sh` works when the system's loader prints a warning, and refuses an `XDG_DATA_HOME` with a line break.
+
 ## 0.9.1 (2026-12-25)
 A round of tests that tried to break 0.9.0 found 56 faults. This version corrects them, and holds the recipes for packages for Fedora, RHEL 10, openSUSE, Debian and Arch, which follow it.
 ### Changed

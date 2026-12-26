@@ -20,6 +20,7 @@ This is what Vermilion does today, in brief. The [manual](manual/index.md) expla
 
 ## For code and for prose
 - **The [spell checker](manual/spell-checking.md) knows what code is.** In a program it checks only the comments and the strings. In a letter it checks everything.
+- **It counts and completes words.** [Statistics](manual/window-and-tabs.md) has the words of the text and of what you've selected, and Ctrl+Space lists the [words you've already used](manual/edit-commands.md).
 - **[Typewriter mode](manual/settings.md)** keeps the line you're writing in the middle of the window. The text moves, and your eyes don't have to.
 - **It colours more than 150 kinds of files,** from Ada to YAML.
 
