@@ -53,8 +53,8 @@ public:
 
 private:
     int row_top(const GtkTextIter& row) const;
-    bool measured(const GtkTextIter& top) const;
-    void go();
+    bool measured() const;
+    void go(int tries);
     void hold();
 
     GtkTextView* view_;
@@ -62,6 +62,7 @@ private:
     std::optional<ViewPosition> wanted_; // put back, and the person has not moved since
     bool holding_ = false;               // the view too, not the cursor alone
     bool moving_ = false;
+    int tries_ = 0; // how often GTK may still be asked to go there
     gtkx::SignalConnection acted_;
     gtkx::SignalConnection scrolled_;
     gtkx::SignalConnection grown_;

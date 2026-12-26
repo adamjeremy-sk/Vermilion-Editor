@@ -57,8 +57,8 @@ inline bool g_display = false;
 // How long a quit waits here for a save that does not end, instead of the program's five seconds.
 inline constexpr unsigned kShortLimitMs = 600;
 
-inline bool pump_until(const std::function<bool()>& done) {
-    const gint64 end = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
+inline bool pump_until(const std::function<bool()>& done, int seconds = 10) {
+    const gint64 end = g_get_monotonic_time() + seconds * G_USEC_PER_SEC;
     while (!done() && g_get_monotonic_time() < end) {
         g_main_context_iteration(nullptr, FALSE);
         g_usleep(1000);

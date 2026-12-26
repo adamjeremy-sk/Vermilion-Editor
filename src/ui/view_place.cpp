@@ -10,6 +10,9 @@ namespace vermilion::ui {
 
 namespace {
 
+// How often GTK is asked to go to the place: once is enough but for a drawing that comes between.
+constexpr int kTries = 5;
+
 // The iterator at a line and a character of it, both clamped to the text.
 GtkTextIter iter_at(GtkTextBuffer* text, int line, int offset) {
     GtkTextIter at;
@@ -92,7 +95,7 @@ void ViewPlace::put_back(const ViewPosition& position, bool scroll) {
     wanted_ = position;
     holding_ = scroll;
     if (scroll) {
-        go();
+        go(kTries);
     }
 }
 
@@ -114,7 +117,9 @@ int ViewPlace::row_top(const GtkTextIter& row) const {
 }
 
 // Whether the rows that will be in view have their heights, and those just above them.
-bool ViewPlace::measured(const GtkTextIter& top) const {
+bool ViewPlace::measured() const {
+    const GtkTextIter top =
+        iter_at(gtk_text_view_get_buffer(view_), wanted_->top_line, wanted_->top_offset);
     const auto height_of = [this](const GtkTextIter& line) {
         int y = 0;
         int height = 0;
@@ -144,19 +149,28 @@ bool ViewPlace::measured(const GtkTextIter& top) const {
 }
 
 // GTK is sent to the row, so that it measures the lines around it, which it does before the next
-// drawing. It would then fly there from the first line; hold() takes it there at once.
-void ViewPlace::go() {
+// drawing. It would then fly there from the first line; hold() takes it there at once. When a
+// drawing is due just now, GTK first corrects the scroll bar for the new text and drops the step
+// that would have gone to the row (gtk_text_view_value_changed()): then it is asked once more.
+void ViewPlace::go(int tries) {
     constexpr int kAfterMeasuring = GTK_PRIORITY_RESIZE - 1; // GTK measures one step before
     GtkTextBuffer* text = gtk_text_view_get_buffer(view_);   // borrowed
     const GtkTextIter top = iter_at(text, wanted_->top_line, wanted_->top_offset);
     GtkTextMark* mark = gtk_text_buffer_create_mark(text, nullptr, &top, TRUE);
     gtk_text_view_scroll_to_mark(view_, mark, 0.0, TRUE, 0.0, 0.0);
+    gtk_text_mark_set_visible(mark, TRUE);   // a cursor to draw: GTK takes the step again
     gtk_text_buffer_delete_mark(text, mark); // GTK has made its own
+    tries_ = tries - 1;
     g_idle_add_full(
         kAfterMeasuring,
         [](gpointer ticket) -> gboolean {
             ViewPlace* self = gtkx::AsyncGuard<ViewPlace>::take(ticket);
-            if (self != nullptr) {
+            if (self == nullptr || !self->holding_) {
+                return G_SOURCE_REMOVE;
+            }
+            if (self->tries_ > 0 && !self->measured()) {
+                self->go(self->tries_);
+            } else {
                 self->hold();
             }
             return G_SOURCE_REMOVE;
@@ -169,11 +183,11 @@ void ViewPlace::hold() {
     if (!holding_ || moving_ || gtk_adjustment_get_page_size(scroll_.get()) < 1) {
         return;
     }
-    const GtkTextIter top =
-        iter_at(gtk_text_view_get_buffer(view_), wanted_->top_line, wanted_->top_offset);
-    if (!measured(top)) {
+    if (!measured()) {
         return; // the next scroll or the next lines tell of it
     }
+    const GtkTextIter top =
+        iter_at(gtk_text_view_get_buffer(view_), wanted_->top_line, wanted_->top_offset);
     const double last = std::max(0.0, gtk_adjustment_get_upper(scroll_.get()) -
                                           gtk_adjustment_get_page_size(scroll_.get()));
     const double there = std::clamp<double>(row_top(top) - wanted_->above, 0.0, last);

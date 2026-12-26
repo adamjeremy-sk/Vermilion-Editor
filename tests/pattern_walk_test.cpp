@@ -181,6 +181,8 @@ TEST(PatternWalkTest, ALongMatchOfARepeatedGroupIsFound) {
 }
 
 // Each call of the library runs to the end of the text here: many small parts would take minutes.
+// The parts go by the clock, so a busy computer needs more of them (about 15 alone, 60 with every
+// core at work), but parts that only shrink are soon thousands.
 TEST(PatternWalkTest, CallsWithCostsOfTheirOwnAreFew) {
     std::string text;
     while (text.size() < 40000000) {
@@ -188,13 +190,10 @@ TEST(PatternWalkTest, CallsWithCostsOfTheirOwnAreFew) {
     }
     PatternWalk walk(regex_of("\\w+[^!]*!"), text, 0);
     int asked = 0;
-    walk.ask([&asked] {
-        ++asked;
-        return false;
-    });
+    walk.ask([&asked] { return ++asked == 500; });
     EXPECT_FALSE(walk.next());
     EXPECT_FALSE(walk.gave_up());
-    EXPECT_LT(asked, 60);
+    EXPECT_FALSE(walk.stopped());
 }
 
 } // namespace
