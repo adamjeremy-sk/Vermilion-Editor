@@ -15,7 +15,6 @@
 
 namespace {
 
-using vermilion::can_match_nothing;
 using vermilion::PatternWalk;
 using vermilion::SearchOptions;
 
@@ -51,7 +50,8 @@ std::string by_glib(const std::string& pattern, const std::string& text,
     // Optimized, as PatternWalk and GtkSourceView have it: without that, PCRE2 10.50 leaves out the
     // second of two empty lines for `^` (seen on Arch, 25 December 2026).
     g_autoptr(GRegex) regex = g_regex_new(
-        pattern.c_str(), static_cast<GRegexCompileFlags>(G_REGEX_MULTILINE | G_REGEX_OPTIMIZE),
+        pattern.c_str(),
+        static_cast<GRegexCompileFlags>(G_REGEX_MULTILINE | G_REGEX_OPTIMIZE | G_REGEX_NEWLINE_LF),
         G_REGEX_MATCH_DEFAULT, nullptr);
     g_autofree gchar* made =
         g_regex_replace(regex, text.data(), static_cast<gssize>(text.size()), 0,
@@ -124,16 +124,77 @@ TEST(PatternWalk, WhatGLibReplacesInRandomTexts) {
     }
 }
 
-TEST(PatternWalk, WhichPatternsCanMatchNothing) {
-    for (const char* pattern : {"^", "$", "\\b", "a*", "x*", "(?=a)", "^\\s*"}) {
-        EXPECT_TRUE(can_match_nothing(regex_of(pattern))) << pattern;
+TEST(PatternWalk, PlainTextIsReplacedByTheReplacementAsItIs) {
+    SearchOptions options;
+    options.text = "a.b";
+    EXPECT_EQ(walked(options, "a.b A.B axb", "\\0\\n"), "\\0\\n \\0\\n axb");
+}
+
+// GLib's default took a page break and the like for the end of a line (GUI-5).
+TEST(PatternWalk, ALineEndsWithALineFeedAlone) {
+    const std::string text = "one\n\fPage two\u2028x\r\nlast\n";
+    EXPECT_EQ(walked(regex_of("^"), text, "> "), "> one\n> \fPage two\u2028x\r\n> last\n");
+    EXPECT_EQ(walked(regex_of("$"), text, ";"), "one;\n\fPage two\u2028x\r;\nlast;\n;");
+}
+
+// The text is searched in parts, and a walk that was stopped goes on where it was: that shows
+// nowhere in what it finds.
+TEST(PatternWalkTest, StoppingAndGoingOnFindsTheSame) {
+    std::string text;
+    for (int i = 0; i < 9000; ++i) {
+        text += i % 1000 == 999 ? "caf\u00e9 needle ends\n" : "\u65e5\u672c some words here\n";
     }
-    for (const char* pattern : {"a", "^a", "a+", "\\n", ".", "(", ""}) {
-        EXPECT_FALSE(can_match_nothing(regex_of(pattern))) << pattern;
+    for (const char* pattern :
+         {"needle", "caf.", "(?s)needle.*?needle", "ends$", "\\Bdle", "nothing",
+          "(?<=\u00e9 )needle", "x*z", "\\Acaf", "(*SKIP)needle"}) {
+        const SearchOptions options = regex_of(pattern);
+        std::vector<int> expected;
+        PatternWalk whole(options, text, 0);
+        while (whole.next()) {
+            expected.push_back(whole.start());
+            expected.push_back(whole.end());
+        }
+        std::vector<int> found;
+        int stops = 0;
+        PatternWalk walk(options, text, 0);
+        walk.ask([&stops] { return ++stops % 2 == 1; });
+        while (walk.next() || walk.stopped()) {
+            if (!walk.stopped()) {
+                found.push_back(walk.start());
+                found.push_back(walk.end());
+            }
+        }
+        EXPECT_EQ(found, expected) << pattern;
+        EXPECT_FALSE(walk.gave_up()) << pattern;
     }
-    SearchOptions plain = regex_of("^");
-    plain.regex = false;
-    EXPECT_FALSE(can_match_nothing(plain));
+}
+
+// A group that repeats needs more memory with every character: the quick way ends at about 32 KB.
+TEST(PatternWalkTest, ALongMatchOfARepeatedGroupIsFound) {
+    const std::string comment = "/* " + std::string(200000, 'c') + "\n*/";
+    const std::string text = "one " + comment + " two /* three */";
+    const std::string quoted = "\"" + std::string(100000, 'q') + "\"";
+    int count = 0;
+    EXPECT_EQ(walked(regex_of("/\\*(.|\n)*?\\*/"), text, "-", &count), "one - two -");
+    EXPECT_EQ(count, 2);
+    EXPECT_EQ(walked(regex_of("\"([^\"\\\\]|\\\\.)*\""), quoted + "x", "-", &count), "-x");
+}
+
+// Each call of the library runs to the end of the text here: many small parts would take minutes.
+TEST(PatternWalkTest, CallsWithCostsOfTheirOwnAreFew) {
+    std::string text;
+    while (text.size() < 40000000) {
+        text += "some ordinary words in a line of sixty characters or about so\n";
+    }
+    PatternWalk walk(regex_of("\\w+[^!]*!"), text, 0);
+    int asked = 0;
+    walk.ask([&asked] {
+        ++asked;
+        return false;
+    });
+    EXPECT_FALSE(walk.next());
+    EXPECT_FALSE(walk.gave_up());
+    EXPECT_LT(asked, 60);
 }
 
 } // namespace

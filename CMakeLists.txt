@@ -37,6 +37,8 @@ pkg_check_modules(GTKSOURCEVIEW5 REQUIRED IMPORTED_TARGET gtksourceview-5)
 pkg_check_modules(GLIB2 REQUIRED IMPORTED_TARGET glib-2.0)
 pkg_check_modules(GIO2 REQUIRED IMPORTED_TARGET gio-2.0)
 pkg_check_modules(GIOUNIX2 REQUIRED IMPORTED_TARGET gio-unix-2.0)
+# The search (src/core/pattern_walk.cpp): the library that GLib's regular expressions use, too.
+pkg_check_modules(PCRE2 REQUIRED IMPORTED_TARGET libpcre2-8)
 # Spell checking (LB-34): Enchant 2, linked by the editor base.
 pkg_check_modules(ENCHANT REQUIRED IMPORTED_TARGET enchant-2)
 

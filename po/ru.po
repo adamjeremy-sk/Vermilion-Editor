@@ -1380,6 +1380,14 @@ msgstr "Документ открыт только для чтения, поэт
 msgid "Not a valid regular expression."
 msgstr "Неверное регулярное выражение."
 
+#: src/core/search_options.cpp
+msgid "The text is too long to search for."
+msgstr "Текст слишком длинный для поиска."
+
+#: src/core/search_options.cpp
+msgid "\\C is not possible here: it can find a part of a character."
+msgstr "\\C здесь недопустим: он может найти часть символа."
+
 #: src/core/search_replacement.cpp
 #, python-brace-format
 msgid "The replacement uses group {group}, but the pattern has no groups."
@@ -1402,6 +1410,10 @@ msgstr "В тексте замены названа группа «{name}», н�
 #, python-brace-format
 msgid "A backslash followed by two or more digits is ambiguous: use {group} for a group, or {character} for a character."
 msgstr "Обратная косая черта с двумя и более цифрами неоднозначна: пишите {group} для группы или {character} для символа."
+
+#: src/core/search_replacement.cpp
+msgid "The number behind \\x is not one of a character."
+msgstr "Число после \\x не соответствует никакому символу."
 
 #: src/core/search_replacement.cpp
 msgid "Not a valid replacement."
@@ -1457,6 +1469,11 @@ msgstr "Текст нельзя записать в {encoding}. Файл не и
 #: src/ui/ask_missing.cpp src/ui/document_loader.cpp src/ui/print_job.cpp
 msgid "unknown error"
 msgstr "неизвестная ошибка"
+
+#: src/ui/ask_missing.cpp
+#, python-brace-format
+msgid "{program} cannot open a window: no display answers."
+msgstr "{program} не может открыть окно: ни один дисплей не отвечает."
 
 #: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
 #: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
@@ -2475,19 +2492,6 @@ msgstr "Преобразовать в"
 #~ msgstr[0] "{count} строка"
 #~ msgstr[1] "{count} строки"
 #~ msgstr[2] "{count} строк"
-
-#~ msgid "The text is too long to search for."
-#~ msgstr "Текст слишком длинный для поиска."
-
-#~ msgid "\\C is not possible here: it can find a part of a character."
-#~ msgstr "\\C здесь недопустим: он может найти часть символа."
-
-#~ msgid "The number behind \\x is not one of a character."
-#~ msgstr "Число после \\x не соответствует никакому символу."
-
-#, python-brace-format
-#~ msgid "{program} cannot open a window: no display answers."
-#~ msgstr "{program} не может открыть окно: ни один дисплей не отвечает."
 
 #~ msgid "_Word count in the status bar"
 #~ msgstr "_Число слов в строке состояния"

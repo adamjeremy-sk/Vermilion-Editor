@@ -148,8 +148,10 @@ TEST_F(AskMissingTest, ALinkWhoseFileIsGoneGetsItsFile) {
 TEST_F(AskMissingTest, WhereNoWindowCanComeNothingIsAsked) {
     shows_ = false;
     const Asked asked = ask({"no.txt"}, "");
-    EXPECT_EQ(asked.arguments, (Names{"vermilion", "no.txt"}));
-    EXPECT_EQ(asked.screen, "");
+    EXPECT_NE(asked.screen.find("cannot open a window: no display answers."), std::string::npos)
+        << asked.screen;
+    EXPECT_TRUE(asked.ends);
+    EXPECT_TRUE(asked.failed);
     EXPECT_FALSE(there("no.txt"));
 }
 

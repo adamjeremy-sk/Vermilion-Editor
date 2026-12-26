@@ -1337,6 +1337,14 @@ msgstr ""
 msgid "Not a valid regular expression."
 msgstr ""
 
+#: src/core/search_options.cpp
+msgid "The text is too long to search for."
+msgstr ""
+
+#: src/core/search_options.cpp
+msgid "\\C is not possible here: it can find a part of a character."
+msgstr ""
+
 #: src/core/search_replacement.cpp
 #, python-brace-format
 msgid "The replacement uses group {group}, but the pattern has no groups."
@@ -1357,6 +1365,10 @@ msgstr ""
 #: src/core/search_replacement.cpp
 #, python-brace-format
 msgid "A backslash followed by two or more digits is ambiguous: use {group} for a group, or {character} for a character."
+msgstr ""
+
+#: src/core/search_replacement.cpp
+msgid "The number behind \\x is not one of a character."
 msgstr ""
 
 #: src/core/search_replacement.cpp
@@ -1412,6 +1424,11 @@ msgstr ""
 
 #: src/ui/ask_missing.cpp src/ui/document_loader.cpp src/ui/print_job.cpp
 msgid "unknown error"
+msgstr ""
+
+#: src/ui/ask_missing.cpp
+#, python-brace-format
+msgid "{program} cannot open a window: no display answers."
 msgstr ""
 
 #: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp

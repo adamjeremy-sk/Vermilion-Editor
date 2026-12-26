@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <glib.h>
+
 #include <optional>
 #include <string>
 
@@ -33,19 +35,25 @@ inline bool search_enabled(const SearchOptions& options) {
     return !options.text.empty();
 }
 
-// The text to hand to GtkSourceView's search. The text itself, except when regex and whole_word are
-// both on and the text is not empty: then "(?:" + text + ")". GtkSourceView puts its word
-// boundaries around the pattern as written, so with whole word on "foo|bar" matched the foo at the
-// start of "foobar" (observed on GtkSourceView 5.12). A non-capturing group keeps the alternation
-// inside the boundaries and leaves the group numbers of the pattern as they are.
-std::string effective_search_text(const SearchOptions& options);
+// The pattern that finds what `options` ask for: the one engine of every search in the program (an
+// open document, the Compare window, the Help page) is GLib's GRegex over this pattern.
+// - A regular expression: the text as typed. Whole word puts it between two \b, in a group that
+//   captures nothing: without the group "foo|bar" found the foo at the start of "foobar".
+// - Plain text: its characters escaped, with an accent on its letter or behind it (é as one
+//   character or as two). A letter is not found where an accent follows that was not typed. Whole
+//   word wants no letter, digit or underscore beside it, so that "foo()" can be one too.
+std::string search_pattern(const SearchOptions& options);
 
-// Why the text is not a valid regular expression, as GLib words it, or nothing: nothing when
-// regex is off, when the text is empty, and when the pattern compiles. The pattern is compiled
-// with G_REGEX_MULTILINE, and with G_REGEX_CASELESS when match_case is false. When whole_word is
-// on, effective_search_text() is compiled as well, because a pattern that compiles alone can fail
-// inside the group (a trailing "# comment" under (?x) swallows the closing parenthesis). Exact
-// wording is GLib's (and may be translated), so callers show it and never compare it.
+// That pattern compiled, or null with `error` set (GLib's, owned by the caller; may be null). In a
+// regular expression `^` and `$` stand at the ends of every line, and a line ends with a line feed
+// alone: GLib's default took a page break in the middle of a line for a line's end, too.
+GRegex* compile_search(const SearchOptions& options, GError** error);
+
+// Why the text is not a valid regular expression, as GLib words it, or nothing: nothing for plain
+// text (unless it is too long, which has words of our own), when the text is empty, and when the
+// pattern compiles, alone and, with whole_word, inside its group (a trailing "# comment" under (?x)
+// swallows the closing parenthesis). Exact wording is GLib's (and may be translated), so callers
+// show it and never compare it.
 std::optional<std::string> pattern_error(const SearchOptions& options);
 
 } // namespace vermilion

@@ -11,9 +11,9 @@
 
 namespace {
 
-using vermilion::effective_search_text;
 using vermilion::pattern_error;
 using vermilion::search_enabled;
+using vermilion::search_pattern;
 using vermilion::SearchOptions;
 
 SearchOptions regex_of(const std::string& text, bool match_case = false) {
@@ -59,33 +59,19 @@ TEST(SearchOptions, TwoOptionSetsAreEqualWhenEveryFieldIs) {
     EXPECT_TRUE(a != b);
 }
 
-TEST(EffectiveSearchText, APlainSearchIsHandedOverAsTyped) {
+TEST(SearchPattern, ARegularExpressionIsTheTextAsTyped) {
+    EXPECT_EQ(search_pattern(regex_of("foo|bar")), "foo|bar");
+    SearchOptions options = regex_of("(b)(a)r|x");
+    options.whole_word = true;
+    EXPECT_EQ(search_pattern(options), "\\b(?:(b)(a)r|x)\\b");
+}
+
+TEST(SearchPattern, PlainTextIsEscaped) {
     SearchOptions options;
-    options.text = "foo|bar";
-    EXPECT_EQ(effective_search_text(options), std::string("foo|bar"));
+    options.text = "a.b|1";
+    EXPECT_EQ(search_pattern(options), "(?:a\\.b\\|1)");
     options.whole_word = true;
-    EXPECT_EQ(effective_search_text(options), std::string("foo|bar"));
-    options.match_case = true;
-    EXPECT_EQ(effective_search_text(options), std::string("foo|bar"));
-}
-
-TEST(EffectiveSearchText, ARegularExpressionWithoutWholeWordIsHandedOverAsTyped) {
-    EXPECT_EQ(effective_search_text(regex_of("foo|bar")), std::string("foo|bar"));
-    EXPECT_EQ(effective_search_text(regex_of("(a)(b)", true)), std::string("(a)(b)"));
-}
-
-TEST(EffectiveSearchText, WholeWordWrapsARegularExpressionInANonCapturingGroup) {
-    SearchOptions options = regex_of("foo|bar");
-    options.whole_word = true;
-    EXPECT_EQ(effective_search_text(options), std::string("(?:foo|bar)"));
-    options.text = "(b)(a)r";
-    EXPECT_EQ(effective_search_text(options), std::string("(?:(b)(a)r)"));
-}
-
-TEST(EffectiveSearchText, AnEmptyTextStaysEmpty) {
-    SearchOptions options = regex_of("");
-    options.whole_word = true;
-    EXPECT_EQ(effective_search_text(options), std::string());
+    EXPECT_EQ(search_pattern(options), "(?<!\\w)(?:a\\.b\\|1)(?!\\w)");
 }
 
 TEST(PatternError, APlainSearchHasNoPatternToCheck) {
@@ -143,6 +129,25 @@ TEST(PatternError, WholeWordChecksThePatternInsideItsGroupToo) {
     EXPECT_TRUE(pattern_error(unbalanced).has_value());
     unbalanced.whole_word = true;
     EXPECT_TRUE(pattern_error(unbalanced).has_value());
+}
+
+// Plain text is searched as a pattern, which has a longest length.
+TEST(PatternError, OnlyVeryLongPlainTextHasOne) {
+    SearchOptions options;
+    options.text = std::string(20000, 'a');
+    EXPECT_FALSE(pattern_error(options).has_value());
+    options.text = std::string(200000, 'a');
+    EXPECT_EQ(pattern_error(options), "The text is too long to search for.");
+}
+
+// One byte is no character, and no place in a text.
+TEST(PatternError, APatternForSingleBytesIsRefused) {
+    for (const char* pattern : {"\\C", "a\\C+", "\\Qx\\E\\C", "\\\\\\C"}) {
+        EXPECT_TRUE(pattern_error(regex_of(pattern)).has_value()) << pattern;
+    }
+    for (const char* pattern : {"\\\\C", "\\Q\\C\\E", "C", "[C]"}) {
+        EXPECT_FALSE(pattern_error(regex_of(pattern)).has_value()) << pattern;
+    }
 }
 
 } // namespace

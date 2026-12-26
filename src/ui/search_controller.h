@@ -112,6 +112,11 @@ public:
 
     // Called on the main loop whenever status() or status_is_problem() changed. Replaces the
     // previous callback; an empty function removes it.
+    // Called when a match has been selected whose search said `later` (FindResult), or when there
+    // is none after all; the status is up to date then.
+    void set_on_found_later(std::function<void(const FindResult&)> callback) {
+        on_found_later_ = std::move(callback);
+    }
     void set_on_status_changed(std::function<void()> callback);
 
     // While frozen, refresh_status() does nothing: the status keeps its text and no callback runs
@@ -127,6 +132,7 @@ private:
     // Find Next (forward) or Find Previous: applies the typed text, searches, sets or drops the
     // wrapped message and refreshes the status.
     FindResult find(bool forward);
+    void show_found(const FindResult& result);
 
     std::unique_ptr<DebounceTimer> timer_;
     std::unique_ptr<SearchSession> session_;
@@ -139,6 +145,7 @@ private:
     std::string status_;
     bool problem_ = false;
     std::function<void()> on_status_changed_;
+    std::function<void(const FindResult&)> on_found_later_;
     std::function<void()> on_buffer_changing_;
     bool frozen_ = false;
 };

@@ -16,16 +16,16 @@ struct AskedLaunch {
     std::vector<std::string> arguments;
     // No name is left: every one was declined, or could not be created. The command ends.
     bool ends = false;
-    // One could not be created, which the terminal has said.
+    // One could not be created, or no window can come, which the terminal has said.
     bool failed = false;
 };
 
 // Asks on the terminal of this process about every file name of its arguments that does not exist,
 // and creates the file on a yes. Without such a name, for --diff, and when standard input or output
 // is no terminal or this process is in its background, nothing is asked and the arguments come back
-// as they are; so too when `can_show`, asked only when there is something to ask about, says that
-// no window can come: no file is created for one. Call it before the application exists: it runs
-// the default main context meanwhile.
+// as they are. When `can_show`, asked only when there is something to ask about, says that no
+// window can come, the terminal says so and the command ends: no file is created for one. Call it
+// before the application exists: it runs the default main context meanwhile.
 //
 // Until 0.9.0 the editor that was running already read the answer from the other command's
 // terminal. The system stopped it for that when it was itself a job of that terminal, and after a

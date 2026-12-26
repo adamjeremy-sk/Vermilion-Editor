@@ -1328,6 +1328,14 @@ msgstr "Dokumen ini hanya-baca, jadi tidak ada yang dapat diganti."
 msgid "Not a valid regular expression."
 msgstr "Ekspresi reguler tidak sah."
 
+#: src/core/search_options.cpp
+msgid "The text is too long to search for."
+msgstr "Teks ini terlalu panjang untuk dicari."
+
+#: src/core/search_options.cpp
+msgid "\\C is not possible here: it can find a part of a character."
+msgstr "\\C tidak dapat dipakai di sini: bisa menemukan sebagian dari sebuah karakter."
+
 #: src/core/search_replacement.cpp
 #, python-brace-format
 msgid "The replacement uses group {group}, but the pattern has no groups."
@@ -1348,6 +1356,10 @@ msgstr "Teks pengganti menyebut grup “{name}”, tetapi polanya tidak memiliki
 #, python-brace-format
 msgid "A backslash followed by two or more digits is ambiguous: use {group} for a group, or {character} for a character."
 msgstr "Garis miring terbalik yang diikuti dua angka atau lebih bermakna ganda: pakai {group} untuk grup, atau {character} untuk karakter."
+
+#: src/core/search_replacement.cpp
+msgid "The number behind \\x is not one of a character."
+msgstr "Angka setelah \\x bukan nomor suatu karakter."
 
 #: src/core/search_replacement.cpp
 msgid "Not a valid replacement."
@@ -1403,6 +1415,11 @@ msgstr "Teks tidak dapat ditulis sebagai {encoding}. Berkas tidak diubah."
 #: src/ui/ask_missing.cpp src/ui/document_loader.cpp src/ui/print_job.cpp
 msgid "unknown error"
 msgstr "galat tidak dikenal"
+
+#: src/ui/ask_missing.cpp
+#, python-brace-format
+msgid "{program} cannot open a window: no display answers."
+msgstr "{program} tidak dapat membuka jendela: tidak ada tampilan yang menjawab."
 
 #: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
 #: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
@@ -2409,19 +2426,6 @@ msgstr "Ubah ke"
 #~ msgid "{count} line"
 #~ msgid_plural "{count} lines"
 #~ msgstr[0] "{count} baris"
-
-#~ msgid "The text is too long to search for."
-#~ msgstr "Teks ini terlalu panjang untuk dicari."
-
-#~ msgid "\\C is not possible here: it can find a part of a character."
-#~ msgstr "\\C tidak dapat dipakai di sini: bisa menemukan sebagian dari sebuah karakter."
-
-#~ msgid "The number behind \\x is not one of a character."
-#~ msgstr "Angka setelah \\x bukan nomor suatu karakter."
-
-#, python-brace-format
-#~ msgid "{program} cannot open a window: no display answers."
-#~ msgstr "{program} tidak dapat membuka jendela: tidak ada tampilan yang menjawab."
 
 #~ msgid "_Word count in the status bar"
 #~ msgstr "_Jumlah kata di bilah status"

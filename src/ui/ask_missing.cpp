@@ -17,6 +17,7 @@
 
 #include "core/create_questions.h"
 #include "core/early_option.h"
+#include "core/editor_program.h"
 #include "core/file_rewrite.h"
 #include "core/launch_arguments.h"
 #include "core/open_arguments.h"
@@ -187,7 +188,15 @@ AskedLaunch ask_about_missing(int argc, const char* const* argv,
     }
     const std::vector<ArgumentFile> files = resolved(given.files);
     const std::vector<MissingFile> missing = missing_of(files);
-    if (missing.empty() || !can_show()) {
+    if (missing.empty()) {
+        return launch;
+    }
+    if (!can_show()) {
+        const std::string line = fill(tr("{program} cannot open a window: no display answers."),
+                                      {{"program", program().name}});
+        g_printerr("%s\n", terminal_text(line).c_str());
+        launch.ends = true;
+        launch.failed = true;
         return launch;
     }
     const std::vector<std::string> without = ask_all(missing, launch.failed);

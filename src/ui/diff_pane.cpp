@@ -12,6 +12,7 @@
 #include "ui/editor_scheme.h"
 #include "ui/font_css.h"
 #include "ui/kept_by_gtk.h"
+#include "ui/search_marks.h"
 #include "ui/source_language.h"
 
 namespace vermilion::ui {
@@ -42,6 +43,7 @@ DiffPane::DiffPane(PaneSide side)
     gutter_ = std::make_unique<DiffGutter>(GTK_SOURCE_VIEW(view_));
     empty_ = make_buffer();
     gtk_text_view_set_buffer(text, GTK_TEXT_BUFFER(empty_.get()));
+    remember_view_of(GTK_TEXT_BUFFER(empty_.get()), text);
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scrolled_.get()), GTK_POLICY_AUTOMATIC,
                                    GTK_POLICY_AUTOMATIC);
     gtk_widget_set_hexpand(scrolled_.get(), TRUE);
@@ -322,6 +324,7 @@ void DiffPane::set_buffer(GtkTextBuffer* buffer) {
     const int indent = gtk_text_view_get_indent(text);
     gtk_text_view_set_indent(text, indent + 1);
     gtk_text_view_set_indent(text, indent);
+    remember_view_of(buffer, text);
     gtk_text_view_set_buffer(text, buffer);
 }
 

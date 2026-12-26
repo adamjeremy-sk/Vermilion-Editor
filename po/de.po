@@ -1354,6 +1354,14 @@ msgstr "Dieses Dokument ist schreibgeschützt, deshalb kann darin nichts ersetzt
 msgid "Not a valid regular expression."
 msgstr "Kein gültiger regulärer Ausdruck."
 
+#: src/core/search_options.cpp
+msgid "The text is too long to search for."
+msgstr "Der Text ist zu lang für eine Suche."
+
+#: src/core/search_options.cpp
+msgid "\\C is not possible here: it can find a part of a character."
+msgstr "\\C ist hier nicht möglich: Es kann einen Teil eines Zeichens finden."
+
 #: src/core/search_replacement.cpp
 #, python-brace-format
 msgid "The replacement uses group {group}, but the pattern has no groups."
@@ -1375,6 +1383,10 @@ msgstr "Der Ersatztext nennt die Gruppe „{name}“, aber der Ausdruck hat kein
 #, python-brace-format
 msgid "A backslash followed by two or more digits is ambiguous: use {group} for a group, or {character} for a character."
 msgstr "Ein Rückstrich mit zwei oder mehr Ziffern ist mehrdeutig: Schreiben Sie {group} für eine Gruppe oder {character} für ein Zeichen."
+
+#: src/core/search_replacement.cpp
+msgid "The number behind \\x is not one of a character."
+msgstr "Die Zahl hinter \\x gehört zu keinem Zeichen."
 
 #: src/core/search_replacement.cpp
 msgid "Not a valid replacement."
@@ -1430,6 +1442,11 @@ msgstr "Der Text kann nicht als {encoding} geschrieben werden. Die Datei wurde n
 #: src/ui/ask_missing.cpp src/ui/document_loader.cpp src/ui/print_job.cpp
 msgid "unknown error"
 msgstr "unbekannter Fehler"
+
+#: src/ui/ask_missing.cpp
+#, python-brace-format
+msgid "{program} cannot open a window: no display answers."
+msgstr "{program} kann kein Fenster öffnen: Keine Anzeige antwortet."
 
 #: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
 #: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
@@ -2442,19 +2459,6 @@ msgstr "Umwandeln in"
 #~ msgid_plural "{count} lines"
 #~ msgstr[0] "{count} Zeile"
 #~ msgstr[1] "{count} Zeilen"
-
-#~ msgid "The text is too long to search for."
-#~ msgstr "Der Text ist zu lang für eine Suche."
-
-#~ msgid "\\C is not possible here: it can find a part of a character."
-#~ msgstr "\\C ist hier nicht möglich: Es kann einen Teil eines Zeichens finden."
-
-#~ msgid "The number behind \\x is not one of a character."
-#~ msgstr "Die Zahl hinter \\x gehört zu keinem Zeichen."
-
-#, python-brace-format
-#~ msgid "{program} cannot open a window: no display answers."
-#~ msgstr "{program} kann kein Fenster öffnen: Keine Anzeige antwortet."
 
 #~ msgid "_Word count in the status bar"
 #~ msgstr "Wort_zahl in der Statusleiste"

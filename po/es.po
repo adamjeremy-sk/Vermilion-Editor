@@ -1354,6 +1354,14 @@ msgstr "Este documento es de solo lectura, así que no se puede reemplazar nada 
 msgid "Not a valid regular expression."
 msgstr "Expresión regular no válida."
 
+#: src/core/search_options.cpp
+msgid "The text is too long to search for."
+msgstr "El texto es demasiado largo para buscarlo."
+
+#: src/core/search_options.cpp
+msgid "\\C is not possible here: it can find a part of a character."
+msgstr "\\C no es posible aquí: puede encontrar una parte de un carácter."
+
 #: src/core/search_replacement.cpp
 #, python-brace-format
 msgid "The replacement uses group {group}, but the pattern has no groups."
@@ -1375,6 +1383,10 @@ msgstr "El reemplazo nombra el grupo «{name}», pero el patrón no tiene ningú
 #, python-brace-format
 msgid "A backslash followed by two or more digits is ambiguous: use {group} for a group, or {character} for a character."
 msgstr "Una barra invertida seguida de dos o más cifras es ambigua: use {group} para un grupo o {character} para un carácter."
+
+#: src/core/search_replacement.cpp
+msgid "The number behind \\x is not one of a character."
+msgstr "El número detrás de \\x no corresponde a ningún carácter."
 
 #: src/core/search_replacement.cpp
 msgid "Not a valid replacement."
@@ -1430,6 +1442,11 @@ msgstr "El texto no se puede escribir en {encoding}. El archivo no se modificó.
 #: src/ui/ask_missing.cpp src/ui/document_loader.cpp src/ui/print_job.cpp
 msgid "unknown error"
 msgstr "error desconocido"
+
+#: src/ui/ask_missing.cpp
+#, python-brace-format
+msgid "{program} cannot open a window: no display answers."
+msgstr "{program} no puede abrir una ventana: ninguna pantalla responde."
 
 #: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
 #: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
@@ -2442,19 +2459,6 @@ msgstr "Convertir a"
 #~ msgid_plural "{count} lines"
 #~ msgstr[0] "{count} línea"
 #~ msgstr[1] "{count} líneas"
-
-#~ msgid "The text is too long to search for."
-#~ msgstr "El texto es demasiado largo para buscarlo."
-
-#~ msgid "\\C is not possible here: it can find a part of a character."
-#~ msgstr "\\C no es posible aquí: puede encontrar una parte de un carácter."
-
-#~ msgid "The number behind \\x is not one of a character."
-#~ msgstr "El número detrás de \\x no corresponde a ningún carácter."
-
-#, python-brace-format
-#~ msgid "{program} cannot open a window: no display answers."
-#~ msgstr "{program} no puede abrir una ventana: ninguna pantalla responde."
 
 #~ msgid "_Word count in the status bar"
 #~ msgstr "_Número de palabras en la barra de estado"

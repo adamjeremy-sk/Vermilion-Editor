@@ -81,6 +81,22 @@ std::optional<std::string> symbolic_error(const GRegex* regex, int count, const 
     return std::nullopt;
 }
 
+// Whether the hexadecimal number at `digits` (41, or {1F600}), which GLib has checked for its form,
+// is that of a character that a text can hold. GLib took any: the match was deleted, and what came
+// in its place refused, or lost at its NUL.
+bool names_a_character(const char* digits) {
+    const bool braces = *digits == '{';
+    digits += braces ? 1 : 0;
+    std::uint32_t number = 0;
+    for (int i = 0; g_ascii_isxdigit(digits[i]) && (braces || i < 2); ++i) {
+        if (number > 0x10FFFF) {
+            return false;
+        }
+        number = number * 16 + static_cast<std::uint32_t>(g_ascii_xdigit_value(digits[i]));
+    }
+    return number != 0 && g_unichar_validate(number);
+}
+
 std::optional<std::string> references_error(const std::string& replacement, const GRegex* regex) {
     const int count = g_regex_get_capture_count(regex);
     const std::size_t n = replacement.size();
@@ -95,6 +111,13 @@ std::optional<std::string> references_error(const std::string& replacement, cons
             continue;
         }
         const char next = replacement[i + 1];
+        if (next == 'x') {
+            if (!names_a_character(replacement.c_str() + i + 2)) {
+                return std::string(tr("The number behind \\x is not one of a character."));
+            }
+            i += 2;
+            continue;
+        }
         if (next == 'g') {
             if (i + 2 >= n || replacement[i + 2] != '<') {
                 return std::nullopt;
@@ -144,13 +167,9 @@ std::optional<std::string> replacement_error(const SearchOptions& options,
         return std::string(error->message);
     }
 
-    int flags = G_REGEX_MULTILINE;
-    if (!options.match_case) {
-        flags |= G_REGEX_CASELESS;
-    }
-    g_autoptr(GRegex) regex =
-        g_regex_new(options.text.c_str(), static_cast<GRegexCompileFlags>(flags),
-                    G_REGEX_MATCH_DEFAULT, nullptr);
+    SearchOptions alone = options;
+    alone.whole_word = false;
+    g_autoptr(GRegex) regex = compile_search(alone, nullptr);
     if (regex == nullptr) {
         return std::nullopt;
     }

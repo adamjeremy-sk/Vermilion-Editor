@@ -14,6 +14,7 @@ Source0:        https://github.com/adamjeremy-sk/Vermilion-Editor/releases/downl
 BuildRequires:  cmake >= 3.28
 BuildRequires:  gcc-c++
 BuildRequires:  pkgconfig(enchant-2)
+BuildRequires:  pkgconfig(libpcre2-8)
 BuildRequires:  pkgconfig(gtest)
 BuildRequires:  pkgconfig(gtk4) >= 4.10
 BuildRequires:  pkgconfig(gtksourceview-5)
