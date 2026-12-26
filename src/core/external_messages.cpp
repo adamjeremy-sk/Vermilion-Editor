@@ -28,6 +28,11 @@ std::string reloaded_encoding_message(const std::string& title, const std::strin
                 {{"title", title}, {"encoding", label}});
 }
 
+std::string reloaded_elsewhere_message(const std::string& title, const std::string& target) {
+    return fill(tr("Reloaded “{title}”, which leads to another file now: {path}"),
+                {{"title", title}, {"path", target}});
+}
+
 std::string deleted_message(const std::string& title) {
     return fill(tr("“{title}” was deleted or moved on disk"), {{"title", title}});
 }
@@ -47,6 +52,10 @@ std::string banner_text(BannerKind kind, const std::string& title) {
     case BannerKind::NotAsSaved:
         text = tr("“{title}” was saved, but the file holds something else.");
         break;
+    case BannerKind::HalfSaved:
+        text = tr("“{title}” is damaged on disk: the save stopped half way. Your text is whole "
+                  "here.");
+        break;
     case BannerKind::None:
         break;
     }
@@ -63,6 +72,8 @@ BannerButtons banner_buttons(BannerKind kind) {
         return BannerButtons{tr("Reload"), tr("Ignore"), "", "", ""};
     case BannerKind::NotAsSaved:
         return BannerButtons{tr("Reload"), "", tr("Show diff"), "", tr("Save Again")};
+    case BannerKind::HalfSaved:
+        return BannerButtons{"", tr("Save As"), tr("Show diff"), "", tr("Save Again")};
     case BannerKind::None:
         break;
     }

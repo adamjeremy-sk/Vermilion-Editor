@@ -329,6 +329,11 @@ msgstr "“{title}” dimuat ulang (berubah di diska); enkodenya sekarang {encod
 
 #: src/core/external_messages.cpp
 #, python-brace-format
+msgid "Reloaded “{title}”, which leads to another file now: {path}"
+msgstr "“{title}” dimuat ulang; kini mengarah ke berkas lain: {path}"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
 msgid "“{title}” was deleted or moved on disk"
 msgstr "“{title}” dihapus atau dipindahkan di diska"
 
@@ -353,6 +358,11 @@ msgid "“{title}” was saved, but the file holds something else."
 msgstr "“{title}” sudah disimpan, tetapi isi berkasnya lain."
 
 #: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” is damaged on disk: the save stopped half way. Your text is whole here."
+msgstr "“{title}” rusak di diska: penyimpanan terhenti di tengah jalan. Di sini teks Anda utuh."
+
+#: src/core/external_messages.cpp
 msgid "Reload"
 msgstr "Muat Ulang"
 
@@ -375,6 +385,10 @@ msgstr "Abaikan"
 #: src/core/external_messages.cpp
 msgid "Save Again"
 msgstr "Simpan Lagi"
+
+#: src/core/external_messages.cpp src/ui/save_controller.cpp
+msgid "Save As"
+msgstr "Simpan Sebagai"
 
 #: src/core/external_messages.cpp
 #, python-brace-format
@@ -554,6 +568,11 @@ msgstr "Terlalu banyak tingkat tautan simbolik: {path}"
 
 #: src/core/file_rewrite.cpp
 #, python-brace-format
+msgid "{path} is a link that another user has put into a shared folder"
+msgstr "{path} adalah tautan yang diletakkan pengguna lain di folder bersama"
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
 msgid "Could not read the link {path}: {reason}"
 msgstr "Tidak dapat membaca tautan {path}: {reason}"
 
@@ -574,8 +593,8 @@ msgstr "Tidak dapat mempertahankan hak akses {path}: {reason}"
 
 #: src/core/file_save.cpp
 #, python-brace-format
-msgid "{reason}. The file may be incomplete now."
-msgstr "{reason}. Berkas mungkin tidak lengkap sekarang."
+msgid "The folder {path} has just been replaced"
+msgstr "Folder {path} baru saja diganti"
 
 #. Translators: the line numbers that can be typed: "1 to 250".
 #: src/core/goto_line.cpp
@@ -888,6 +907,14 @@ msgid "file-mtime is not a number"
 msgstr "file-mtime bukan angka"
 
 #: src/core/recovery_file.cpp
+msgid "leads-to does not start with file:///"
+msgstr "leads-to tidak dimulai dengan file:///"
+
+#: src/core/recovery_file.cpp
+msgid "mode is not a number"
+msgstr "mode bukan angka"
+
+#: src/core/recovery_file.cpp
 msgid "length is not a number"
 msgstr "length bukan angka"
 
@@ -1114,6 +1141,20 @@ msgstr "Tutup tab itu dahulu, atau pilih nama lain."
 
 #: src/core/save_messages.cpp
 #, python-brace-format
+msgid "{reason}. The file may be incomplete now."
+msgstr "{reason}. Berkas mungkin tidak lengkap sekarang."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid ""
+"Its name leads to another file now than when it was opened: {path}\n"
+"Nothing was written. Save As lets you choose where your text goes; Reload from Disk goes on with that file."
+msgstr ""
+"Namanya kini mengarah ke berkas lain daripada saat dibuka: {path}\n"
+"Tidak ada yang ditulis. Dengan Simpan Sebagai Anda memilih tempat teks Anda; Muat Ulang dari Diska melanjutkan dengan berkas itu."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
 msgid "Saving “{title}”…"
 msgstr "Menyimpan “{title}”…"
 
@@ -1335,7 +1376,8 @@ msgstr "galat tidak dikenal"
 
 #: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
 #: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
-#: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
+#: src/ui/save_controller_undecided.cpp
 msgid "Cancel"
 msgstr "Batal"
 
@@ -1857,25 +1899,21 @@ msgstr "Hanya _pilihan"
 msgid "C_ancel"
 msgstr "B_atal"
 
-#: src/ui/save_controller.cpp
-msgid "Save As"
-msgstr "Simpan Sebagai"
-
-#: src/ui/save_controller.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
 msgid "Save"
 msgstr "Simpan"
 
-#: src/ui/save_controller.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
 msgid "Close Without Saving"
 msgstr "Tutup Tanpa Menyimpan"
-
-#: src/ui/save_controller.cpp
-msgid "Wait"
-msgstr "Tunggu"
 
 #: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
 msgid "Save Anyway"
 msgstr "Tetap Simpan"
+
+#: src/ui/save_controller_quit.cpp
+msgid "Wait"
+msgstr "Tunggu"
 
 #: src/ui/save_controller_undecided.cpp
 msgid "Show Diff"
@@ -2305,6 +2343,108 @@ msgstr "UTF-8 dengan BOM"
 #: src/ui/resources/menus.ui
 msgid "Convert to"
 msgstr "Ubah ke"
+
+#, python-brace-format
+#~ msgid "{count} word"
+#~ msgid_plural "{count} words"
+#~ msgstr[0] "{count} kata"
+
+#, python-brace-format
+#~ msgid "{selected} of {count} word"
+#~ msgid_plural "{selected} of {count} words"
+#~ msgstr[0] "{selected} dari {count} kata"
+
+#, python-brace-format
+#~ msgid "{count} character"
+#~ msgid_plural "{count} characters"
+#~ msgstr[0] "{count} karakter"
+
+#, python-brace-format
+#~ msgid "{count} line"
+#~ msgid_plural "{count} lines"
+#~ msgstr[0] "{count} baris"
+
+#, python-brace-format
+#~ msgid "{number} GB"
+#~ msgstr "{number} GB"
+
+#, python-brace-format
+#~ msgid "'{file}' leads to '{target}', which does not exist. Create it? (Y/n)"
+#~ msgstr "“{file}” mengarah ke “{target}”, yang tidak ada. Buat berkas ini? (Y/t)"
+
+#, python-brace-format
+#~ msgid "“{title}” has {count} line."
+#~ msgid_plural "“{title}” has {count} lines."
+#~ msgstr[0] "“{title}” memiliki {count} baris."
+
+#, python-brace-format
+#~ msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
+#~ msgstr "Baris sebanyak ini memakai sekitar {size} memori, sependek apa pun, dan dapat membuat editor lambat."
+
+#, python-brace-format
+#~ msgid "No page was printed: “{title}” has none of the pages asked for."
+#~ msgstr "Tidak ada halaman yang dicetak: “{title}” tidak memiliki halaman yang diminta."
+
+#~ msgid "The text is too long to search for."
+#~ msgstr "Teks ini terlalu panjang untuk dicari."
+
+#~ msgid "\\C is not possible here: it can find a part of a character."
+#~ msgstr "\\C tidak dapat dipakai di sini: bisa menemukan sebagian dari sebuah karakter."
+
+#~ msgid "The number behind \\x is not one of a character."
+#~ msgstr "Angka setelah \\x bukan nomor suatu karakter."
+
+#~ msgid "the word list is not UTF-8 text"
+#~ msgstr "daftar kata bukan teks UTF-8"
+
+#, python-brace-format
+#~ msgid "{program} cannot open a window: no display answers."
+#~ msgstr "{program} tidak dapat membuka jendela: tidak ada tampilan yang menjawab."
+
+#~ msgid "Places are still open, but the file has changed since. Merge again to see them."
+#~ msgstr "Masih ada tempat yang belum diputuskan, tetapi berkas telah berubah sejak itu. Gabungkan lagi untuk melihatnya."
+
+#~ msgid "That recovery copy is gone: another window has recovered or deleted it."
+#~ msgstr "Salinan pemulihan itu sudah tidak ada: jendela lain telah memulihkan atau menghapusnya."
+
+#~ msgid "_Word count in the status bar"
+#~ msgstr "_Jumlah kata di bilah status"
+
+#~ msgid "Window width"
+#~ msgstr "Lebar jendela"
+
+#~ msgid "Window height"
+#~ msgstr "Tinggi jendela"
+
+#~ msgid "S_uggest words while typing"
+#~ msgstr "Sarankan kata saat men_getik"
+
+#~ msgid "Statistics"
+#~ msgstr "Statistik"
+
+#~ msgid "Document"
+#~ msgstr "Dokumen"
+
+#~ msgid "Selection"
+#~ msgstr "Pilihan"
+
+#~ msgid "Words"
+#~ msgstr "Kata"
+
+#~ msgid "Characters"
+#~ msgstr "Karakter"
+
+#~ msgid "Lines"
+#~ msgstr "Baris"
+
+#~ msgid "_Close"
+#~ msgstr "_Tutup"
+
+#~ msgid "No document"
+#~ msgstr "Tidak ada dokumen"
+
+#~ msgid "S_tatistics"
+#~ msgstr "S_tatistik"
 
 #~ msgid "Nothing was replaced: the document was loaded again, and the selection went with the old text"
 #~ msgstr "Tidak ada yang diganti: dokumen dimuat ulang, dan pilihan hilang bersama teks lama"

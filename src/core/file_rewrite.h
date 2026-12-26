@@ -18,7 +18,9 @@ inline constexpr int kMaxLinksFollowed = 40;
 // holds it). The folder of a file found through a link is given without links and "..": what
 // follows a linked folder's ".." is not where the text of the path says, and GFile goes by the
 // text. An error when the links go round or pass kMaxLinksFollowed, when one cannot be read, or
-// when the last one leads into a folder that is not there.
+// when the last one leads into a folder that is not there. An error too for a link that another
+// user has put into a folder like /tmp (sticky, writable for everybody), which the kernel does not
+// follow either: it could lead to any file of the person's.
 Result<std::string> link_target(const std::string& path);
 
 // Writes `contents` (any bytes, NUL included) as the whole text of the file at `path`, the way

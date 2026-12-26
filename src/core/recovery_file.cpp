@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <optional>
 #include <set>
 #include <string>
@@ -98,6 +99,21 @@ std::optional<std::int64_t> parse_time(std::string_view value) {
     return negative ? -time : time;
 }
 
+// One to four octal digits.
+std::optional<unsigned> parse_mode(std::string_view value) {
+    if (value.empty() || value.size() > 4) {
+        return std::nullopt;
+    }
+    unsigned mode = 0;
+    for (const char c : value) {
+        if (c < '0' || c > '7') {
+            return std::nullopt;
+        }
+        mode = mode * 8 + static_cast<unsigned>(c - '0');
+    }
+    return mode;
+}
+
 bool time_can_be_written(std::int64_t time_us) {
     constexpr std::int64_t limit = 1000000000000000000; // kMaxTimeDigits digits
     return time_us > -limit && time_us < limit;
@@ -115,8 +131,8 @@ std::optional<std::uint64_t> number_value(std::string_view key, std::string_view
     return std::nullopt;
 }
 
-// Applies the uri, title, mixed, copied, file-mtime and length keys; nothing when the key is one
-// the other helper owns or an unknown key (which is ignored).
+// Applies the uri, title, mixed, copied, file-mtime, leads-to, mode and length keys; nothing when
+// the key is one the other helper owns or an unknown key (which is ignored).
 std::optional<std::string> apply_plain(std::string_view key, std::string_view value,
                                        RecoveryHeader& header, bool& copied_seen,
                                        bool& length_seen) {
@@ -154,6 +170,20 @@ std::optional<std::string> apply_plain(std::string_view key, std::string_view va
         header.file_mtime_us = parse_time(value);
         if (!header.file_mtime_us) {
             return tr("file-mtime is not a number");
+        }
+        return std::nullopt;
+    }
+    if (key == "leads-to") {
+        if (!starts_with(value, kUriStart)) {
+            return tr("leads-to does not start with file:///");
+        }
+        header.leads_to = std::string(value);
+        return std::nullopt;
+    }
+    if (key == "mode") {
+        header.mode = parse_mode(value);
+        if (!header.mode) {
+            return tr("mode is not a number");
         }
         return std::nullopt;
     }
@@ -260,6 +290,17 @@ std::optional<std::string> encode_header(const RecoveryHeader& header) {
     text += "copied: " + std::to_string(header.copied_us) + "\n";
     if (header.file_mtime_us.has_value() && time_can_be_written(*header.file_mtime_us)) {
         text += "file-mtime: " + std::to_string(*header.file_mtime_us) + "\n";
+    }
+    // What cannot be written is left out: the text matters more.
+    if (header.leads_to.has_value() && starts_with(*header.leads_to, kUriStart) &&
+        !has_line_break_or_nul(*header.leads_to) &&
+        header.leads_to->size() + kUriStart.size() <= kRecoveryMaxLineBytes / 2) {
+        text += "leads-to: " + *header.leads_to + "\n";
+    }
+    if (header.mode.has_value()) {
+        char digits[8];
+        std::snprintf(digits, sizeof digits, "%o", *header.mode & 07777U);
+        text += std::string("mode: ") + digits + "\n";
     }
     text += std::string("encoding: ") + encoding_id(header.format) + "\n";
     text += std::string("line-ending: ") + line_ending_id(header.format.line_ending) + "\n";

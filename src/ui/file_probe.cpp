@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/file_place.h"
 #include "core/regular_file.h"
 #include "core/result.h"
 
@@ -51,6 +52,8 @@ FileProbe::~FileProbe() = default;
 FileProbe::Result FileProbe::read_file(const std::string& path, std::uint64_t limit,
                                        unsigned settle_ms, Progress& progress,
                                        const CancelCheck& cancelled) {
+    // Before the open: a save goes only where the name led by then.
+    const vermilion::Result<std::string> target = file_place(path);
     RegularFile file;
     Status opened = file.open(path);
     if (!opened.is_ok()) {
@@ -79,6 +82,7 @@ FileProbe::Result FileProbe::read_file(const std::string& path, std::uint64_t li
             result.scan.bytes = std::move(bytes);
             result.scan.mtime_us = file.mtime_us();
             result.scan.mode = file.mode();
+            result.scan.target = target ? target.value() : std::string();
             g_usleep(settle_ms * 1000UL);
             result.changed = file.changed_since_open();
             return result;

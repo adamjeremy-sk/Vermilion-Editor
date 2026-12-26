@@ -17,6 +17,7 @@
 
 #include "core/document_list.h"
 #include "core/editor_look.h"
+#include "core/file_place.h"
 #include "core/text_scan.h"
 #include "ui/document_loader.h"
 #include "ui/document_observer.h"
@@ -96,6 +97,8 @@ public:
         bool mixed_line_endings = false;
         // The file's time the copy's text was based on (the header's file-mtime), when recorded.
         std::optional<std::int64_t> file_mtime_us;
+        // Where that file was and its mode, when recorded (the header's leads-to and mode).
+        FilePlace place;
         // UTF-8 without NUL, at most kRecoveryMaxFileBytes; the caller has checked it.
         std::string text;
     };
@@ -144,6 +147,9 @@ public:
     // is not told: the text keeps its recovery copy while it has unsaved changes. Nothing for an
     // unknown id.
     void note_back_on_disk(DocumentId id);
+
+    // A look at the document's file saw this mode (st_mode).
+    void note_file_mode(DocumentId id, unsigned mode);
 
     // Closes the tab without asking; an unknown id is ignored.
     void close(DocumentId id);

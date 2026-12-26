@@ -7,7 +7,9 @@
 #include <utility>
 
 #include "core/external_messages.h"
+#include "core/file_place.h"
 #include "core/open_messages.h"
+#include "core/shown_name.h"
 #include "core/text_format.h"
 
 namespace vermilion::ui {
@@ -153,6 +155,10 @@ void ExternalChangeController::conclude(DocumentId id, const FileStamp& stamp,
     facts.deleted_on_disk = record->deleted_on_disk;
     const std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
     facts.not_as_saved = state && state->not_as_saved;
+    facts.half_saved = state && state->half_saved;
+    if (seen.disk.exists) {
+        host_.file_mode_seen(id, seen.disk.mode);
+    }
     const ExternalAction action = decide(stamp, seen.disk, seen.hash, facts);
     switch (action.action) {
     case ChangeAction::Ignore:
@@ -173,12 +179,13 @@ void ExternalChangeController::conclude(DocumentId id, const FileStamp& stamp,
         start_scan(id, true);
         break;
     case ChangeAction::ShowBanner:
-        if (action.banner == BannerKind::NotAsSaved && seen.hash.has_value()) {
+        if ((action.banner == BannerKind::NotAsSaved || action.banner == BannerKind::HalfSaved) &&
+            seen.hash.has_value()) {
             // Touched only: the next save has nothing to ask.
             host_.set_baseline(id, FileStamp{seen.disk.mtime_us, seen.disk.size, seen.hash, false});
         }
-        shown_[id] = FileStamp{seen.disk.mtime_us, seen.disk.size, seen.hash, false};
-        show_banner(id, action.banner, is_large(seen.disk.size));
+        show_banner(id, action.banner,
+                    FileStamp{seen.disk.mtime_us, seen.disk.size, seen.hash, false});
         finish(id);
         break;
     case ChangeAction::MarkDeleted: {
@@ -204,6 +211,7 @@ void ExternalChangeController::finish(DocumentId id) {
 void ExternalChangeController::settle_banner(DocumentId id) {
     const DocumentRecord* record = list_.find(id);
     const std::size_t places = record != nullptr ? host_.undecided(id) : 0;
+    shown_.erase(id);
     if (places == 0) { // a choice taken back may open one again
         host_.hide_banner(id);
         return;
@@ -222,13 +230,17 @@ void ExternalChangeController::settle_banner(DocumentId id) {
     host_.show_banner(id, std::move(offer));
 }
 
-void ExternalChangeController::show_banner(DocumentId id, BannerKind kind, bool large) {
+// `file` is the version of the file that the bar tells of. It is kept here, for every bar, and goes
+// with the bar: Keep mine is about that version and no other.
+void ExternalChangeController::show_banner(DocumentId id, BannerKind kind, const FileStamp& file) {
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr) {
         running_.erase(id);
         wanted_.erase(id);
         return;
     }
+    shown_[id] = file;
+    const bool large = is_large(file.size);
     const BannerButtons buttons = banner_buttons(kind);
     BannerOffer offer;
     offer.text = banner_text(kind, record->title);
@@ -251,6 +263,18 @@ void ExternalChangeController::show_banner(DocumentId id, BannerKind kind, bool 
         offer.on_primary = [this, id] { on_banner_save(id); };
         offer.secondary = buttons.reload;
         offer.on_secondary = [this, id] { reload_from_disk(id); }; // asks first
+        if (large) {
+            offer.third.clear();
+        }
+    }
+    if (kind == BannerKind::HalfSaved) {
+        offer.primary = buttons.save;
+        offer.on_primary = [this, id] { on_banner_save(id); };
+        offer.on_secondary = [this, id] {
+            if (list_.find(id) != nullptr) {
+                host_.save_as(id);
+            }
+        };
         if (large) {
             offer.third.clear();
         }
@@ -324,7 +348,8 @@ void ExternalChangeController::on_scanned(DocumentId id, bool silent,
             return;
         }
         if (warning != OpenWarning::None) {
-            show_banner(id, record->deleted_on_disk ? BannerKind::Returned : BannerKind::Changed);
+            show_banner(id, record->deleted_on_disk ? BannerKind::Returned : BannerKind::Changed,
+                        file_stamp(scanned.scan));
             running_.erase(id);
             return;
         }
@@ -362,8 +387,13 @@ void ExternalChangeController::do_reload(DocumentId id, const ScanResult& scan, 
         message = by_hand ? reloaded_by_hand_encoding_message(record->title, label)
                           : reloaded_encoding_message(record->title, label);
     }
+    const std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
+    if (state && leads_elsewhere(FilePlace{state->target, std::nullopt}, scan.target)) {
+        message = reloaded_elsewhere_message(record->title, shown_path(scan.target));
+    }
     const bool reloaded = host_.reload(id, scan, message);
     if (reloaded) {
+        shown_.erase(id);
         host_.hide_banner(id);
     } else {
         wanted_.insert(id);

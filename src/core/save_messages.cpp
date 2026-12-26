@@ -46,6 +46,20 @@ OpenQuestion save_error(const std::string& title, const std::string& reason) {
     return error;
 }
 
+OpenQuestion half_saved_error(const std::string& title, const std::string& reason) {
+    return save_error(title,
+                      fill(tr("{reason}. The file may be incomplete now."), {{"reason", reason}}));
+}
+
+OpenQuestion leads_elsewhere_error(const std::string& title, const std::string& target) {
+    OpenQuestion error = save_error(title, std::string());
+    error.detail = fill(tr("Its name leads to another file now than when it was opened: {path}\n"
+                           "Nothing was written. Save As lets you choose where your text goes; "
+                           "Reload from Disk goes on with that file."),
+                        {{"path", target}});
+    return error;
+}
+
 std::string saving_message(const std::string& title) {
     return fill(tr("Saving “{title}”…"), {{"title", title}});
 }

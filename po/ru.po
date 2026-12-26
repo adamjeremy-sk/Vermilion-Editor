@@ -337,6 +337,11 @@ msgstr "«{title}» загружен заново (изменился на ди�
 
 #: src/core/external_messages.cpp
 #, python-brace-format
+msgid "Reloaded “{title}”, which leads to another file now: {path}"
+msgstr "«{title}» загружен заново; имя теперь ведёт к другому файлу: {path}"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
 msgid "“{title}” was deleted or moved on disk"
 msgstr "Файл «{title}» удалён или перемещён на диске"
 
@@ -361,6 +366,11 @@ msgid "“{title}” was saved, but the file holds something else."
 msgstr "Файл «{title}» сохранён, но в нём оказалось что-то другое."
 
 #: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” is damaged on disk: the save stopped half way. Your text is whole here."
+msgstr "«{title}» повреждён на диске: сохранение прервалось на полпути. Здесь ваш текст цел."
+
+#: src/core/external_messages.cpp
 msgid "Reload"
 msgstr "Загрузить заново"
 
@@ -383,6 +393,10 @@ msgstr "Пропустить"
 #: src/core/external_messages.cpp
 msgid "Save Again"
 msgstr "Сохранить ещё раз"
+
+#: src/core/external_messages.cpp src/ui/save_controller.cpp
+msgid "Save As"
+msgstr "Сохранить как"
 
 #: src/core/external_messages.cpp
 #, python-brace-format
@@ -576,6 +590,11 @@ msgstr "Слишком много уровней символических сс
 
 #: src/core/file_rewrite.cpp
 #, python-brace-format
+msgid "{path} is a link that another user has put into a shared folder"
+msgstr "{path} — ссылка, которую другой пользователь поместил в общую папку"
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
 msgid "Could not read the link {path}: {reason}"
 msgstr "Не удалось прочитать ссылку {path}: {reason}"
 
@@ -596,8 +615,8 @@ msgstr "Не удалось сохранить права доступа {path}:
 
 #: src/core/file_save.cpp
 #, python-brace-format
-msgid "{reason}. The file may be incomplete now."
-msgstr "{reason}. Возможно, файл теперь неполный."
+msgid "The folder {path} has just been replaced"
+msgstr "Папка {path} только что была заменена"
 
 #. Translators: the line numbers that can be typed: "1 to 250".
 #: src/core/goto_line.cpp
@@ -920,6 +939,14 @@ msgid "file-mtime is not a number"
 msgstr "file-mtime — не число"
 
 #: src/core/recovery_file.cpp
+msgid "leads-to does not start with file:///"
+msgstr "leads-to не начинается с file:///"
+
+#: src/core/recovery_file.cpp
+msgid "mode is not a number"
+msgstr "mode — не число"
+
+#: src/core/recovery_file.cpp
 msgid "length is not a number"
 msgstr "length — не число"
 
@@ -1145,6 +1172,20 @@ msgstr "«{title}» открыт в другой вкладке."
 #: src/core/save_messages.cpp
 msgid "Close that tab first, or choose another name."
 msgstr "Сначала закройте ту вкладку или выберите другое имя."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "{reason}. The file may be incomplete now."
+msgstr "{reason}. Возможно, файл теперь неполный."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid ""
+"Its name leads to another file now than when it was opened: {path}\n"
+"Nothing was written. Save As lets you choose where your text goes; Reload from Disk goes on with that file."
+msgstr ""
+"Имя теперь ведёт к другому файлу, чем при открытии: {path}\n"
+"Ничего не записано. «Сохранить как» позволяет выбрать место для текста, а «Загрузить с диска заново» продолжит работу с тем файлом."
 
 #: src/core/save_messages.cpp
 #, python-brace-format
@@ -1387,7 +1428,8 @@ msgstr "неизвестная ошибка"
 
 #: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
 #: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
-#: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
+#: src/ui/save_controller_undecided.cpp
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -1913,25 +1955,21 @@ msgstr "Только в_ыделение"
 msgid "C_ancel"
 msgstr "О_тмена"
 
-#: src/ui/save_controller.cpp
-msgid "Save As"
-msgstr "Сохранить как"
-
-#: src/ui/save_controller.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
 msgid "Save"
 msgstr "Сохранить"
 
-#: src/ui/save_controller.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
 msgid "Close Without Saving"
 msgstr "Закрыть без сохранения"
-
-#: src/ui/save_controller.cpp
-msgid "Wait"
-msgstr "Подождать"
 
 #: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
 msgid "Save Anyway"
 msgstr "Всё равно сохранить"
+
+#: src/ui/save_controller_quit.cpp
+msgid "Wait"
+msgstr "Подождать"
 
 #: src/ui/save_controller_undecided.cpp
 msgid "Show Diff"
@@ -2361,6 +2399,118 @@ msgstr "UTF-8 с BOM"
 #: src/ui/resources/menus.ui
 msgid "Convert to"
 msgstr "Преобразовать в"
+
+#, python-brace-format
+#~ msgid "{count} word"
+#~ msgid_plural "{count} words"
+#~ msgstr[0] "{count} слово"
+#~ msgstr[1] "{count} слова"
+#~ msgstr[2] "{count} слов"
+
+#, python-brace-format
+#~ msgid "{selected} of {count} word"
+#~ msgid_plural "{selected} of {count} words"
+#~ msgstr[0] "{selected} из {count} слова"
+#~ msgstr[1] "{selected} из {count} слов"
+#~ msgstr[2] "{selected} из {count} слов"
+
+#, python-brace-format
+#~ msgid "{count} character"
+#~ msgid_plural "{count} characters"
+#~ msgstr[0] "{count} символ"
+#~ msgstr[1] "{count} символа"
+#~ msgstr[2] "{count} символов"
+
+#, python-brace-format
+#~ msgid "{count} line"
+#~ msgid_plural "{count} lines"
+#~ msgstr[0] "{count} строка"
+#~ msgstr[1] "{count} строки"
+#~ msgstr[2] "{count} строк"
+
+#, python-brace-format
+#~ msgid "{number} GB"
+#~ msgstr "{number} ГБ"
+
+#, python-brace-format
+#~ msgid "'{file}' leads to '{target}', which does not exist. Create it? (Y/n)"
+#~ msgstr "«{file}» ведёт к «{target}», которого не существует. Создать? (Д/н)"
+
+#, python-brace-format
+#~ msgid "“{title}” has {count} line."
+#~ msgid_plural "“{title}” has {count} lines."
+#~ msgstr[0] "В «{title}» {count} строка."
+#~ msgstr[1] "В «{title}» {count} строки."
+#~ msgstr[2] "В «{title}» {count} строк."
+
+#, python-brace-format
+#~ msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
+#~ msgstr "Столько строк, даже коротких, займут в памяти около {size} и могут замедлить редактор."
+
+#, python-brace-format
+#~ msgid "No page was printed: “{title}” has none of the pages asked for."
+#~ msgstr "Ничего не напечатано: в «{title}» нет запрошенных страниц."
+
+#~ msgid "The text is too long to search for."
+#~ msgstr "Текст слишком длинный для поиска."
+
+#~ msgid "\\C is not possible here: it can find a part of a character."
+#~ msgstr "\\C здесь недопустим: он может найти часть символа."
+
+#~ msgid "The number behind \\x is not one of a character."
+#~ msgstr "Число после \\x не соответствует никакому символу."
+
+#~ msgid "the word list is not UTF-8 text"
+#~ msgstr "список слов не в кодировке UTF-8"
+
+#, python-brace-format
+#~ msgid "{program} cannot open a window: no display answers."
+#~ msgstr "{program} не может открыть окно: ни один дисплей не отвечает."
+
+#~ msgid "Places are still open, but the file has changed since. Merge again to see them."
+#~ msgstr "Есть нерешённые места, но файл с тех пор изменился. Объедините ещё раз, чтобы их увидеть."
+
+#~ msgid "That recovery copy is gone: another window has recovered or deleted it."
+#~ msgstr "Этой копии для восстановления больше нет: её восстановило или удалило другое окно."
+
+#~ msgid "_Word count in the status bar"
+#~ msgstr "_Число слов в строке состояния"
+
+#~ msgid "Window width"
+#~ msgstr "Ширина окна"
+
+#~ msgid "Window height"
+#~ msgstr "Высота окна"
+
+#~ msgid "S_uggest words while typing"
+#~ msgstr "П_редлагать слова при наборе"
+
+#~ msgid "Statistics"
+#~ msgstr "Статистика"
+
+#~ msgid "Document"
+#~ msgstr "Документ"
+
+#~ msgid "Selection"
+#~ msgstr "Выделение"
+
+#~ msgid "Words"
+#~ msgstr "Слова"
+
+#~ msgid "Characters"
+#~ msgstr "Символы"
+
+#~ msgid "Lines"
+#~ msgstr "Строки"
+
+#~ msgid "_Close"
+#~ msgstr "_Закрыть"
+
+#~ msgid "No document"
+#~ msgstr "Нет документа"
+
+#~ msgid "S_tatistics"
+#~ msgstr "С_татистика"
 
 #~ msgid "Nothing was replaced: the document was loaded again, and the selection went with the old text"
 #~ msgstr "Ничего не заменено: документ был загружен заново, и выделение пропало вместе со старым текстом"

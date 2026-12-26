@@ -11,20 +11,22 @@
 
 #include <cerrno>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <memory>
 #include <string_view>
 #include <vector>
 
-#include "core/save_watch.h"
+#include "core/file_bytes.h"
+#include "core/open_file.h"
+#include "core/save_leftovers.h"
 #include "core/translate.h"
 
 namespace vermilion {
 
 namespace {
 
-constexpr std::size_t kReadBlock = 256 * 1024;
 // The largest file whose old bytes are kept in memory while it is written in place.
 constexpr off_t kMostKept = off_t{1} << 30;
 constexpr const char* kAccessList = "system.posix_acl_access";
@@ -50,37 +52,6 @@ private:
 
 FileSaveResult failed(int error, bool harmed = false) {
     return FileSaveResult{FileSaveEnd::Failed, g_strerror(error), harmed};
-}
-
-// Writes all of `bytes` at the start of the file; false with errno set.
-bool write_all(int fd, std::string_view bytes) {
-    std::size_t done = 0;
-    while (done < bytes.size()) {
-        const ssize_t n =
-            ::pwrite(fd, bytes.data() + done, bytes.size() - done, static_cast<off_t>(done));
-        if (n < 0 && errno == EINTR) {
-            continue;
-        }
-        if (n <= 0) {
-            errno = n == 0 ? EIO : errno;
-            return false;
-        }
-        done += static_cast<std::size_t>(n);
-    }
-    return true;
-}
-
-bool sync(int fd) {
-    while (::fsync(fd) != 0) {
-        // Some file systems have no such thing: what they were given is all that can be done.
-        if (errno == EINVAL || errno == ENOTSUP || errno == ENOSYS) {
-            return true;
-        }
-        if (errno != EINTR) {
-            return false;
-        }
-    }
-    return true;
 }
 
 // The names of the file's extended attributes; none where there is no such thing.
@@ -149,10 +120,10 @@ bool take_over(int from, const struct stat& old, int to) {
 }
 
 // Puts the folder's entry on the disk too. What cannot be done is not an error: the file is there.
-void sync_folder(const std::string& folder) {
-    const Descriptor fd(::open(folder.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC));
+void sync_folder(int folder) {
+    const Descriptor fd(::openat(folder, ".", O_RDONLY | O_DIRECTORY | O_CLOEXEC));
     if (fd.ok()) {
-        sync(fd.get());
+        sync_file(fd.get());
     }
 }
 
@@ -168,29 +139,6 @@ bool rename_refused(int error) {
     return error == EBUSY || error == EXDEV || error == EPERM || error == EACCES;
 }
 
-// The bytes that are in the file now; false with errno set.
-bool read_all(int fd, std::string& bytes) {
-    std::vector<char> block(kReadBlock);
-    for (;;) {
-        const ssize_t n = ::pread(fd, block.data(), block.size(), static_cast<off_t>(bytes.size()));
-        if (n < 0 && errno == EINTR) {
-            continue;
-        }
-        if (n < 0) {
-            return false;
-        }
-        if (n == 0) {
-            return true;
-        }
-        bytes.append(block.data(), static_cast<std::size_t>(n));
-    }
-}
-
-bool put(int fd, std::string_view bytes) {
-    return write_all(fd, bytes) && ::ftruncate(fd, static_cast<off_t>(bytes.size())) == 0 &&
-           sync(fd);
-}
-
 // The space is asked for before a byte is changed, and the old bytes are kept until the new ones
 // are on the disk. `readable` is false for a file that may only be written: then there is nothing
 // to put back.
@@ -201,38 +149,69 @@ FileSaveResult write_in_place(int file, bool readable, const struct stat& old,
     if (kept && !read_all(file, before)) {
         return failed(errno); // a disk that cannot give the old bytes is not trusted with the new
     }
-    if (static_cast<off_t>(bytes.size()) > old.st_size &&
-        ::fallocate(file, FALLOC_FL_KEEP_SIZE, 0, static_cast<off_t>(bytes.size())) != 0 &&
-        (errno == ENOSPC || errno == EDQUOT || errno == EFBIG)) {
+    if (!reserve_space(file, old, bytes.size())) {
         return failed(errno);
     }
-    if (put(file, bytes)) {
+    if (put_bytes(file, bytes)) {
         return FileSaveResult{FileSaveEnd::Written, std::string(), false};
     }
     const int error = errno;
-    if (kept && put(file, before)) {
+    if (kept && put_back(file, before)) {
         return failed(error);
     }
-    FileSaveResult result = failed(error, true);
-    result.error =
-        fill(tr("{reason}. The file may be incomplete now."), {{"reason", result.error}});
-    return result;
+    return failed(error, true);
 }
 
 // Removes the new file unless it has taken the place of the old one.
 struct NewFile {
-    std::string path;
+    int folder = -1; // borrowed
+    std::string name;
     bool there = false;
     ~NewFile() {
         if (there) {
-            ::unlink(path.c_str());
+            ::unlinkat(folder, name.c_str(), 0);
         }
     }
 };
 
-FileSaveResult write_file(const FileSave& save, const std::string& bytes) {
+// The folder, opened from the root on without going through a link: one on the way can have become
+// a link since the path was looked up. -1 with errno, which is ENOTDIR for a link.
+int open_without_links(const std::filesystem::path& path) {
+    int folder = ::open("/", O_PATH | O_DIRECTORY | O_CLOEXEC);
+    for (const std::filesystem::path& name : path.relative_path()) {
+        if (folder < 0) {
+            break;
+        }
+        const int inner =
+            ::openat(folder, name.c_str(), O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        const int error = errno;
+        ::close(folder);
+        folder = inner;
+        errno = error;
+    }
+    return folder;
+}
+
+} // namespace
+
+FileSaveResult save_file(const FileSave& save, const std::string& bytes) {
+    const std::filesystem::path path(save.path);
+    const std::string folder_path = path.parent_path().string();
+    const std::string name = path.filename().string();
+    // Everything goes by this one folder, whatever its path leads to from now on.
+    const Descriptor folder(save.exact_place
+                                ? open_without_links(folder_path)
+                                : ::open(folder_path.c_str(), O_PATH | O_DIRECTORY | O_CLOEXEC));
+    if (!folder.ok() && save.exact_place && errno == ENOTDIR) {
+        return FileSaveResult{
+            FileSaveEnd::Failed,
+            fill(tr("The folder {path} has just been replaced"), {{"path", folder_path}}), false};
+    }
+    if (!folder.ok()) {
+        return failed(errno);
+    }
     struct stat old {};
-    const bool exists = ::lstat(save.path.c_str(), &old) == 0;
+    const bool exists = ::fstatat(folder.get(), name.c_str(), &old, AT_SYMLINK_NOFOLLOW) == 0;
     if (!exists && errno != ENOENT) {
         return failed(errno);
     }
@@ -244,16 +223,13 @@ FileSaveResult write_file(const FileSave& save, const std::string& bytes) {
                               false};
     }
     // Without waiting: another program may put a pipe there now.
-    const Descriptor file(
-        exists ? ::open(save.path.c_str(), O_RDWR | O_CLOEXEC | O_NOCTTY | O_NONBLOCK | O_NOFOLLOW)
-               : -1);
+    Descriptor file(exists ? open_file_at(folder.get(), name.c_str(), O_RDWR | O_NOFOLLOW) : -1);
     int writable = file.get();
     // A file that may be written but not read (mode 0200), or a share that opens a file for one of
     // the two only.
-    const Descriptor blind(
-        exists && !file.ok() && errno != ENOENT && errno != ELOOP
-            ? ::open(save.path.c_str(), O_WRONLY | O_CLOEXEC | O_NOCTTY | O_NONBLOCK | O_NOFOLLOW)
-            : -1);
+    Descriptor blind(exists && !file.ok() && errno != ENOENT && errno != ELOOP
+                         ? open_file_at(folder.get(), name.c_str(), O_WRONLY | O_NOFOLLOW)
+                         : -1);
     if (exists && !file.ok()) {
         if (!blind.ok()) {
             return failed(errno);
@@ -267,58 +243,55 @@ FileSaveResult write_file(const FileSave& save, const std::string& bytes) {
         return FileSaveResult{FileSaveEnd::ChangedOnDisk, std::string(), false};
     }
     if (exists && save.in_place) {
+        look_for_save_leftovers(folder.get(), folder_path);
         return write_in_place(writable, file.ok(), old, bytes);
     }
     const FileSaveResult needs_in_place{FileSaveEnd::NeedsInPlace, std::string(), false};
     if (exists && old.st_nlink > 1) {
         return needs_in_place;
     }
-    const std::string folder = std::filesystem::path(save.path).parent_path().string();
-    const std::unique_ptr<char, decltype(&g_free)> random(g_uuid_string_random(), &g_free);
-    NewFile made{folder + "/.vermilion-" + random.get()};
+    NewFile made{folder.get(), new_save_name()};
     // Private until it has the old file's mode; without an old file the umask has its say.
-    Descriptor fresh(::open(made.path.c_str(), O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW,
-                            exists || save.mode ? 0600 : 0666));
+    Descriptor fresh(::openat(folder.get(), made.name.c_str(),
+                              O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW,
+                              exists || save.mode ? 0600 : 0666));
     if (!fresh.ok()) {
         return exists && folder_refuses(errno) ? needs_in_place : failed(errno);
     }
     made.there = true;
+    hold_save_file(fresh.get());
     if (exists) {
         if (!take_over(writable, old, fresh.get())) {
             return needs_in_place;
         }
-    } else if (save.mode && ::fchmod(fresh.get(), *save.mode & 01777) != 0) {
-        return failed(errno);
+        // Not open any more when the new file takes its place: a file system in user space (sshfs)
+        // and NFS do not replace an open file, they give it another name first, and a connection
+        // that breaks then leaves none under its own.
+        file.close();
+        blind.close();
+    } else if (save.mode) {
+        // Where the file system refuses, it stays private; the text matters more than the mode.
+        static_cast<void>(::fchmod(fresh.get(), *save.mode & 01777));
     }
-    if (!write_all(fresh.get(), bytes) || !sync(fresh.get()) || !fresh.close()) {
+    if (!write_all(fresh.get(), bytes) || !sync_file(fresh.get()) || !fresh.close()) {
         return failed(errno);
     }
     // The last look: what another program wrote meanwhile is not written over.
     struct stat now {};
-    const bool there = ::lstat(save.path.c_str(), &now) == 0;
+    const bool there = ::fstatat(folder.get(), name.c_str(), &now, AT_SYMLINK_NOFOLLOW) == 0;
     if (there &&
         (!exists || (now.st_ino != old.st_ino || now.st_dev != old.st_dev ||
                      now.st_size != old.st_size || now.st_mtim.tv_sec != old.st_mtim.tv_sec ||
                      now.st_mtim.tv_nsec != old.st_mtim.tv_nsec))) {
         return FileSaveResult{FileSaveEnd::ChangedOnDisk, std::string(), false};
     }
-    if (::rename(made.path.c_str(), save.path.c_str()) != 0) {
+    if (::renameat(folder.get(), made.name.c_str(), folder.get(), name.c_str()) != 0) {
         return exists && rename_refused(errno) ? needs_in_place : failed(errno);
     }
     made.there = false;
-    sync_folder(folder);
+    sync_folder(folder.get());
+    look_for_save_leftovers(folder.get(), folder_path);
     return FileSaveResult{FileSaveEnd::Written, std::string(), false};
-}
-
-} // namespace
-
-FileSaveResult save_file(const FileSave& save, const std::string& bytes) {
-    SaveUnderWay under_way;
-    FileSaveResult result = write_file(save, bytes);
-    if (result.end != FileSaveEnd::Written) {
-        under_way.not_written();
-    }
-    return result;
 }
 
 } // namespace vermilion

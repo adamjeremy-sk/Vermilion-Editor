@@ -69,6 +69,7 @@ RecoveryPrompt::Added MainWindow::add_recovered_document(RecoveryPrompt::Documen
     recovered.format = document.format;
     recovered.mixed_line_endings = document.mixed_line_endings;
     recovered.file_mtime_us = document.file_mtime_us;
+    recovered.place = std::move(document.place);
     recovered.text = std::move(document.text);
     DocumentId id = tabs_.add_recovered(std::move(recovered));
     const DocumentRecord* record = list_.find(id); // borrowed

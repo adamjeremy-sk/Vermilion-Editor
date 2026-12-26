@@ -281,6 +281,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
         document.format = copy.header.format;
         document.mixed_line_endings = copy.header.mixed_line_endings;
         document.file_mtime_us = copy.header.file_mtime_us;
+        document.place = recovery_place(copy.header);
         document.text = std::move(copy.text);
         Added added = host.add_document(std::move(document));
         bool adopted = host.adopt(added.id, id, copy.header.file_mtime_us);

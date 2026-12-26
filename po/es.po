@@ -333,6 +333,11 @@ msgstr "«{title}» recargado (cambió en el disco); la codificación es ahora {
 
 #: src/core/external_messages.cpp
 #, python-brace-format
+msgid "Reloaded “{title}”, which leads to another file now: {path}"
+msgstr "«{title}» recargado; ahora lleva a otro archivo: {path}"
+
+#: src/core/external_messages.cpp
+#, python-brace-format
 msgid "“{title}” was deleted or moved on disk"
 msgstr "«{title}» se eliminó o se movió en el disco"
 
@@ -357,6 +362,11 @@ msgid "“{title}” was saved, but the file holds something else."
 msgstr "«{title}» se guardó, pero el archivo contiene otra cosa."
 
 #: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” is damaged on disk: the save stopped half way. Your text is whole here."
+msgstr "«{title}» está dañado en el disco: el guardado se detuvo a medias. Aquí su texto está completo."
+
+#: src/core/external_messages.cpp
 msgid "Reload"
 msgstr "Recargar"
 
@@ -379,6 +389,10 @@ msgstr "Ignorar"
 #: src/core/external_messages.cpp
 msgid "Save Again"
 msgstr "Guardar otra vez"
+
+#: src/core/external_messages.cpp src/ui/save_controller.cpp
+msgid "Save As"
+msgstr "Guardar como"
 
 #: src/core/external_messages.cpp
 #, python-brace-format
@@ -565,6 +579,11 @@ msgstr "Demasiados niveles de enlaces simbólicos: {path}"
 
 #: src/core/file_rewrite.cpp
 #, python-brace-format
+msgid "{path} is a link that another user has put into a shared folder"
+msgstr "{path} es un enlace que otro usuario puso en una carpeta compartida"
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
 msgid "Could not read the link {path}: {reason}"
 msgstr "No se pudo leer el enlace {path}: {reason}"
 
@@ -585,8 +604,8 @@ msgstr "No se pudieron conservar los permisos de {path}: {reason}"
 
 #: src/core/file_save.cpp
 #, python-brace-format
-msgid "{reason}. The file may be incomplete now."
-msgstr "{reason}. Puede que el archivo esté incompleto ahora."
+msgid "The folder {path} has just been replaced"
+msgstr "La carpeta {path} acaba de ser reemplazada"
 
 #. Translators: the line numbers that can be typed: "1 to 250".
 #: src/core/goto_line.cpp
@@ -904,6 +923,14 @@ msgid "file-mtime is not a number"
 msgstr "file-mtime no es un número"
 
 #: src/core/recovery_file.cpp
+msgid "leads-to does not start with file:///"
+msgstr "leads-to no empieza por file:///"
+
+#: src/core/recovery_file.cpp
+msgid "mode is not a number"
+msgstr "mode no es un número"
+
+#: src/core/recovery_file.cpp
 msgid "length is not a number"
 msgstr "length no es un número"
 
@@ -1128,6 +1155,20 @@ msgstr "«{title}» está abierto en otra pestaña."
 #: src/core/save_messages.cpp
 msgid "Close that tab first, or choose another name."
 msgstr "Cierre primero esa pestaña o elija otro nombre."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "{reason}. The file may be incomplete now."
+msgstr "{reason}. Puede que el archivo esté incompleto ahora."
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid ""
+"Its name leads to another file now than when it was opened: {path}\n"
+"Nothing was written. Save As lets you choose where your text goes; Reload from Disk goes on with that file."
+msgstr ""
+"Su nombre lleva ahora a otro archivo que cuando se abrió: {path}\n"
+"No se escribió nada. Con Guardar como usted elige adónde va su texto; Recargar desde el disco continúa con ese archivo."
 
 #: src/core/save_messages.cpp
 #, python-brace-format
@@ -1361,7 +1402,8 @@ msgstr "error desconocido"
 
 #: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
 #: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
-#: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
+#: src/ui/save_controller_undecided.cpp
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -1885,25 +1927,21 @@ msgstr "Solo la se_lección"
 msgid "C_ancel"
 msgstr "_Cancelar"
 
-#: src/ui/save_controller.cpp
-msgid "Save As"
-msgstr "Guardar como"
-
-#: src/ui/save_controller.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
 msgid "Save"
 msgstr "Guardar"
 
-#: src/ui/save_controller.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
 msgid "Close Without Saving"
 msgstr "Cerrar sin guardar"
-
-#: src/ui/save_controller.cpp
-msgid "Wait"
-msgstr "Esperar"
 
 #: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
 msgid "Save Anyway"
 msgstr "Guardar de todos modos"
+
+#: src/ui/save_controller_quit.cpp
+msgid "Wait"
+msgstr "Esperar"
 
 #: src/ui/save_controller_undecided.cpp
 msgid "Show Diff"
@@ -2333,6 +2371,113 @@ msgstr "UTF-8 con BOM"
 #: src/ui/resources/menus.ui
 msgid "Convert to"
 msgstr "Convertir a"
+
+#, python-brace-format
+#~ msgid "{count} word"
+#~ msgid_plural "{count} words"
+#~ msgstr[0] "{count} palabra"
+#~ msgstr[1] "{count} palabras"
+
+#, python-brace-format
+#~ msgid "{selected} of {count} word"
+#~ msgid_plural "{selected} of {count} words"
+#~ msgstr[0] "{selected} de {count} palabra"
+#~ msgstr[1] "{selected} de {count} palabras"
+
+#, python-brace-format
+#~ msgid "{count} character"
+#~ msgid_plural "{count} characters"
+#~ msgstr[0] "{count} carácter"
+#~ msgstr[1] "{count} caracteres"
+
+#, python-brace-format
+#~ msgid "{count} line"
+#~ msgid_plural "{count} lines"
+#~ msgstr[0] "{count} línea"
+#~ msgstr[1] "{count} líneas"
+
+#, python-brace-format
+#~ msgid "{number} GB"
+#~ msgstr "{number} GB"
+
+#, python-brace-format
+#~ msgid "'{file}' leads to '{target}', which does not exist. Create it? (Y/n)"
+#~ msgstr "«{file}» lleva a «{target}», que no existe. ¿Crearlo? (S/n)"
+
+#, python-brace-format
+#~ msgid "“{title}” has {count} line."
+#~ msgid_plural "“{title}” has {count} lines."
+#~ msgstr[0] "«{title}» tiene {count} línea."
+#~ msgstr[1] "«{title}» tiene {count} líneas."
+
+#, python-brace-format
+#~ msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
+#~ msgstr "Tantas líneas ocupan unos {size} de memoria, por cortas que sean, y pueden volver lento el editor."
+
+#, python-brace-format
+#~ msgid "No page was printed: “{title}” has none of the pages asked for."
+#~ msgstr "No se imprimió ninguna página: «{title}» no tiene ninguna de las páginas pedidas."
+
+#~ msgid "The text is too long to search for."
+#~ msgstr "El texto es demasiado largo para buscarlo."
+
+#~ msgid "\\C is not possible here: it can find a part of a character."
+#~ msgstr "\\C no es posible aquí: puede encontrar una parte de un carácter."
+
+#~ msgid "The number behind \\x is not one of a character."
+#~ msgstr "El número detrás de \\x no corresponde a ningún carácter."
+
+#~ msgid "the word list is not UTF-8 text"
+#~ msgstr "la lista de palabras no es texto UTF-8"
+
+#, python-brace-format
+#~ msgid "{program} cannot open a window: no display answers."
+#~ msgstr "{program} no puede abrir una ventana: ninguna pantalla responde."
+
+#~ msgid "Places are still open, but the file has changed since. Merge again to see them."
+#~ msgstr "Quedan lugares por decidir, pero el archivo cambió desde entonces. Combine otra vez para verlos."
+
+#~ msgid "That recovery copy is gone: another window has recovered or deleted it."
+#~ msgstr "Esa copia de recuperación ya no está: otra ventana la recuperó o la eliminó."
+
+#~ msgid "_Word count in the status bar"
+#~ msgstr "_Número de palabras en la barra de estado"
+
+#~ msgid "Window width"
+#~ msgstr "Ancho de la ventana"
+
+#~ msgid "Window height"
+#~ msgstr "Alto de la ventana"
+
+#~ msgid "S_uggest words while typing"
+#~ msgstr "S_ugerir palabras al escribir"
+
+#~ msgid "Statistics"
+#~ msgstr "Estadísticas"
+
+#~ msgid "Document"
+#~ msgstr "Documento"
+
+#~ msgid "Selection"
+#~ msgstr "Selección"
+
+#~ msgid "Words"
+#~ msgstr "Palabras"
+
+#~ msgid "Characters"
+#~ msgstr "Caracteres"
+
+#~ msgid "Lines"
+#~ msgstr "Líneas"
+
+#~ msgid "_Close"
+#~ msgstr "_Cerrar"
+
+#~ msgid "No document"
+#~ msgstr "Ningún documento"
+
+#~ msgid "S_tatistics"
+#~ msgstr "Es_tadísticas"
 
 #~ msgid "Nothing was replaced: the document was loaded again, and the selection went with the old text"
 #~ msgstr "No se reemplazó nada: el documento se cargó de nuevo y la selección se fue con el texto anterior"

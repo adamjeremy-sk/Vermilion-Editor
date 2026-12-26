@@ -94,6 +94,12 @@ void RecoveryTracker::set_file_mtime(DocumentId id, std::optional<std::int64_t> 
     }
 }
 
+void RecoveryTracker::set_file_place(DocumentId id, const FilePlace& place) {
+    if (list_.find(id) != nullptr) {
+        entries_[id].place = place;
+    }
+}
+
 bool RecoveryTracker::adopt_copy(DocumentId id, const std::string& recovery_id,
                                  std::optional<std::int64_t> file_mtime_us) {
     if (list_.find(id) == nullptr || !valid_recovery_id(recovery_id)) {
@@ -216,6 +222,10 @@ RecoveryHeader RecoveryTracker::header_of(const DocumentRecord& record, const En
     if (uri.has_value()) {
         header.uri = std::move(uri);
         header.file_mtime_us = entry.file_mtime_us;
+        header.leads_to = uri_of(entry.place.target);
+        if (entry.place.mode) {
+            header.mode = static_cast<unsigned>(*entry.place.mode) & 07777U;
+        }
     } else {
         header.title = header_title(record.title);
     }

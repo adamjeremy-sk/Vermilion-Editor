@@ -36,6 +36,11 @@ namespace vermilion {
 //   copied       When the copy was made: Unix time in microseconds, UTC. Required.
 //   file-mtime   The file's modified time when the document was loaded or last saved, in the same
 //                unit. Optional (not present for an untitled document).
+//   leads-to     Percent-encoded URI of the file that the name in uri led to when the document was
+//                read (core/file_place.h): a save after the recovery goes nowhere else. Optional;
+//                since 0.9.2.
+//   mode         The file's permission bits then, 1 to 4 octal digits, for a save that finds it
+//                gone. Optional; since 0.9.2.
 //   encoding     encoding_id of the format: "utf-8", "utf-8-bom", "utf-16le", "utf-16be",
 //                "windows-1252" or "latin-1". Required.
 //   line-ending  line_ending_id of the ending the next save writes: "lf", "crlf" or "cr".
@@ -55,6 +60,8 @@ struct RecoveryHeader {
     std::optional<std::string> title;
     std::int64_t copied_us = 0;
     std::optional<std::int64_t> file_mtime_us;
+    std::optional<std::string> leads_to; // a uri
+    std::optional<unsigned> mode;
     TextFormat format;
     bool mixed_line_endings = false;
     std::uint64_t length = 0;

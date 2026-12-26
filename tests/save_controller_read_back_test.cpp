@@ -236,9 +236,8 @@ TEST_F(ReadBackTest, AnEditBeforeTheEndingIsAnEdit) {
     }
     ASSERT_NE(tabs_->editor(id_), nullptr);
     gtk_text_buffer_insert_at_cursor(GTK_TEXT_BUFFER(tabs_->editor(id_)->buffer()), "x", -1);
-    saves_->save(id_); // refused: the first one has its ending to come
     spin(300);
-    ASSERT_NE(list_.find(id_), nullptr);
+    ASSERT_NE(list_.find(id_), nullptr); // it is not closed: there is something new to save
     EXPECT_TRUE(list_.find(id_)->modified);
     EXPECT_EQ(read_file(path_), "two\none\n");
     // Nothing is stuck: the next save goes.
@@ -246,6 +245,23 @@ TEST_F(ReadBackTest, AnEditBeforeTheEndingIsAnEdit) {
     saves_->save(id_, [&saved](bool ok) { saved = ok; });
     ASSERT_TRUE(pump_until([&saved] { return saved.has_value(); }));
     EXPECT_TRUE(*saved);
+}
+
+// Save pressed while a save runs means what was typed since (FILES-7 of 0.9.1).
+TEST_F(ReadBackTest, ASaveDuringASaveIsDoneWhenThatEnds) {
+    saves_->save(id_);
+    ASSERT_TRUE(pump_until([this] { return tabs_->editor(id_)->saving(); }));
+    gtk_text_buffer_insert_at_cursor(GTK_TEXT_BUFFER(tabs_->editor(id_)->buffer()), "x", -1);
+    saves_->save(id_);
+    saves_->save(id_);
+    ASSERT_TRUE(pump_until([this] { return !list_.find(id_)->modified; }));
+    EXPECT_EQ(read_file(path_), "two\nxone\n");
+    // With nothing typed since, once is enough.
+    saves_->save(id_);
+    saves_->save(id_);
+    ASSERT_TRUE(pump_until([this] { return !tabs_->editor(id_)->saving(); }));
+    spin(200);
+    EXPECT_FALSE(tabs_->editor(id_)->saving());
 }
 
 // Save As is the way out of a bad disk: the text goes to a good file and the bar with it.

@@ -115,6 +115,10 @@ DocumentId DocumentTabs::add_recovered(Recovered recovered) {
         if (recovered.file_mtime_us) {
             page.editor.expect_file_time(*recovered.path, *recovered.file_mtime_us);
         }
+        page.editor.expect_file_place(recovered.place);
+        if (observer_ != nullptr) {
+            observer_->document_place(id, recovered.place);
+        }
     }
     callbacks_.changed();
     return id;

@@ -83,6 +83,7 @@ public:
     void document_at_risk(DocumentId id, std::function<void()> go_on) override;
     void document_reloading(DocumentId id) override;
     void document_synced(DocumentId id, std::optional<std::int64_t> file_mtime_us) override;
+    void document_place(DocumentId id, const FilePlace& place) override;
     void document_deleted_on_disk(DocumentId id, std::uint64_t chars) override;
     void document_closing(DocumentId id) override;
 

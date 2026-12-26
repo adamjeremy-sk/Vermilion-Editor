@@ -153,6 +153,12 @@ void RecoveryController::document_synced(DocumentId id, std::optional<std::int64
     }
 }
 
+void RecoveryController::document_place(DocumentId id, const FilePlace& place) {
+    if (active()) {
+        tracker_.set_file_place(id, place);
+    }
+}
+
 void RecoveryController::document_deleted_on_disk(DocumentId id, std::uint64_t chars) {
     document_edited(id, chars);
 }

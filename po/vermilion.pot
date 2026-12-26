@@ -318,6 +318,11 @@ msgstr ""
 
 #: src/core/external_messages.cpp
 #, python-brace-format
+msgid "Reloaded “{title}”, which leads to another file now: {path}"
+msgstr ""
+
+#: src/core/external_messages.cpp
+#, python-brace-format
 msgid "“{title}” was deleted or moved on disk"
 msgstr ""
 
@@ -342,6 +347,11 @@ msgid "“{title}” was saved, but the file holds something else."
 msgstr ""
 
 #: src/core/external_messages.cpp
+#, python-brace-format
+msgid "“{title}” is damaged on disk: the save stopped half way. Your text is whole here."
+msgstr ""
+
+#: src/core/external_messages.cpp
 msgid "Reload"
 msgstr ""
 
@@ -363,6 +373,10 @@ msgstr ""
 
 #: src/core/external_messages.cpp
 msgid "Save Again"
+msgstr ""
+
+#: src/core/external_messages.cpp src/ui/save_controller.cpp
+msgid "Save As"
 msgstr ""
 
 #: src/core/external_messages.cpp
@@ -550,6 +564,11 @@ msgstr ""
 
 #: src/core/file_rewrite.cpp
 #, python-brace-format
+msgid "{path} is a link that another user has put into a shared folder"
+msgstr ""
+
+#: src/core/file_rewrite.cpp
+#, python-brace-format
 msgid "Could not read the link {path}: {reason}"
 msgstr ""
 
@@ -570,7 +589,7 @@ msgstr ""
 
 #: src/core/file_save.cpp
 #, python-brace-format
-msgid "{reason}. The file may be incomplete now."
+msgid "The folder {path} has just been replaced"
 msgstr ""
 
 #. Translators: the line numbers that can be typed: "1 to 250".
@@ -889,6 +908,14 @@ msgid "file-mtime is not a number"
 msgstr ""
 
 #: src/core/recovery_file.cpp
+msgid "leads-to does not start with file:///"
+msgstr ""
+
+#: src/core/recovery_file.cpp
+msgid "mode is not a number"
+msgstr ""
+
+#: src/core/recovery_file.cpp
 msgid "length is not a number"
 msgstr ""
 
@@ -1112,6 +1139,18 @@ msgstr ""
 
 #: src/core/save_messages.cpp
 msgid "Close that tab first, or choose another name."
+msgstr ""
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid "{reason}. The file may be incomplete now."
+msgstr ""
+
+#: src/core/save_messages.cpp
+#, python-brace-format
+msgid ""
+"Its name leads to another file now than when it was opened: {path}\n"
+"Nothing was written. Save As lets you choose where your text goes; Reload from Disk goes on with that file."
 msgstr ""
 
 #: src/core/save_messages.cpp
@@ -1346,7 +1385,8 @@ msgstr ""
 
 #: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
 #: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
-#: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
+#: src/ui/save_controller_undecided.cpp
 msgid "Cancel"
 msgstr ""
 
@@ -1870,24 +1910,20 @@ msgstr ""
 msgid "C_ancel"
 msgstr ""
 
-#: src/ui/save_controller.cpp
-msgid "Save As"
-msgstr ""
-
-#: src/ui/save_controller.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
 msgid "Save"
 msgstr ""
 
-#: src/ui/save_controller.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
 msgid "Close Without Saving"
-msgstr ""
-
-#: src/ui/save_controller.cpp
-msgid "Wait"
 msgstr ""
 
 #: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
 msgid "Save Anyway"
+msgstr ""
+
+#: src/ui/save_controller_quit.cpp
+msgid "Wait"
 msgstr ""
 
 #: src/ui/save_controller_undecided.cpp

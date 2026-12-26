@@ -249,6 +249,12 @@ void EditorPage::restore_text(const std::string& copied) {
     gtk_text_buffer_set_modified(buffer, TRUE);
 }
 
+void EditorPage::note_file_mode(unsigned mode) {
+    if (mode != 0) {
+        place_.mode = static_cast<mode_t>(mode);
+    }
+}
+
 void EditorPage::expect_file_time(const std::string& path, std::int64_t mtime_us) {
     FileStamp stamp;
     stamp.mtime_us = mtime_us;

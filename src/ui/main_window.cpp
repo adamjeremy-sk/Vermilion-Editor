@@ -177,8 +177,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
     external_host_ = std::make_unique<TabsExternalHost>(
         window_, tabs_, settings_,
         [this](const std::string& message) { status_.show_message(message); },
-        [this](DocumentId id) { compare_document(id); },
-        [this](DocumentId id) { saves_.save(id); });
+        [this](DocumentId id) { compare_document(id); }, [this](DocumentId id) { saves_.save(id); },
+        [this](DocumentId id) { saves_.save_as(id); });
     external_ = std::make_unique<ExternalChangeController>(list_, *external_host_,
                                                            std::make_unique<GlibTimer>());
     start_appearance(style, font_style);
@@ -284,6 +284,9 @@ void MainWindow::update_state() {
     bool idle = editor != nullptr && record != nullptr && !editor->busy();
     for (const char* action : kWriteActions) {
         set_enabled(action, idle && !record->read_only);
+    }
+    if (editor != nullptr && record != nullptr && editor->saving() && !record->read_only) {
+        set_enabled("save", true); // it is done once more when this one ends
     }
     set_enabled("reopen-encoding", idle && !record->path.empty());
     set_enabled("reload-from-disk", idle && !record->path.empty());

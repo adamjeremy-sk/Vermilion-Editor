@@ -38,7 +38,8 @@ struct ScanResult {
     // (file_stamp() below) as its baseline, so the file is not read a second time (F1).
     std::shared_ptr<const std::string> bytes;
     std::int64_t mtime_us = 0;
-    unsigned mode = 0; // the file's type and permission bits then (st_mode)
+    unsigned mode = 0;  // the file's type and permission bits then (st_mode)
+    std::string target; // where the name led (file_place() in core/file_place.h)
 };
 
 // The stamp of the bytes a scan read (core/file_stamp.h): the file's time at the open, the number
