@@ -2,7 +2,7 @@
 Vermilion Editor is built for Ubuntu 24.04, 26.04 and 26.10 on 64-bit PCs (x86-64), and three installation methods
 exist there: its PPA, a `.deb` file, or a `.tar.gz` folder in your home folder, of which only the PPA, which the `.deb`
 file offers to add, delivers new versions automatically together with the rest of the system. Debian 13, Fedora 44 and
-45, RHEL 10 and openSUSE Leap 16 have packages of their own, described below.
+45, RHEL 10, openSUSE Leap 16 and openSUSE Tumbleweed have repositories of their own, described below.
 
 ## From the PPA
 The PPA `ppa:adamjeremy-sk/vermilion` publishes every version for each of these releases, so that apt installs new
@@ -23,17 +23,48 @@ Whenever the PPA is listed, whether you or the package added it, the package als
 `/etc/apt/preferences.d/adamjeremy-sk-ubuntu-vermilion.pref`. With it, apt takes only `vermilion` from this repository
 and never replaces another package with one from it.
 
-## On Debian, Fedora, RHEL and openSUSE Leap
-Since version 0.9.1, every release also offers a package for each of these systems. These commands, in the folder that
-contains the package, install it together with every library it needs:
+## On Debian, Fedora, RHEL and openSUSE
+Each of these systems has a repository that delivers every version since 0.9.2 together with your other updates. Copr,
+the build service of the Fedora project, holds the one for Fedora and RHEL, and openSUSE's Open Build Service holds the
+others.
+
+On Debian 13, the first command fetches the key of the repository and the second adds the repository itself:
+- `sudo wget -O /etc/apt/keyrings/vermilion.asc https://download.opensuse.org/repositories/home:/adamjeremy-sk:/vermilion/Debian_13/Release.key`
+- `echo "deb [signed-by=/etc/apt/keyrings/vermilion.asc] https://download.opensuse.org/repositories/home:/adamjeremy-sk:/vermilion/Debian_13/ ./" | sudo tee /etc/apt/sources.list.d/vermilion.list`
+- `sudo apt update`
+- `sudo apt install vermilion`
+
+On Fedora 44 and 45, two commands are enough, whereas RHEL 10 and Rocky Linux 10 need
+`sudo dnf install dnf-plugins-core` before them:
+- `sudo dnf copr enable adamjeremy-sk/vermilion`
+- `sudo dnf install vermilion`
+
+On openSUSE Leap 16:
+- `sudo zypper addrepo https://download.opensuse.org/repositories/home:/adamjeremy-sk:/vermilion/openSUSE_Leap_16.0/home:adamjeremy-sk:vermilion.repo`
+- `sudo zypper install vermilion`
+
+On openSUSE Tumbleweed:
+- `sudo zypper addrepo https://download.opensuse.org/repositories/home:/adamjeremy-sk:/vermilion/openSUSE_Tumbleweed/home:adamjeremy-sk:vermilion.repo`
+- `sudo zypper install vermilion`
+
+During the first installation, dnf and zypper display the key that signs the packages and ask whether you trust it. The
+fingerprint is `28D429B9B2CC25DE1416C05833AB28004F7BBD27` on Fedora and RHEL, and
+`2BF8E475DC705168FFF174F52768318B4C4DB4FA` on openSUSE.
+
+## One package without a repository
+Since version 0.9.1, every release also offers its packages as files on the project's GitHub page, except for
+Tumbleweed, whose libraries change too often for a file that nobody builds again. A file adds no repository, so a newer
+version is installed the same way, over the previous one. `wget` downloads it, for example
+`wget https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-debian13-amd64.deb`, and
+in the same folder one of these commands installs it together with every library
+it needs:
 - Debian 13: `sudo apt install ./vermilion-0.9.2-debian13-amd64.deb`
-- Fedora 44 and 45: `sudo dnf install ./vermilion-0.9.2-fedora44-x86_64.rpm`, or the file named `fedora45`
+- Fedora 45: `sudo dnf install ./vermilion-0.9.2-fedora45-x86_64.rpm`, or the file named `fedora44`
 - RHEL 10 and Rocky Linux 10: `sudo dnf install ./vermilion-0.9.2-rhel10-x86_64.rpm`
 - openSUSE Leap 16: `sudo zypper install --allow-unsigned-rpm ./vermilion-0.9.2-opensuse-leap16-x86_64.rpm`
 
-These packages add no repository, so a newer version is installed the same way, over the previous one, and because they
-carry no signature of their own, zypper requires that additional option, whereas the signed checksums described under
-Checking a download confirm that a file is genuine.
+These files carry no signature of their own, which is why zypper requires that additional option, whereas the signed
+checksums described under Checking a download confirm that a file is genuine.
 
 ## From the .tar.gz folder
 The file named like `vermilion-0.1.3-linux-x86_64.tar.gz` contains the program with its menu entry, icons and manual
@@ -54,7 +85,10 @@ belongs, such as a script named `~/.local/bin/vermilion`, the script names it an
 On Ubuntu, `sudo apt remove vermilion` removes the package, and `sudo apt purge vermilion` additionally removes the PPA
 entry and the apt preference that the package created, though not an entry that `add-apt-repository` wrote. On the
 other systems with a package of their own, `sudo apt remove vermilion`, `sudo dnf remove vermilion` or `sudo zypper
-remove vermilion` removes it.
+remove vermilion` removes it. The repository stays until you remove it too: with
+`sudo rm /etc/apt/sources.list.d/vermilion.list /etc/apt/keyrings/vermilion.asc` on Debian, with
+`sudo dnf copr remove adamjeremy-sk/vermilion` on Fedora and RHEL, and with
+`sudo zypper removerepo home_adamjeremy-sk_vermilion` on openSUSE.
 
 On every system, `~/.local/share/vermilion/install.sh --uninstall` removes a `.tar.gz` installation after restoring
 your default programs exactly as `vermilion --revert-default` does. Your settings in `~/.config/vermilion` remain in

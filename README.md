@@ -50,8 +50,8 @@ sudo apt install vermilion
 
 New versions then come with your other updates.
 
-For Debian 13, Fedora 44 and 45, RHEL 10 and openSUSE Leap 16, the
-[Download page](https://www.vermilioneditor.org/download.html) has a package, and the command that installs it.
+Debian 13, Fedora 44 and 45, RHEL 10, openSUSE Leap 16 and openSUSE Tumbleweed have a repository too. The
+[Download page](https://www.vermilioneditor.org/download.html) has the commands for each of them.
 
 On another Linux, take the `.tar.gz` of the newest
 [release](https://github.com/adamjeremy-sk/Vermilion-Editor/releases), unpack it, and run the installer inside. It checks
