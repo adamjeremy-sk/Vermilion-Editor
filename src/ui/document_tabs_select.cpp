@@ -38,7 +38,7 @@ void DocumentTabs::close(DocumentId id) {
     if (index >= 0) {
         // GTK picks a new current page on removal; DocumentList's neighbour rule decides instead.
         changing_ = true;
-        gtk_notebook_remove_page(notebook(), index);
+        remove_page(notebook(), index);
         changing_ = false;
     }
     select_active();

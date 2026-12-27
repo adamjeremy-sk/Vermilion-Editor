@@ -46,6 +46,7 @@
 #include "ui/start_language.h"
 #include "ui/start_report.h"
 #include "ui/style.h"
+#include "ui/window_addresses.h"
 #include "vermilion_manual.h"
 #include "vermilion_resources.h"
 
@@ -75,6 +76,7 @@ struct AppState {
     std::unique_ptr<vermilion::ui::StartReport> start_report;
     vermilion::gtkx::SignalConnection window_destroy;
     std::unique_ptr<vermilion::ui::CommandLineHandler> command_line;
+    std::unique_ptr<vermilion::ui::WindowAddresses> addresses; // from the first window on
 };
 
 // The settings as settings.ini holds them now. A missing or damaged file gives the defaults; the
@@ -103,6 +105,7 @@ void prepare_look(GtkApplication* app, AppState& state) {
         return;
     }
     state.prepared = true;
+    state.addresses = std::make_unique<vermilion::ui::WindowAddresses>();
     g_application_set_inactivity_timeout(G_APPLICATION(app), kStayMs);
     // Null when a stylesheet is missing (logged): the program then runs with the desktop's look.
     state.style = vermilion::ui::Style::install(start_theme());
@@ -316,6 +319,7 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
     }
     // Its launches hold the application; they let go while the application still exists.
     state.command_line.reset();
+    state.addresses.reset();
     // The diff window's own look goes before the launcher it borrows.
     state.diff_look.reset();
     // A diff window that is still open goes while the application still exists.

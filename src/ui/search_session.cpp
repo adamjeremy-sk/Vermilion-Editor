@@ -370,6 +370,7 @@ ReplaceResult SearchSession::replace(const std::string& replacement) {
     const std::string with = plan_->walk.expand(replacement);
     const int before = gtk_text_buffer_get_char_count(buffer);
     replacing_ = true;
+    const QuietSelection quiet(buffer);
     gtk_text_buffer_begin_user_action(buffer);
     gtk_text_buffer_delete(buffer, &first, &last);
     gtk_text_buffer_insert(buffer, &first, with.data(), static_cast<int>(with.size()));

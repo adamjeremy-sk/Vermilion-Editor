@@ -4,6 +4,7 @@
 
 #include "ui/code_view.h"
 #include "ui/editor_page.h"
+#include "ui/kept_by_gtk.h"
 
 #include <cstdint>
 #include <string>
@@ -58,6 +59,7 @@ void EditorPage::move_lines(bool down) {
     Place cursor = place_of(buffer, gtk_text_buffer_get_insert(buffer));
     Place other = place_of(buffer, gtk_text_buffer_get_selection_bound(buffer));
     const std::uint64_t before = edits_;
+    const QuietSelection quiet(buffer);
     CodeView::of(GTK_WIDGET(view_)).move_lines(down);
     if (edits_ != before) {
         cursor.line += down ? 1 : -1;

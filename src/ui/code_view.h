@@ -114,6 +114,8 @@ private:
     bool band_wanted() const;
     void add_keys();
     void add_colour_drop();
+    void take_text_drop();
+    gboolean drop_text(GtkDropTarget* target, const char* text);
     bool editable() const;
     void show_cursor();
 
@@ -142,6 +144,7 @@ private:
     guint selection_tick_ = 0;
     gtkx::SignalConnection key_pressed_;
     gtkx::SignalConnection key_released_;
+    gtkx::SignalConnection text_dropped_;
     gtkx::SignalConnection adjustment_set_;
     gtkx::SignalConnection scrolled_;
     gtkx::SignalConnection resized_;

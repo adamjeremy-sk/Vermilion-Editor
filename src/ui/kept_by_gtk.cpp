@@ -5,6 +5,7 @@
 #include "ui/kept_by_gtk.h"
 
 #include <memory>
+#include <string>
 
 #include "flow/spare_memory.h"
 #include "ui/view_rows.h"
@@ -63,6 +64,57 @@ void stop_word(GdkContentProvider* content, GdkClipboard* clipboard, bool stop) 
 
 // The content that the clipboard has is not heard. The buffer keeps the clipboard: taken from it,
 // GTK gives the selection up, and on X11 the news of that comes after it was taken again.
+namespace {
+
+// What was selected at the end of a step.
+struct Selected {
+    gtkx::ObjectPtr<GtkTextBuffer> buffer;
+    int insert = 0;
+    int bound = 0;
+    int length = 0;
+};
+
+int offset_of(GtkTextBuffer* buffer, GtkTextMark* mark) {
+    GtkTextIter at;
+    gtk_text_buffer_get_iter_at_mark(buffer, &at, mark);
+    return gtk_text_iter_get_offset(&at);
+}
+
+// `before`: what the text had given to the clipboard before the step. The X server's word is on its
+// way already, and GTK hears it before anything of this priority runs.
+void select_again_if_lost(GtkTextBuffer* buffer, GdkClipboard* primary,
+                          GdkContentProvider* before) {
+    GdkContentProvider* now = gdk_clipboard_get_content(primary); // borrowed
+    if (now == nullptr || now == before || gtk_text_buffer_get_has_selection(buffer) == FALSE) {
+        return;
+    }
+    auto selected = std::make_unique<Selected>();
+    selected->buffer = gtkx::ObjectPtr<GtkTextBuffer>::ref(buffer);
+    selected->insert = offset_of(buffer, gtk_text_buffer_get_insert(buffer));
+    selected->bound = offset_of(buffer, gtk_text_buffer_get_selection_bound(buffer));
+    selected->length = gtk_text_buffer_get_char_count(buffer);
+    g_idle_add_full(
+        G_PRIORITY_HIGH_IDLE,
+        [](gpointer data) -> gboolean {
+            const auto* was = static_cast<const Selected*>(data);
+            GtkTextBuffer* text = was->buffer.get();
+            if (gtk_text_buffer_get_has_selection(text) == FALSE &&
+                gtk_text_buffer_get_char_count(text) == was->length &&
+                offset_of(text, gtk_text_buffer_get_insert(text)) == was->insert) {
+                GtkTextIter insert;
+                GtkTextIter bound;
+                gtk_text_buffer_get_iter_at_offset(text, &insert, was->insert);
+                gtk_text_buffer_get_iter_at_offset(text, &bound, was->bound);
+                gtk_text_buffer_select_range(text, &insert, &bound);
+            }
+            return G_SOURCE_REMOVE;
+        },
+        selected.release(),
+        [](gpointer data) { std::unique_ptr<Selected>(static_cast<Selected*>(data)); });
+}
+
+} // namespace
+
 QuietSelection::QuietSelection(GtkTextBuffer* buffer) : buffer_(buffer) {
     const auto view = view_of(buffer);
     if (!view || gtk_widget_get_realized(GTK_WIDGET(view.get())) == FALSE) {
@@ -82,6 +134,7 @@ QuietSelection::~QuietSelection() {
         return;
     }
     stop_word(content_.get(), primary_, false);
+    select_again_if_lost(buffer_, primary_, content_.get());
     if (gdk_clipboard_get_content(primary_) == content_.get() &&
         gtk_text_buffer_get_has_selection(buffer_) != FALSE) {
         gdk_content_provider_content_changed(content_.get());
@@ -124,6 +177,60 @@ KeepSelection::~KeepSelection() {
     gtk_text_buffer_get_iter_at_offset(buffer, &to, bound_);
     gtk_text_buffer_select_range(buffer, &from, &to);
     gtk_text_buffer_add_selection_clipboard(buffer, primary);
+}
+
+namespace {
+
+// Tried once on a notebook that nobody sees: a GTK that has been mended keeps nothing, and one
+// reference too many given back would end the program.
+bool gtk_keeps_labels() {
+    static const bool keeps = [] {
+        auto notebook = gtkx::ObjectPtr<GtkWidget>::adopt_floating(gtk_notebook_new());
+        auto label = gtkx::ObjectPtr<GtkWidget>::adopt_floating(gtk_label_new(""));
+        gtk_notebook_append_page(GTK_NOTEBOOK(notebook.get()), gtk_label_new(""), label.get());
+        gtk_notebook_remove_page(GTK_NOTEBOOK(notebook.get()), 0);
+        const bool kept = G_OBJECT(label.get())->ref_count == 2; // ours, and the forgotten one
+        if (kept) {
+            g_object_unref(label.get());
+        }
+        return kept;
+    }();
+    return keeps;
+}
+
+void give_back(gpointer label) {
+    if (gtk_keeps_labels()) {
+        g_object_unref(label);
+    }
+    g_object_unref(label); // the one that was taken to find it again
+}
+
+} // namespace
+
+void remove_page(GtkNotebook* notebook, int index) {
+    GtkWidget* page = gtk_notebook_get_nth_page(notebook, index); // borrowed
+    GtkWidget* label =
+        page != nullptr ? gtk_notebook_get_tab_label(notebook, page) : nullptr; // borrowed
+    if (label != nullptr) {
+        g_object_ref(label);
+    }
+    gtk_notebook_remove_page(notebook, index);
+    if (label != nullptr) {
+        give_back(label);
+    }
+}
+
+void free_labels_with(GtkNotebook* notebook) {
+    for (int i = 0; i < gtk_notebook_get_n_pages(notebook); ++i) {
+        GtkWidget* page = gtk_notebook_get_nth_page(notebook, i);      // borrowed
+        GtkWidget* label = gtk_notebook_get_tab_label(notebook, page); // borrowed
+        if (label != nullptr) {
+            const std::string key = "vermilion-label-" + std::to_string(i);
+            // Given back when the notebook is no more, and with it every page.
+            g_object_set_data_full(G_OBJECT(notebook), key.c_str(), g_object_ref(label),
+                                   &give_back);
+        }
+    }
 }
 
 } // namespace vermilion::ui

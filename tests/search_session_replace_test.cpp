@@ -510,4 +510,28 @@ TEST_F(SearchSessionReplaceTest, AnEditBetweenTwoPressesEndsThePlan) {
     EXPECT_EQ(text(), "xab;;;cd");
 }
 
+// LB-82: on a busy machine the time for the next match runs out. Each Replace still replaces, and
+// the next match is selected when it is found; nothing is skipped.
+TEST_F(SearchSessionReplaceTest, EveryReplaceReplacesHoweverLittleTimeThereIs) {
+    for (const bool regex : {false, true}) {
+        for (const int size : {0, 300000}) {
+            SCOPED_TRACE((regex ? "regex, " : "plain, ") + std::to_string(size));
+            const std::string far(static_cast<std::size_t>(size), 'x');
+            set_text(("one " + far + " one one\n" + far + "one two").c_str());
+            SearchSession session(text_buffer());
+            session.set_options(regex ? regex_of("o[n]e") : plain("one"));
+            wait_for_count(session, 4);
+            ASSERT_TRUE(session.find_next().found);
+            session.set_moment_us(-1);
+            for (int left = 3; left >= 0; --left) {
+                const ReplaceResult result = session.replace(";;;");
+                EXPECT_TRUE(result.replaced) << left << " left";
+                wait_for_count(session, left);
+                EXPECT_EQ(selection_end() - selection_start(), left > 0 ? 3 : 0) << left << " left";
+            }
+            EXPECT_EQ(text(), ";;; " + far + " ;;; ;;;\n" + far + ";;; two");
+        }
+    }
+}
+
 } // namespace

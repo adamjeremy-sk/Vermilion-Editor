@@ -160,6 +160,7 @@ CodeView::CodeView(GtkTextView* view) : view_(view), numbers_(view) {
     adjustment_set_ = gtkx::connect<void(GObject*, GParamSpec*)>(
         view_, "notify::vadjustment", [this](GObject*, GParamSpec*) { take_adjustment(); });
     add_keys();
+    take_text_drop();
     add_colour_drop();
 }
 

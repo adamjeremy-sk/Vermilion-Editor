@@ -291,7 +291,7 @@ gtest_discover_tests(vermilion_font_style_tests)
 # one): EditorPage and DocumentTabs with the sources they need.
 add_executable(vermilion_page_look_tests editor_page_look_test.cpp editor_page_edit_test.cpp editor_page_banner_test.cpp
     document_tabs_order_test.cpp document_tabs_opened_test.cpp document_tabs_reopen_test.cpp
-    document_tabs_save_test.cpp document_tabs_read_back_test.cpp format_commands_test.cpp document_tabs_spelling_test.cpp
+    document_tabs_save_test.cpp document_tabs_read_back_test.cpp document_tabs_recovery_test.cpp format_commands_test.cpp document_tabs_spelling_test.cpp
     editor_page_history_test.cpp kept_by_gtk_test.cpp text_counts_test.cpp word_completion_test.cpp status_bar_test.cpp)
 target_link_libraries(vermilion_page_look_tests PRIVATE
     GTest::gtest_main
@@ -834,3 +834,14 @@ target_link_libraries(vermilion_file_drop_tests PRIVATE
     vermilion_warnings
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_file_drop_tests)
+
+# The whole main window, with folders of its own.
+add_executable(vermilion_main_window_tests main_window_test.cpp)
+target_link_libraries(vermilion_main_window_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_gtkx
+    vermilion_resources
+    vermilion_warnings)
+gtest_discover_tests(vermilion_main_window_tests)

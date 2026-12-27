@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// CodeView's keys, and a colour that is dropped on the text.
+// CodeView's keys.
 
 #include "ui/code_view_keys.h"
 
@@ -289,43 +289,6 @@ void CodeView::add_keys() {
             }
         });
     gtk_widget_add_controller(GTK_WIDGET(view_), keys);
-}
-
-// A colour from another program goes in as it is written in a style sheet.
-void CodeView::add_colour_drop() {
-    GtkDropTarget* target = gtk_drop_target_new(GDK_TYPE_RGBA, GDK_ACTION_COPY);
-    gtk_drop_target_set_preload(target, TRUE);
-    using Drop = gboolean (*)(GtkDropTarget*, const GValue*, double, double, gpointer);
-    const Drop drop = [](GtkDropTarget*, const GValue* value, double x, double y,
-                         gpointer data) -> gboolean {
-        auto* view = static_cast<GtkTextView*>(data);
-        const auto* colour = static_cast<const GdkRGBA*>(g_value_get_boxed(value));
-        if (colour == nullptr || gtk_text_view_get_editable(view) == FALSE) {
-            return FALSE;
-        }
-        std::string text;
-        if (colour->alpha == 1.0F) {
-            const auto part = [](float share) { return static_cast<int>(share * 255.0F + 0.5F); };
-            std::array<char, 8> hex{};
-            std::snprintf(hex.data(), hex.size(), "#%02X%02X%02X", part(colour->red),
-                          part(colour->green), part(colour->blue));
-            text = hex.data();
-        } else {
-            text = gtkx::take_string(gdk_rgba_to_string(colour));
-        }
-        int left = 0;
-        int top = 0;
-        gtk_text_view_window_to_buffer_coords(view, GTK_TEXT_WINDOW_WIDGET, static_cast<int>(x),
-                                              static_cast<int>(y), &left, &top);
-        GtkTextIter at;
-        gtk_text_view_get_iter_at_location(view, &at, left, top);
-        GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-        gtk_text_buffer_insert(buffer, &at, text.c_str(), static_cast<int>(text.size()));
-        gtk_text_buffer_place_cursor(buffer, &at);
-        return TRUE;
-    };
-    g_signal_connect(target, "drop", G_CALLBACK(drop), view_);
-    gtk_widget_add_controller(GTK_WIDGET(view_), GTK_EVENT_CONTROLLER(target));
 }
 
 } // namespace vermilion::ui

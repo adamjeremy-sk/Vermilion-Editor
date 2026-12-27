@@ -19,6 +19,13 @@ void release_text(GtkTextBuffer* buffer);
 // keep a copy of the buffer for each time, some seven times as large as the text. For class_init.
 void copy_plain_text(GtkTextViewClass* klass);
 
+// Takes the page at `index` out of a notebook, with its label. GTK 4.14 forgets to give its
+// reference to the label back, which then stays with all that is in it: 21 KB for each closed tab.
+void remove_page(GtkNotebook* notebook, int index);
+
+// The same for the labels that a notebook has now, for when it goes itself with its pages in it.
+void free_labels_with(GtkNotebook* notebook);
+
 // Keeps what is selected in a text view while this object lives, and lets an entry select its own
 // text meanwhile. X11 has one primary selection, and GTK's text buffer drops what is selected in it
 // when another widget takes that over, as an entry does when it gets the keyboard. For the windows
@@ -44,6 +51,10 @@ private:
 // it is told once, as the selection is then. GTK tells it at every deletion and every place of the
 // cursor, and on X11 asks the server for the time each time: Shift+Tab on 24,000 selected lines
 // took ten seconds, and its Undo thirty. For every step of many edits; one may be inside another.
+// And for every edit that selects something else at its end: a text gives the primary selection up
+// when nothing is selected for a moment, and takes it again. When both fall into the same
+// millisecond, GTK takes the X server's word about the first for one about the second, and drops
+// what was just selected. Then it is selected once more (LB-82).
 class QuietSelection {
 public:
     explicit QuietSelection(GtkTextBuffer* buffer); // borrowed; it must outlive this object
