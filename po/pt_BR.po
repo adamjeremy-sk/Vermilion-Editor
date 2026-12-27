@@ -1862,6 +1862,28 @@ msgstr "O manual ainda está carregando."
 msgid "Type a line number, or line:column, for example 120:8."
 msgstr "Digite um número de linha, ou linha:coluna, por exemplo 120:8."
 
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "The language file “{file}” is not used. {reason}."
+msgstr "O arquivo de linguagem “{file}” não é usado. {reason}."
+
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "{count} more is not used either."
+msgid_plural "{count} more are not used either."
+msgstr[0] "{count} outro também não é usado."
+msgstr[1] "{count} outros também não são usados."
+
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "The colours of {language} are off: its patterns take too long."
+msgstr "As cores de {language} estão desativadas: seus padrões demoram demais."
+
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "There are no language files in {folder}."
+msgstr "Não há arquivos de linguagem em {folder}."
+
 #: src/ui/main_window_settings.cpp
 #, python-brace-format
 msgid "The language changes when {program} starts again."
@@ -2163,6 +2185,10 @@ msgstr "Destacar _parênteses correspondentes"
 #: src/ui/settings_page_editor.cpp
 msgid "S_uggest words while typing"
 msgstr "S_ugerir palavras ao digitar"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Personal language _files"
+msgstr "Arquivos de li_nguagem pessoais"
 
 #: src/ui/settings_page_editor.cpp
 msgid "T_ypewriter mode"
@@ -2537,14 +2563,9 @@ msgstr "UTF-8 com BOM"
 msgid "Convert to"
 msgstr "Converter para"
 
-#, python-brace-format
+#~ msgid "Nothing was replaced: the document was loaded again, and the selection went with the old text"
+#~ msgstr "Nada foi substituído: o documento foi carregado de novo, e a seleção se foi com o texto antigo"
 
 #, python-brace-format
-
-#, python-brace-format
-
-#, python-brace-format
-
-
-
-#, python-brace-format
+#~ msgid "The text holds a paragraph separator (U+2029), which cannot be saved. The file is as it was. To find the character, search for {pattern} with Regular expression ticked."
+#~ msgstr "O texto contém um separador de parágrafo (U+2029), que não pode ser salvo. O arquivo continua como estava. Para encontrar o caractere, procure por {pattern} com Expressão regular marcada."

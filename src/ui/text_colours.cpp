@@ -139,6 +139,7 @@ void TextColours::mark_wrong(const GtkTextIter& start, const GtkTextIter& end) {
 void TextColours::restart() {
     clear_tags();
     text_.reset();
+    told_stopped_ = false;
     edit_removed_ = 0;
     edit_added_ = 0;
     wanted_ = -1;
@@ -336,6 +337,8 @@ void TextColours::work() {
     }
     if (!text_->complete()) {
         schedule(false);
+    } else if (text_->highlighter().stopped() && !std::exchange(told_stopped_, true)) {
+        tell_stopped_language(language_->name);
     }
 }
 

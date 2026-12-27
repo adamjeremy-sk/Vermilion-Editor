@@ -4,7 +4,10 @@
 
 #pragma once
 
+#include <cstddef>
+#include <functional>
 #include <string>
+#include <vector>
 
 #include "core/language_list.h"
 
@@ -14,8 +17,25 @@ namespace vermilion::ui {
 // resources: once, however often it is called.
 void register_colour_resources();
 
-// Every language file that is compiled into the program (res/languages). Main loop only.
+// Every language file that is compiled into the program (res/languages), and those of
+// use_personal_languages(). Main loop only.
 LanguageList& languages();
+
+// What came of reading the folder for language files of one's own.
+struct PersonalLanguages {
+    std::size_t files = 0; // that are used
+    std::vector<LanguageRefusal> refused;
+};
+
+// With `on`, reads that folder (core/language_folder.h), again if it was read before; without,
+// forgets what was read there and never looks at it. The texts that are open keep their languages
+// until they are given one again.
+PersonalLanguages use_personal_languages(bool on);
+
+// Whom to tell that a language has stopped (LineHighlighter::stopped()), with its name: nobody
+// at first, and nobody for an empty function.
+void listen_for_stopped_language(std::function<void(const std::string& name)> listener);
+void tell_stopped_language(const std::string& name);
 
 // The language that colours the text of `file` (a path or a bare name), for the editor and the
 // Compare window alike: from its base name, as a whole-name pattern such as "CMakeLists.txt" wants

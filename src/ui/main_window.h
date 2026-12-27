@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "core/document_list.h"
+#include "core/language_list.h"
 #include "core/log.h"
 #include "core/open_arguments.h"
 #include "core/recent_files.h"
@@ -301,6 +302,11 @@ private:
     void start_zoom();
     void set_zoom(int percent);
     void update_quick_compare();
+    // The language files of one's own (main_window_languages.cpp), before the first page; Apply
+    // reads them again.
+    void start_languages();
+    void apply_languages(const EditorSettings& settings);
+    void show_refused_languages(const std::vector<LanguageRefusal>& refused);
     // Spell checking (main_window_spelling.cpp): the checker takes the options of Settings and the
     // tabs take the checker, before the first page; Apply gives it the new options; the state of
     // the Tools items follows the active document; the system's language names.
@@ -324,6 +330,7 @@ private:
     // while they are destroyed.
     TabHistory tab_history_;
     StatusBar status_;
+    std::string refused_languages_; // the message about them, or empty
     // The one search of the Find window (and, later, the Replace window). Before tabs_: the tabs
     // may call refresh(), which uses it, while they are destroyed, so it must outlive them.
     SearchController search_;

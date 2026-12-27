@@ -6,6 +6,7 @@ Vermilion follows the XDG base directory specification, so every file it writes 
 |---|---|
 | Settings | `~/.config/vermilion/settings.ini` |
 | Vermilion's word list for spell checking, which Add to Vermilion's Dictionary writes and any editor can change | `~/.config/vermilion/words.txt` |
+| Language files of your own, read only while Personal language files is on in Settings | `~/.config/vermilion/languages/` |
 | What Print chose last: the paper, the printer and the options | `~/.config/vermilion/print.ini` |
 | The personal word list of each language, which Enchant writes for Add to Personal Dictionary and other programs that use Enchant share | `~/.config/enchant/` |
 | The tabs of the last quit, the recent files, and the defaults that `--make-default` replaced | `~/.local/state/vermilion/state.ini` |

@@ -1829,6 +1829,27 @@ msgstr "Manual masih dimuat."
 msgid "Type a line number, or line:column, for example 120:8."
 msgstr "Ketik nomor baris, atau baris:kolom, misalnya 120:8."
 
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "The language file “{file}” is not used. {reason}."
+msgstr "Berkas bahasa “{file}” tidak dipakai. {reason}."
+
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "{count} more is not used either."
+msgid_plural "{count} more are not used either."
+msgstr[0] "{count} lainnya juga tidak dipakai."
+
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "The colours of {language} are off: its patterns take too long."
+msgstr "Warna {language} dimatikan: polanya terlalu lama diproses."
+
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "There are no language files in {folder}."
+msgstr "Tidak ada berkas bahasa di {folder}."
+
 #: src/ui/main_window_settings.cpp
 #, python-brace-format
 msgid "The language changes when {program} starts again."
@@ -2130,6 +2151,10 @@ msgstr "_Sorot tanda kurung berpasangan"
 #: src/ui/settings_page_editor.cpp
 msgid "S_uggest words while typing"
 msgstr "Sarankan kata saat men_getik"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Personal language _files"
+msgstr "Be_rkas bahasa pribadi"
 
 #: src/ui/settings_page_editor.cpp
 msgid "T_ypewriter mode"
@@ -2504,14 +2529,9 @@ msgstr "UTF-8 dengan BOM"
 msgid "Convert to"
 msgstr "Ubah ke"
 
-#, python-brace-format
+#~ msgid "Nothing was replaced: the document was loaded again, and the selection went with the old text"
+#~ msgstr "Tidak ada yang diganti: dokumen dimuat ulang, dan pilihan hilang bersama teks lama"
 
 #, python-brace-format
-
-#, python-brace-format
-
-#, python-brace-format
-
-
-
-#, python-brace-format
+#~ msgid "The text holds a paragraph separator (U+2029), which cannot be saved. The file is as it was. To find the character, search for {pattern} with Regular expression ticked."
+#~ msgstr "Teks berisi pemisah paragraf (U+2029), yang tidak dapat disimpan. Berkas tetap seperti semula. Untuk menemukan karakternya, cari {pattern} dengan Ekspresi reguler dicentang."

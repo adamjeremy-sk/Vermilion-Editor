@@ -4,6 +4,7 @@
 // the commands of its menus and keys are in main_window_commands.cpp.
 
 #include "ui/main_window.h"
+#include "ui/languages.h"
 
 #include <functional>
 #include <memory>
@@ -183,6 +184,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
     external_ = std::make_unique<ExternalChangeController>(list_, *external_host_,
                                                            std::make_unique<GlibTimer>());
     start_appearance(style, font_style);
+    start_languages();
     start_spelling();
     start_words();
     search_.set_on_found_later([this](const FindResult& result) { show_found(result); });
@@ -223,6 +225,7 @@ MainWindow::~MainWindow() {
     file_drop_.reset();
     clipboard_changed_.disconnect();
     tabs_.set_observer(nullptr);
+    listen_for_stopped_language({});
     // The Settings window first: its functions reach the look and the file.
     settings_window_.reset();
     // The look next: its controller waits for a timer and its host reaches the parts below.

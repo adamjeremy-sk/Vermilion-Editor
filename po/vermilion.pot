@@ -1845,6 +1845,28 @@ msgstr ""
 msgid "Type a line number, or line:column, for example 120:8."
 msgstr ""
 
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "The language file “{file}” is not used. {reason}."
+msgstr ""
+
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "{count} more is not used either."
+msgid_plural "{count} more are not used either."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "The colours of {language} are off: its patterns take too long."
+msgstr ""
+
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "There are no language files in {folder}."
+msgstr ""
+
 #: src/ui/main_window_settings.cpp
 #, python-brace-format
 msgid "The language changes when {program} starts again."
@@ -2145,6 +2167,10 @@ msgstr ""
 
 #: src/ui/settings_page_editor.cpp
 msgid "S_uggest words while typing"
+msgstr ""
+
+#: src/ui/settings_page_editor.cpp
+msgid "Personal language _files"
 msgstr ""
 
 #: src/ui/settings_page_editor.cpp

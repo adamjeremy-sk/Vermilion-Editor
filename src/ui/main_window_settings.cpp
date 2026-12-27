@@ -43,8 +43,12 @@ void MainWindow::open_settings() {
         };
         // The file first, then the look.
         host.apply = [this](const EditorSettings& chosen) {
-            const bool other_language = load_settings(settings_).language != chosen.language;
+            const EditorSettings before = load_settings(settings_);
+            const bool other_language = before.language != chosen.language;
             const Status saved = save_settings(chosen, settings_);
+            if (before.personal_languages || chosen.personal_languages) {
+                apply_languages(chosen);
+            }
             if (!saved.is_ok()) {
                 status_.show_message(settings_save_failed_message(saved.error().message), true);
             } else if (other_language) {
@@ -57,6 +61,13 @@ void MainWindow::open_settings() {
             apply_spelling(chosen);
             apply_words(chosen);
             update_state();
+        };
+        host.confirmed = [this] {
+            const EditorSettings now = load_settings(settings_);
+            if (now.personal_languages) {
+                apply_languages(now);
+                update_state(); // the status bar names the language
+            }
         };
         // The focus goes back to the text.
         host.closed = [this] { focus_active_view(); };

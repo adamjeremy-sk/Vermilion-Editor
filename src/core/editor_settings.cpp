@@ -81,6 +81,8 @@ EditorSettings load_settings(const SettingsFile& file) {
                                             settings::kTypewriterClickDefault);
     result.suggest_words = file.get_bool(settings::kEditorGroup, settings::kSuggestWords,
                                          settings::kSuggestWordsDefault);
+    result.personal_languages = file.get_bool(settings::kEditorGroup, settings::kPersonalLanguages,
+                                              settings::kPersonalLanguagesDefault);
     result.check_spelling = file.get_bool(settings::kEditorGroup, settings::kCheckSpelling,
                                           settings::kCheckSpellingDefault);
     result.spelling_language = file.get_string(settings::kEditorGroup, settings::kSpellingLanguage,
@@ -152,6 +154,10 @@ void store_settings(const EditorSettings& settings, SettingsFile& file) {
     }
     if (next.suggest_words != now.suggest_words) {
         file.set_bool(settings::kEditorGroup, settings::kSuggestWords, next.suggest_words);
+    }
+    if (next.personal_languages != now.personal_languages) {
+        file.set_bool(settings::kEditorGroup, settings::kPersonalLanguages,
+                      next.personal_languages);
     }
     if (next.check_spelling != now.check_spelling) {
         file.set_bool(settings::kEditorGroup, settings::kCheckSpelling, next.check_spelling);

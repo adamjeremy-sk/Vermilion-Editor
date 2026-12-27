@@ -6,9 +6,12 @@
 
 #include <gio/gio.h>
 
+#include <iterator>
 #include <memory>
 #include <string_view>
+#include <utility>
 
+#include "core/language_folder.h"
 #include "ui/gtkx/string.h"
 #include "vermilion_colours.h"
 
@@ -59,6 +62,44 @@ LanguageList& languages() {
     }();
     (void)filled;
     return list;
+}
+
+PersonalLanguages use_personal_languages(bool on) {
+    static bool used = false;
+    PersonalLanguages result;
+    if (!on && !std::exchange(used, false)) {
+        return result;
+    }
+    used = on;
+    LanguageFolder folder;
+    if (on) {
+        folder = read_language_folder(language_folder_path());
+    }
+    const std::size_t files = folder.files.size();
+    result.refused = std::move(folder.refused);
+    std::vector<LanguageRefusal> wrong = languages().set_personal(std::move(folder.files));
+    result.files = files - wrong.size();
+    std::move(wrong.begin(), wrong.end(), std::back_inserter(result.refused));
+    return result;
+}
+
+namespace {
+
+std::function<void(const std::string&)>& stopped_listener() {
+    static std::function<void(const std::string&)> listener;
+    return listener;
+}
+
+} // namespace
+
+void listen_for_stopped_language(std::function<void(const std::string& name)> listener) {
+    stopped_listener() = std::move(listener);
+}
+
+void tell_stopped_language(const std::string& name) {
+    if (stopped_listener()) {
+        stopped_listener()(name);
+    }
 }
 
 const LanguageInfo* language_of_file(const std::string& file) {

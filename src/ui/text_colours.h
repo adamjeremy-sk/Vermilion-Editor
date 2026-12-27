@@ -105,6 +105,7 @@ private:
     int looks_line_ = -1; // which is this one
     guint source_ = 0;
     bool source_soon_ = false;
+    bool told_stopped_ = false; // tell_stopped_language(), once for each language
     std::function<void()> language_changed_;
     std::function<void(int, int)> lines_reread_;
     gtkx::SignalConnection inserted_;

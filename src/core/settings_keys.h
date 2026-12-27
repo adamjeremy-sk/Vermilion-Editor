@@ -88,6 +88,11 @@ inline constexpr bool kSpellingPersonalWordsDefault = true;
 inline constexpr const char* kSuggestWords = "suggest_words";
 inline constexpr bool kSuggestWordsDefault = false;
 
+// Language files of one's own are read (core/language_folder.h). Off, that folder is not even
+// looked for: each file in it is one more thing that a stranger may have written. Boolean.
+inline constexpr const char* kPersonalLanguages = "personal_language_files";
+inline constexpr bool kPersonalLanguagesDefault = false;
+
 // [files]
 inline constexpr const char* kFilesGroup = "files";
 
