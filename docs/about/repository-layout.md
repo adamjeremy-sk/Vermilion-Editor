@@ -4,7 +4,7 @@ Each top-level directory has one responsibility, and the code keeps a strict dep
 | Path | Holds |
 |---|---|
 | `src/core/` | Logic without GTK: documents, encodings, search, settings, crash recovery, the diff, the manual's parser, the default programs, and spell checking's word rules and word lists |
-| `src/flow/` | The order of things, without GTK: saving, closing and quitting with their questions, changes of a file on disk, crash recovery and its question at the start, the reading, watching and writing of files in the background |
+| `src/flow/` | The order of things, without GTK: opening, saving, closing and quitting with their questions, changes of a file on disk, crash recovery and its question at the start, the reading, watching and writing of files in the background |
 | `src/gtkx/` | A small helper layer over GLib's objects |
 | `src/ui/` | The editor base, the static library `vermilion_editor`: the windows, tabs, search windows, Settings, Help and Compare, and the spell checker over Enchant 2 |
 | `src/apps/vermilion/` | The program's thin `main()`, with its desktop entry, manual page, AppStream file and install rules |

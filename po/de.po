@@ -313,7 +313,8 @@ msgstr "{program} kennt {option} nicht."
 msgid "A native Linux text and code editor."
 msgstr "Ein nativer Text- und Quelltexteditor für Linux."
 
-#: src/core/encrypted_messages.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/core/encrypted_messages.cpp src/flow/file_opener.cpp
+#: src/ui/file_drop.cpp src/ui/open_dialog.cpp
 #, python-brace-format
 msgid "Could not open “{title}”"
 msgstr "„{title}“ konnte nicht geöffnet werden"
@@ -1526,6 +1527,22 @@ msgstr "Die Kodierung der Datei ist jetzt {encoding}."
 msgid "The text was changed meanwhile. Try again."
 msgstr "Der Text wurde inzwischen geändert. Versuchen Sie es noch einmal."
 
+#: src/flow/file_opener.cpp
+#, python-brace-format
+msgid "Could not open “{title}”."
+msgstr "„{title}“ konnte nicht geöffnet werden."
+
+#: src/flow/file_opener.cpp
+msgid "Open Anyway"
+msgstr "Trotzdem öffnen"
+
+#: src/flow/file_opener.cpp src/flow/recovery_prompt.cpp
+#: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
+#: src/flow/save_controller_undecided.cpp src/ui/check_question.cpp
+#: src/ui/close_dialog.cpp src/ui/format_commands.cpp
+msgid "Cancel"
+msgstr "Abbrechen"
+
 #: src/flow/recovery_controller.cpp
 msgid "Too large for recovery copies"
 msgstr "Zu groß für Wiederherstellungskopien"
@@ -1541,13 +1558,6 @@ msgstr "Wiederherstellungskopien funktionieren wieder."
 #: src/flow/recovery_prompt.cpp
 msgid "Delete"
 msgstr "Löschen"
-
-#: src/flow/recovery_prompt.cpp src/flow/save_controller.cpp
-#: src/flow/save_controller_quit.cpp src/flow/save_controller_undecided.cpp
-#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
-#: src/ui/format_commands.cpp
-msgid "Cancel"
-msgstr "Abbrechen"
 
 #: src/flow/recovery_prompt.cpp
 msgid "That recovery copy is gone: another window has recovered or deleted it."
@@ -1720,22 +1730,9 @@ msgid_plural "Could not open “{title}” and {count} more"
 msgstr[0] "„{title}“ und {count} weitere Datei konnten nicht geöffnet werden"
 msgstr[1] "„{title}“ und {count} weitere Dateien konnten nicht geöffnet werden"
 
-#: src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/ui/file_drop.cpp src/ui/open_dialog.cpp
 msgid "Only files on this computer can be opened."
 msgstr "Nur Dateien auf diesem Rechner können geöffnet werden."
-
-#: src/ui/file_opener.cpp
-msgid "Open"
-msgstr "Öffnen"
-
-#: src/ui/file_opener.cpp
-#, python-brace-format
-msgid "Could not open “{title}”."
-msgstr "„{title}“ konnte nicht geöffnet werden."
-
-#: src/ui/file_opener.cpp
-msgid "Open Anyway"
-msgstr "Trotzdem öffnen"
 
 #: src/ui/find_window.cpp src/ui/replace_window.cpp
 msgid "_Find what:"
@@ -1946,6 +1943,10 @@ msgstr "Dateien"
 #, python-brace-format
 msgid "Zoom: {percent}%"
 msgstr "Vergrößerung: {percent} %"
+
+#: src/ui/open_dialog.cpp
+msgid "Open"
+msgstr "Öffnen"
 
 #: src/ui/print_job.cpp
 msgid "Text"

@@ -305,7 +305,8 @@ msgstr "{program} tidak memiliki {option}."
 msgid "A native Linux text and code editor."
 msgstr "Editor teks dan kode asli untuk Linux."
 
-#: src/core/encrypted_messages.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/core/encrypted_messages.cpp src/flow/file_opener.cpp
+#: src/ui/file_drop.cpp src/ui/open_dialog.cpp
 #, python-brace-format
 msgid "Could not open “{title}”"
 msgstr "Tidak dapat membuka “{title}”"
@@ -1495,6 +1496,22 @@ msgstr "Enkode berkas berubah menjadi {encoding}."
 msgid "The text was changed meanwhile. Try again."
 msgstr "Teks berubah sementara itu. Coba lagi."
 
+#: src/flow/file_opener.cpp
+#, python-brace-format
+msgid "Could not open “{title}”."
+msgstr "Tidak dapat membuka “{title}”."
+
+#: src/flow/file_opener.cpp
+msgid "Open Anyway"
+msgstr "Tetap Buka"
+
+#: src/flow/file_opener.cpp src/flow/recovery_prompt.cpp
+#: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
+#: src/flow/save_controller_undecided.cpp src/ui/check_question.cpp
+#: src/ui/close_dialog.cpp src/ui/format_commands.cpp
+msgid "Cancel"
+msgstr "Batal"
+
 #: src/flow/recovery_controller.cpp
 msgid "Too large for recovery copies"
 msgstr "Terlalu besar untuk salinan pemulihan"
@@ -1510,13 +1527,6 @@ msgstr "Salinan pemulihan berfungsi lagi."
 #: src/flow/recovery_prompt.cpp
 msgid "Delete"
 msgstr "Hapus"
-
-#: src/flow/recovery_prompt.cpp src/flow/save_controller.cpp
-#: src/flow/save_controller_quit.cpp src/flow/save_controller_undecided.cpp
-#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
-#: src/ui/format_commands.cpp
-msgid "Cancel"
-msgstr "Batal"
 
 #: src/flow/recovery_prompt.cpp
 msgid "That recovery copy is gone: another window has recovered or deleted it."
@@ -1688,22 +1698,9 @@ msgid "Could not open “{title}” and {count} more"
 msgid_plural "Could not open “{title}” and {count} more"
 msgstr[0] "Tidak dapat membuka “{title}” dan {count} lainnya"
 
-#: src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/ui/file_drop.cpp src/ui/open_dialog.cpp
 msgid "Only files on this computer can be opened."
 msgstr "Hanya berkas di komputer ini yang dapat dibuka."
-
-#: src/ui/file_opener.cpp
-msgid "Open"
-msgstr "Buka"
-
-#: src/ui/file_opener.cpp
-#, python-brace-format
-msgid "Could not open “{title}”."
-msgstr "Tidak dapat membuka “{title}”."
-
-#: src/ui/file_opener.cpp
-msgid "Open Anyway"
-msgstr "Tetap Buka"
 
 #: src/ui/find_window.cpp src/ui/replace_window.cpp
 msgid "_Find what:"
@@ -1912,6 +1909,10 @@ msgstr "Berkas"
 #, python-brace-format
 msgid "Zoom: {percent}%"
 msgstr "Zum: {percent}%"
+
+#: src/ui/open_dialog.cpp
+msgid "Open"
+msgstr "Buka"
 
 #: src/ui/print_job.cpp
 msgid "Text"

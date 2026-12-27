@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// File > Open: the file dialog, the check of the file's bytes, and the question before opening.
+// Opening files: the look at each path, the check of its bytes, and the question before opening.
 
 #pragma once
-
-#include <gtk/gtk.h>
 
 #include <cstdint>
 #include <functional>
@@ -22,10 +20,8 @@
 #include "flow/background_task.h"
 #include "flow/file_probe.h"
 #include "flow/glib_timer.h"
-#include "gtkx/async_guard.h"
-#include "gtkx/object_ptr.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 class FileOpener {
 public:
@@ -52,15 +48,10 @@ public:
         std::function<bool(const std::string&)> is_open = {};
     };
 
-    // parent is borrowed; it must outlive this object.
-    FileOpener(GtkWindow* parent, Callbacks callbacks);
-    ~FileOpener();
+    explicit FileOpener(Callbacks callbacks);
 
     FileOpener(const FileOpener&) = delete;
     FileOpener& operator=(const FileOpener&) = delete;
-
-    // Shows the file dialog, then opens the chosen file.
-    void choose();
 
     // Looks at the paths of `batch` (absolute) all together and opens the files, in this order and
     // one after the other. A path whose look does not answer (a network share that is down, a disk
@@ -97,12 +88,11 @@ public:
     void set_large_file_limit(std::uint64_t limit_mb) { large_file_limit_ = limit_mb; }
 
     // How a question is put: its message, its detail, its buttons (the last is Cancel) and what to
-    // do with the index of the chosen button. Without one, a dialog over the parent asks
-    // (ask in ui/close_dialog.h).
+    // do with the index of the chosen button.
     using Asker = std::function<void(const std::string&, const std::string&,
                                      const std::vector<std::string>&, std::function<void(int)>)>;
 
-    // For the tests: every question goes to `asker` instead of a dialog.
+    // Who puts the questions: the window. Without one, every answer is Cancel.
     void set_asker(Asker asker) { asker_ = std::move(asker); }
 
     // How a path is looked at, on a worker thread: look_at_path unless a test sets another.
@@ -145,7 +135,6 @@ public:
     void set_waits(unsigned order_ms, unsigned silent_ms, unsigned check_ms = kCheckWaitMs);
 
 private:
-    static void on_chosen(GObject* source, GAsyncResult* result, gpointer ticket);
     // The check of the file with this ticket has ended: it goes on if the file is still the one
     // whose turn it is, or takes a turn again when it was set aside.
     void on_probed(std::uint64_t ticket, const FileProbe::Result& result);
@@ -169,14 +158,12 @@ private:
     bool on_looked(const std::string& path, const PathLook& look);
     // Starts the check of a file that may be opened.
     void begin_check(const std::string& path, const std::string& title);
-    // Puts a question with Open Anyway and Cancel through asker_, or a dialog over parent_.
+    // Puts a question with Open Anyway and Cancel through asker_.
     void put_question(const OpenQuestion& question, std::function<void(int)> on_answer);
     // The file that was started is done; goes on with the next.
     void file_done();
 
-    GtkWindow* parent_; // borrowed
     Callbacks callbacks_;
-    gtkx::ObjectPtr<GCancellable> cancellable_; // cancels an open file dialog
     OpenQueue queue_;
     std::optional<OpenTurn> turn_; // the file being opened, while the queue is busy
     bool idle_told_ = false;       // Callbacks::idle has run since the last file
@@ -200,11 +187,10 @@ private:
     std::int64_t check_us_ = 0;         // check_us()
     std::uint64_t long_line_limit_ = kDefaultLongLineLimit;
     std::uint64_t large_file_limit_ = static_cast<std::uint64_t>(settings::kLargeFileLimitDefault);
-    Asker asker_;                                         // set_asker(); empty: a dialog
+    Asker asker_;                                         // set_asker()
     Looker looker_ = look_at_path;                        // set_looker()
     std::function<void(const std::string&)> check_start_; // set_check_start()
     BackgroundScope looks_; // the looks on their way; no answer after this object
-    gtkx::AsyncGuard<FileOpener> guard_{this}; // last member: it goes first
 };
 
-} // namespace vermilion::ui
+} // namespace vermilion

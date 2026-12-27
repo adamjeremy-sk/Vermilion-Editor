@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Runs the open dialog, checks the chosen file with a FileProbe and asks before odd files open.
+// Looks at the paths, checks each file with a FileProbe and asks before odd files open.
 
-#include "ui/file_opener.h"
+#include "flow/file_opener.h"
 
 #include <cstdint>
 #include <functional>
@@ -18,52 +18,10 @@
 #include "core/recent_files.h"
 #include "core/shown_name.h"
 #include "core/translate.h"
-#include "gtkx/string.h"
-#include "ui/close_dialog.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
-// Full reference from _new (not floating).
-FileOpener::FileOpener(GtkWindow* parent, Callbacks callbacks)
-    : parent_(parent), callbacks_(std::move(callbacks)),
-      cancellable_(gtkx::ObjectPtr<GCancellable>::adopt(g_cancellable_new())) {}
-
-FileOpener::~FileOpener() {
-    g_cancellable_cancel(cancellable_.get());
-}
-
-// Full reference from _new (not floating); open() keeps its own while the dialog is shown.
-void FileOpener::choose() {
-    auto dialog = gtkx::ObjectPtr<GtkFileDialog>::adopt(gtk_file_dialog_new());
-    gtk_file_dialog_set_title(dialog.get(), tr("Open"));
-    gtk_file_dialog_set_modal(dialog.get(), TRUE);
-    // The dialog starts in the home folder, not in "Recent". g_get_home_dir() is borrowed.
-    auto home = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(g_get_home_dir()));
-    gtk_file_dialog_set_initial_folder(dialog.get(), home.get());
-    gtk_file_dialog_open(dialog.get(), parent_, cancellable_.get(), &FileOpener::on_chosen,
-                         guard_.ticket());
-}
-
-// A dismissed dialog (Cancel, Escape) is not an error. A location without a local path (a
-// remote location) cannot be opened yet.
-void FileOpener::on_chosen(GObject* source, GAsyncResult* result, gpointer ticket) {
-    GError* raw = nullptr;
-    auto file = gtkx::ObjectPtr<GFile>::adopt(
-        gtk_file_dialog_open_finish(GTK_FILE_DIALOG(source), result, &raw));
-    std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
-    FileOpener* self = gtkx::AsyncGuard<FileOpener>::take(ticket);
-    if (self == nullptr || !file) {
-        return;
-    }
-    std::string path = gtkx::take_string(g_file_get_path(file.get()));
-    if (path.empty()) {
-        std::string name = shown_name(gtkx::take_string(g_file_get_parse_name(file.get())));
-        self->callbacks_.error(fill(tr("Could not open “{title}”"), {{"title", name}}),
-                               tr("Only files on this computer can be opened."));
-        return;
-    }
-    self->open_path(path);
-}
+FileOpener::FileOpener(Callbacks callbacks) : callbacks_(std::move(callbacks)) {}
 
 void FileOpener::open_batch(OpenBatch batch) {
     queue_.push(std::move(batch));
@@ -294,11 +252,11 @@ void FileOpener::on_probed(std::uint64_t ticket, const FileProbe::Result& result
 
 void FileOpener::put_question(const OpenQuestion& question, std::function<void(int)> on_answer) {
     const std::vector<std::string> buttons{tr("Open Anyway"), tr("Cancel")};
-    if (asker_) {
-        asker_(question.message, question.detail, buttons, std::move(on_answer));
+    if (!asker_) {
+        on_answer(static_cast<int>(buttons.size()) - 1);
         return;
     }
-    ask(parent_, question.message, question.detail, buttons, std::move(on_answer));
+    asker_(question.message, question.detail, buttons, std::move(on_answer));
 }
 
 void FileOpener::file_done() {
@@ -335,4 +293,4 @@ void FileOpener::on_checked(const FileProbe::Result& checked) {
     });
 }
 
-} // namespace vermilion::ui
+} // namespace vermilion

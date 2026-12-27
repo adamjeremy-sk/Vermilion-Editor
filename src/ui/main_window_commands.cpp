@@ -25,7 +25,7 @@ void MainWindow::new_file() {
 }
 
 void MainWindow::open_file() {
-    opener_.choose();
+    open_dialog_.show();
 }
 
 void MainWindow::save() {

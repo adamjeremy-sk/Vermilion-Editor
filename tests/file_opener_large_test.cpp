@@ -18,15 +18,15 @@
 
 #include "core/open_messages.h"
 #include "core/text_scan.h"
-#include "ui/file_opener.h"
+#include "flow/file_opener.h"
 
 namespace {
 
 namespace fs = std::filesystem;
+using vermilion::FileOpener;
 using vermilion::OpenQuestion;
 using vermilion::OpenWarning;
 using vermilion::ScanResult;
-using vermilion::ui::FileOpener;
 
 constexpr std::size_t kMegabyte = 1048576;
 
@@ -64,14 +64,14 @@ protected:
             g_dir_make_tmp("vermilion-opener-large-XXXXXX", nullptr), &g_free);
         ASSERT_NE(folder, nullptr);
         root_ = folder.get();
-        opener_ = std::make_unique<FileOpener>(
-            nullptr, FileOpener::Callbacks{
-                         [this](const std::string& message) { messages_.push_back(message); },
-                         [this](const std::string&, const std::string&) { ++errors_; },
-                         [](const std::string&) { return false; },
-                         [this](const std::string&, const std::string& title, const ScanResult&,
-                                bool) { opened_.push_back(title); },
-                         [this] { ++idle_; }});
+        opener_ = std::make_unique<FileOpener>(FileOpener::Callbacks{
+            [this](const std::string& message) { messages_.push_back(message); },
+            [this](const std::string&, const std::string&) { ++errors_; },
+            [](const std::string&) { return false; },
+            [this](const std::string&, const std::string& title, const ScanResult&, bool) {
+                opened_.push_back(title);
+            },
+            [this] { ++idle_; }});
         opener_->set_asker([this](const std::string& message, const std::string& detail,
                                   const std::vector<std::string>& buttons,
                                   std::function<void(int)> answer) {
@@ -134,6 +134,15 @@ protected:
     int errors_ = 0;
     int idle_ = 0;
 };
+
+// Nobody is there to ask, so nothing is opened unasked, and the files behind it still open.
+TEST_F(FileOpenerQuestionTest, WithoutAnyoneToAskTheAnswerIsCancel) {
+    opener_->set_asker({});
+    opener_->open_paths({write_binary("odd.bin", 8192), write_text("plain.txt", 100)});
+    ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    EXPECT_EQ(opened_, std::vector<std::string>{"plain.txt"});
+    EXPECT_EQ(errors_, 0);
+}
 
 TEST_F(FileOpenerQuestionTest, AFileOverTheLimitIsAskedAboutBeforeItsCheck) {
     opener_->set_large_file_limit(1);

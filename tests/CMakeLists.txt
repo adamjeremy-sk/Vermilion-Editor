@@ -416,14 +416,12 @@ target_link_libraries(vermilion_start_report_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_start_report_tests)
 
-# FileOpener's check time on a real main loop and real files; no window and no display (GTK4
-# is linked for the GIO headers only; no widget is created).
+# FileOpener on a real main loop and real files, no window and no display.
 add_executable(vermilion_file_opener_tests file_opener_test.cpp file_opener_large_test.cpp)
 target_link_libraries(vermilion_file_opener_tests PRIVATE
     GTest::gtest_main
-    vermilion_editor
-    vermilion_warnings
-    PkgConfig::GTK4)
+    vermilion_flow
+    vermilion_warnings)
 gtest_discover_tests(vermilion_file_opener_tests)
 
 # GTK's recent entry taken out, and nothing written about a file inside an encrypted project, on a

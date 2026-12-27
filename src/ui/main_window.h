@@ -23,6 +23,7 @@
 #include "core/tab_history.h"
 #include "core/text_scan.h"
 #include "flow/external_change_controller.h"
+#include "flow/file_opener.h"
 #include "flow/glib_timer.h"
 #include "flow/recovery_controller.h"
 #include "flow/recovery_prompt.h"
@@ -34,13 +35,13 @@
 #include "ui/diff_launcher.h"
 #include "ui/document_tabs.h"
 #include "ui/file_drop.h"
-#include "ui/file_opener.h"
 #include "ui/find_window.h"
 #include "ui/format_commands.h"
 #include "ui/goto_line_window.h"
 #include "ui/help_window.h"
 #include "ui/manual_library.h"
 #include "ui/menu_focus.h"
+#include "ui/open_dialog.h"
 #include "ui/open_report.h"
 #include "ui/print_controller.h"
 #include "ui/recent_menu.h"
@@ -342,6 +343,7 @@ private:
     SpellChecker spell_{word_list_path(), language_names()};
     DocumentTabs tabs_;      // after list_ and status_, which it uses
     FileOpener opener_;      // after tabs_ and status_, which it uses
+    OpenDialog open_dialog_; // after opener_, which gets its files
     TabsSaveHost save_host_; // after tabs_, which it uses
     SaveController saves_;   // after its host; DocumentTabs reports saves to it
     FormatCommands formats_; // after tabs_

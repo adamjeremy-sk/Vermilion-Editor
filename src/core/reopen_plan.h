@@ -21,7 +21,7 @@ inline constexpr std::size_t kReopenLimit = 50;
 
 struct ReopenPlan {
     // The files to open, in tab order, each path once. The opener looks at each of them
-    // (ui/file_opener.h); one that cannot be opened leaves through not_reopened().
+    // (flow/file_opener.h); one that cannot be opened leaves through not_reopened().
     std::vector<std::string> paths;
     // One text per skipped file, in the order they were skipped.
     std::vector<std::string> messages;

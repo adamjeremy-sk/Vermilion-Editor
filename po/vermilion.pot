@@ -298,7 +298,8 @@ msgstr ""
 msgid "A native Linux text and code editor."
 msgstr ""
 
-#: src/core/encrypted_messages.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/core/encrypted_messages.cpp src/flow/file_opener.cpp
+#: src/ui/file_drop.cpp src/ui/open_dialog.cpp
 #, python-brace-format
 msgid "Could not open “{title}”"
 msgstr ""
@@ -1509,6 +1510,22 @@ msgstr ""
 msgid "The text was changed meanwhile. Try again."
 msgstr ""
 
+#: src/flow/file_opener.cpp
+#, python-brace-format
+msgid "Could not open “{title}”."
+msgstr ""
+
+#: src/flow/file_opener.cpp
+msgid "Open Anyway"
+msgstr ""
+
+#: src/flow/file_opener.cpp src/flow/recovery_prompt.cpp
+#: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
+#: src/flow/save_controller_undecided.cpp src/ui/check_question.cpp
+#: src/ui/close_dialog.cpp src/ui/format_commands.cpp
+msgid "Cancel"
+msgstr ""
+
 #: src/flow/recovery_controller.cpp
 msgid "Too large for recovery copies"
 msgstr ""
@@ -1523,13 +1540,6 @@ msgstr ""
 
 #: src/flow/recovery_prompt.cpp
 msgid "Delete"
-msgstr ""
-
-#: src/flow/recovery_prompt.cpp src/flow/save_controller.cpp
-#: src/flow/save_controller_quit.cpp src/flow/save_controller_undecided.cpp
-#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
-#: src/ui/format_commands.cpp
-msgid "Cancel"
 msgstr ""
 
 #: src/flow/recovery_prompt.cpp
@@ -1703,21 +1713,8 @@ msgid_plural "Could not open “{title}” and {count} more"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/ui/file_drop.cpp src/ui/open_dialog.cpp
 msgid "Only files on this computer can be opened."
-msgstr ""
-
-#: src/ui/file_opener.cpp
-msgid "Open"
-msgstr ""
-
-#: src/ui/file_opener.cpp
-#, python-brace-format
-msgid "Could not open “{title}”."
-msgstr ""
-
-#: src/ui/file_opener.cpp
-msgid "Open Anyway"
 msgstr ""
 
 #: src/ui/find_window.cpp src/ui/replace_window.cpp
@@ -1928,6 +1925,10 @@ msgstr ""
 #: src/ui/main_window_zoom.cpp
 #, python-brace-format
 msgid "Zoom: {percent}%"
+msgstr ""
+
+#: src/ui/open_dialog.cpp
+msgid "Open"
 msgstr ""
 
 #: src/ui/print_job.cpp
