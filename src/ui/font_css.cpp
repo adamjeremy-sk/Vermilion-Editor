@@ -39,8 +39,12 @@ std::string quoted(const std::string& name) {
 std::string family_value(const std::string& list) {
     std::string result;
     bool has_monospace = false;
+    // GTK 4 ends the program at a list of more than 128 names, and nobody has as many fonts to
+    // fall back to.
+    constexpr int kMostNames = 100;
+    int names = 0;
     std::string::size_type start = 0;
-    while (start < list.size()) {
+    while (start < list.size() && names < kMostNames) {
         const std::string::size_type comma = list.find(',', start);
         const std::string part =
             comma == std::string::npos ? list.substr(start) : list.substr(start, comma - start);
@@ -48,6 +52,7 @@ std::string family_value(const std::string& list) {
             if (!result.empty()) {
                 result += ", ";
             }
+            ++names;
             result += quoted(part);
             if (g_ascii_strcasecmp(part.c_str(), "monospace") == 0) {
                 has_monospace = true;

@@ -24,7 +24,10 @@ namespace {
 
 namespace fs = std::filesystem;
 
+using vermilion::FileMark;
+using vermilion::Result;
 using vermilion::rewrite_file;
+using vermilion::rewrite_file_as_seen;
 using vermilion::Status;
 
 // Sets the umask for one test and puts the old one back.
@@ -297,4 +300,62 @@ TEST_F(RewriteFile, AMissingFolderIsAnError) {
     ASSERT_FALSE(written);
     EXPECT_FALSE(written.error().message.empty());
     EXPECT_TRUE(names(root_).empty());
+}
+
+TEST_F(RewriteFile, AFileThatStandsAsSeenIsWritten) {
+    const UmaskFor umask_for(022);
+    const std::string path = at("shared.list");
+    put(path, "old\n", 0664);
+    const Result<bool> written = rewrite_file_as_seen(path, "new\n", FileMark::of(path));
+    ASSERT_TRUE(written) << written.error().message;
+    EXPECT_TRUE(written.value());
+    EXPECT_EQ(text(path), "new\n");
+    EXPECT_EQ(mode_of(path), 0664);
+    EXPECT_EQ(names(root_), std::vector<std::string>{"shared.list"});
+}
+
+TEST_F(RewriteFile, AFileThatAnotherProgramHasWrittenSinceIsLeft) {
+    const std::string path = at("shared.list");
+    put(path, "old\n", 0644);
+    const FileMark seen = FileMark::of(path);
+    put(at("theirs"), "ours\n", 0644); // as long as the old text
+    fs::rename(at("theirs"), path);
+    const Result<bool> written = rewrite_file_as_seen(path, "new\n", seen);
+    ASSERT_TRUE(written) << written.error().message;
+    EXPECT_FALSE(written.value());
+    EXPECT_EQ(text(path), "ours\n");
+    EXPECT_EQ(names(root_), std::vector<std::string>{"shared.list"}) << "nothing stays beside it";
+}
+
+TEST_F(RewriteFile, AFileThatHasComeOrGoneSinceIsLeft) {
+    const std::string path = at("shared.list");
+    const FileMark none = FileMark::of(path);
+    put(path, "theirs\n", 0644);
+    const FileMark there = FileMark::of(path);
+    Result<bool> written = rewrite_file_as_seen(path, "new\n", none);
+    ASSERT_TRUE(written);
+    EXPECT_FALSE(written.value());
+    EXPECT_EQ(text(path), "theirs\n");
+    fs::remove(path);
+    written = rewrite_file_as_seen(path, "new\n", there);
+    ASSERT_TRUE(written);
+    EXPECT_FALSE(written.value());
+    EXPECT_FALSE(fs::exists(path));
+    written = rewrite_file_as_seen(path, "new\n", none);
+    ASSERT_TRUE(written);
+    EXPECT_TRUE(written.value());
+    EXPECT_EQ(text(path), "new\n");
+}
+
+TEST_F(RewriteFile, AWriteAsSeenGoesThroughALink) {
+    put(at("kept.list"), "old\n", 0600);
+    const std::string path = at("shared.list");
+    link("kept.list", path);
+    const FileMark seen = FileMark::of(path);
+    const Result<bool> written = rewrite_file_as_seen(path, "new\n", seen);
+    ASSERT_TRUE(written) << written.error().message;
+    EXPECT_TRUE(written.value());
+    EXPECT_TRUE(is_link(path));
+    EXPECT_EQ(text(at("kept.list")), "new\n");
+    EXPECT_EQ(mode_of(at("kept.list")), 0600);
 }

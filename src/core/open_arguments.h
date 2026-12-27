@@ -46,6 +46,16 @@ std::optional<std::string> same_file_among(const std::string& path,
 // look_at_path() with what the kernel shows at `kernel`, for the tests, which make a fake one.
 PathLook look_at_path_in(const std::string& path, const KernelView& kernel);
 
+// Whether an argument of the command line is an address ("file:///home/me/a.txt",
+// "https://..."), and not the name of a file: it begins with a scheme and "://", or with "file:/".
+// GIO takes every name that begins with letters and a colon for one ("re: mail.txt"). The disk is
+// not asked. A file below a folder named "a:" is reached as "./a://b".
+bool is_address(std::string_view argument);
+
+// The absolute path of a file named on the command line, seen from the folder `from`, itself
+// absolute; empty when `from` is empty and the name is not absolute.
+std::string path_of_argument(const std::string& name, const std::string& from);
+
 // A typed answer to the question about creating a missing file.
 enum class Answer { Yes, No, Ask };
 

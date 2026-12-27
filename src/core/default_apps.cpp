@@ -91,7 +91,17 @@ std::string user_mimeapps_path() {
     return std::string(path);
 }
 
-DefaultsOutcome make_default(const std::string& own_id, const char* group) {
+namespace {
+
+// Another program may write the list while this one works on it: then a try gives nothing, and
+// everything is done anew. The last try writes in any case.
+Result<bool> write_list(const std::string& path, const std::string& text, const FileMark& seen,
+                        bool last) {
+    return rewrite_file_as_seen(path, text, last ? FileMark::of(path) : seen);
+}
+
+std::optional<DefaultsOutcome> try_make_default(const std::string& own_id, const char* group,
+                                                bool last) {
     DefaultsOutcome outcome;
     if (find_app(own_id) == nullptr) {
         outcome.err = not_installed_message(own_id);
@@ -99,6 +109,7 @@ DefaultsOutcome make_default(const std::string& own_id, const char* group) {
         return outcome;
     }
     const std::string path = user_mimeapps_path();
+    const FileMark seen = FileMark::of(path);
     std::string error;
     const std::optional<std::string> text = read_text(path, error);
     if (!text.has_value()) {
@@ -114,8 +125,17 @@ DefaultsOutcome make_default(const std::string& own_id, const char* group) {
     }
     SettingsFile state(default_state_path());
     state.load();
-    const PreviousDefaults record = record_before_make_default(load_previous_defaults(state, group),
-                                                               read_default_choices(*text), own_id);
+    const PreviousDefaults earlier = load_previous_defaults(state, group);
+    const std::string earlier_associations =
+        state.get_string(group, kStatePreviousAssociations, std::string());
+    const PreviousDefaults record =
+        record_before_make_default(earlier, read_default_choices(*text), own_id);
+    // An earlier run has recorded what the person had said, and stands in the list itself now.
+    if (earlier.empty()) {
+        state.set_string(
+            group, kStatePreviousAssociations,
+            format_previous_associations(associations_before_make_default(*text, own_id)));
+    }
     store_previous_defaults(record, state, group);
     const Status saved = state.save();
     if (!saved) {
@@ -128,11 +148,18 @@ DefaultsOutcome make_default(const std::string& own_id, const char* group) {
     const int before = defaults_now(own_id);
     if (*edited != *text) {
         g_mkdir_with_parents(g_get_user_config_dir(), 0700);
-        const Status written = rewrite_file(path, *edited);
+        const Result<bool> written = write_list(path, *edited, seen, last);
         if (!written) {
             outcome.err = write_error(path, written.error().message).message + "\n";
             outcome.status = 1;
             return outcome;
+        }
+        if (!written.value()) {
+            // The record was of a list that is not there any more.
+            store_previous_defaults(earlier, state, group);
+            state.set_string(group, kStatePreviousAssociations, earlier_associations);
+            state.save();
+            return std::nullopt;
         }
     }
     // GIO is not asked again: it would still answer from the file as it read it.
@@ -142,9 +169,11 @@ DefaultsOutcome make_default(const std::string& own_id, const char* group) {
     return outcome;
 }
 
-DefaultsOutcome revert_default(const std::string& own_id, const char* group) {
+std::optional<DefaultsOutcome> try_revert_default(const std::string& own_id, const char* group,
+                                                  bool last) {
     DefaultsOutcome outcome;
     const std::string path = user_mimeapps_path();
+    const FileMark seen = FileMark::of(path);
     std::string error;
     const std::optional<std::string> text = read_text(path, error);
     if (!text.has_value()) {
@@ -160,13 +189,21 @@ DefaultsOutcome revert_default(const std::string& own_id, const char* group) {
                     [](const std::string& id) { return find_app(id) != nullptr; });
     // apply_revert refuses only a text that is not a key file, and such a text gives no choices,
     // so no steps: the text as it is.
-    const std::string edited = apply_revert(*text, steps, own_id).value_or(*text);
+    std::string edited = apply_revert(*text, steps, own_id).value_or(*text);
+    edited = restore_associations(edited,
+                                  parse_previous_associations(state.get_string(
+                                      group, kStatePreviousAssociations, std::string())),
+                                  steps, own_id)
+                 .value_or(edited);
     if (edited != *text) {
-        const Status written = rewrite_file(path, edited);
+        const Result<bool> written = write_list(path, edited, seen, last);
         if (!written) {
             outcome.err = write_error(path, written.error().message).message + "\n";
             outcome.status = 1;
             return outcome;
+        }
+        if (!written.value()) {
+            return std::nullopt;
         }
     }
     int put_back = 0;
@@ -181,6 +218,7 @@ DefaultsOutcome revert_default(const std::string& own_id, const char* group) {
     outcome.out = revert_default_report(put_back, removed);
     if (!record.empty()) {
         store_previous_defaults(PreviousDefaults{}, state, group);
+        state.set_string(group, kStatePreviousAssociations, std::string());
         const Status saved = state.save();
         if (!saved) {
             outcome.err = fill(tr("Could not empty the record of your earlier choices: {reason}"),
@@ -190,6 +228,24 @@ DefaultsOutcome revert_default(const std::string& own_id, const char* group) {
         }
     }
     return outcome;
+}
+
+} // namespace
+
+DefaultsOutcome make_default(const std::string& own_id, const char* group) {
+    std::optional<DefaultsOutcome> outcome;
+    for (int i = 1; !outcome; ++i) {
+        outcome = try_make_default(own_id, group, i >= kMostRewrites);
+    }
+    return *outcome;
+}
+
+DefaultsOutcome revert_default(const std::string& own_id, const char* group) {
+    std::optional<DefaultsOutcome> outcome;
+    for (int i = 1; !outcome; ++i) {
+        outcome = try_revert_default(own_id, group, i >= kMostRewrites);
+    }
+    return *outcome;
 }
 
 } // namespace vermilion

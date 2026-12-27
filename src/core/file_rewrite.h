@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
+#include <cstdint>
 #include <string>
 
 #include "core/result.h"
@@ -40,5 +41,31 @@ bool link_is_planted(const struct stat& link, const struct stat& folder, uid_t u
 // the file is anything but a regular file (a folder, a FIFO: nothing is written to it), or when
 // the write or the mode fails; a failed write leaves the old file as it was.
 Status rewrite_file(const std::string& path, const std::string& contents);
+
+// How the file at a path stood at one moment (a link followed): which file, how long, when changed.
+class FileMark {
+public:
+    // Taken before the file is read, so that a change during the reading counts as one after it.
+    static FileMark of(const std::string& path);
+
+    bool operator==(const FileMark& other) const;
+
+private:
+    bool exists_ = false;
+    std::uint64_t device_ = 0;
+    std::uint64_t inode_ = 0;
+    std::int64_t size_ = 0;
+    std::int64_t modified_ns_ = 0;
+    std::int64_t changed_ns_ = 0;
+};
+
+// The most times that a file which others write too is read, changed and written anew.
+inline constexpr int kMostRewrites = 20;
+
+// For a file that other programs write too, read before and changed here: rewrite_file(), but only
+// when the file still stands as `seen` in the moment before the new text takes its place. False:
+// another program has written it, nothing is changed here, and it is to be read again.
+Result<bool> rewrite_file_as_seen(const std::string& path, const std::string& contents,
+                                  const FileMark& seen);
 
 } // namespace vermilion

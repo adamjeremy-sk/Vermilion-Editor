@@ -220,7 +220,8 @@ TEST(RecordBeforeMakeDefault, ASecondRunKeepsTheEarlierRecordWhereTheEditorIsThe
     const PreviousDefaults record = vermilion::record_before_make_default(earlier, now, kOwn);
     EXPECT_EQ(entry_for(record, "text/plain").desktop_ids, "gedit.desktop");
     EXPECT_EQ(entry_for(record, "text/x-csrc").desktop_ids, "");
-    EXPECT_EQ(entry_for(record, "text/css").desktop_ids, "");
+    EXPECT_EQ(entry_for(record, "text/css").desktop_ids, kOwn)
+        << "the earlier run did not know the type, so this is the user's own doing";
 }
 
 TEST(RecordBeforeMakeDefault, ANewChoiceSinceTheEarlierRunReplacesItsRecord) {
@@ -230,15 +231,16 @@ TEST(RecordBeforeMakeDefault, ANewChoiceSinceTheEarlierRunReplacesItsRecord) {
     EXPECT_EQ(entry_for(record, "text/plain").desktop_ids, "mousepad.desktop");
 }
 
-TEST(RecordBeforeMakeDefault, TheEditorItselfIsNeverRecorded) {
-    const PreviousDefaults earlier = {{"text/plain", kOwn}};
+TEST(RecordBeforeMakeDefault, TheEditorIsRecordedWhereTheUserChoseIt) {
     const DefaultChoices now = {{"text/plain", {kOwn, "gedit.desktop"}}};
-    const PreviousDefaults record = vermilion::record_before_make_default(earlier, now, kOwn);
-    EXPECT_EQ(entry_for(record, "text/plain").desktop_ids, "gedit.desktop")
-        << "what stands behind it";
-    const PreviousDefaults alone =
+    const PreviousDefaults own = vermilion::record_before_make_default({}, now, kOwn);
+    EXPECT_EQ(entry_for(own, "text/plain").desktop_ids, std::string(kOwn) + ";gedit.desktop")
+        << "no run came before, so the list is the user's own doing";
+    const PreviousDefaults earlier = {{"text/plain", "mousepad.desktop"}};
+    const PreviousDefaults second =
         vermilion::record_before_make_default(earlier, {{"text/plain", {kOwn}}}, kOwn);
-    EXPECT_EQ(entry_for(alone, "text/plain").desktop_ids, "");
+    EXPECT_EQ(entry_for(second, "text/plain").desktop_ids, "mousepad.desktop")
+        << "a second run does not take the first one's doing for the user's";
 }
 
 TEST(RecordBeforeMakeDefault, ChoicesForOtherTypesAreLeftOut) {
@@ -285,12 +287,12 @@ TEST(PlanRevert, NoRecordedProgramGivesWayToTheSystemsDefault) {
     EXPECT_EQ(installed.asked, 0);
 }
 
-TEST(PlanRevert, ARecordThatNamesTheEditorIsNotPutBack) {
+TEST(PlanRevert, ARecordThatNamesTheEditorIsPutBack) {
     const PreviousDefaults record = {{"text/plain", kOwn}};
     const DefaultChoices now = {{"text/plain", {kOwn}}};
     Installed installed{{kOwn}};
     EXPECT_EQ(vermilion::plan_revert(record, now, kOwn, std::ref(installed)),
-              (std::vector<RevertStep>{removal("text/plain")}));
+              (std::vector<RevertStep>{put_back("text/plain", kOwn)}));
     EXPECT_EQ(installed.asked, 0);
 }
 

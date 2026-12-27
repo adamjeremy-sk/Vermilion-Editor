@@ -43,8 +43,13 @@ std::vector<ArgumentFile> argument_files(GApplicationCommandLine* cmdline) {
         g_application_command_line_get_arguments(cmdline, &argc), &g_strfreev);
     const LaunchArguments launch = split_launch_arguments(argc, argv.get());
     for (const std::string& name : launch.files) {
-        auto file = gtkx::ObjectPtr<GFile>::adopt(
-            g_application_command_line_create_file_for_arg(cmdline, name.c_str()));
+        if (!is_address(name)) {
+            const char* from = g_application_command_line_get_cwd(cmdline); // borrowed
+            arguments.push_back(
+                argument_file(name, path_of_argument(name, from != nullptr ? from : "")));
+            continue;
+        }
+        auto file = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_uri(name.c_str()));
         arguments.push_back(argument_file(name, gtkx::take_string(g_file_get_path(file.get()))));
     }
     return arguments;

@@ -62,9 +62,14 @@ bool runs_already(const std::string& application_id) {
 }
 
 std::vector<ArgumentFile> resolved(const std::vector<std::string>& names) {
+    const std::string from = gtkx::take_string(g_get_current_dir());
     std::vector<ArgumentFile> files;
     for (const std::string& name : names) {
-        auto file = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_commandline_arg(name.c_str()));
+        if (!is_address(name)) {
+            files.push_back(argument_file(name, path_of_argument(name, from)));
+            continue;
+        }
+        auto file = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_uri(name.c_str()));
         files.push_back(argument_file(name, gtkx::take_string(g_file_get_path(file.get()))));
     }
     return files;

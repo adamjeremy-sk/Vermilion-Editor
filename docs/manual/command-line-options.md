@@ -67,7 +67,8 @@ become the default, which is lower when a desktop-specific setting keeps a type 
 
 `vermilion --revert-default` restores the recorded programs, with the alternatives that you had listed after them, for
 the types that still open in Vermilion, wherever those programs are still installed, gives the remaining such types
-back to the system's default and empties the record, so that a later `--make-default` records your choices again. Both options change only your own choices, in
+back to the system's default and empties the record, so that a later `--make-default` records your choices again.
+Types for which you had chosen or refused Vermilion yourself before are left as you had them. Both options change only your own choices, in
 `~/.config/mimeapps.list`, and whenever they change something they end with "A file manager that is already open may
 need a restart to see the change.", because a file manager reads the default programs only once, when it starts.
 The settings of other programs, the comments, the permissions and, when the file is a link to a copy kept elsewhere,

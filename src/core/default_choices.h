@@ -65,6 +65,14 @@ std::optional<std::string> without_removed_association(const std::string& mimeap
 std::optional<std::string> with_association(const std::string& mimeapps_text, std::string_view type,
                                             std::string_view desktop_id);
 
+// The list of `type` in `group`, in order; empty without one, or for a text that is no key file.
+std::vector<std::string> listed(const std::string& mimeapps_text, const char* group,
+                                std::string_view type);
+
+// The text with this list for `type` in `group`. nullopt when the text is not a key file.
+std::optional<std::string> with_list(const std::string& mimeapps_text, const char* group,
+                                     std::string_view type, const std::vector<std::string>& ids);
+
 // The names of the user's desktop-specific mimeapps.list files, which GIO reads before
 // mimeapps.list in the same folder: "<desktop>-mimeapps.list" for each name in
 // `xdg_current_desktop` (the value of XDG_CURRENT_DESKTOP, names separated by ':'), in order and in

@@ -10,7 +10,9 @@
 // order or lifetime may be added. Checks, messages, printing, dialogs, files, processes and
 // anything only one program uses go into files of their own.
 
+#include <fcntl.h>
 #include <gtk/gtk.h>
+#include <unistd.h>
 
 #include <csignal>
 #include <functional>
@@ -90,6 +92,10 @@ vermilion::Theme start_theme() {
     return vermilion::resolve_theme(saved_settings().colour_mode, vermilion::SystemHints{});
 }
 
+// How long the program stays when its last window has gone. A launch asks whether it runs and then
+// hands its files over: one that has had the answer must still find it.
+constexpr guint kStayMs = 500;
+
 // The stylesheet, the editor font and the icon, once, before the program's first window (the
 // main window, or the diff window alone).
 void prepare_look(GtkApplication* app, AppState& state) {
@@ -97,6 +103,7 @@ void prepare_look(GtkApplication* app, AppState& state) {
         return;
     }
     state.prepared = true;
+    g_application_set_inactivity_timeout(G_APPLICATION(app), kStayMs);
     // Null when a stylesheet is missing (logged): the program then runs with the desktop's look.
     state.style = vermilion::ui::Style::install(start_theme());
     // Null without a display (logged): the text then keeps the system monospace font.
@@ -112,6 +119,36 @@ void follow_look_alone(AppState& state) {
         state.diff_look = std::make_unique<vermilion::ui::DiffAppearance>(
             state.style.get(), state.font_style.get(), *state.diff, saved_settings(), true);
     }
+}
+
+// Whoever starts the program may have closed its standard streams. The next files that it opens
+// would get their numbers: a warning went into the connection to the desktop, which hung up.
+void keep_standard_streams() {
+    for (int number = STDIN_FILENO; number <= STDERR_FILENO; ++number) {
+        if (fcntl(number, F_GETFD) == -1 && open("/dev/null", O_RDWR) != number) {
+            return; // the lowest free number is this one, so there is no /dev/null either
+        }
+    }
+}
+
+// Makes the program the one that runs, or finds the one that does. One that is just ending is still
+// known by its name, but answers no more: then it is tried again until that is gone.
+bool register_program(GtkApplication** app, const std::function<GtkApplication*()>& make) {
+    constexpr int kTries = 50;
+    constexpr gulong kPauseUs = 100000;
+    for (int i = 0; i < kTries; ++i) {
+        g_autoptr(GError) error = nullptr;
+        if (g_application_register(G_APPLICATION(*app), nullptr, &error) != FALSE) {
+            return true;
+        }
+        if (g_dbus_error_is_remote_error(error) == FALSE) {
+            return false; // g_application_run() says why
+        }
+        g_object_unref(*app);
+        g_usleep(kPauseUs);
+        *app = make();
+    }
+    return false;
 }
 
 // Brings the window forward; the first call creates it and starts it. `plain` is a start without
@@ -218,6 +255,7 @@ int on_command_line(GApplication* app, GApplicationCommandLine* cmdline, AppStat
 namespace vermilion::ui {
 
 int run_program(const ProgramInfo& info, int argc, char** argv) {
+    keep_standard_streams();
     // A write past the limit on a file's size (ulimit -f) then fails like one on a full disk, and
     // is told, instead of ending the program.
     std::signal(SIGXFSZ, SIG_IGN);
@@ -241,9 +279,12 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
     vermilion_manual_register_resource();
     AppState state;
     state.info = &info;
-    vermilion::gtkx::ObjectPtr<GtkApplication> app =
-        vermilion::gtkx::ObjectPtr<GtkApplication>::adopt(
-            gtk_application_new(info.application_id, G_APPLICATION_HANDLES_COMMAND_LINE));
+    const auto make = [&info] {
+        return gtk_application_new(info.application_id, G_APPLICATION_HANDLES_COMMAND_LINE);
+    };
+    GtkApplication* made = make();
+    register_program(&made, make);
+    const auto app = vermilion::gtkx::ObjectPtr<GtkApplication>::adopt(made);
     g_application_set_option_context_parameter_string(G_APPLICATION(app.get()), "[FILE...]");
     GtkApplication* application = app.get();
     state.diff = std::make_unique<vermilion::ui::DiffLauncher>(application);

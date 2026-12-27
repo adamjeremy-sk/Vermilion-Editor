@@ -155,6 +155,42 @@ std::optional<std::string> with_association(const std::string& mimeapps_text, st
     return std::string(data, length);
 }
 
+std::vector<std::string> listed(const std::string& mimeapps_text, const char* group,
+                                std::string_view type) {
+    std::vector<std::string> list;
+    KeyFile key_file = load_key_file(mimeapps_text, G_KEY_FILE_NONE);
+    if (!key_file) {
+        return list;
+    }
+    g_auto(GStrv) ids = g_key_file_get_string_list(key_file.get(), group, std::string(type).c_str(),
+                                                   nullptr, nullptr);
+    for (gsize i = 0; ids != nullptr && ids[i] != nullptr; ++i) {
+        if (ids[i][0] != '\0') {
+            list.emplace_back(ids[i]);
+        }
+    }
+    return list;
+}
+
+std::optional<std::string> with_list(const std::string& mimeapps_text, const char* group,
+                                     std::string_view type, const std::vector<std::string>& ids) {
+    KeyFile key_file =
+        load_key_file(mimeapps_text, static_cast<GKeyFileFlags>(G_KEY_FILE_KEEP_COMMENTS |
+                                                                G_KEY_FILE_KEEP_TRANSLATIONS));
+    if (!key_file) {
+        return std::nullopt;
+    }
+    std::vector<const char*> list;
+    for (const std::string& id : ids) {
+        list.push_back(id.c_str());
+    }
+    g_key_file_set_string_list(key_file.get(), group, std::string(type).c_str(), list.data(),
+                               list.size());
+    gsize length = 0;
+    g_autofree char* data = g_key_file_to_data(key_file.get(), &length, nullptr);
+    return std::string(data, length);
+}
+
 std::vector<std::string> desktop_mimeapps_names(std::string_view xdg_current_desktop) {
     std::vector<std::string> names;
     std::size_t start = 0;

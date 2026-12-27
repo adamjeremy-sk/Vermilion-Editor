@@ -4,10 +4,14 @@
 
 #include "core/file_rewrite.h"
 
+#include <fcntl.h>
 #include <glib.h>
+#include <glib/gstdio.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <cerrno>
+#include <cstdio>
 #include <filesystem>
 #include <system_error>
 #include <utility>
@@ -77,40 +81,113 @@ Result<std::string> link_target(const std::string& path) {
     }
 }
 
-Status rewrite_file(const std::string& path, const std::string& contents) {
-    std::error_code ec;
-    Result<std::string> found = link_target(path);
-    if (!found) {
-        return Status::err(found.error());
+namespace {
+
+// Writes the text into a file of its own beside `target`, and gives it the name when `seen` still
+// holds. The text is on the disk before that (G_FILE_SET_CONTENTS_CONSISTENT).
+Result<bool> replace_as_seen(const std::string& target, const std::string& contents, int mode,
+                             const FileMark& seen) {
+    std::string beside = target + ".XXXXXX";
+    const int made = g_mkstemp_full(beside.data(), O_RDWR | O_CLOEXEC, 0600);
+    if (made == -1) {
+        return Result<bool>::err(Error{g_strerror(errno)});
     }
-    const fs::path target = std::move(found).value();
-    const fs::file_status status = fs::symlink_status(target, ec);
-    const bool exists = status.type() != fs::file_type::not_found;
-    if (exists && ec) {
-        return Status::err(read_error(target.string(), ec.message()));
+    ::close(made);
+    g_autoptr(GError) failure = nullptr;
+    if (!g_file_set_contents_full(beside.c_str(), contents.data(),
+                                  static_cast<gssize>(contents.size()),
+                                  G_FILE_SET_CONTENTS_CONSISTENT, mode, &failure)) {
+        ::unlink(beside.c_str());
+        return Result<bool>::err(Error{failure->message});
     }
-    if (exists && !fs::is_regular_file(status)) {
-        return Status::err(
-            Error{fill(tr("{path} is not a regular file"), {{"path", target.string()}})});
+    const bool as_seen = FileMark::of(target) == seen;
+    if (as_seen && ::rename(beside.c_str(), target.c_str()) == 0) {
+        return Result<bool>::ok(true);
     }
-    const fs::perms kept = status.permissions() & fs::perms::all;
-    const int mode = exists ? static_cast<int>(kept) : 0666;
+    const int reason = errno;
+    ::unlink(beside.c_str());
+    return as_seen ? Result<bool>::err(Error{g_strerror(reason)}) : Result<bool>::ok(false);
+}
+
+Result<bool> replace_in_any_case(const std::string& target, const std::string& contents, int mode) {
     g_autoptr(GError) failure = nullptr;
     const GFileSetContentsFlags flags = static_cast<GFileSetContentsFlags>(
         G_FILE_SET_CONTENTS_CONSISTENT | G_FILE_SET_CONTENTS_ONLY_EXISTING);
     if (!g_file_set_contents_full(target.c_str(), contents.data(),
                                   static_cast<gssize>(contents.size()), flags, mode, &failure)) {
-        return Status::err(Error{failure->message});
+        return Result<bool>::err(Error{failure->message});
+    }
+    return Result<bool>::ok(true);
+}
+
+Result<bool> rewrite(const std::string& path, const std::string& contents, const FileMark* seen) {
+    std::error_code ec;
+    Result<std::string> found = link_target(path);
+    if (!found) {
+        return Result<bool>::err(found.error());
+    }
+    const fs::path target = std::move(found).value();
+    const fs::file_status status = fs::symlink_status(target, ec);
+    const bool exists = status.type() != fs::file_type::not_found;
+    if (exists && ec) {
+        return Result<bool>::err(read_error(target.string(), ec.message()));
+    }
+    if (exists && !fs::is_regular_file(status)) {
+        return Result<bool>::err(
+            Error{fill(tr("{path} is not a regular file"), {{"path", target.string()}})});
+    }
+    const fs::perms kept = status.permissions() & fs::perms::all;
+    const int mode = exists ? static_cast<int>(kept) : 0666;
+    Result<bool> replaced = seen != nullptr
+                                ? replace_as_seen(target.string(), contents, mode, *seen)
+                                : replace_in_any_case(target.string(), contents, mode);
+    if (!replaced || !replaced.value()) {
+        return replaced;
     }
     if (exists) {
         // The temporary file was made with `mode` less the umask, so the bits are set back.
         fs::permissions(target, kept, fs::perm_options::replace, ec);
         if (ec) {
-            return Status::err(Error{fill(tr("Could not keep the mode of {path}: {reason}"),
-                                          {{"path", target.string()}, {"reason", ec.message()}})});
+            return Result<bool>::err(
+                Error{fill(tr("Could not keep the mode of {path}: {reason}"),
+                           {{"path", target.string()}, {"reason", ec.message()}})});
         }
     }
-    return ok_status();
+    return Result<bool>::ok(true);
+}
+
+} // namespace
+
+Status rewrite_file(const std::string& path, const std::string& contents) {
+    const Result<bool> written = rewrite(path, contents, nullptr);
+    return written ? ok_status() : Status::err(written.error());
+}
+
+Result<bool> rewrite_file_as_seen(const std::string& path, const std::string& contents,
+                                  const FileMark& seen) {
+    return rewrite(path, contents, &seen);
+}
+
+FileMark FileMark::of(const std::string& path) {
+    constexpr std::int64_t kNsPerSecond = 1000000000;
+    struct stat now {};
+    FileMark mark;
+    if (::stat(path.c_str(), &now) != 0) {
+        return mark;
+    }
+    mark.exists_ = true;
+    mark.device_ = now.st_dev;
+    mark.inode_ = now.st_ino;
+    mark.size_ = now.st_size;
+    mark.modified_ns_ = now.st_mtim.tv_sec * kNsPerSecond + now.st_mtim.tv_nsec;
+    mark.changed_ns_ = now.st_ctim.tv_sec * kNsPerSecond + now.st_ctim.tv_nsec;
+    return mark;
+}
+
+bool FileMark::operator==(const FileMark& other) const {
+    return exists_ == other.exists_ && device_ == other.device_ && inode_ == other.inode_ &&
+           size_ == other.size_ && modified_ns_ == other.modified_ns_ &&
+           changed_ns_ == other.changed_ns_;
 }
 
 } // namespace vermilion
