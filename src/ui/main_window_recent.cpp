@@ -100,7 +100,9 @@ void MainWindow::open_recent(const std::string& uri) {
     }
     OpenBatch batch;
     batch.paths = {*path};
+    batch.chosen = true;
     batch.refused = [this](const std::string& gone, PathKind kind) { forget_recent(gone, kind); };
+    session_.chosen();
     opener_.open_batch(std::move(batch));
 }
 

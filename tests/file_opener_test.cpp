@@ -113,7 +113,7 @@ TEST_F(FileOpenerCheckTest, TheCheckOfAFileIsTimed) {
     make_opener(0);
     const std::string path = write_file("one.txt", 256 * 1024);
     const gint64 before = g_get_monotonic_time();
-    opener_->open_path(path);
+    opener_->open_paths({path});
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
     const gint64 after = g_get_monotonic_time();
     ASSERT_EQ(titles_, std::vector<std::string>{"one.txt"});
@@ -139,7 +139,7 @@ TEST_F(FileOpenerCheckTest, EachFileHasATimeOfItsOwn) {
 TEST_F(FileOpenerCheckTest, AFileThatIsAlreadyOpenIsNotChecked) {
     make_opener(0);
     const std::string path = write_file("one.txt", 1000);
-    opener_->open_path(path);
+    opener_->open_paths({path});
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
     const std::int64_t first = opener_->check_us();
     // An opener whose files are all open already: nothing is checked, and the time stays.
@@ -150,7 +150,7 @@ TEST_F(FileOpenerCheckTest, AFileThatIsAlreadyOpenIsNotChecked) {
                                                      const ScanResult&, bool) {},
                                                   [this] { ++idle_; }},
                             FileOpener::Asker());
-    open_already.open_path(path);
+    open_already.open_paths({path});
     ASSERT_TRUE(pump_until([this] { return idle_ == 2; }));
     EXPECT_EQ(open_already.check_us(), 0);
     EXPECT_EQ(opener_->check_us(), first);
@@ -200,7 +200,7 @@ TEST_F(FileOpenerCheckTest, AShareThatDoesNotAnswerHoldsUpNeitherTheOthersNorThe
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
     EXPECT_TRUE(opener_->waiting());
     // Another file asked for meanwhile opens at once.
-    opener_->open_path(write_file("third.txt", 100));
+    opener_->open_paths({write_file("third.txt", 100)});
     ASSERT_TRUE(pump_until([this] { return idle_ == 2; }));
     share->answer = true;
     ASSERT_TRUE(pump_until([this] { return idle_ == 3; }));
@@ -265,7 +265,7 @@ TEST_F(FileOpenerCheckTest, AFileWithATabIsNotLookedAt) {
     callbacks.is_open = [](const std::string&) { return true; };
     opener_ = std::make_unique<FileOpener>(callbacks, FileOpener::Asker());
     opener_->set_looker(dead_looker(share));
-    opener_->open_path("/dead/one.txt");
+    opener_->open_paths({"/dead/one.txt"});
     EXPECT_EQ(idle_, 1);
     EXPECT_EQ(selected, 1);
     EXPECT_EQ(share->looks, 0);
@@ -307,8 +307,8 @@ TEST_F(FileOpenerCheckTest, ACheckThatHangsIsSetAside) {
     ASSERT_TRUE(pump_until([this] { return !messages_.empty(); }));
     EXPECT_EQ(messages_, std::vector<std::string>{vermilion::waiting_message({dead})});
     // The same file again waits for the same check.
-    opener_->open_path(dead);
-    opener_->open_path(write_file("third.txt", 100));
+    opener_->open_paths({dead});
+    opener_->open_paths({write_file("third.txt", 100)});
     ASSERT_TRUE(pump_until([this] { return titles_.size() == 2; }));
     answer = true;
     ASSERT_TRUE(pump_until([this] { return !opener_->waiting(); }));
@@ -329,7 +329,7 @@ TEST_F(FileOpenerCheckTest, ACheckThatHangsAloneIsToldOfAndComesLate) {
     });
     opener_->set_waits(5, 100, 5);
     const std::string dead = write_file("dead.txt", 100);
-    opener_->open_path(dead);
+    opener_->open_paths({dead});
     ASSERT_TRUE(pump_until([this] { return idle_ == 1 && !messages_.empty(); }));
     EXPECT_EQ(messages_, std::vector<std::string>{vermilion::waiting_message({dead})});
     answer = true;
@@ -370,7 +370,7 @@ TEST_F(FileOpenerCheckTest, AnOpenerThatIsGoneIsNeverAnswered) {
     make_opener(0);
     const auto share = std::make_shared<Share>();
     opener_->set_looker([share](const std::string& path) { return share->look(path); });
-    opener_->open_path(write_file("one.txt", 100));
+    opener_->open_paths({write_file("one.txt", 100)});
     ASSERT_TRUE(pump_until([&share] { return share->looks == 1; }));
     opener_.reset();
     share->answer = true;
@@ -493,7 +493,7 @@ TEST_F(FileOpenerCheckTest, AFileInAnImageThatVermilionDidNotMakeOpens) {
     const vermilion::KernelView kernel{root_ + "/sys", root_ + "/mountinfo"};
     opener_->set_looker(
         [kernel](const std::string& file) { return vermilion::look_at_path_in(file, kernel); });
-    opener_->open_path(path);
+    opener_->open_paths({path});
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
     EXPECT_EQ(titles_, std::vector<std::string>{"letter.txt"});
     EXPECT_EQ(errors_, 0);

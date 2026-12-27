@@ -25,8 +25,10 @@ constexpr std::uint32_t kStrangeHeapKb = 16384;
 // the clock in between: where each start is tried up to the end of a long line, one search can take
 // many seconds. The parts double as long as they take less than kPartUs.
 constexpr std::size_t kShort = 1024;
-// In one longer than this a single start can take seconds too, so the clock is looked at within
-// it. That costs a fifth of the time, and a shorter line does not need it.
+// In one longer than this a single start can take seconds too. So each has few steps there
+// (short_match_context()), and one that needs more begins anew with a look at the clock within it.
+// That is several times slower, and needs a copy of the pattern that takes a while to make: only
+// the few that ever need it have it.
 constexpr std::size_t kWatched = 16384;
 constexpr std::size_t kPartMin = 32;
 constexpr std::int64_t kPartUs = 5000;
@@ -73,6 +75,20 @@ pcre2_match_context* match_context() {
         pcre2_set_callout(made.get(), &watch, nullptr);
         return made;
     }();
+    return context.get();
+}
+
+// For one try at one place of a long line of `size` bytes, without the watch: each step may read as
+// far as the line goes, so the longer the line, the fewer the steps. A try that needs more begins
+// anew under the watch, with the same end.
+pcre2_match_context* short_match_context(std::size_t size) {
+    constexpr std::size_t kMostRead = 20000000; // steps times bytes: some milliseconds
+    constexpr std::size_t kFewest = 50;
+    static const JitStack stack(pcre2_jit_stack_create(kStackMin, kStackMax, nullptr));
+    static const MatchContext context(pcre2_match_context_create(nullptr));
+    pcre2_jit_stack_assign(context.get(), nullptr, stack.get());
+    pcre2_set_match_limit(context.get(),
+                          static_cast<std::uint32_t>(std::max(kMostRead / size, kFewest)));
     return context.get();
 }
 
@@ -255,8 +271,12 @@ Result<std::shared_ptr<const LanguagePattern>> LanguagePattern::make(std::string
 }
 
 // A search part by part; each sees the whole line, so the parts change nothing.
-int LanguagePattern::search(const pcre2_real_code_8* code, std::string_view line, std::size_t from,
-                            std::int64_t until) const {
+int LanguagePattern::search(std::string_view line, std::size_t from, std::int64_t until,
+                            bool timed) const {
+    const auto* subject = reinterpret_cast<PCRE2_SPTR>(line.data());
+    pcre2_match_context* first =
+        timed && compiled_->jit ? short_match_context(line.size() - from) : compiled_->context;
+    const bool watched_only = timed && !compiled_->jit;
     int found = PCRE2_ERROR_NOMATCH;
     std::size_t part = kPartMin;
     while (found == PCRE2_ERROR_NOMATCH && from <= line.size()) {
@@ -268,10 +288,15 @@ int LanguagePattern::search(const pcre2_real_code_8* code, std::string_view line
             }
         }
         const bool last = end == line.size();
+        pcre2_set_offset_limit(first, last ? PCRE2_UNSET : end - 1);
         pcre2_set_offset_limit(compiled_->context, last ? PCRE2_UNSET : end - 1);
         const std::int64_t before = g_get_monotonic_time();
-        found = pcre2_match(code, reinterpret_cast<PCRE2_SPTR>(line.data()), line.size(), from,
-                            PCRE2_NO_UTF_CHECK, compiled_->match.get(), compiled_->context);
+        found = pcre2_match(watched_only ? watched() : compiled_->code.get(), subject, line.size(),
+                            from, PCRE2_NO_UTF_CHECK, compiled_->match.get(), first);
+        if (found == PCRE2_ERROR_MATCHLIMIT && timed && !watched_only) {
+            found = pcre2_match(watched(), subject, line.size(), from, PCRE2_NO_UTF_CHECK,
+                                compiled_->match.get(), compiled_->context);
+        }
         const std::int64_t now = g_get_monotonic_time();
         if (now > until && !last && found == PCRE2_ERROR_NOMATCH) {
             found = PCRE2_ERROR_MATCHLIMIT;
@@ -294,11 +319,20 @@ bool LanguagePattern::match(std::string_view line, std::size_t from, std::int64_
                        (line.size() - from > kWatched || !compiled_->trusted);
     if (!compiled_->anchored && is_long) {
         the_watch().until = until;
-        compiled_->groups = search(timed ? watched() : compiled_->code.get(), line, from, until);
+        compiled_->groups = search(line, from, until, timed);
     } else if (timed) {
-        the_watch().until = until;
-        compiled_->groups = pcre2_match(watched(), subject, line.size(), from, PCRE2_NO_UTF_CHECK,
-                                        compiled_->match.get(), compiled_->context);
+        // A watched copy of a pattern takes a while to make, and few patterns ever need one.
+        compiled_->groups =
+            compiled_->jit
+                ? pcre2_jit_match(compiled_->code.get(), subject, line.size(), from, 0,
+                                  compiled_->match.get(), short_match_context(line.size() - from))
+                : PCRE2_ERROR_MATCHLIMIT;
+        if (compiled_->groups == PCRE2_ERROR_MATCHLIMIT) {
+            the_watch().until = until;
+            compiled_->groups =
+                pcre2_match(watched(), subject, line.size(), from, PCRE2_NO_UTF_CHECK,
+                            compiled_->match.get(), compiled_->context);
+        }
     } else if (compiled_->jit) {
         compiled_->groups = pcre2_jit_match(compiled_->code.get(), subject, line.size(), from, 0,
                                             compiled_->match.get(), compiled_->context);

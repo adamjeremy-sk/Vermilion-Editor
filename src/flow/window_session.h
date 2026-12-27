@@ -73,12 +73,17 @@ public:
     // A checked file is about to get its tab. The opener has nothing left to do now
     // (FileOpener::Callbacks::idle).
     void before_file_opens();
+    // The next file's turn has come (FileOpener::Callbacks::next).
+    void before_next_file();
     // It opens behind, since it is one of a long row (FileOpener::long_row).
     void opens_behind();
     void on_opener_idle();
     // Somebody types in a document. What they type stays there: the files that are being opened
     // then stay behind, and so do those of a launch that comes in the middle of it.
     void typed();
+    // Somebody picks files in this window, right before they are given to the opener
+    // (OpenBatch::chosen): whatever they typed before, the last of them comes to the front.
+    void chosen();
     static constexpr std::int64_t kTypingUs = 1000000; // how long one key counts as typing
 
     // The tabs changed, or a load ended: what waits to be said may be due.
@@ -119,7 +124,8 @@ private:
     std::optional<ReopenPlan> reopen_;
     std::int64_t typed_us_ = 0;           // when, last
     bool typed_in_row_ = false;           // while files were being opened
-    bool from_launch_ = false;            // they are a launch's, not chosen in this window
+    bool chosen_in_row_ = false;          // the last thing they did was chosen(), not a key
+    bool by_itself_ = false;              // they are a launch's or the last tabs, not chosen here
     std::optional<DocumentId> row_front_; // the tab in front of a long row of files
     GlibTimer messages_timer_;            // shows the pending messages from the main loop
 };

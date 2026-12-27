@@ -355,6 +355,15 @@ TEST_F(RegularFileTest, TellsThatTheFileWasWrittenSinceTheOpen) {
     EXPECT_FALSE(file.changed_since_open());
     std::ofstream(p, std::ios::app) << "three\n";
     EXPECT_TRUE(file.changed_since_open());
+    RegularFile again;
+    ASSERT_TRUE(again.open(p).is_ok());
+    struct stat seen {};
+    ASSERT_EQ(::stat(p.c_str(), &seen), 0);
+    g_usleep(20000); // the clock of the file system is coarse
+    std::ofstream(p) << "ONE\ntwo\nthree\n";
+    const struct timespec times[2] = {seen.st_atim, seen.st_mtim};
+    ASSERT_EQ(::utimensat(AT_FDCWD, p.c_str(), times, 0), 0);
+    EXPECT_TRUE(again.changed_since_open()) << "its size and its time are the old ones";
 }
 
 } // namespace

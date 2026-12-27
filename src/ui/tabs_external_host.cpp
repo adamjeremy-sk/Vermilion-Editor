@@ -45,6 +45,7 @@ void TabsExternalHost::set_baseline(DocumentId id, const FileStamp& stamp) {
     EditorPage* page = tabs_.editor(id); // borrowed
     if (page != nullptr) {
         page->set_baseline_stamp(stamp);
+        tabs_.baseline_moved(id);
     }
 }
 

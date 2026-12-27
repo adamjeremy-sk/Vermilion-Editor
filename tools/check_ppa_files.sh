@@ -245,7 +245,7 @@ done
 fresh noble
 install true
 
-# Changed by hand in any other way (the SYSTEM-1 of the round of 0.9.3).
+# Changed by hand in any other way (the SYSTEM-1 of the round of 0.10.0).
 sed -i 's/^Components: main$/&\nArchitectures: amd64/' "$ours"
 sed -i 's/^Pin-Priority: 500$/Pin-Priority: -1/' "$pin"
 upgrade
@@ -260,7 +260,7 @@ holds 'an upgrade does not bring a deleted pin back' "$mark
 $(printf '%s\n' "$entry" | sed 's/^Components: main$/&\nArchitectures: amd64/')" none
 rm -f "$root"/etc/flag.pinned
 upgrade
-expect 'also not one that a version before 0.9.3 wrote' "$(text "$pin")" none
+expect 'also not one that a version before 0.10.0 wrote' "$(text "$pin")" none
 reconfigure true
 holds 'Yes to the question starts afresh' "$mark
 $entry" "$mark
@@ -283,7 +283,7 @@ mv "$ours" "${ours%noble.sources}jammy.sources"
 sed -i 's/^Types: deb$/Enabled: no\n&/' "${ours%noble.sources}jammy.sources"
 rm -f "$pin" "$root"/etc/flag.pinned
 upgrade
-holds 'an upgrade after one of the system, the pin deleted before 0.9.3' "$mark
+holds 'an upgrade after one of the system, the pin deleted before 0.10.0' "$mark
 $entry" none
 fresh noble
 install true
@@ -311,7 +311,7 @@ upgrade
 holds 'once' none "$mark
 $pins"
 
-# The round of 0.9.3. SYSTEM-1: off in a way that hides the file from the package, and on again.
+# The round of 0.10.0. SYSTEM-1: off in a way that hides the file from the package, and on again.
 for way in comment rename; do
   fresh noble
   install true
@@ -328,58 +328,101 @@ done
 codename() { printf 'VERSION_CODENAME=%s\n' "$1" >"$root/etc/os-release"; }
 newer=${ours%noble.sources}resolute.sources
 new_entry=${entry/Suites: noble/Suites: resolute}
-fresh noble
-install true
+fresh noble; install true
 printf '\n%s\n' "$other" >>"$ours"
-codename questing
-upgrade
-upgrade
+codename questing; upgrade; upgrade
 holds 'a release without the PPA switches it off' "$mark
 Enabled: no
 $entry
 
 $other" "$mark
 $pins"
-codename resolute
+sed -i '/^Enabled: no$/d' "$ours"
 upgrade
+expect 'what is switched on again there stays on' "$(grep -c '^Enabled: no$' "$ours")" 0
+codename resolute; upgrade
 expect 'and the next one with it on again' "$(text "$newer")" "$mark
 $new_entry"
 expect 'the entry of a person stays where it was' "$(text "$ours")" "$mark
 
 $other"
-fresh noble
-install true
+fresh noble; install true
 rm -f "$ours"
-codename questing
-upgrade
-codename resolute
-upgrade
+codename questing; upgrade
+codename resolute; upgrade
 expect 'one that a person removed stays removed on the way' "$(ls "$sources")" ''
 # A power cut between the two files, and one while a file was written.
-fresh noble
-install true
+fresh noble; install true
 cp "$ours" "$root/old"
-codename resolute
-upgrade
+codename resolute; upgrade
 cp "$root/old" "$ours"
 printf 'half' >"$newer.new"
 upgrade
 expect 'an upgrade that was cut short is finished' "$(ls "$sources")" "$(basename "$newer")"
 
-# SYSTEM-3: only an entry that apt reads stands in the way.
+# SYSTEM-3: a person's own entry that is switched off. The package leaves the file alone, adds none
+# beside it, and says where updates are switched on; its own that is there already stays.
+mine=$sources/mine.sources
 for off in 'Enabled: no' 'enabled:  False' 'Enabled: off'; do
   fresh noble
-  printf '%s\n%s\n' "$off" "$entry" >"$sources/mine.sources"
-  expect "beside one with $off the question is asked" "$(sh "$root/config" configure)" asked
-  install true
-  holds "beside one with $off" "$mark
-$entry" "$mark
+  printf '# Mine.\r\n\r\n%s\n%s\n\n%s\n' "$off" "$entry" "$other" >"$mine"
+  left=$(cat "$mine")
+  expect "beside one with $off nothing is asked" "$(sh "$root/config" configure)" ''
+  expect "but said" "$(install true)" "vermilion: $mine has the PPA, switched off; switch it on there for updates."
+  expect 'and said once' "$(upgrade)" ''
+  holds "beside one with $off" none "$mark
 $pins"
+  expect 'and that one is left' "$(cat "$mine")" "$left"
+  rm -f "$mine"; reconfigure true
+  printf '%s\n%s\n' "$off" "$entry" >"$mine"
   upgrade
   holds "an upgrade beside one with $off" "$mark
 $entry" "$mark
 $pins"
 done
+# An upgrade of the system switches theirs off: said once. One of another release, or of sources
+# alone, brings no updates here, so it does not stand in the way.
+fresh noble; printf '%s\n' "$entry" >"$mine"
+expect 'nothing is said while theirs is on' "$(install true)$(upgrade)" ''
+printf 'Enabled: no\n%s\n' "$new_entry" >"$mine"; codename resolute
+expect 'the upgrade of the system is told of, once' "$(upgrade)$(upgrade)" \
+  "vermilion: $mine has the PPA, switched off; switch it on there for updates."
+for change in 's/noble/jammy/' 's/^Types: deb$/Types: deb-src/'; do
+  fresh noble; { printf 'Enabled: no\n'; sed "$change" <<<"$entry"; } >"$mine"
+  expect "the question is asked beside $change" "$(sh "$root/config" configure)" asked
+  expect 'and nothing said' "$(install true)" ''
+  holds "beside $change" "$mark
+$entry" "$mark
+$pins"
+done
+fresh noble; printf 'Enabled: no\n%s\n' "$(sed 's/^Suites: noble/Suites:\n jammy\tnoble/' <<<"$entry")" >"$mine"
+expect 'a suite on a line of its own' "$(install true | wc -l)" 1
+# Beside its own one the question comes, and No is carried out; after a No theirs is still named.
+fresh noble; install true; printf 'Enabled: no\n%s\n' "$entry" >"$mine"
+expect 'dpkg-reconfigure asks' "$(sh "$root/config" reconfigure)" asked
+expect 'No takes the own one away' "$(reconfigure false)$(text "$ours")" none
+expect 'and the next one names theirs' "$(reconfigure false | wc -l)" 1
+# A file of a person's that has the package's name for it.
+fresh noble
+printf 'Enabled: no\n%s\nArchitectures: amd64\n' "$entry" >"$ours"
+left=$(cat "$ours")
+install true >/dev/null
+purge
+expect "a person's file of the same name is left, also by a purge" "$(cat "$ours")" "$left"
+fresh noble
+printf '%s\n' "$other" >"$ours"
+expect 'one with something else is named' "$(install true)" \
+  "vermilion: $ours was not written by this package; it is left as it is."
+expect 'and left' "$(cat "$ours")" "$other"
+# The whole file in a comment, the mark with it.
+fresh noble; install true
+sed -i 's/^/#/' "$ours"
+left=$(cat "$ours"); upgrade
+expect 'a file that is all comment stays so' "$(cat "$ours")" "$left"
+reconfigure true
+holds 'and Yes starts it afresh' "$mark
+$entry" "$mark
+$pins"
 fresh noble
 printf 'Enabled: no\n%s\n\n%s\n' "$other" "$entry" >"$sources/mine.sources"
 install true
@@ -393,8 +436,7 @@ $entry" "$mark
 $pins"
 
 # SYSTEM-4: the answer is kept until it is carried out.
-fresh jammy
-install true
+fresh jammy; install true
 codename noble
 sh "$root/config" >/dev/null 2>&1
 mv "$root/etc/apt/preferences.d" "$root/etc/apt/away"
@@ -414,8 +456,7 @@ $entry" "$mark
 $pins"
 
 # SYSTEM-5: a comment is a person's hand, also after an upgrade of the system.
-fresh noble
-install true
+fresh noble; install true
 sed -i '2,$s/^/#/' "$ours"
 left=$(cat "$ours")
 for release in questing resolute; do

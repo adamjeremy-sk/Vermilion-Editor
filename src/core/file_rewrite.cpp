@@ -125,6 +125,13 @@ Result<bool> replace_as_seen(const std::string& target, const std::string& conte
             return Result<bool>::ok(as_seen);
         }
     }
+    if (as_seen && !keep_mode) { // there was no file: one that came in this very moment stays
+        if (::renameat2(AT_FDCWD, beside.c_str(), AT_FDCWD, target.c_str(), RENAME_NOREPLACE) ==
+            0) {
+            return Result<bool>::ok(true);
+        }
+        as_seen = errno != EEXIST;
+    }
     if (as_seen && ::rename(beside.c_str(), target.c_str()) == 0) {
         return Result<bool>::ok(true);
     }

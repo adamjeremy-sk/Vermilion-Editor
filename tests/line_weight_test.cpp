@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests of the weight of lines, against what they took in the editor (0.9.3).
+// Tests of the weight of lines, against what they took in the editor (0.10.0).
 
 #include "core/line_weight.h"
 
@@ -84,7 +84,7 @@ TEST(LineWeight, BytesThatAreNoTextWeighLikeLetters) {
     EXPECT_EQ(heaviest_line("a\tb\n").shown, 0U) << "too short to matter";
 }
 
-// GUI-5 of 0.9.3: read as UTF-16, the line breaks are gone.
+// GUI-5 of 0.10.0: read as UTF-16, the line breaks are gone.
 TEST(LineWeight, AnotherEncodingMakesOtherLines) {
     ScanResult scan = scan_of(times("int a = 1; /* x */ \u00e9\n", 100000));
     EXPECT_EQ(vermilion::open_warning(scan, kDefaultLongLineLimit), OpenWarning::None);

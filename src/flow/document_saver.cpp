@@ -8,12 +8,28 @@
 
 #include <utility>
 
+#include "core/file_hash.h"
 #include "core/file_stamp.h"
 #include "core/log.h"
 #include "core/save_watch.h"
 #include "core/text_codec.h"
 
 namespace vermilion {
+
+namespace {
+
+// The last answer before the writing. Where the times cannot tell, the file's bytes do; those of a
+// file that may not be read are taken for what they were, since its size and its time say so.
+bool as_it_was(const Baseline& baseline, const DiskState& disk, const std::string& path) {
+    const FileMatch found = match(baseline, disk);
+    if (found != FileMatch::Unsure || !baseline.stamp.hash) {
+        return found == FileMatch::Same;
+    }
+    const Result<FileHash> now = hash_file_blocking(path);
+    return !now || now.value().hash == baseline.stamp.hash;
+}
+
+} // namespace
 
 DocumentSaver::DocumentSaver(Request request, Callbacks callbacks)
     : request_(std::move(request)), callbacks_(std::move(callbacks)),
@@ -45,10 +61,18 @@ void DocumentSaver::write(bool in_place) {
                         true, file_time_us(now.st_mtim.tv_sec, now.st_mtim.tv_nsec / 1000),
                         static_cast<std::uint64_t>(now.st_size), 0,
                         file_time_us(now.st_ctim.tv_sec, now.st_ctim.tv_nsec / 1000)};
-                    return match(*request.baseline, disk) == FileMatch::Same;
+                    return as_it_was(*request.baseline, disk, request.written);
                 };
             }
             FileSaveResult result = save_file(save, bytes.value());
+            constexpr int kMostTries = 5;
+            for (int i = 1; result.end == FileSaveEnd::Touched; ++i) {
+                if (i == kMostTries) {
+                    result.end = FileSaveEnd::ChangedOnDisk;
+                } else {
+                    result = save_file(save, bytes.value());
+                }
+            }
             if (result.end == FileSaveEnd::Written && under_way) {
                 under_way->written();
             }
@@ -77,6 +101,7 @@ void DocumentSaver::on_written(const FileSaveResult& result) {
                        " ms");
         finish(Outcome::Saved, std::string());
         return;
+    case FileSaveEnd::Touched: // write() has settled it
     case FileSaveEnd::ChangedOnDisk:
         finish(Outcome::ChangedOnDisk, std::string());
         return;

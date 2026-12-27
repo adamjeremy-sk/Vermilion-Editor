@@ -1194,6 +1194,11 @@ msgid "The file was last changed {time}, after the copy's text was based on it. 
 msgstr "Die Datei wurde zuletzt geändert: {time}, also nach dem Stand, auf dem der Text der Kopie beruht. Vor dem Überschreiben wird beim Speichern gefragt."
 
 #: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask before it overwrites the file."
+msgstr "An der Datei wurde {time} etwas geändert, vielleicht nur ihre Zugriffsrechte oder ihr Name. Vor dem Überschreiben der Datei wird beim Speichern gefragt."
+
+#: src/core/recovery_question.cpp
 msgid "The file no longer exists or cannot be read. Saving will write it again."
 msgstr "Die Datei gibt es nicht mehr, oder sie ist nicht lesbar. Beim Speichern wird sie neu geschrieben."
 
@@ -1962,6 +1967,10 @@ msgstr "In {folder} gibt es keine Sprachdateien."
 #: src/ui/main_window_quick_compare.cpp
 msgid "The program that holds the clipboard does not answer."
 msgstr "Das Programm, dem die Zwischenablage gehört, antwortet nicht."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the document could not be edited when the text came."
+msgstr "Nichts wurde eingefügt: Das Dokument ließ sich nicht bearbeiten, als der Text kam."
 
 #: src/ui/main_window_quick_compare.cpp
 msgid "Nothing was pasted: the clipboard changed before its text came."

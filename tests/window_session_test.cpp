@@ -48,8 +48,15 @@ protected:
         root_ = folder.get();
         opener_ = std::make_unique<FileOpener>(
             FileOpener::Callbacks{
-                [](const std::string&) {}, [](const std::string&, const std::string&) {},
-                [this](const std::string& path) { return list_.find_by_path(path) != nullptr; },
+                [](const std::string&) {},
+                [](const std::string&, const std::string&) {},
+                [this](const std::string& path) {
+                    const vermilion::DocumentRecord* open = list_.find_by_path(path);
+                    if (open != nullptr) {
+                        list_.set_active(open->id);
+                    }
+                    return open != nullptr;
+                },
                 [this](const std::string& path, const std::string& title, const ScanResult& scan,
                        bool remember) {
                     remembered_ += remember ? 1 : 0;
@@ -71,7 +78,10 @@ protected:
                 [this] {
                     session_->on_opener_idle();
                     ++idle_;
-                }},
+                },
+                {},
+                [this](const std::string& path) { return list_.find_by_path(path) != nullptr; },
+                [this] { session_->before_next_file(); }},
             FileOpener::Asker());
         make_session();
     }
@@ -309,6 +319,91 @@ TEST_F(WindowSessionTest, WhoeverTypesInAShortRowStaysWhereTheyType) {
     EXPECT_EQ(list_.find(*list_.active())->title, "c.txt");
 }
 
+TEST_F(WindowSessionTest, AFileThatHasATabDoesNotComeToTheFrontWhileSomebodyTypes) {
+    const std::string there = file("a.txt");
+    pages_[list_.add_file(there, "a.txt", {}, false)] = WindowSession::Page{};
+    const DocumentId mine = list_.add_file(file("mine.txt"), "mine.txt", {}, false);
+    pages_[mine] = WindowSession::Page{};
+    session_->typed();
+    session_->open_command_line({there}, {}, true);
+    ASSERT_TRUE(wait_idle(1));
+    EXPECT_EQ(list_.active(), std::optional<DocumentId>(mine));
+    g_usleep(static_cast<gulong>(WindowSession::kTypingUs));
+    session_->open_command_line({there}, {}, true);
+    ASSERT_TRUE(wait_idle(2));
+    EXPECT_EQ(list_.find(*list_.active())->title, "a.txt");
+}
+
+// A letter, and then File > Open while the others still come.
+TEST_F(WindowSessionTest, WhatThePersonChoosesAfterTypingComesToTheFront) {
+    for (const bool has_tab : {false, true}) {
+        const DocumentId mine = list_.add_file(file("mine.txt"), "mine.txt", {}, false);
+        pages_[mine] = WindowSession::Page{};
+        const std::string chosen = file(has_tab ? "there.txt" : "chosen.txt");
+        if (has_tab) {
+            pages_[list_.add_file(chosen, "there.txt", {}, false)] = WindowSession::Page{};
+            list_.set_active(mine);
+        }
+        opened = [&](const std::string& title) {
+            if (title == "a.txt" || title == "c.txt") {
+                session_->typed();
+                list_.set_modified(*list_.active(), true);
+                session_->chosen();
+                opener_->open_chosen({chosen});
+            }
+        };
+        session_->open_command_line({file(has_tab ? "c.txt" : "a.txt"), file("b.txt")}, {}, true);
+        ASSERT_TRUE(wait_idle(has_tab ? 2 : 1));
+        EXPECT_EQ(list_.find(*list_.active())->path, chosen);
+    }
+}
+
+TEST_F(WindowSessionTest, AChosenFileThatDoesNotOpenBringsNoOtherToTheFront) {
+    opener_->make_rows_long();
+    const DocumentId mine = list_.add_file(file("mine.txt"), "mine.txt", {}, false);
+    pages_[mine] = WindowSession::Page{};
+    opened = [&](const std::string& title) {
+        if (title == "a.txt") {
+            list_.set_active(mine);
+            session_->typed();
+            list_.set_modified(mine, true);
+            session_->chosen();
+            opener_->open_chosen({root_ + "/gone.txt"});
+        }
+    };
+    session_->open_command_line({file("a.txt"), file("b.txt"), file("c.txt")}, {}, true);
+    ASSERT_TRUE(wait_idle(1));
+    EXPECT_EQ(list_.active(), std::optional<DocumentId>(mine));
+}
+
+TEST_F(WindowSessionTest, WhatIsChosenWhileTheLastTabsComeBackStaysInFront) {
+    keep({file("p.txt"), file("q.txt")}, 0);
+    blank();
+    const std::string chosen = file("chosen.txt");
+    opened = [&](const std::string& title) {
+        if (title == "p.txt") {
+            session_->chosen();
+            opener_->open_chosen({chosen});
+        }
+    };
+    session_->start(true, StartChoice::ReopenTabs);
+    session_->recovery_ended();
+    ASSERT_TRUE(wait_idle(1));
+    EXPECT_EQ(list_.find(*list_.active())->path, chosen);
+}
+
+TEST_F(WindowSessionTest, TheLastTabsStayBehindWhoeverHasBegunToType) {
+    keep({file("a.txt"), file("b.txt")}, 1);
+    const DocumentId mine = blank();
+    session_->start(true, StartChoice::ReopenTabs);
+    list_.set_modified(mine, true);
+    session_->typed();
+    session_->recovery_ended();
+    ASSERT_TRUE(wait_idle(1));
+    EXPECT_EQ(list_.records().size(), 3U);
+    EXPECT_EQ(list_.active(), std::optional<DocumentId>(mine));
+}
+
 TEST_F(WindowSessionTest, ALongRowLeavesATabThatThePersonHasChosen) {
     opener_->make_rows_long();
     opened = [this](const std::string& title) {
@@ -402,7 +497,7 @@ TEST_F(WindowSessionTest, ABlankPageOfThePersonStaysForAFileOpenedLater) {
     session_->open_command_line({root_ + "/gone.txt"}, {}, true);
     ASSERT_TRUE(wait_idle(1));
     blank();
-    opener_->open_path(file("a.txt")); // File > Open, long after the start
+    opener_->open_paths({file("a.txt")}); // File > Open, long after the start
     ASSERT_TRUE(wait_idle(2));
     EXPECT_EQ(did_, Did{"open a.txt"});
 }

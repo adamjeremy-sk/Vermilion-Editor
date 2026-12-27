@@ -32,14 +32,15 @@ enum class FileState {
     Untitled,  // the copy has no uri: it was never saved to a file
     Unchanged, // the file's time now is the recorded time
     Changed,   // the file's time now differs from the recorded time
+    Unsure,    // the time is the same, but something was done to the file: perhaps only to its
+               // rights or its name (FileMatch::Unsure)
     Missing,   // no time could be read now: the file is gone or cannot be read
     Unknown,   // the copy records no file time, so a change cannot be told
 };
 
 // current is the file's modified time now in microseconds since the Unix epoch, or
 // nothing when it could not be read. Checked in this order: no uri is Untitled, no current time
-// is Missing, no recorded time (header.file_version) is Unknown, equal times are Unchanged, any
-// other pair is Changed.
+// is Missing, no recorded time (header.file_version) is Unknown, and match() says the rest.
 FileState file_state(const RecoveryHeader& header, std::optional<FileVersion> current);
 
 // A time in microseconds since the Unix epoch as "YYYY-MM-DD HH:MM:SS" (whole seconds, cut off,
@@ -65,6 +66,8 @@ struct RecoveryQuestion {
 //     Unchanged: `The file has not changed since the copy's text was based on it.`
 //     Changed:   `The file was last changed <current time>, after the copy's text was based on it.
 //                 Saving will ask before it overwrites the file.`
+//     Unsure:    `Something was done to the file <current time>, perhaps only to its permissions or
+//                 its name. Saving will ask before it overwrites the file.`
 //     Missing:   `The file no longer exists or cannot be read. Saving will write it again.`
 //     Unknown:   `The copy does not record which version of the file its text was based on. The
 //                 file was last changed <current time>.`

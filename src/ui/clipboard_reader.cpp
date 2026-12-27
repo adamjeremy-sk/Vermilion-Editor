@@ -16,7 +16,7 @@
 #include "gtkx/signal.h"
 #include "gtkx/soon.h"
 #include "gtkx/string.h"
-#include "ui/view_place.h"
+#include "ui/paste_place.h"
 
 namespace vermilion::ui {
 
@@ -229,72 +229,12 @@ std::function<void(ClipboardMiss)>& miss_listener() {
     return listener;
 }
 
-// Where a text goes that is still on its way, settled when it is asked for: a place, or what is
-// selected around it, which it replaces. What is typed, selected or moved to meanwhile comes after
-// it, as if it had come at once. The view may go before it comes.
-struct Target {
-    GWeakRef view;
-    gtkx::ObjectPtr<GtkTextMark> start; // both stay before what is typed at them
-    gtkx::ObjectPtr<GtkTextMark> end;
-
-    Target(GtkTextView* to, const GtkTextIter& at) {
-        g_weak_ref_init(&view, to);
-        GtkTextBuffer* buffer = gtk_text_view_get_buffer(to); // borrowed
-        GtkTextIter from;
-        GtkTextIter until;
-        if (gtk_text_buffer_get_selection_bounds(buffer, &from, &until) == FALSE ||
-            gtk_text_iter_compare(&at, &from) < 0 || gtk_text_iter_compare(&until, &at) < 0) {
-            from = until = at;
-        }
-        start = gtkx::ObjectPtr<GtkTextMark>::ref(
-            gtk_text_buffer_create_mark(buffer, nullptr, &from, TRUE));
-        end = gtkx::ObjectPtr<GtkTextMark>::ref(
-            gtk_text_buffer_create_mark(buffer, nullptr, &until, TRUE));
-    }
-    ~Target() {
-        for (const auto* mark : {&start, &end}) {
-            if (!gtk_text_mark_get_deleted(mark->get())) {
-                gtk_text_buffer_delete_mark(gtk_text_mark_get_buffer(mark->get()), mark->get());
-            }
-        }
-        g_weak_ref_clear(&view);
-    }
-    Target(const Target&) = delete;
-    Target& operator=(const Target&) = delete;
-};
-
-// A step of Undo of its own.
-void put_in(Target& target, const std::string& text) {
-    const auto view = gtkx::ObjectPtr<GtkTextView>::adopt(
-        static_cast<GtkTextView*>(g_weak_ref_get(&target.view)));
-    if (!view || text.empty() || gtk_text_view_get_editable(view.get()) == FALSE) {
-        return;
-    }
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(view.get()); // borrowed
-    if (gtk_text_mark_get_buffer(target.start.get()) != buffer) {
-        return;
-    }
-    GtkTextIter at;
-    GtkTextIter end;
-    gtk_text_buffer_get_iter_at_mark(buffer, &at, target.start.get());
-    gtk_text_buffer_get_iter_at_mark(buffer, &end, target.end.get());
-    gtk_text_buffer_begin_user_action(buffer);
-    gtk_text_buffer_delete(buffer, &at, &end);
-    gtk_text_buffer_insert(buffer, &at, text.data(), static_cast<int>(text.size()));
-    gtk_text_buffer_end_user_action(buffer);
-    GtkTextIter cursor;
-    gtk_text_buffer_get_iter_at_mark(buffer, &cursor, gtk_text_buffer_get_insert(buffer));
-    if (gtk_text_iter_equal(&cursor, &at) != FALSE) {
-        show_cursor(view.get());
-    }
-}
-
-void paste(GdkClipboard* clipboard, const std::shared_ptr<Target>& target) {
-    read_clipboard(clipboard, [target](const ClipboardText& got) {
-        if (got.text) {
-            put_in(*target, *got.text);
-        } else if (got.miss != ClipboardMiss::NoText && miss_listener()) {
-            miss_listener()(got.miss);
+void paste(GdkClipboard* clipboard, const std::shared_ptr<PastePlace>& place) {
+    read_clipboard(clipboard, [place](const ClipboardText& got) {
+        const bool put = got.text && place->put_in(*got.text);
+        const ClipboardMiss miss = got.text ? ClipboardMiss::Locked : got.miss;
+        if (!put && miss != ClipboardMiss::NoText && miss_listener()) {
+            miss_listener()(miss);
         }
     });
 }
@@ -321,7 +261,8 @@ void paste_plain_text(GtkTextViewClass* klass) {
         GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
         GtkTextIter cursor;
         gtk_text_buffer_get_iter_at_mark(buffer, &cursor, gtk_text_buffer_get_insert(buffer));
-        paste(gtk_widget_get_clipboard(GTK_WIDGET(view)), std::make_shared<Target>(view, cursor));
+        paste(gtk_widget_get_clipboard(GTK_WIDGET(view)),
+              std::make_shared<PastePlace>(view, cursor));
     };
 }
 
@@ -359,7 +300,7 @@ void add_middle_click(GtkTextView* view) {
             gtk_text_iter_compare(&start, &at) <= 0 && gtk_text_iter_compare(&at, &end) <= 0) {
             return;
         }
-        paste(primary, std::make_shared<Target>(text_view, at));
+        paste(primary, std::make_shared<PastePlace>(text_view, at));
     };
     g_signal_connect(click, "pressed", G_CALLBACK(pressed), nullptr);
     gtk_widget_add_controller(GTK_WIDGET(view), GTK_EVENT_CONTROLLER(click)); // takes it over

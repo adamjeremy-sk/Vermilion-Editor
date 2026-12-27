@@ -27,16 +27,16 @@ if [ "$1" = configure ]; then
     }
 
     # Whether the package wrote the file: the mark is one of its first five lines, so that a line
-    # added above it or Windows line endings do not hide it.
+    # added above it, Windows line endings or a # before every line do not hide it.
     ours() {
-        [ -f "$1" ] && head -n 5 "$1" | tr -d '\r' | grep -Fqx "$mark"
+        [ -f "$1" ] && head -n 5 "$1" | tr -d '\r' | grep -Eqx "#[# ]*${mark#??}"
     }
 
     # What a file holds besides the package's own entries. An entry is the package's when it names the
     # PPA, by its address or by its origin (another PPA's name may begin with this one's), also with that
     # field in a comment; one that names it only in a remark is a person's.
     rest_of() {
-        tr -d '\r' <"$1" | grep -Fvx "$mark" | awk -v RS= -v ORS='\n\n' '{
+        tr -d '\r' <"$1" | grep -Evx "#[# ]*${mark#??}" | awk -v RS= -v ORS='\n\n' '{
             own = 0
             silenced = 0
             other = 0
@@ -72,15 +72,18 @@ if [ "$1" = configure ]; then
                 printf '\n%s\n' "$rest"
             fi
         } >"$1.new"
+        sync "$1.new" # an empty file after a power cut would look like a person's work
         mv "$1.new" "$1"
     }
 
     # Whether apt reads the PPA from the file $1: an entry in a comment does not count, nor one that is
-    # switched off with "Enabled: no". With a second argument one that is switched off counts too.
+    # switched off with "Enabled: no". With "off-too" such a one counts too, and with "here" only when
+    # it is one of packages for this release: switched on, it would do what the package's own does.
     names_ppa() {
-        tr -d '\r' <"$1" | awk -v RS= -v off_too="${2:-}" '{
+        tr -d '\r' <"$1" | awk -v RS= -v count="${2:-}" -v codename="$(release)" '{
             named = 0
             off = 0
+            split("", value)
             n = split($0, line, "\n")
             for (i = 1; i <= n; i++) {
                 if (line[i] ~ /^[ \t]*#/) {
@@ -89,25 +92,42 @@ if [ "$1" = configure ]; then
                 if (line[i] ~ /^[^#]*ppa\.launchpad(content)?\.net\/adamjeremy-sk\/vermilion([^-A-Za-z0-9]|$)/) {
                     named = 1
                 }
-                if (tolower(line[i]) ~ /^enabled:[ \t]*(no|false|without|off|disable|0)[ \t]*$/) {
-                    off = 1
+                text = line[i]
+                if (text !~ /^[ \t]/) {
+                    field = tolower(text)
+                    sub(/[ \t]*:.*/, "", field)
+                    sub(/^[^:]*:/, "", text)
                 }
+                gsub(/[ \t]+/, " ", text)
+                value[field] = value[field] " " text " "
             }
-            if (named && (off_too != "" || !off)) {
+            off = tolower(value["enabled"]) ~ /^ *(no|false|without|off|disable|0) *$/
+            here = index(value["types"], " deb ") && index(value["suites"], " " codename " ")
+            if (named && (!off || count == "off-too" || (count == "here" && here))) {
                 found = 1
             }
         } END { exit !found }'
     }
 
-    # True when apt reads the PPA from a source file other than the package's own. It passes over a file
-    # with any other character in its name.
+    # Whether the package has a source of its own, for any release, switched on or off.
+    has_own() {
+        for old in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources; do
+            if ours "$old" && names_ppa "$old" off-too; then
+                return 0
+            fi
+        done
+        return 1
+    }
+
+    # True when apt reads the PPA from a source file other than the package's own, and then $file is that
+    # one; with "here" as names_ppa has it. apt passes over a file with any other character in its name.
     listed_elsewhere() {
         for file in /etc/apt/sources.list /etc/apt/sources.list.d/*.list \
             /etc/apt/sources.list.d/*.sources; do
             case "${file##*/}" in
             *[!-A-Za-z0-9_.:]*) continue ;;
             esac
-            if [ -f "$file" ] && ! ours "$file" && names_ppa "$file"; then
+            if [ -f "$file" ] && ! ours "$file" && names_ppa "$file" "$@"; then
                 return 0
             fi
         done
@@ -166,6 +186,7 @@ if [ "$1" = configure ]; then
                 print entry
             }')
             printf '%s\n' "$text" >"$old.new"
+            sync "$old.new"
             mv "$old.new" "$old"
         done
     }
@@ -181,7 +202,7 @@ if [ "$1" = configure ]; then
         printf 'Pin-Priority: 500\n'
     }
 
-    # Whether a person has removed the pin that the package wrote. The versions before 0.9.3 did not
+    # Whether a person has removed the pin that the package wrote. The versions before 0.10.0 did not
     # note that they had written it, but since 0.1.5 each did so beside its source, for whichever
     # release that is. Beside a source of the person's own it cannot be told from a pin that was
     # never there: then it is written, once.
@@ -239,16 +260,13 @@ if [ "$1" = configure ]; then
     # An upgrade of the system switches every PPA off ("Enabled: no"), and the source is then written
     # for the new release. Without a source of any release, a person has removed it, and one in a
     # comment is off by a person's hand: both stay so.
+    own=
+    if has_own; then
+        own=yes
+    fi
     write=yes
-    if [ -n "$before" ]; then
+    if [ -n "$before" ] && { [ -z "$own" ] || ours "$source"; }; then
         write=
-        if ! ours "$source"; then
-            for old in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources; do
-                if ours "$old" && names_ppa "$old" off-too; then
-                    write=yes
-                fi
-            done
-        fi
     fi
     builds=
     case "$codename" in
@@ -259,9 +277,20 @@ if [ "$1" = configure ]; then
     rm -f /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources.new "$pin.new"
     # The pin is there before a source, and goes after it. Only the answer No takes it away: without a
     # source it does nothing, and a source that is off now may be switched on again.
+    told=false
     if listed_elsewhere; then
         write_pin
         remove_sources
+    elif [ -z "$own" ] && listed_elsewhere here; then
+        # A person's own entry that is switched off, by them or by an upgrade of the system: they
+        # decide there, and are told of it once. A second one beside it would stop apt altogether on
+        # the day they switch theirs on, if the two write the key in two ways.
+        write_pin
+        told=true
+        if [ -z "$before" ] || { [ "$answer" = true ] &&
+            { ! db_fget vermilion/add-ppa told-off || [ "$RET" != true ]; }; }; then
+            printf 'vermilion: %s has the PPA, switched off; switch it on there for updates.\n' "$file" >&2
+        fi
     elif [ "$answer" != true ]; then
         remove_sources
         if [ -z "$before" ]; then
@@ -269,7 +298,13 @@ if [ "$1" = configure ]; then
             db_fset vermilion/add-ppa pinned false || true
         fi
     elif [ -z "$builds" ]; then
-        switch_off
+        # Once: what a person switches on again there stays on.
+        if [ -z "$before" ] || ! db_fget vermilion/add-ppa switched-off || [ "$RET" != true ]; then
+            switch_off
+            db_fset vermilion/add-ppa switched-off true || true
+        fi
+    elif [ -n "$write" ] && [ -e "$source" ] && ! ours "$source"; then
+        printf 'vermilion: %s was not written by this package; it is left as it is.\n' "$source" >&2
     elif [ -n "$write" ]; then
         write_pin
         {
@@ -284,6 +319,10 @@ if [ "$1" = configure ]; then
     elif ours "$source" && names_ppa "$source" off-too; then
         remove_sources "$source" # of an upgrade that was cut short
     fi
+    if [ -n "$builds" ]; then
+        db_fset vermilion/add-ppa switched-off false || true
+    fi
+    db_fset vermilion/add-ppa told-off "$told" || true
     db_fset vermilion/add-ppa answered false || true
 fi
 

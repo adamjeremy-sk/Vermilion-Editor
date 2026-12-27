@@ -1179,6 +1179,11 @@ msgid "The file was last changed {time}, after the copy's text was based on it. 
 msgstr ""
 
 #: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask before it overwrites the file."
+msgstr ""
+
+#: src/core/recovery_question.cpp
 msgid "The file no longer exists or cannot be read. Saving will write it again."
 msgstr ""
 
@@ -1944,6 +1949,10 @@ msgstr ""
 
 #: src/ui/main_window_quick_compare.cpp
 msgid "The program that holds the clipboard does not answer."
+msgstr ""
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the document could not be edited when the text came."
 msgstr ""
 
 #: src/ui/main_window_quick_compare.cpp

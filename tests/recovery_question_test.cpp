@@ -89,6 +89,21 @@ TEST(RecoveryFileState, IsDecidedInTheDocumentedOrder) {
     EXPECT_EQ(vermilion::file_state(file(), Time(kBased)), FileState::Unchanged);
     EXPECT_EQ(vermilion::file_state(file(), Time(kBased + 1)), FileState::Changed);
     EXPECT_EQ(vermilion::file_state(file(), Time(kBased - 1)), FileState::Changed);
+    RecoveryHeader whole = file();
+    whole.file_version = vermilion::FileVersion(kBased, kBased, 7);
+    EXPECT_EQ(vermilion::file_state(whole, vermilion::FileVersion(kBased, kBased, 7)),
+              FileState::Unchanged);
+    EXPECT_EQ(vermilion::file_state(whole, vermilion::FileVersion(kBased, kBased, 8)),
+              FileState::Changed);
+    const vermilion::FileVersion touched(kBased, kLater, 7); // as by chmod, or a new hard link
+    EXPECT_EQ(vermilion::file_state(whole, touched), FileState::Unsure);
+    vermilion::RecoveryItem item;
+    item.header = whole;
+    const std::string detail = vermilion::recovery_question(item, 1, 1, touched, false).detail;
+    EXPECT_NE(detail.find("Something was done to the file 2026-11-12 02:36:40, perhaps only to its "
+                          "permissions or its name."),
+              std::string::npos)
+        << detail;
 }
 
 TEST(RecoveryTime, IsWrittenInWholeSecondsAndUtcOnRequest) {

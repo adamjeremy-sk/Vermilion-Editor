@@ -23,6 +23,7 @@ enum class ClipboardMiss {
     Silent,  // the program that owns it did not answer in time
     Broken,  // it offered one, but it did not come whole, or is not valid
     Changed, // something else was copied before it came
+    Locked,  // it came while the document could not be edited
 };
 
 // What came of asking a clipboard for its text.

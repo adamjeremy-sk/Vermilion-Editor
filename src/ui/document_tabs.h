@@ -63,7 +63,7 @@ public:
         // As DocumentEvents::Callbacks::may_reopen. May be empty.
         std::function<void(DocumentId, const ScanResult&, std::function<void(bool)>)> may_reopen =
             {};
-        // Somebody changes a text. May be empty.
+        // A text changes, by whomever. May be empty.
         std::function<void()> edited = {};
     };
 
@@ -135,6 +135,8 @@ public:
     void note_back_on_disk(DocumentId id) { events_.note_back_on_disk(id); }
 
     void note_file_mode(DocumentId id, unsigned mode) { events_.note_file_mode(id, mode); }
+    // The page has another baseline than its load or its save gave it (set_baseline_stamp()).
+    void baseline_moved(DocumentId id) { events_.baseline_moved(id); }
 
     // Closes the tab without asking; an unknown id is ignored.
     void close(DocumentId id);

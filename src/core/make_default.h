@@ -151,7 +151,7 @@ struct PreviousAssociation {
     std::string desktop_ids; // the whole list, as in PreviousDefault
 };
 
-// The name in state.ini, beside kStatePreviousDefaults; since 0.9.3.
+// The name in state.ini, beside kStatePreviousDefaults; since 0.10.0.
 inline constexpr const char* kStatePreviousAssociations = "previous_associations";
 
 // One line for each: "added" or "removed", a space, the type, a space, the list. Any other line is

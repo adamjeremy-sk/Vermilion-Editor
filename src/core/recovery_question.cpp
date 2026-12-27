@@ -60,9 +60,13 @@ FileState file_state(const RecoveryHeader& header, std::optional<FileVersion> cu
     if (!header.file_version.has_value()) {
         return FileState::Unknown;
     }
-    // Where the times agree but something was done to the file, its bytes are not known here.
-    if (match(*header.file_version, *current) == FileMatch::Same) {
+    switch (match(*header.file_version, *current)) {
+    case FileMatch::Same:
         return FileState::Unchanged;
+    case FileMatch::Unsure: // its bytes are not known here
+        return FileState::Unsure;
+    case FileMatch::Other:
+        break;
     }
     return FileState::Changed;
 }
@@ -137,6 +141,14 @@ RecoveryQuestion recovery_question(const RecoveryItem& item, std::size_t number,
         question.detail += fill(tr("The file was last changed {time}, after the copy's text was "
                                    "based on it. Saving will ask before it overwrites the file."),
                                 {{"time", now}});
+        break;
+    }
+    case FileState::Unsure: {
+        std::string now = format_recovery_time(last_change(header, *current), local_time);
+        question.detail +=
+            fill(tr("Something was done to the file {time}, perhaps only to its permissions or its "
+                    "name. Saving will ask before it overwrites the file."),
+                 {{"time", now}});
         break;
     }
     case FileState::Missing:

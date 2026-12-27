@@ -59,8 +59,7 @@ private:
     struct Compiled;
     pcre2_real_code_8* compile(std::uint32_t flags, int* error, std::size_t* where) const;
     const pcre2_real_code_8* watched() const;
-    int search(const pcre2_real_code_8* code, std::string_view line, std::size_t from,
-               std::int64_t until) const;
+    int search(std::string_view line, std::size_t from, std::int64_t until, bool timed) const;
     explicit LanguagePattern(std::string text);
 
     std::string text_;

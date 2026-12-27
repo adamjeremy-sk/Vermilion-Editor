@@ -151,15 +151,22 @@ void DocumentEvents::report_baseline(DocumentId id) {
     if (!pages_.page(id)) {
         return;
     }
+    baseline_moved(id);
     if (observer_ != nullptr) {
-        const std::optional<Baseline> baseline = pages_.baseline(id);
-        observer_->document_synced(
-            id, baseline ? std::optional<FileVersion>(version_of(baseline->stamp)) : std::nullopt);
         observer_->document_place(id, pages_.place(id));
     }
     if (callbacks_.settled) {
         callbacks_.settled(id);
     }
+}
+
+void DocumentEvents::baseline_moved(DocumentId id) {
+    if (observer_ == nullptr || !pages_.page(id)) {
+        return;
+    }
+    const std::optional<Baseline> baseline = pages_.baseline(id);
+    observer_->document_synced(
+        id, baseline ? std::optional<FileVersion>(version_of(baseline->stamp)) : std::nullopt);
 }
 
 void DocumentEvents::note_file_mode(DocumentId id, unsigned mode) {

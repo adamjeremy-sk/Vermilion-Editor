@@ -80,17 +80,19 @@ void DocumentFile::look_at_file(const std::string& path, const std::string& writ
             if (known && inspection.readable) {
                 const FileMatch found = match(*known, inspection.disk);
                 const bool can_tell = known->stamp.hash.has_value();
-                if (found == FileMatch::Unsure && can_tell && !with_hash) {
+                const bool may_be_same =
+                    found == FileMatch::Unsure || inspection.disk.size == known->stamp.size;
+                if (found != FileMatch::Same && may_be_same && can_tell && !with_hash) {
                     look_at_file(path, written, format, true);
                     return;
                 }
-                if (found == FileMatch::Other ||
-                    (found == FileMatch::Unsure &&
-                     (!can_tell || inspection.hash != known->stamp.hash))) {
+                if (found != FileMatch::Same &&
+                    (!may_be_same || !can_tell || inspection.hash != known->stamp.hash)) {
                     end_save(DocumentSaver::Outcome::ChangedOnDisk, std::string());
                     return;
                 }
                 if (inspection.disk.exists) { // what the last look before the writing expects
+                    known->stamp.mtime_us = inspection.disk.mtime_us;
                     known->stamp.changed_us = inspection.disk.changed_us;
                     known->stamp.fresh = false;
                 }

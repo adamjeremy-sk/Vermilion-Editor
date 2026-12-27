@@ -279,11 +279,16 @@ FileSaveResult save_file(const FileSave& save, const std::string& bytes) {
     // The last look: what another program wrote meanwhile is not written over.
     struct stat now {};
     const bool there = ::fstatat(folder.get(), name.c_str(), &now, AT_SYMLINK_NOFOLLOW) == 0;
-    if (there &&
-        (!exists || (now.st_ino != old.st_ino || now.st_dev != old.st_dev ||
-                     now.st_size != old.st_size || now.st_mtim.tv_sec != old.st_mtim.tv_sec ||
-                     now.st_mtim.tv_nsec != old.st_mtim.tv_nsec))) {
+    if (there && (!exists || now.st_ino != old.st_ino || now.st_dev != old.st_dev ||
+                  now.st_size != old.st_size || now.st_mtim.tv_sec != old.st_mtim.tv_sec ||
+                  now.st_mtim.tv_nsec != old.st_mtim.tv_nsec)) {
         return FileSaveResult{FileSaveEnd::ChangedOnDisk, std::string(), false};
+    }
+    // Its rights or its names, or its bytes with the old time put back: whoever can tell is asked.
+    if (there &&
+        (now.st_ctim.tv_sec != old.st_ctim.tv_sec || now.st_ctim.tv_nsec != old.st_ctim.tv_nsec)) {
+        return FileSaveResult{save.unchanged ? FileSaveEnd::Touched : FileSaveEnd::ChangedOnDisk,
+                              std::string(), false};
     }
     if (::renameat(folder.get(), made.name.c_str(), folder.get(), name.c_str()) != 0) {
         return exists && rename_refused(errno) ? needs_in_place : failed(errno);

@@ -1194,6 +1194,11 @@ msgid "The file was last changed {time}, after the copy's text was based on it. 
 msgstr "O arquivo foi modificado depois da versão em que o texto da cópia se baseia (última modificação: {time}). Ao salvar, haverá uma pergunta antes de sobrescrevê-lo."
 
 #: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask before it overwrites the file."
+msgstr "Algo mudou no arquivo em {time}, talvez apenas as permissões ou o nome. Ao salvar, será perguntado antes de sobrescrever o arquivo."
+
+#: src/core/recovery_question.cpp
 msgid "The file no longer exists or cannot be read. Saving will write it again."
 msgstr "O arquivo não existe mais ou não pode ser lido. Ao salvar, ele será gravado de novo."
 
@@ -1962,6 +1967,10 @@ msgstr "Não há arquivos de linguagem em {folder}."
 #: src/ui/main_window_quick_compare.cpp
 msgid "The program that holds the clipboard does not answer."
 msgstr "O programa que detém a área de transferência não responde."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the document could not be edited when the text came."
+msgstr "Nada foi colado: o documento não podia ser editado quando o texto chegou."
 
 #: src/ui/main_window_quick_compare.cpp
 msgid "Nothing was pasted: the clipboard changed before its text came."

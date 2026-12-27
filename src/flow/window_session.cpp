@@ -65,6 +65,7 @@ void WindowSession::reopen_last_tabs() {
         }
     };
     close_blank_on_open_ = true;
+    by_itself_ = true;
     opener_.open_batch(std::move(batch));
 }
 
@@ -101,11 +102,19 @@ void WindowSession::opens_behind() {
 }
 
 // The last file comes to the front, as it does after a short row, unless the person has changed the
-// text or the tab since.
+// text or the tab since. What they have picked in between comes to the front whatever they typed
+// before it, if it came at all.
 bool WindowSession::end_long_row() {
     const std::optional<DocumentId> front = std::exchange(row_front_, std::nullopt);
-    from_launch_ = false;
+    by_itself_ = false;
     const bool typed = std::exchange(typed_in_row_, false);
+    const bool chosen = std::exchange(chosen_in_row_, false);
+    if (chosen && list_.active() == front) {
+        if (const DocumentRecord* last = list_.find_by_path(opener_.last_chosen())) {
+            callbacks_.select(last->id);
+            return true;
+        }
+    }
     if (!front) {
         return !typed; // no long row
     }
@@ -180,7 +189,7 @@ void WindowSession::open_command_line(const std::vector<std::string>& paths,
         }
         return;
     }
-    from_launch_ = true;
+    by_itself_ = true;
     // The files open one after the other; the opening and the checking show their own
     // lines, so what was refused waits until the queue is empty.
     if (!text.empty()) {
@@ -203,9 +212,25 @@ void WindowSession::before_file_opens() {
         close_blank_on_open_ = false;
         close_blank();
     }
-    if (from_launch_ && typed_us_ != 0 && g_get_monotonic_time() - typed_us_ < kTypingUs) {
+}
+
+// A file that somebody chose in this window comes to the front. One that comes by itself does not
+// while somebody types, whether it has a tab already or gets one now.
+void WindowSession::before_next_file() {
+    if (by_itself_ && typed_us_ != 0 && g_get_monotonic_time() - typed_us_ < kTypingUs) {
         typed_in_row_ = true;
         opener_.open_behind();
+    }
+}
+
+void WindowSession::chosen() {
+    if (!opener_.busy()) {
+        return;
+    }
+    chosen_in_row_ = true;
+    row_front_ = list_.active();
+    if (reopen_) {
+        reopen_->active.reset(); // the person has done something since
     }
 }
 
@@ -213,6 +238,7 @@ void WindowSession::typed() {
     typed_us_ = g_get_monotonic_time();
     if (opener_.busy()) {
         typed_in_row_ = true;
+        chosen_in_row_ = false;
         opener_.open_behind();
     }
 }

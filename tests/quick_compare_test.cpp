@@ -81,7 +81,7 @@ TEST(QuickCompare, ASelectionIsNamedSo) {
     EXPECT_EQ(run(request).kind, ReportKind::Different);
 }
 
-// COMPARE-1 of 0.9.3: every short text on the clipboard against every short passage. Use Left, as
+// COMPARE-1 of 0.10.0: every short text on the clipboard against every short passage. Use Left, as
 // often as there is a change, must end with two sides that are the same, and leave in the document
 // what the clipboard holds, with the passage's own end.
 TEST(QuickCompare, UseLeftComesToAnEndForEveryPassage) {

@@ -14,7 +14,7 @@ if [ "$1" = purge ]; then
     # PPA, by its address or by its origin (another PPA's name may begin with this one's), also with that
     # field in a comment; one that names it only in a remark is a person's.
     rest_of() {
-        tr -d '\r' <"$1" | grep -Fvx "$mark" | awk -v RS= -v ORS='\n\n' '{
+        tr -d '\r' <"$1" | grep -Evx "#[# ]*${mark#??}" | awk -v RS= -v ORS='\n\n' '{
             own = 0
             silenced = 0
             other = 0
@@ -43,7 +43,7 @@ if [ "$1" = purge ]; then
         /etc/apt/preferences.d/adamjeremy-sk-ubuntu-vermilion.pref.new
     for file in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources \
         /etc/apt/preferences.d/adamjeremy-sk-ubuntu-vermilion.pref; do
-        if [ ! -f "$file" ] || ! head -n 5 "$file" | tr -d '\r' | grep -Fqx "$mark"; then
+        if [ ! -f "$file" ] || ! head -n 5 "$file" | tr -d '\r' | grep -Eqx "#[# ]*${mark#??}"; then
             continue
         fi
         rest=$(rest_of "$file")

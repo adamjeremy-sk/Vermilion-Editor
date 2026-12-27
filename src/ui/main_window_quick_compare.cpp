@@ -39,6 +39,8 @@ void MainWindow::start_quick_compare() {
     listen_for_missed_pastes([this](ClipboardMiss why) {
         status_.show_message(
             why == ClipboardMiss::Silent ? tr(kSilentClipboard)
+            : why == ClipboardMiss::Locked
+                ? tr("Nothing was pasted: the document could not be edited when the text came.")
             : why == ClipboardMiss::Changed
                 ? tr("Nothing was pasted: the clipboard changed before its text came.")
                 : tr("Nothing was pasted: the text on the clipboard did not come "

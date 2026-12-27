@@ -78,7 +78,7 @@ public:
         // function goes on (true) or leaves the document as it is (false). Empty: it goes on.
         std::function<void(DocumentId, const ScanResult&, std::function<void(bool)>)> may_reopen =
             {};
-        std::function<void()> edited = {}; // somebody changes a text; may be empty
+        std::function<void()> edited = {}; // a text changes, by whomever; may be empty
     };
 
     // list and pages are borrowed and must outlive this object.
@@ -106,6 +106,8 @@ public:
     void on_save_begun(DocumentId id);
     void on_saved(DocumentId id, DocumentSaver::Outcome outcome, const std::string& error);
     void on_read_back_late(DocumentId id);
+    // A look at the file found its bytes as they were, with other times: the copies are to know.
+    void baseline_moved(DocumentId id);
     // The file is about to be written in place (DocumentObserver::document_at_risk()).
     void at_risk(DocumentId id, std::function<void()> go_on);
 

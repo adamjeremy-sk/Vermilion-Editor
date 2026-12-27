@@ -1173,6 +1173,11 @@ msgid "The file was last changed {time}, after the copy's text was based on it. 
 msgstr "Berkas terakhir diubah {time}, setelah versi yang menjadi dasar teks salinan ini. Saat menyimpan akan ditanyakan sebelum berkas ditimpa."
 
 #: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask before it overwrites the file."
+msgstr "Ada yang berubah pada berkas ini pada {time}, mungkin hanya izin atau namanya. Saat menyimpan, Anda akan ditanya sebelum berkas ditimpa."
+
+#: src/core/recovery_question.cpp
 msgid "The file no longer exists or cannot be read. Saving will write it again."
 msgstr "Berkas sudah tidak ada atau tidak dapat dibaca. Saat disimpan, berkas akan ditulis lagi."
 
@@ -1928,6 +1933,10 @@ msgstr "Tidak ada berkas bahasa di {folder}."
 #: src/ui/main_window_quick_compare.cpp
 msgid "The program that holds the clipboard does not answer."
 msgstr "Program yang memegang papan klip tidak menjawab."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the document could not be edited when the text came."
+msgstr "Tidak ada yang ditempelkan: dokumen tidak dapat disunting saat teksnya tiba."
 
 #: src/ui/main_window_quick_compare.cpp
 msgid "Nothing was pasted: the clipboard changed before its text came."

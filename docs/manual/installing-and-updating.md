@@ -17,8 +17,9 @@ Every release on the project's GitHub page, `github.com/adamjeremy-sk/Vermilion-
 together with every library it needs. During the installation the package asks "Keep Vermilion updated via apt through
 its PPA?": Yes, the default, adds the PPA and its signing key, trusted exclusively for this repository, whereas No adds
 nothing, and `sudo dpkg-reconfigure vermilion` repeats the question later. When the PPA is already among your software
-sources, or on a release that the PPA does not build for, the package asks nothing and adds no source. An entry that is
-switched off, in a comment or with `Enabled: no`, does not count as one.
+sources, or on a release that the PPA does not build for, the package asks nothing and adds no source. The same holds
+for an entry of yours that is switched off with `Enabled: no`: the package leaves it so, and names its file, where you
+can switch it on. One in a comment does not count.
 
 An upgrade of the package leaves the entry as you have changed it, and one that you removed stays removed. An upgrade of
 Ubuntu switches every PPA off; when the package is next upgraded or installed again, it writes its entry for the new

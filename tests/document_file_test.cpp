@@ -5,6 +5,9 @@
 
 #include "flow/document_file.h"
 
+#include <fcntl.h>
+#include <sys/stat.h>
+
 #include <glib.h>
 #include <gtest/gtest.h>
 
@@ -184,6 +187,21 @@ TEST_F(DocumentFileTest, AnUndoToTheTextBeforeKeepMineIsAnEdit) {
     file_->set_baseline_stamp(theirs);
     undo_to("one\n");
     EXPECT_TRUE(text_.flag);
+}
+
+// Its time alone is another one, as after `touch`: the bytes decide, not a question.
+TEST_F(DocumentFileTest, AFileThatWasOnlyTouchedIsSavedWithoutAQuestion) {
+    type("one\n");
+    ASSERT_EQ(save(), Outcome::Saved);
+    const struct timespec times[2] = {{1500000000, 0}, {1500000000, 0}};
+    ASSERT_EQ(utimensat(AT_FDCWD, path_.c_str(), times, 0), 0);
+    type("two\n");
+    EXPECT_EQ(save(), Outcome::Saved);
+    EXPECT_EQ(read(), "two\n");
+    write("own\n"); // of the same length
+    type("six\n");
+    EXPECT_EQ(save(), Outcome::ChangedOnDisk);
+    EXPECT_EQ(read(), "own\n");
 }
 
 TEST_F(DocumentFileTest, AnotherProgramsChangeIsNotWrittenOver) {

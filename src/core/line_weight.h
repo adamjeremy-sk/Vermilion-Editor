@@ -12,7 +12,7 @@
 namespace vermilion {
 
 // A weight is a number of plain letters that take as long (about 7 microseconds each for every
-// letter typed into the line, measured in 0.9.3). Beside its own, a character weighs as much more
+// letter typed into the line, measured in 0.10.0). Beside its own, a character weighs as much more
 // as it makes Pango do:
 // - a new piece begins where the script changes, or the font (emoji, mathematical letters), or a
 //   number in a right-to-left text: some 200 microseconds;
