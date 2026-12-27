@@ -11,6 +11,7 @@
 
 #include "core/file_stamp.h"
 #include "core/recovery_answers.h"
+#include "core/recovery_file.h"
 #include "core/recovery_question.h"
 #include "gtkx/object_ptr.h"
 
@@ -69,6 +70,7 @@ void read_thread(GTask* task, gpointer /*source_object*/, gpointer task_data,
         job->result.problem = read.error().message;
     } else {
         RecoveryCopy copy = std::move(read).value();
+        copy.text = recovery_text(copy.header, std::move(copy.text));
         std::optional<std::string> problem = recovery_text_problem(copy.text);
         if (problem) {
             job->result.problem = *problem;

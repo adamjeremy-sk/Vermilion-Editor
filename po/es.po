@@ -1558,6 +1558,10 @@ msgid "Too large for recovery copies"
 msgstr "Demasiado grande para copias de recuperación"
 
 #: src/flow/recovery_controller.cpp
+msgid "Too large for recovery copies: the last one stays, without what is typed from now on"
+msgstr "Demasiado grande para copias de recuperación: la última se conserva, sin lo que se escriba a partir de ahora"
+
+#: src/flow/recovery_controller.cpp
 msgid "Could not write a recovery copy."
 msgstr "No se pudo escribir una copia de recuperación."
 

@@ -9,6 +9,7 @@
 #include <array>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "core/text_words.h"
 #include "core/translate.h"
@@ -49,22 +50,31 @@ public:
                      const std::optional<TextCount>& selection);
 
     // Replaces the text of the message panel at the left. It goes after kMessageMs, so that what
-    // was true of another tab or an earlier command does not stay; one that is `lasting` stays
-    // until the next one, and comes back once when that has gone: a start with a file says "Opened"
-    // right after it has said that the settings could not be read.
+    // was true of another tab or an earlier command does not stay. One that is `lasting` stays
+    // until the next one, and comes back once, together with every other lasting one, when that has
+    // been there for kOverLastingMs: a start with a file says "Opened" right after it has said what
+    // is wrong with the settings and with a language file, and somebody is to read all three.
     void show_message(const std::string& message, bool lasting = false);
     // Takes a lasting message away that is true no more; another one stays.
     void end_message(const std::string& message);
     static constexpr unsigned kMessageMs = 20000;
-    void set_message_ms(unsigned ms) { message_ms_ = ms; } // for the tests
+    static constexpr unsigned kOverLastingMs = 4000;
+    void set_message_ms(unsigned ms, unsigned over_lasting_ms) { // for the tests
+        message_ms_ = ms;
+        over_lasting_ms_ = over_lasting_ms;
+    }
 
 private:
     std::array<GtkWidget*, 6> panels() const;
+    void show_lasting();
+    void bring_back();
 
     gtkx::ObjectPtr<GtkWidget> box_;
     unsigned message_ms_ = kMessageMs;
     GlibTimer message_goes_;
-    std::string lasting_;              // the one that is shown, or that comes back
+    unsigned over_lasting_ms_ = kOverLastingMs;
+    std::vector<std::string> lasting_; // those that are shown, or that come back
+    bool lasting_shown_ = false;
     GtkWidget* message_ = nullptr;     // the labels are borrowed; box_ owns them
     GtkWidget* counts_ = nullptr;      // a menu button
     GtkWidget* counts_more_ = nullptr; // what a click on it shows

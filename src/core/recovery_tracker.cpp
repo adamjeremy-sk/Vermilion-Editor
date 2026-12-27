@@ -59,10 +59,15 @@ RecoveryEffects RecoveryTracker::note_edit(DocumentId id, std::uint64_t chars, M
     }
     Entry& entry = entries_[id];
     if (!recovery_size_allowed(chars)) {
-        RecoveryEffects effects = stop_copies(id);
+        // The copy that there is stays: after a crash it is all that is left of what was typed.
+        schedule_.forget(id);
+        RecoveryEffects effects;
+        effects.failure_over = failed_.erase(id) != 0 && failed_.empty();
         if (!entry.too_large_announced) {
             entry.too_large_announced = true;
             effects.announce_too_large = true;
+            effects.last_copy_stays =
+                entry.copy_exists || (in_flight_.has_value() && in_flight_->document == id);
         }
         return effects;
     }
@@ -165,7 +170,9 @@ RecoveryEffects RecoveryTracker::end_copy(Millis now, Millis freeze_ms, bool wri
     in_flight_.reset();
     bool stale = schedule_.end_copy(now, freeze_ms, written);
     auto it = entries_.find(done.document);
-    if (stale) {
+    if (stale && it != entries_.end() && it->second.too_large_announced) {
+        it->second.copy_exists = it->second.copy_exists || written; // the last one: see note_edit()
+    } else if (stale) {
         effects.delete_id = done.recovery_id;
         if (it != entries_.end()) {
             it->second.copy_exists = false;
@@ -232,6 +239,7 @@ RecoveryHeader RecoveryTracker::header_of(const DocumentRecord& record, const En
     header.copied_us = copied_us;
     header.format = record.format;
     header.mixed_line_endings = record.mixed_line_endings;
+    header.mark_apart = record.format.bom;
     return header;
 }
 

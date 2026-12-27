@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "flow/spare_memory.h"
 #include "ui/view_rows.h"
 
 namespace vermilion::ui {
@@ -30,6 +31,7 @@ bool copy_selection(GtkTextView* view) {
 } // namespace
 
 void release_text(GtkTextBuffer* buffer) {
+    text_goes(static_cast<std::uint64_t>(gtk_text_buffer_get_char_count(buffer)));
     gtk_text_buffer_set_enable_undo(buffer, FALSE);
     g_signal_handlers_block_matched(buffer, G_SIGNAL_MATCH_ID,
                                     g_signal_lookup("changed", GTK_TYPE_TEXT_BUFFER), 0, nullptr,

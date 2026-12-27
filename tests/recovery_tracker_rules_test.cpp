@@ -139,19 +139,42 @@ TEST_F(RecoveryTrackerTest, ASavedDocumentAnnouncesAgainWhenItIsTooLargeAgain) {
     EXPECT_TRUE(tracker_.note_edit(id, kCeiling + 1, 20).announce_too_large);
 }
 
-TEST_F(RecoveryTrackerTest, GoingOverTheCeilingDeletesTheCopyAndStopsTheCopies) {
+// The copy of before is all that a crash would leave.
+TEST_F(RecoveryTrackerTest, GoingOverTheCeilingKeepsTheLastCopyUntilTheDocumentIsClean) {
     DocumentId id = edited_untitled();
     write_copy(5000);
     EXPECT_EQ(tracker_.copy_ids(), (Ids{"id-1"}));
     RecoveryEffects effects = tracker_.note_edit(id, kCeiling + 1, 6000);
-    EXPECT_EQ(effects.delete_id, std::optional<std::string>("id-1"));
+    EXPECT_FALSE(effects.delete_id.has_value());
     EXPECT_TRUE(effects.announce_too_large);
-    EXPECT_TRUE(tracker_.copy_ids().empty());
+    EXPECT_TRUE(effects.last_copy_stays);
+    EXPECT_EQ(tracker_.copy_ids(), (Ids{"id-1"}));
     EXPECT_FALSE(tracker_.wake_at().has_value());
     EXPECT_FALSE(begin(100000).has_value());
-    EXPECT_TRUE(nothing(tracker_.note_edit(id, 10, 7000)));
+    EXPECT_EQ(tracker_.note_clean(id).delete_id, std::optional<std::string>("id-1"));
+    EXPECT_TRUE(tracker_.copy_ids().empty());
+    EXPECT_TRUE(nothing(tracker_.note_edit(id, 10, 107000)));
     EXPECT_EQ(tracker_.recovery_id_of(id), std::optional<std::string>("id-1"));
-    EXPECT_EQ(begin(12000)->recovery_id, "id-1");
+    EXPECT_EQ(begin(112000)->recovery_id, "id-1");
+}
+
+// Typed while the copy is on its way to the disk: it is whole, and stays too.
+TEST_F(RecoveryTrackerTest, ACopyThatIsBeingWrittenStaysWhenTheDocumentGoesOverTheCeiling) {
+    Millis now = 0;
+    for (const bool written : {true, false}) {
+        DocumentId id = list_.add_untitled();
+        list_.set_modified(id, true);
+        tracker_.note_edit(id, 10, now);
+        now += 40000;
+        ASSERT_TRUE(begin(now).has_value());
+        const RecoveryEffects over = tracker_.note_edit(id, kCeiling + 1, now + 1);
+        EXPECT_TRUE(over.last_copy_stays);
+        const RecoveryEffects ended = tracker_.end_copy(now + 2, 0, written);
+        EXPECT_FALSE(ended.delete_id.has_value());
+        EXPECT_EQ(tracker_.copy_ids().size(), written ? 1U : 0U);
+        EXPECT_EQ(tracker_.note_closed(id).delete_id.has_value(), written);
+        list_.close(id);
+    }
 }
 
 } // namespace

@@ -1527,6 +1527,10 @@ msgid "Too large for recovery copies"
 msgstr "Terlalu besar untuk salinan pemulihan"
 
 #: src/flow/recovery_controller.cpp
+msgid "Too large for recovery copies: the last one stays, without what is typed from now on"
+msgstr "Terlalu besar untuk salinan pemulihan: yang terakhir tetap ada, tanpa apa yang diketik mulai sekarang"
+
+#: src/flow/recovery_controller.cpp
 msgid "Could not write a recovery copy."
 msgstr "Tidak dapat menulis salinan pemulihan."
 

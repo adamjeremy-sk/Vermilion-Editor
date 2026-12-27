@@ -11,7 +11,6 @@
 #include "core/log.h"
 #include "core/recovery_store.h"
 #include "core/shown_name.h"
-#include "core/text_codec.h"
 #include "core/translate.h"
 #include "gtkx/string.h"
 #include "ui/document_tabs_page.h"
@@ -106,10 +105,6 @@ DocumentId DocumentTabs::add_recovered(Recovered recovered) {
     }
     Page& page = create_page(id);
     gint64 started = g_get_monotonic_time();
-    // The copies of versions before 0.9.1 have the byte-order mark in their text.
-    if (recovered.format.bom && recovered.text.compare(0, kUtf8Mark.size(), kUtf8Mark) == 0) {
-        recovered.text.erase(0, kUtf8Mark.size());
-    }
     page.editor.restore_text(recovered.text);
     gint64 elapsed_ms = (g_get_monotonic_time() - started) / 1000;
     logging::debug("recovery: " + std::to_string(page.editor.char_count()) +

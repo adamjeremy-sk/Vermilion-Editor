@@ -90,7 +90,7 @@ TEST(StatusBarTest, AMessageGoesAfterAWhile) {
             g_usleep(1000);
         }
     };
-    bar.set_message_ms(100);
+    bar.set_message_ms(100, 40);
     bar.show_message("one");
     wait(50);
     bar.show_message("two");
@@ -115,6 +115,18 @@ TEST(StatusBarTest, AMessageGoesAfterAWhile) {
     EXPECT_NE(label_with(bar.widget(), "a failure"), nullptr);
     bar.end_message("a failure");
     EXPECT_EQ(label_with(bar.widget(), "a failure"), nullptr);
+    // Two of them, and the word of a file that opened: both are there again after it.
+    bar.show_message("a failure.", true);
+    bar.show_message("another.", true);
+    EXPECT_NE(label_with(bar.widget(), "a failure. another."), nullptr);
+    bar.show_message("opened");
+    wait(80);
+    EXPECT_NE(label_with(bar.widget(), "a failure. another."), nullptr);
+    bar.end_message("a failure.");
+    EXPECT_NE(label_with(bar.widget(), "another."), nullptr);
+    bar.show_message("news", true); // the other was read
+    EXPECT_NE(label_with(bar.widget(), "news"), nullptr);
+    bar.end_message("news");
     bar.show_message("a failure", true);
     bar.show_message("opened");
     bar.end_message("a failure");

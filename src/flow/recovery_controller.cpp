@@ -19,6 +19,8 @@ namespace vermilion {
 namespace {
 
 constexpr const char* kTooLargeMessage = tr_later("Too large for recovery copies");
+constexpr const char* kLastCopyMessage = tr_later(
+    "Too large for recovery copies: the last one stays, without what is typed from now on");
 constexpr const char* kFailedMessage = tr_later("Could not write a recovery copy.");
 constexpr const char* kWorkingAgainMessage = tr_later("Recovery copies are working again.");
 
@@ -187,7 +189,7 @@ void RecoveryController::apply(const RecoveryEffects& effects) {
         push(std::move(task));
     }
     if (effects.announce_too_large) {
-        callbacks_.message(tr(kTooLargeMessage));
+        callbacks_.message(tr(effects.last_copy_stays ? kLastCopyMessage : kTooLargeMessage));
     }
     if (effects.announce_failure) {
         callbacks_.message(tr(kFailedMessage));
