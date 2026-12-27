@@ -13,8 +13,7 @@ remains off until you turn it on, and it never alters the text by itself.
 
 ## What is checked
 The document's language, which the status bar displays, decides which of two sets of rules applies:
-- **Code rules** apply to the programming languages of GtkSourceView's Source and Script sections, such as C, C++,
-  Python, JavaScript and shell scripts, whose comments and strings alone are checked. Inside them a name holding an
+- **Code rules** apply to programming languages, such as C, C++, Python, JavaScript and shell scripts, whose comments and strings alone are checked. Inside them a name holding an
   underscore, a digit, a dot or a capital after a small letter (`snake_case`, `main.cpp`, `CamelCase`) is skipped
   whole, and so are a word in capitals only (`NULL`, `TODO`), a printf conversion such as `%s` or `%-5.2f`, and
   `{name}` or `${name}` without a blank inside.

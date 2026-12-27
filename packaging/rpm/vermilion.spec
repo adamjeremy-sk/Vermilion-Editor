@@ -7,7 +7,7 @@ Name:           vermilion
 Version:        @VERSION@
 Release:        1%{?dist}
 Summary:        Light, fast text and code editor
-License:        GPL-3.0-or-later AND FSFAP
+License:        GPL-3.0-or-later AND LGPL-2.1-or-later AND LGPL-2.0-or-later AND FSFAP
 URL:            https://www.vermilioneditor.org/
 Source0:        https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v@NAMED@/vermilion-@NAMED@-source.tar.gz
 
@@ -17,7 +17,6 @@ BuildRequires:  pkgconfig(enchant-2)
 BuildRequires:  pkgconfig(libpcre2-8)
 BuildRequires:  pkgconfig(gtest)
 BuildRequires:  pkgconfig(gtk4) >= 4.10
-BuildRequires:  pkgconfig(gtksourceview-5)
 BuildRequires:  desktop-file-utils
 %if 0%{?suse_version}
 BuildRequires:  AppStream
@@ -63,7 +62,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.adamjeremy_
 %ctest
 
 %files -f vermilion.lang
-%license LICENSE LICENSES/FSFAP.txt
+%license LICENSE LICENSES/FSFAP.txt LICENSES/LGPL-2.1-or-later.txt LICENSES/LGPL-2.0-or-later.txt
 %doc README.md docs/CHANGELOG.md
 %{_bindir}/vermilion
 %{_datadir}/applications/io.github.adamjeremy_sk.Vermilion.desktop

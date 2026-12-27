@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-# Writes the light editor's .tar.gz: its install from a build folder, install.sh, README, LICENSE.
+# Writes the light editor's .tar.gz: its install from a build folder, install.sh, README, licences.
 set -u -o pipefail
 
 # Usage: make_tarball.sh BUILD_DIR OUT_DIR
 # Installs the component `vermilion` of BUILD_DIR into a temporary folder (DESTDIR set, so the
 # install refreshes no cache, and --strip), names the folder after the version the installed
-# program prints (a ~ becomes a -, as in a tag), adds install.sh, README.md and LICENSE, and
+# program prints (a ~ becomes a -, as in a tag), adds install.sh, README.md, LICENSE and the LGPL texts, and
 # writes OUT_DIR/<folder>-linux-<machine>.tar.gz with the entries sorted, owned by 0/0 and
 # writable by their owner only (755 or 644, whatever the umask), dated with SOURCE_DATE_EPOCH when
 # it is set and not empty: the same build folder always gives the same bytes. It prints the path
@@ -43,14 +43,16 @@ case $version_line in
     ;;
 esac
 
-# The folder and the three files that are not part of the install.
+# The folder and the files that are not part of the install.
 folder="vermilion-${version//\~/-}"
 mv "$work/dest/vermilion" "$work/$folder" || exit 1
 cp "$root/src/apps/vermilion/install.sh" "$work/$folder/install.sh" || exit 1
 chmod 755 "$work/$folder/install.sh" || exit 1
 cp "$root/README.md" "$work/$folder/README.md" || exit 1
 cp "$root/LICENSE" "$work/$folder/LICENSE" || exit 1
-chmod 644 "$work/$folder/README.md" "$work/$folder/LICENSE" || exit 1
+# The licences of the language files and two colour schemes, which are compiled into the program.
+cp "$root"/LICENSES/LGPL-*.txt "$work/$folder/" || exit 1
+chmod 644 "$work/$folder"/{README.md,LICENSE,LGPL-*.txt} || exit 1
 
 # The file: sorted, owned by 0/0, modes 755 or 644 (the umask can leave a folder writable by
 # all), dated when SOURCE_DATE_EPOCH is set and not empty. GNU's format by name: where tar writes

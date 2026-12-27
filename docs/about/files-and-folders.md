@@ -10,7 +10,6 @@ Vermilion follows the XDG base directory specification, so every file it writes 
 | The personal word list of each language, which Enchant writes for Add to Personal Dictionary and other programs that use Enchant share | `~/.config/enchant/` |
 | The tabs of the last quit, the recent files, and the defaults that `--make-default` replaced | `~/.local/state/vermilion/state.ini` |
 | Crash-recovery copies, readable by you alone | `~/.local/state/vermilion/recovery/light/` |
-| The editor's colour schemes, copied there on first use | `~/.cache/vermilion/styles/` |
 | Your default program for each file type, which only `--make-default` and `--revert-default` change | `~/.config/mimeapps.list` |
 
 A damaged `state.ini` reopens no tabs and produces an empty recent list, and Vermilion preserves the damaged copy as `state.ini.bad` the next time it writes the file.

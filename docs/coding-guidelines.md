@@ -5,7 +5,7 @@
 These rules bind every change to Vermilion Editor, whoever writes it, and the maintainer's review, the tests and the repository checks enforce them before anything is merged.
 
 ## Language and libraries
-- The code is C++17 on the plain C interfaces of GTK 4, GLib and GtkSourceView 5, with no gtkmm, libadwaita, language bindings or vendor SDKs, and every new dependency needs the maintainer's approval.
+- The code is C++17 on the plain C interfaces of GTK 4 and GLib, with no gtkmm, libadwaita, language bindings or vendor SDKs, and every new dependency needs the maintainer's approval.
 - Nothing exists only to wrap another interface, so the code calls a library through its C functions, runs a tool as a subprocess and speaks a server's protocol directly.
 
 ## Errors and memory
@@ -13,7 +13,7 @@ These rules bind every change to Vermilion Editor, whoever writes it, and the ma
 - Resources are owned through RAII, which means that raw `new`, `delete` and `g_free` calls appear only inside the small helper layer in `src/ui/gtkx/`.
 
 ## Layers
-- `src/core` never includes GTK, Gdk, Pango or GtkSourceView headers, which keeps its logic testable without a display, although GLib and GIO are allowed there.
+- `src/core` never includes GTK, Gdk or Pango headers, which keeps its logic testable without a display, although GLib and GIO are allowed there.
 - The interface lives in `src/ui`, the program's `main()` lives in `src/apps/vermilion/` beside its desktop entry and install rules, and a window only assembles its parts.
 - What a program built on the editor does differently is stated by that program (`src/core/editor_program.h`), and the editor never asks which one it runs in and names one only in the messages that refuse a file inside its encrypted project.
 
