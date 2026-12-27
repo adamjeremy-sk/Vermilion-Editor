@@ -28,6 +28,9 @@
   and after 5 seconds the status bar names the file, for example "Waiting for “notes.txt”: its disk or network share
   does not answer yet." Such a file opens once it is answered for, at its own place among the tabs and behind the
   active one, so that it does not interrupt you.
+- When many files open at once and that takes longer than a second, the others open behind the tab in front, so that
+  you can already work there, and the status bar counts them, for example "Opening files: 1200 of 3000". The last file
+  comes to the front at the end, unless you have changed the text or the tab since.
 - A file that contains NUL characters resembles a binary file, and a file with a line longer than 350,000 characters
   (Long line limit, a setting; see [Settings](settings.md)) can make any text editor slow or unresponsive. For either,
   Vermilion first asks "Open Anyway" or "Cancel", and a binary file opened anyway is read-only.

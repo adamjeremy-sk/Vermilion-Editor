@@ -108,6 +108,9 @@ public:
 
     bool busy() const { return current_ != nullptr; }
 
+    // How many files wait, without the one that is running.
+    std::size_t waiting() const { return entries_.size(); }
+
     // True when nothing is left to do now: not busy, and only late files wait.
     bool idle() const;
 

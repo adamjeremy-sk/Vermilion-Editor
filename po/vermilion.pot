@@ -765,6 +765,16 @@ msgstr ""
 
 #: src/core/open_messages.cpp
 #, python-brace-format
+msgid "Opening files: {done} of {total}"
+msgstr ""
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Files opened: {count}"
+msgstr ""
+
+#: src/core/open_messages.cpp
+#, python-brace-format
 msgid "Waiting for “{title}”: its disk or network share does not answer yet."
 msgstr ""
 

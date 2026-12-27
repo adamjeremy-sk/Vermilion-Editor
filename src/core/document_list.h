@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "core/text_format.h"
@@ -85,6 +86,10 @@ public:
 
     std::optional<std::size_t> index_of(DocumentId id) const;
 
+    // How many documents have been closed so far: what is kept beside the list by id needs to be
+    // looked through for closed ones only when this has grown.
+    std::uint64_t closed() const { return closed_; }
+
     const std::vector<DocumentRecord>& records() const { return records_; }
 
     bool empty() const { return records_.empty(); }
@@ -97,7 +102,14 @@ public:
     std::vector<DocumentId> modified_ids() const;
 
 private:
+    // Notes the places of the records from `from` on.
+    void place_from(std::size_t from);
+
     std::vector<DocumentRecord> records_;
+    // Where each record is: with thousands of tabs, a search for each question about one of them
+    // took most of the time of opening them.
+    std::unordered_map<DocumentId, std::size_t> places_;
+    std::uint64_t closed_ = 0;
     std::optional<DocumentId> active_;
     DocumentId next_id_ = 1;
 };

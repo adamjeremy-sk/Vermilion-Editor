@@ -101,4 +101,9 @@ TEST(OpenMessages, ASilentDiskOrShareIsNamedByItsFiles) {
         "yet.");
 }
 
+TEST(OpenMessages, ALongRowOfFilesIsCounted) {
+    EXPECT_EQ(vermilion::opening_message(1200, 3000), "Opening files: 1200 of 3000");
+    EXPECT_EQ(vermilion::files_opened_message(2998), "Files opened: 2998");
+}
+
 } // namespace

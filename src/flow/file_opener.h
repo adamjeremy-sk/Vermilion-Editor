@@ -20,6 +20,7 @@
 #include "flow/background_task.h"
 #include "flow/file_probe.h"
 #include "flow/glib_timer.h"
+#include "flow/idle_call.h"
 
 namespace vermilion {
 
@@ -117,8 +118,21 @@ public:
     // among its neighbours there (core/batch_place.h). Null otherwise.
     const OpenBatch* late() const;
 
+    // True once the files have been opening for kFrontMs: the next ones open behind the tab that is
+    // in front by then, for what is typed goes there. When the row is done, last_of_long_row() is
+    // the one that would have been in front; empty without a long row, and after Callbacks::idle.
+    bool long_row() const { return long_row_; }
+    const std::string& last_of_long_row() const { return last_of_long_row_; }
+    static constexpr unsigned kFrontMs = 1000;
+
+    // For the tests: another time than kFrontMs.
+    void set_front_ms(unsigned front_ms) { front_ms_ = front_ms; }
+
     // True while a file that is late has not come.
     bool waiting() const { return !queue_.empty(); }
+
+    // True while files are being opened, one after the other; not for those that hang alone.
+    bool busy() const { return !queue_.idle(); }
 
     // The files of kept batches (OpenBatch::kept) that have not come back yet.
     std::vector<OpenQueue::Kept> kept_waiting() const { return queue_.kept_waiting(); }
@@ -170,6 +184,22 @@ private:
     bool idle_told_ = false;       // Callbacks::idle has run since the last file
     unsigned order_wait_ms_ = kOrderWaitMs;
     unsigned silent_ms_ = kSilentMs;
+    // Goes on to the next file; in a long row not without a breath from time to time, in which the
+    // window draws and answers keys. The more tabs, the longer that takes, and the more files open
+    // before the next one: most of the time goes to them.
+    void open_on();
+    static constexpr std::int64_t kShortestStretchUs = 30000;
+    static constexpr std::int64_t kLongestStretchUs = 500000;
+    static constexpr std::int64_t kStretchPerBreath = 4;
+    IdleCall breath_;
+    std::int64_t stretch_began_us_ = 0; // when the row went on after the last breath
+    std::int64_t stretch_us_ = kShortestStretchUs;
+    std::int64_t row_began_us_ = 0; // when the first file came while nothing was being opened
+    unsigned front_ms_ = kFrontMs;
+    bool long_row_ = false;
+    std::size_t row_opened_ = 0;
+    std::size_t row_done_ = 0; // files of the row that are open, refused or cancelled
+    std::string last_of_long_row_;
     GlibTimer order_wait_;             // runs while answered files wait for one that is silent
     GlibTimer silent_;                 // runs until the oldest look has been silent for silent_ms_
     std::unique_ptr<FileProbe> probe_; // of the current file

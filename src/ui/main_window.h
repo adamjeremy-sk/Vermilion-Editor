@@ -219,6 +219,10 @@ private:
     // for a failed write the first time a write fails in this window's life, else an empty text
     // (every failure is logged).
     std::string keep_recent();
+    // The same for files that have opened, unless more of the same row are on their way.
+    void keep_recent_soon();
+    std::string write_recent(); // keep_recent() without the menu
+    void tell_unkept(const std::string& failed);
     // An entry whose file is gone (`kind`: missing, a folder, not a regular file): it leaves the
     // list, and the status bar names it.
     void forget_recent(const std::string& path, PathKind kind);
@@ -325,6 +329,8 @@ private:
     RecentFiles recent_;
     // Set by the first failed write of the list: later failures are only logged.
     bool recent_write_failed_ = false;
+    gint64 recent_kept_us_ = 0; // when keep_recent() last ran
+    GlibTimer recent_later_;    // runs while recent_ has files that the menu and state.ini lack
     // Set while show_recent() waits for the focus to leave the menus.
     bool recent_due_ = false;
     gtkx::SignalConnection recent_focus_;

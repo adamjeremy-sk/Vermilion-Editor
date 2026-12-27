@@ -797,6 +797,16 @@ msgstr "Проверка «{title}»… {percent} %"
 
 #: src/core/open_messages.cpp
 #, python-brace-format
+msgid "Opening files: {done} of {total}"
+msgstr "Открытие файлов: {done} из {total}"
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Files opened: {count}"
+msgstr "Открыто файлов: {count}"
+
+#: src/core/open_messages.cpp
+#, python-brace-format
 msgid "Waiting for “{title}”: its disk or network share does not answer yet."
 msgstr "Ожидание «{title}»: диск или сетевая папка пока не отвечает."
 

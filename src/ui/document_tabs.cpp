@@ -64,7 +64,7 @@ void DocumentTabs::add_untitled() {
 // before its page is made.
 std::optional<DocumentId> DocumentTabs::add_file(const std::string& path, const std::string& title,
                                                  const ScanResult& scan,
-                                                 std::optional<std::size_t> behind) {
+                                                 std::optional<std::size_t> behind, bool quiet) {
     const DocumentRecord* open = list_.find_by_path(path);
     if (open != nullptr) {
         select(open->id);
@@ -83,7 +83,7 @@ std::optional<DocumentId> DocumentTabs::add_file(const std::string& path, const 
         list_.set_active(*active);
     }
     Page& page = create_page(id, behind);
-    events_.expect_first_load(id);
+    events_.expect_first_load(id, quiet);
     page.editor.load(path, scan.format.encoding, scan);
     callbacks_.changed();
     return id;

@@ -61,7 +61,13 @@ void MainWindow::show_recent() {
 }
 
 std::string MainWindow::keep_recent() {
+    recent_later_.stop();
+    recent_kept_us_ = g_get_monotonic_time();
     show_recent();
+    return write_recent();
+}
+
+std::string MainWindow::write_recent() {
     SettingsFile state(default_state_path());
     state.load();
     store_recent(recent_, state, recent_group());
@@ -107,10 +113,26 @@ void MainWindow::forget_recent(const std::string& path, PathKind kind) {
 }
 
 void MainWindow::add_recent(const std::string& path) {
-    if (!recent_.add(path)) {
+    if (recent_.add(path)) {
+        keep_recent_soon();
+    }
+}
+
+// Of many files that open in a row, not each one is worth a new menu and a wait for the disk.
+void MainWindow::keep_recent_soon() {
+    constexpr gint64 kEveryMs = 2000;
+    const gint64 since_ms = (g_get_monotonic_time() - recent_kept_us_) / 1000;
+    if (since_ms < kEveryMs && (!recent_waiting_.empty() || opener_.busy())) {
+        if (!recent_later_.pending()) {
+            recent_later_.start(static_cast<unsigned>(kEveryMs - since_ms),
+                                [this] { tell_unkept(keep_recent()); });
+        }
         return;
     }
-    const std::string failed = keep_recent();
+    tell_unkept(keep_recent());
+}
+
+void MainWindow::tell_unkept(const std::string& failed) {
     if (!failed.empty()) {
         status_.show_message(failed);
     }
@@ -127,8 +149,12 @@ void MainWindow::open_checked_file(const std::string& path, const std::string& t
             tabs.push_back(record.path);
         }
         behind = batch_place(tabs, batch->paths, path);
+    } else if (opener_.long_row()) {
+        behind = list_.records().size();
+        session_.opens_behind();
     }
-    const std::optional<DocumentId> id = tabs_.add_file(path, title, scan, behind);
+    const std::optional<DocumentId> id =
+        tabs_.add_file(path, title, scan, behind, opener_.long_row());
     if (id && remember) {
         recent_waiting_.push_back(*id);
     }
@@ -152,12 +178,8 @@ void MainWindow::file_opened(DocumentId id) {
 }
 
 void MainWindow::clear_recent() {
-    if (!recent_.clear()) {
-        return;
-    }
-    const std::string failed = keep_recent();
-    if (!failed.empty()) {
-        status_.show_message(failed);
+    if (recent_.clear()) {
+        tell_unkept(keep_recent());
     }
 }
 

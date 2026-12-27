@@ -780,6 +780,16 @@ msgstr "Verificando “{title}”… {percent}%"
 
 #: src/core/open_messages.cpp
 #, python-brace-format
+msgid "Opening files: {done} of {total}"
+msgstr "Abrindo arquivos: {done} de {total}"
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Files opened: {count}"
+msgstr "Arquivos abertos: {count}"
+
+#: src/core/open_messages.cpp
+#, python-brace-format
 msgid "Waiting for “{title}”: its disk or network share does not answer yet."
 msgstr "Aguardando “{title}”: o disco ou compartilhamento de rede ainda não responde."
 

@@ -85,8 +85,9 @@ public:
     // The listener, or none (nullptr). Borrowed: it must outlive this object, or be removed first.
     void set_observer(DocumentObserver* observer) { observer_ = observer; }
 
-    // The page of a new tab begins its first load: only that one tells Callbacks::opened.
-    void expect_first_load(DocumentId id) { first_loads_.insert(id); }
+    // The page of a new tab begins its first load: only that one tells Callbacks::opened. A quiet
+    // one says nothing on the status bar, which counts the files of its long row.
+    void expect_first_load(DocumentId id, bool quiet = false) { first_loads_[id] = quiet; }
     // A recovered document knows where its file was.
     void placed(DocumentId id, const FilePlace& place);
     // The tab closes; its page still exists. A Reopen as that is under way ends.
@@ -151,7 +152,7 @@ private:
     DocumentPages& pages_;
     Callbacks callbacks_;
     DocumentObserver* observer_ = nullptr;
-    std::set<DocumentId> first_loads_;
+    std::map<DocumentId, bool> first_loads_;
     // The status line of a reload from disk, until its load has ended.
     std::map<DocumentId, std::string> reloads_;
     // The probes of Reopen as, while they read the file.

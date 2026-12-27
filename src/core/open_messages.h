@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -37,6 +38,11 @@ OpenQuestion large_file_question(const std::string& title, std::uint64_t size);
 
 // "Checking \u201cT\u201d\u2026 P%" while the file is read before opening.
 std::string checking_message(const std::string& title, int percent);
+
+// "Opening files: D of N" while a long row of files opens.
+std::string opening_message(std::size_t done, std::size_t total);
+// "Files opened: N" at its end.
+std::string files_opened_message(std::size_t count);
 
 // The line for files whose disk or network share has been silent for 5 seconds (LB-31), named by
 // their last part: "Waiting for \u201cT\u201d: its disk or network share does not answer yet." or,

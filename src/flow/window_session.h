@@ -42,6 +42,7 @@ public:
         // The tab that was active at the last quit is there: it comes to the front, and the person
         // has been in no other tab yet.
         std::function<void(DocumentId)> show_reopened;
+        std::function<void(DocumentId)> select; // brings its tab to the front
     };
 
     // list and opener are borrowed and must outlive this object. state_path: the state file
@@ -72,6 +73,8 @@ public:
     // A checked file is about to get its tab. The opener has nothing left to do now
     // (FileOpener::Callbacks::idle).
     void before_file_opens();
+    // It opens behind, since it is one of a long row (FileOpener::long_row).
+    void opens_behind();
     void on_opener_idle();
 
     // The tabs changed, or a load ended: what waits to be said may be due.
@@ -91,6 +94,7 @@ public:
 private:
     void reopen_last_tabs();
     void end_reopen();
+    void end_long_row();
     void add_pending_message(const std::string& text);
     std::vector<DocumentId> tab_order() const;
 
@@ -108,7 +112,8 @@ private:
     bool reopen_on_start_ = false; // the tabs open once the recovery question has ended
     // The tabs of the last quit while they open, until the last late one has come.
     std::optional<ReopenPlan> reopen_;
-    GlibTimer messages_timer_; // shows the pending messages from the main loop
+    std::optional<DocumentId> row_front_; // the tab in front of a long row of files
+    GlibTimer messages_timer_;            // shows the pending messages from the main loop
 };
 
 } // namespace vermilion

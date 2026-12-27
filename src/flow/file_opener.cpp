@@ -4,6 +4,7 @@
 
 #include "flow/file_opener.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -25,6 +26,11 @@ FileOpener::FileOpener(Callbacks callbacks, Asker asker)
     : callbacks_(std::move(callbacks)), asker_(std::move(asker)) {}
 
 void FileOpener::open_batch(OpenBatch batch) {
+    if (!busy()) {
+        row_began_us_ = g_get_monotonic_time();
+        row_done_ = 0;
+        row_opened_ = 0;
+    }
     queue_.push(std::move(batch));
     idle_told_ = false;
     pump();
@@ -73,9 +79,28 @@ void FileOpener::start_looks() {
     }
 }
 
+void FileOpener::open_on() {
+    const std::int64_t now = g_get_monotonic_time();
+    if (queue_.answered_waits() && now - stretch_began_us_ >= stretch_us_) {
+        breath_.start([this, now] {
+            stretch_began_us_ = g_get_monotonic_time();
+            long_row_ = long_row_ || stretch_began_us_ - row_began_us_ >=
+                                         static_cast<std::int64_t>(front_ms_) * 1000;
+            stretch_us_ = std::clamp((stretch_began_us_ - now) * kStretchPerBreath,
+                                     kShortestStretchUs, kLongestStretchUs);
+            if (long_row_) {
+                callbacks_.message(opening_message(row_done_, row_done_ + queue_.waiting()));
+            }
+            pump();
+        });
+        return;
+    }
+    pump();
+}
+
 void FileOpener::pump() {
     start_looks();
-    if (queue_.busy()) {
+    if (queue_.busy() || breath_.pending()) {
         set_timers();
         return;
     }
@@ -88,14 +113,20 @@ void FileOpener::pump() {
         }
         turn_.reset();
         queue_.finished();
+        ++row_done_;
         start_looks(); // for a file that went back
     }
     set_timers();
     if (queue_.idle() && !idle_told_) {
         idle_told_ = true;
+        if (long_row_) {
+            callbacks_.message(files_opened_message(row_opened_));
+        }
         if (callbacks_.idle) {
             callbacks_.idle();
         }
+        long_row_ = false;
+        last_of_long_row_.clear();
     }
 }
 
@@ -137,7 +168,10 @@ bool FileOpener::start() {
         checked = std::move(aside->second);
         asides_.erase(aside);
     }
-    if (turn_->late ? is_open(path) : callbacks_.select_if_open(path)) {
+    if (long_row_ && !turn_->late) {
+        last_of_long_row_ = path;
+    }
+    if (turn_->late || long_row_ ? is_open(path) : callbacks_.select_if_open(path)) {
         return false;
     }
     if (checked && checked->result) {
@@ -263,7 +297,8 @@ void FileOpener::put_question(const OpenQuestion& question, std::function<void(i
 void FileOpener::file_done() {
     turn_.reset();
     queue_.finished();
-    pump();
+    ++row_done_;
+    open_on();
 }
 
 void FileOpener::on_checked(const FileProbe::Result& checked) {
@@ -279,6 +314,7 @@ void FileOpener::on_checked(const FileProbe::Result& checked) {
     }
     OpenWarning warning = open_warning(checked.scan, long_line_limit_, large_file_limit_);
     if (warning == OpenWarning::None) {
+        ++row_opened_;
         callbacks_.open(file_path, file_title, checked.scan, turn_->batch->remember);
         file_done();
         return;
@@ -288,6 +324,7 @@ void FileOpener::on_checked(const FileProbe::Result& checked) {
     put_question(question, [this, file_path, file_title, scan = checked.scan,
                             remember = turn_->batch->remember](int answer) {
         if (answer == 0) {
+            ++row_opened_;
             callbacks_.open(file_path, file_title, scan, remember);
         }
         file_done();

@@ -66,6 +66,15 @@ std::string checking_message(const std::string& title, int percent) {
                 {{"title", title}, {"percent", std::to_string(percent)}});
 }
 
+std::string opening_message(std::size_t done, std::size_t total) {
+    return fill(tr("Opening files: {done} of {total}"),
+                {{"done", std::to_string(done)}, {"total", std::to_string(total)}});
+}
+
+std::string files_opened_message(std::size_t count) {
+    return fill(tr("Files opened: {count}"), {{"count", std::to_string(count)}});
+}
+
 std::string waiting_message(const std::vector<std::string>& paths) {
     if (paths.empty()) {
         return {};

@@ -139,7 +139,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                        tabs_.select(id);
                        tab_history_.forget_others(); // Rearview Diff has no last tab yet
                        update_quick_compare();
-                   }}),
+                   },
+                   [this](DocumentId id) { tabs_.select(id); }}),
       open_dialog_(window_, OpenDialog::Callbacks{
                                 [this](const std::string& path) { opener_.open_path(path); },
                                 [this](const std::string& message, const std::string& detail) {
@@ -247,6 +248,10 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
 // first. Then recovery_ waits for its worker and deletes the copies of the open documents (a
 // clean end: every unsaved document was saved or given up).
 MainWindow::~MainWindow() {
+    if (recent_later_.pending()) {
+        recent_later_.stop();
+        write_recent();
+    }
     completion_.reset();
     counts_.reset();
     printing_.reset();

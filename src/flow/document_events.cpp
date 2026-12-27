@@ -54,7 +54,8 @@ void DocumentEvents::on_modified(DocumentId id, bool modified) {
 
 void DocumentEvents::on_load_progress(DocumentId id, int percent) {
     const DocumentRecord* record = list_.find(id);
-    if (record != nullptr) {
+    const auto first = first_loads_.find(id);
+    if (record != nullptr && (first == first_loads_.end() || !first->second)) {
         callbacks_.message(loading_message(record->title, percent));
     }
 }
@@ -66,7 +67,12 @@ void DocumentEvents::on_loaded(DocumentId id, bool all_shown) {
     if (!pages_.page(id) || record == nullptr) {
         return;
     }
-    const bool first_load = first_loads_.erase(id) != 0;
+    const auto first = first_loads_.find(id);
+    const bool first_load = first != first_loads_.end();
+    const bool quiet = first_load && first->second;
+    if (first_load) {
+        first_loads_.erase(first);
+    }
     if (!all_shown) {
         list_.set_read_only(id, true);
     }
@@ -86,7 +92,9 @@ void DocumentEvents::on_loaded(DocumentId id, bool all_shown) {
         line = pending->second;
         reloads_.erase(pending);
     }
-    callbacks_.message(line);
+    if (!quiet) {
+        callbacks_.message(line);
+    }
     if (first_load && callbacks_.opened) {
         callbacks_.opened(id);
     }

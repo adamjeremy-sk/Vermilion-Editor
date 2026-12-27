@@ -50,7 +50,16 @@ protected:
                 [this](const std::string& path, const std::string& title, const ScanResult& scan,
                        bool) {
                     session_->before_file_opens();
+                    const std::optional<DocumentId> front = list_.active();
+                    const bool behind = opener_->long_row() && front;
+                    if (behind) {
+                        session_->opens_behind();
+                    }
                     const DocumentId id = list_.add_file(path, title, scan.format, false);
+                    if (behind) {
+                        list_.set_active(*front);
+                    }
+                    opened(title);
                     pages_[id] = WindowSession::Page{loading_, 1};
                     did_.push_back("open " + title);
                 },
@@ -87,6 +96,10 @@ protected:
                 },
                 [this](DocumentId id) {
                     did_.push_back("show " + list_.find(id)->title);
+                    list_.set_active(id);
+                },
+                [this](DocumentId id) {
+                    did_.push_back("select " + list_.find(id)->title);
                     list_.set_active(id);
                 }});
     }
@@ -155,6 +168,7 @@ protected:
     Did did_;
     int idle_ = 0;
     bool loading_ = false;
+    std::function<void(const std::string&)> opened = [](const std::string&) {};
     std::unique_ptr<FileOpener> opener_;
     std::unique_ptr<WindowSession> session_; // after opener_, which it uses
 };
@@ -238,6 +252,48 @@ TEST_F(WindowSessionTest, AQuitBeforeTheTabsReopenedForgetsNone) {
     session_->start(true, StartChoice::ReopenTabs); // the recovery question is still open
     session_->remember_tabs(session_->tabs_at_quit());
     EXPECT_EQ(kept(), (std::vector<std::string>{"a.txt active", "b.txt"}));
+}
+
+// With no time in front, every file after the first breath belongs to a long row.
+TEST_F(WindowSessionTest, TheLastFileOfALongRowComesToTheFrontAtItsEnd) {
+    opener_->set_front_ms(0);
+    session_->open_command_line({file("a.txt"), file("b.txt"), file("c.txt"), file("d.txt")}, {},
+                                true);
+    ASSERT_TRUE(wait_idle(1));
+    ASSERT_EQ(list_.records().size(), 4U);
+    EXPECT_EQ(did_.back(), "select d.txt");
+    EXPECT_EQ(list_.find(*list_.active())->title, "d.txt");
+}
+
+TEST_F(WindowSessionTest, ALongRowLeavesTheTabWhereThePersonHasTyped) {
+    opener_->set_front_ms(0);
+    std::string typed_in;
+    opened = [this, &typed_in](const std::string& title) {
+        if (title == "c.txt") { // the third file has gone behind; the person types in front
+            typed_in = list_.find(*list_.active())->title;
+            list_.set_modified(*list_.active(), true);
+        }
+    };
+    session_->open_command_line({file("a.txt"), file("b.txt"), file("c.txt"), file("d.txt")}, {},
+                                true);
+    ASSERT_TRUE(wait_idle(1));
+    EXPECT_EQ(did_.back(), "open d.txt");
+    EXPECT_NE(typed_in, "c.txt");
+    EXPECT_EQ(list_.find(*list_.active())->title, typed_in);
+}
+
+TEST_F(WindowSessionTest, ALongRowLeavesATabThatThePersonHasChosen) {
+    opener_->set_front_ms(0);
+    opened = [this](const std::string& title) {
+        if (title == "c.txt") {
+            list_.add_untitled(); // Ctrl+N
+        }
+    };
+    session_->open_command_line({file("a.txt"), file("b.txt"), file("c.txt"), file("d.txt")}, {},
+                                true);
+    ASSERT_TRUE(wait_idle(1));
+    EXPECT_EQ(did_.back(), "open d.txt");
+    EXPECT_EQ(list_.find(*list_.active())->title, "Untitled 1");
 }
 
 } // namespace

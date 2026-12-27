@@ -84,10 +84,12 @@ public:
     // tab cannot be edited until the load ends. A binary file opens read-only. Returns the new
     // document's id. If the path is already open, its tab is selected instead and nothing is
     // returned. With `behind`, the tab goes to that place among the tabs (past the end means last)
-    // and the active tab and the keyboard stay where they are, unless no document is open.
+    // and the active tab and the keyboard stay where they are, unless no document is open. With
+    // `quiet`, the load says nothing on the status bar.
     std::optional<DocumentId> add_file(const std::string& path, const std::string& title,
                                        const ScanResult& scan,
-                                       std::optional<std::size_t> behind = std::nullopt);
+                                       std::optional<std::size_t> behind = std::nullopt,
+                                       bool quiet = false);
 
     // A document rebuilt from a recovery copy (M2.2c STEP 5).
     struct Recovered {
