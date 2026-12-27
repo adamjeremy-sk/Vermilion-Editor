@@ -246,10 +246,12 @@ void DocumentEvents::reopen(DocumentId id, TextEncoding encoding) {
     }
     pages_.set_locked(id, true);
     reopens_[id] = std::make_unique<FileProbe>(
-        record->path, FileProbe::Callbacks{[](int) {},
-                                           [this, id, encoding](const FileProbe::Result& result) {
-                                               on_reopen_probed(id, encoding, result);
-                                           }});
+        record->path,
+        FileProbe::Callbacks{[](int) {},
+                             [this, id, encoding](const FileProbe::Result& result) {
+                                 on_reopen_probed(id, encoding, result);
+                             }},
+        FileProbe::kProgressMs, std::function<void()>(), FileProbe::kAnySize, 0, encoding);
     callbacks_.changed();
 }
 
@@ -263,8 +265,8 @@ void DocumentEvents::on_reopen_probed(DocumentId id, TextEncoding encoding,
     if (!pages_.page(id) || record == nullptr) {
         return;
     }
-    pages_.set_locked(id, false);
     if (!probed.ok) {
+        pages_.set_locked(id, false);
         const std::string title = record->title;
         callbacks_.message(fill(tr("Could not reopen “{title}”."), {{"title", title}}));
         callbacks_.load_failed(fill(tr("Could not reopen “{title}”"), {{"title", title}}),
@@ -272,6 +274,26 @@ void DocumentEvents::on_reopen_probed(DocumentId id, TextEncoding encoding,
         callbacks_.changed();
         return;
     }
+    const auto go_on = [this, id, encoding, scan = probed.scan](bool yes) {
+        if (!pages_.page(id)) {
+            return; // closed meanwhile
+        }
+        pages_.set_locked(id, false);
+        if (yes) {
+            reopen_with(id, encoding, scan);
+        } else {
+            callbacks_.changed();
+        }
+    };
+    if (callbacks_.may_reopen) {
+        callbacks_.may_reopen(id, probed.scan, go_on);
+    } else {
+        go_on(true);
+    }
+}
+
+void DocumentEvents::reopen_with(DocumentId id, TextEncoding encoding, const ScanResult& scan) {
+    const DocumentRecord* record = list_.find(id);
     TextFormat format = record->format;
     format.encoding = encoding;
     list_.set_format(id, format, record->mixed_line_endings);
@@ -281,7 +303,7 @@ void DocumentEvents::on_reopen_probed(DocumentId id, TextEncoding encoding,
     if (observer_ != nullptr) {
         observer_->document_reloading(id);
     }
-    pages_.load(id, record->path, encoding, probed.scan, false);
+    pages_.load(id, record->path, encoding, scan, false);
     callbacks_.changed();
 }
 

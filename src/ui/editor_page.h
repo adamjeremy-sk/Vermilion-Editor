@@ -288,6 +288,8 @@ public:
     bool take_back();
 
     void set_wrap(bool wrap);
+    // How heavy the heaviest line of the text is now (core/line_weight.h).
+    LineWeight line_weight() const;
     bool wraps() const;
 
     // Brings the page to this look (core/editor_look.h): the editor scheme (light or dark), the

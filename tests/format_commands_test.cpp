@@ -117,14 +117,20 @@ protected:
             GTEST_SKIP() << "no display";
         }
         tabs = std::make_unique<DocumentTabs>(
-            list, DocumentTabs::Callbacks{
-                      [] {},
-                      [](DocumentId) {},
-                      [](const std::string&) {},
-                      [](const std::string&, const std::string&) {},
-                      [](DocumentId, vermilion::DocumentSaver::Outcome, const std::string&) {},
-                      [](DocumentId) {},
-                      {}});
+            list,
+            DocumentTabs::Callbacks{
+                [] {},
+                [](DocumentId) {},
+                [](const std::string&) {},
+                [](const std::string&, const std::string&) {},
+                [](DocumentId, vermilion::DocumentSaver::Outcome, const std::string&) {},
+                [](DocumentId) {},
+                {},
+                {},
+                {},
+                [this](DocumentId id, const ScanResult& scan, std::function<void(bool)> go_on) {
+                    formats->may_reopen(id, scan, std::move(go_on));
+                }});
         formats = std::make_unique<FormatCommands>(
             nullptr, list, *tabs,
             FormatCommands::Callbacks{[] {}, [](const std::string&) {},
@@ -210,6 +216,51 @@ TEST_F(FormatReopenTest, AnEditedDocumentAsksAboutItsChangesAfterTheSize) {
                                                           "Discard Changes and Reopen", "Cancel"}));
     asked[1].answer(1);
     EXPECT_TRUE(pump_until([this, id] { return quiet(id) && !list.find(id)->modified; }));
+}
+
+// GUI-5 of 0.9.3: read as UTF-16 the line breaks are gone, and one line of 100,000 characters
+// stays.
+TEST_F(FormatReopenTest, ALineThatIsEnormousInTheNewEncodingAsks) {
+    formats->set_long_line_limit(50000);
+    const std::string text = text_of_size(200000);
+    const DocumentId id = open(write_file("lines.txt", text));
+    formats->reopen_as(id, "utf-16le");
+    ASSERT_TRUE(pump_until([this] { return !asked.empty(); }));
+    EXPECT_EQ(asked[0].buttons, (std::vector<std::string>{"Reopen Anyway", "Cancel"}));
+    EXPECT_NE(asked[0].message.find("has a line of 100,"), std::string::npos) << asked[0].message;
+    EXPECT_TRUE(tabs->editor(id)->busy()) << "nobody edits what may be replaced";
+    asked[0].answer(1);
+    EXPECT_FALSE(tabs->editor(id)->busy());
+    EXPECT_EQ(list.find(id)->format.encoding, TextEncoding::Utf8);
+    EXPECT_EQ(tabs->editor(id)->text(), text);
+    formats->reopen_as(id, "utf-16le");
+    ASSERT_TRUE(pump_until([this] { return asked.size() == 2; }));
+    asked[1].answer(0);
+    ASSERT_TRUE(pump_until([&] { return !tabs->editor(id)->busy(); }));
+    EXPECT_EQ(list.find(id)->format.encoding, TextEncoding::Utf16Le);
+}
+
+// FILES-3 of 0.9.3.
+TEST_F(FormatReopenTest, WordWrapAsksAboutALineThatTakesLong) {
+    std::string line;
+    for (int i = 0; i < 20000; ++i) {
+        line += "e\u0301";
+    }
+    const DocumentId id = open(write_file("accents.txt", "short\n" + line + "\n"));
+    formats->set_wrap(id, true);
+    EXPECT_TRUE(asked.empty());
+    EXPECT_TRUE(tabs->editor(id)->wraps());
+    formats->set_wrap(id, false);
+    formats->set_long_line_limit(60000);
+    formats->set_wrap(id, true);
+    ASSERT_EQ(asked.size(), 1U);
+    EXPECT_EQ(asked[0].buttons, (std::vector<std::string>{"Wrap Anyway", "Cancel"}));
+    EXPECT_FALSE(tabs->editor(id)->wraps());
+    asked[0].answer(1);
+    EXPECT_FALSE(tabs->editor(id)->wraps());
+    formats->set_wrap(id, true);
+    asked[1].answer(0);
+    EXPECT_TRUE(tabs->editor(id)->wraps());
 }
 
 } // namespace

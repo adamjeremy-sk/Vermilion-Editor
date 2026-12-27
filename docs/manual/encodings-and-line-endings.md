@@ -9,7 +9,8 @@
 - **Reopen as** reads the file again from disk in the encoding you select (UTF-8, UTF-16 LE, UTF-16 BE, Windows-1252,
   Latin-1), which corrects an inaccurate guess. A file over the Large file limit (see [Settings](settings.md)) first
   asks "Reopen Anyway" or "Cancel", as opening it does, and a document with unsaved modifications then asks: Save and
-  Reopen (which saves in the current encoding, then reloads), Discard Changes and Reopen, or Cancel. The file is read
+  Reopen (which saves in the current encoding, then reloads), Discard Changes and Reopen, or Cancel. When the text has
+  an enormous line in the selected encoding, because its line breaks are none there, Vermilion asks as well. The file is read
   exactly as an open reads it, so when a folder, a named pipe or a device has replaced it, the document stays
   unaltered and Vermilion explains why it could not reopen the file, and a file whose bytes are invalid in the selected
   encoding opens read-only.

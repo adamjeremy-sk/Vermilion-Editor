@@ -201,6 +201,11 @@ msgstr "Una línea es demasiado larga para comparar: {name} tiene una línea de 
 
 #: src/core/diff_messages.cpp
 #, python-brace-format
+msgid "Cannot compare: {name} has a line that takes long to display, with many tabs, piled accents or mixed scripts."
+msgstr "No se puede comparar: {name} tiene una línea que tarda mucho en mostrarse, con muchos tabuladores, acentos apilados o escrituras mezcladas."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
 msgid "Cannot compare: {name} is not valid {encoding}."
 msgstr "No se puede comparar: {name} no es {encoding} válido."
 
@@ -754,6 +759,15 @@ msgstr "Líneas tan largas pueden volver lento el editor o hacer que deje de res
 
 #: src/core/open_messages.cpp
 #, python-brace-format
+msgid "“{title}” has a line that takes long to display."
+msgstr "«{title}» tiene una línea que tarda mucho en mostrarse."
+
+#: src/core/open_messages.cpp
+msgid "Many tabs, piled accents or mixed scripts on one line can make the editor slow or stop responding."
+msgstr "Muchos tabuladores, acentos apilados o escrituras mezcladas en una línea pueden hacer que el editor vaya lento o deje de responder."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
 msgid "“{title}” has {count} line."
 msgid_plural "“{title}” has {count} lines."
 msgstr[0] "«{title}» tiene {count} línea."
@@ -763,6 +777,11 @@ msgstr[1] "«{title}» tiene {count} líneas."
 #, python-brace-format
 msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
 msgstr "Tantas líneas ocupan unos {size} de memoria, por cortas que sean, y pueden volver lento el editor."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” has a line that takes long to wrap."
+msgstr "«{title}» tiene una línea que tarda mucho en ajustarse."
 
 #: src/core/open_messages.cpp
 #, python-brace-format
@@ -1787,6 +1806,10 @@ msgstr "Guardar y volver a abrir"
 #: src/ui/format_commands.cpp
 msgid "Discard Changes and Reopen"
 msgstr "Descartar los cambios y volver a abrir"
+
+#: src/ui/format_commands.cpp
+msgid "Wrap Anyway"
+msgstr "Ajustar de todos modos"
 
 #: src/ui/goto_line_window.cpp
 msgid "Go to Line"

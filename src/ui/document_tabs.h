@@ -60,6 +60,9 @@ public:
         // An Undo came after a merge (EditorPage::end_merge): the document's file is to be looked
         // at. May be empty.
         std::function<void(DocumentId)> undone_after_merge = {};
+        // As DocumentEvents::Callbacks::may_reopen. May be empty.
+        std::function<void(DocumentId, const ScanResult&, std::function<void(bool)>)> may_reopen =
+            {};
     };
 
     // list must outlive this object.

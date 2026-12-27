@@ -194,6 +194,11 @@ msgstr "Ada baris yang terlalu panjang untuk dibandingkan: {name} memiliki baris
 
 #: src/core/diff_messages.cpp
 #, python-brace-format
+msgid "Cannot compare: {name} has a line that takes long to display, with many tabs, piled accents or mixed scripts."
+msgstr "Tidak dapat membandingkan: {name} memiliki baris yang lama ditampilkan, dengan banyak tab, aksen bertumpuk, atau aksara campuran."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
 msgid "Cannot compare: {name} is not valid {encoding}."
 msgstr "Tidak dapat membandingkan: {name} bukan {encoding} yang sah."
 
@@ -738,6 +743,15 @@ msgstr "Baris sepanjang ini dapat membuat editor lambat atau tidak merespons."
 
 #: src/core/open_messages.cpp
 #, python-brace-format
+msgid "“{title}” has a line that takes long to display."
+msgstr "“{title}” memiliki baris yang lama ditampilkan."
+
+#: src/core/open_messages.cpp
+msgid "Many tabs, piled accents or mixed scripts on one line can make the editor slow or stop responding."
+msgstr "Banyak tab, aksen bertumpuk, atau aksara campuran dalam satu baris dapat membuat editor lambat atau berhenti merespons."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
 msgid "“{title}” has {count} line."
 msgid_plural "“{title}” has {count} lines."
 msgstr[0] "“{title}” memiliki {count} baris."
@@ -746,6 +760,11 @@ msgstr[0] "“{title}” memiliki {count} baris."
 #, python-brace-format
 msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
 msgstr "Baris sebanyak ini memakai sekitar {size} memori, sependek apa pun, dan dapat membuat editor lambat."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” has a line that takes long to wrap."
+msgstr "“{title}” memiliki baris yang lama dilipat."
 
 #: src/core/open_messages.cpp
 #, python-brace-format
@@ -1755,6 +1774,10 @@ msgstr "Simpan dan Buka Lagi"
 #: src/ui/format_commands.cpp
 msgid "Discard Changes and Reopen"
 msgstr "Buang Perubahan dan Buka Lagi"
+
+#: src/ui/format_commands.cpp
+msgid "Wrap Anyway"
+msgstr "Tetap Lipat"
 
 #: src/ui/goto_line_window.cpp
 msgid "Go to Line"

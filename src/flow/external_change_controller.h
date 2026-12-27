@@ -41,6 +41,7 @@ public:
         // The page is not loading, saving, locked or recording its baseline: its text and its
         // baseline can be trusted. A look at the file waits until this is true.
         bool quiet = false;
+        bool wrapped = false; // Word Wrap is on
         // The file's path and stamp as they were when the text and the file were last equal.
         std::optional<Baseline> baseline;
         // The file does not hold what the page last saved to it (EditorPage::read_back()).

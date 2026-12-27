@@ -24,11 +24,17 @@ struct OpenQuestion {
 // anyway, it opens read-only."
 // LongLine: "\u201cT\u201d has a line of N characters." / "Lines this long can make the editor
 // slow or stop responding."
+// HeavyLine: "\u201cT\u201d has a line that takes long to display." / "Many tabs, piled accents or
+// mixed scripts on one line can make the editor slow or stop responding."
 OpenQuestion open_question(const std::string& title, OpenWarning warning,
                            std::uint64_t longest_line);
 // The same for any warning of a scan. ManyLines: "<title> has <n> lines." and how much memory they
 // take.
 OpenQuestion open_question(const std::string& title, OpenWarning warning, const ScanResult& scan);
+
+// The question before Word Wrap in a text whose heaviest line weighs more than the limit
+// (LineWeight::wrapped): "\u201cT\u201d has a line that takes long to wrap." / as HeavyLine.
+OpenQuestion wrap_question(const std::string& title);
 
 // The question before opening a file over the large-file limit (over_large_file_limit in
 // core/text_scan.h): "\u201cT\u201d is S." / "Files this large can use several times their size in

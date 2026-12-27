@@ -30,6 +30,12 @@ OpenQuestion open_question(const std::string& title, OpenWarning warning,
                  {{"title", title}, {"count", with_commas(longest_line)}});
         question.detail = tr("Lines this long can make the editor slow or stop responding.");
         break;
+    case OpenWarning::HeavyLine:
+        question.message =
+            fill(tr("“{title}” has a line that takes long to display."), {{"title", title}});
+        question.detail = tr("Many tabs, piled accents or mixed scripts on one line can make the "
+                             "editor slow or stop responding.");
+        break;
     case OpenWarning::ManyLines: // open_question() with the scan
     case OpenWarning::None:
         break;
@@ -49,6 +55,15 @@ OpenQuestion open_question(const std::string& title, OpenWarning warning, const 
     question.detail = fill(tr("So many lines take about {size} of memory, however short they are, "
                               "and can make the editor slow."),
                            {{"size", memory_size(memory_needed(scan))}});
+    return question;
+}
+
+OpenQuestion wrap_question(const std::string& title) {
+    OpenQuestion question;
+    question.message =
+        fill(tr("“{title}” has a line that takes long to wrap."), {{"title", title}});
+    question.detail = tr("Many tabs, piled accents or mixed scripts on one line can make the "
+                         "editor slow or stop responding.");
     return question;
 }
 

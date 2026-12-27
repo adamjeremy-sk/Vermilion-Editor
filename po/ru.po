@@ -208,6 +208,11 @@ msgstr "Слишком длинная строка для сравнения: {n
 
 #: src/core/diff_messages.cpp
 #, python-brace-format
+msgid "Cannot compare: {name} has a line that takes long to display, with many tabs, piled accents or mixed scripts."
+msgstr "Невозможно сравнить: {name} содержит строку, которая долго отображается, с множеством табуляций, нагромождёнными диакритическими знаками или смешанными письменностями."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
 msgid "Cannot compare: {name} is not valid {encoding}."
 msgstr "Сравнить нельзя: {name}, это не {encoding}."
 
@@ -770,6 +775,15 @@ msgstr "Из-за таких длинных строк редактор може
 
 #: src/core/open_messages.cpp
 #, python-brace-format
+msgid "“{title}” has a line that takes long to display."
+msgstr "В «{title}» есть строка, которая долго отображается."
+
+#: src/core/open_messages.cpp
+msgid "Many tabs, piled accents or mixed scripts on one line can make the editor slow or stop responding."
+msgstr "Множество табуляций, нагромождённые диакритические знаки или смешанные письменности в одной строке могут замедлить или остановить редактор."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
 msgid "“{title}” has {count} line."
 msgid_plural "“{title}” has {count} lines."
 msgstr[0] "В «{title}» {count} строка."
@@ -780,6 +794,11 @@ msgstr[2] "В «{title}» {count} строк."
 #, python-brace-format
 msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
 msgstr "Столько строк, даже коротких, займут в памяти около {size} и могут замедлить редактор."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” has a line that takes long to wrap."
+msgstr "В «{title}» есть строка, которая долго переносится."
 
 #: src/core/open_messages.cpp
 #, python-brace-format
@@ -1819,6 +1838,10 @@ msgstr "Сохранить и открыть заново"
 #: src/ui/format_commands.cpp
 msgid "Discard Changes and Reopen"
 msgstr "Отменить изменения и открыть заново"
+
+#: src/ui/format_commands.cpp
+msgid "Wrap Anyway"
+msgstr "Всё равно переносить"
 
 #: src/ui/goto_line_window.cpp
 msgid "Go to Line"

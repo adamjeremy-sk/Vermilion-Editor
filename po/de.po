@@ -201,6 +201,11 @@ msgstr "Eine Zeile ist zu lang für einen Vergleich: {name} hat eine Zeile mit {
 
 #: src/core/diff_messages.cpp
 #, python-brace-format
+msgid "Cannot compare: {name} has a line that takes long to display, with many tabs, piled accents or mixed scripts."
+msgstr "Vergleich nicht möglich: {name} hat eine Zeile, deren Anzeige lange dauert, mit vielen Tabulatoren, gestapelten Akzenten oder gemischten Schriften."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
 msgid "Cannot compare: {name} is not valid {encoding}."
 msgstr "Vergleich nicht möglich: {name} ist kein gültiges {encoding}."
 
@@ -754,6 +759,15 @@ msgstr "So lange Zeilen können den Editor langsam machen oder zum Stillstand br
 
 #: src/core/open_messages.cpp
 #, python-brace-format
+msgid "“{title}” has a line that takes long to display."
+msgstr "„{title}“ hat eine Zeile, deren Anzeige lange dauert."
+
+#: src/core/open_messages.cpp
+msgid "Many tabs, piled accents or mixed scripts on one line can make the editor slow or stop responding."
+msgstr "Viele Tabulatoren, gestapelte Akzente oder gemischte Schriften in einer Zeile können den Editor verlangsamen oder zum Stillstand bringen."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
 msgid "“{title}” has {count} line."
 msgid_plural "“{title}” has {count} lines."
 msgstr[0] "„{title}“ hat {count} Zeile."
@@ -763,6 +777,11 @@ msgstr[1] "„{title}“ hat {count} Zeilen."
 #, python-brace-format
 msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
 msgstr "So viele Zeilen brauchen etwa {size} Speicher, auch wenn sie kurz sind, und können den Editor langsam machen."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” has a line that takes long to wrap."
+msgstr "„{title}“ hat eine Zeile, deren Umbruch lange dauert."
 
 #: src/core/open_messages.cpp
 #, python-brace-format
@@ -1787,6 +1806,10 @@ msgstr "Speichern und neu öffnen"
 #: src/ui/format_commands.cpp
 msgid "Discard Changes and Reopen"
 msgstr "Änderungen verwerfen und neu öffnen"
+
+#: src/ui/format_commands.cpp
+msgid "Wrap Anyway"
+msgstr "Trotzdem umbrechen"
 
 #: src/ui/goto_line_window.cpp
 msgid "Go to Line"

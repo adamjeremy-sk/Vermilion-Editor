@@ -334,8 +334,9 @@ void ExternalChangeController::on_scanned(DocumentId id, bool silent,
         host_.message(reload_failed_message(record->title));
         return;
     }
-    const OpenWarning warning = reload_warning(scanned.scan, long_line_limit_,
-                                               record->encoding_chosen, large_file_limit_mb_);
+    const OpenWarning warning =
+        reload_warning(scanned.scan, long_line_limit_, record->encoding_chosen,
+                       large_file_limit_mb_, state->wrapped);
     if (silent) {
         if (!state->quiet) {
             look_ended(id);

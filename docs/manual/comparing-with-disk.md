@@ -122,7 +122,8 @@ loaded again, and the selection went with the old text."
 Both sides remain empty and the status line explains the reason, which is invariably one of the following:
 - a side over 10 MB, for example "Too large to compare: the file on disk is over 10 MB.";
 - a file that resembles a binary file, or whose bytes are invalid in its encoding;
-- a line longer than the Long line limit in Settings, 350,000 characters by default (see [Settings](settings.md));
+- a line longer than the Long line limit in Settings, 350,000 characters by default (see [Settings](settings.md)), or one
+  that takes as long to display;
 - a side of more than 1,000,000 lines ("Too many lines to compare");
 - a file that is missing or unreadable.
 

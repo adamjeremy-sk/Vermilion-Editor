@@ -74,6 +74,10 @@ public:
         std::function<void(DocumentId)> settled;        // may be empty
         std::function<void(DocumentId)> opened;         // may be empty
         std::function<void(DocumentId)> read_back_late; // may be empty
+        // The file has been read for reopen(), and its lines measured in the new encoding: the
+        // function goes on (true) or leaves the document as it is (false). Empty: it goes on.
+        std::function<void(DocumentId, const ScanResult&, std::function<void(bool)>)> may_reopen =
+            {};
     };
 
     // list and pages are borrowed and must outlive this object.
@@ -146,6 +150,7 @@ public:
 
 private:
     void report_baseline(DocumentId id);
+    void reopen_with(DocumentId id, TextEncoding encoding, const ScanResult& scan);
     void on_reopen_probed(DocumentId id, TextEncoding encoding, const FileProbe::Result& result);
 
     DocumentList& list_;

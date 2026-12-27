@@ -9,6 +9,7 @@
 #include <functional>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "core/text_scan.h"
@@ -57,9 +58,10 @@ public:
     // file of more than `limit` bytes is not read: Result::too_large. `settle_ms` is how long the
     // worker waits after the last byte before it looks for Result::changed: a program that writes
     // in place empties the file first, and an empty file that was read whole looks like any other.
+    // With `as`, the lines are measured as they are in that encoding, whatever the scan finds.
     FileProbe(const std::string& path, Callbacks callbacks, unsigned progress_ms = kProgressMs,
               std::function<void()> first = {}, std::uint64_t limit = kAnySize,
-              unsigned settle_ms = 0);
+              unsigned settle_ms = 0, std::optional<TextEncoding> as = std::nullopt);
     ~FileProbe();
 
     // How far the worker is: the bytes read so far, and one for the open itself. A number that
@@ -79,7 +81,8 @@ private:
 
     // The worker's whole job: open, read and scan the file. Runs on the worker thread.
     static Result read_file(const std::string& path, std::uint64_t limit, unsigned settle_ms,
-                            Progress& progress, const CancelCheck& cancelled);
+                            std::optional<TextEncoding> as, Progress& progress,
+                            const CancelCheck& cancelled);
     void tick();
     void finish(Result result);
 

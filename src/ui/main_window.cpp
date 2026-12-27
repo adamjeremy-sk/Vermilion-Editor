@@ -77,22 +77,27 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                        ManualLibrary& manual, DiffLauncher& diff, GMenu* recent_section)
     : window_(GTK_WINDOW(gtk_application_window_new(app))), manual_(manual), diff_(diff),
       search_(std::make_unique<GlibTimer>()), replace_(search_, std::make_unique<GlibTimer>()),
-      tabs_(list_, DocumentTabs::Callbacks{
-                       [this] { refresh(); }, [this](DocumentId id) { close_document(id); },
-                       [this](const std::string& message) { status_.show_message(message); },
-                       [this](const std::string& message, const std::string& detail) {
-                           show_error(message, detail);
-                       },
-                       [this](DocumentId id, DocumentSaver::Outcome outcome,
-                              const std::string& error) { saves_.on_saved(id, outcome, error); },
-                       [this](DocumentId id) {
-                           if (external_) {
-                               external_->settled(id);
-                           }
-                       },
-                       [this](DocumentId id) { file_opened(id); },
-                       [this](DocumentId id) { saves_.on_read_back_late(id); },
-                       [this](DocumentId id) { external_->check(id); }}),
+      tabs_(list_,
+            DocumentTabs::Callbacks{
+                [this] { refresh(); }, [this](DocumentId id) { close_document(id); },
+                [this](const std::string& message) { status_.show_message(message); },
+                [this](const std::string& message, const std::string& detail) {
+                    show_error(message, detail);
+                },
+                [this](DocumentId id, DocumentSaver::Outcome outcome, const std::string& error) {
+                    saves_.on_saved(id, outcome, error);
+                },
+                [this](DocumentId id) {
+                    if (external_) {
+                        external_->settled(id);
+                    }
+                },
+                [this](DocumentId id) { file_opened(id); },
+                [this](DocumentId id) { saves_.on_read_back_late(id); },
+                [this](DocumentId id) { external_->check(id); },
+                [this](DocumentId id, const ScanResult& scan, std::function<void(bool)> go_on) {
+                    formats_.may_reopen(id, scan, std::move(go_on));
+                }}),
       opener_(FileOpener::Callbacks{
                   [this](const std::string& message) { status_.show_message(message); },
                   [this](const std::string& message, const std::string& detail) {

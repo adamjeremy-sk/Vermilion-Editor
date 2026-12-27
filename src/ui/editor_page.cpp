@@ -15,6 +15,7 @@
 #include <utility>
 
 #include "core/diff_source.h"
+#include "core/line_weight.h"
 #include "core/text_codec.h"
 #include "gtkx/string.h"
 #include "ui/code_view.h"
@@ -334,6 +335,24 @@ void EditorPage::restore_view_position(const ViewPosition& position) {
 
 void EditorPage::set_wrap(bool wrap) {
     gtk_text_view_set_wrap_mode(view_, wrap ? GTK_WRAP_WORD_CHAR : GTK_WRAP_NONE);
+}
+
+LineWeight EditorPage::line_weight() const {
+    LineWeight heaviest;
+    GtkTextIter line;
+    gtk_text_buffer_get_start_iter(buffer_, &line);
+    do {
+        if (static_cast<std::uint64_t>(gtk_text_iter_get_chars_in_line(&line)) < kLightLine) {
+            continue;
+        }
+        GtkTextIter end = line;
+        gtk_text_iter_forward_to_line_end(&end);
+        const LineWeight weight =
+            heaviest_line(gtkx::take_string(gtk_text_buffer_get_text(buffer_, &line, &end, TRUE)));
+        heaviest.shown = std::max(heaviest.shown, weight.shown);
+        heaviest.wrapped = std::max(heaviest.wrapped, weight.wrapped);
+    } while (gtk_text_iter_forward_line(&line) != FALSE);
+    return heaviest;
 }
 
 bool EditorPage::wraps() const {

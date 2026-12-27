@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "core/file_place.h"
+#include "core/line_weight.h"
 #include "core/regular_file.h"
 #include "core/result.h"
 
@@ -30,17 +31,19 @@ FileProbe::Result failure(const std::string& error) {
 } // namespace
 
 FileProbe::FileProbe(const std::string& path, Callbacks callbacks, unsigned progress_ms,
-                     std::function<void()> first, std::uint64_t limit, unsigned settle_ms)
+                     std::function<void()> first, std::uint64_t limit, unsigned settle_ms,
+                     std::optional<TextEncoding> as)
     : callbacks_(std::move(callbacks)), progress_(std::make_shared<Progress>()),
       progress_ms_(progress_ms) {
     ticker_.start(progress_ms_, [this] { tick(); });
     std::shared_ptr<Progress> progress = progress_;
     scope_.run<Result>(
-        [path, progress, first = std::move(first), limit, settle_ms](const CancelCheck& cancelled) {
+        [path, progress, first = std::move(first), limit, settle_ms,
+         as](const CancelCheck& cancelled) {
             if (first) {
                 first();
             }
-            return read_file(path, limit, settle_ms, *progress, cancelled);
+            return read_file(path, limit, settle_ms, as, *progress, cancelled);
         },
         [this](Result result) { finish(std::move(result)); }, BackgroundPriority::Own);
 }
@@ -50,8 +53,8 @@ FileProbe::~FileProbe() = default;
 // The bytes are kept in one string of the size the file had at the open, so it is not copied as
 // it grows; a file that shrank while it was read keeps only what was read.
 FileProbe::Result FileProbe::read_file(const std::string& path, std::uint64_t limit,
-                                       unsigned settle_ms, Progress& progress,
-                                       const CancelCheck& cancelled) {
+                                       unsigned settle_ms, std::optional<TextEncoding> as,
+                                       Progress& progress, const CancelCheck& cancelled) {
     // Before the open: a save goes only where the name led by then.
     const vermilion::Result<std::string> target = file_place(path);
     RegularFile file;
@@ -80,6 +83,11 @@ FileProbe::Result FileProbe::read_file(const std::string& path, std::uint64_t li
             result.ok = true;
             result.scan = scanner.finish();
             result.scan.bytes = std::move(bytes);
+            if (as) {
+                weigh_lines_as(result.scan, *as);
+            } else {
+                weigh_lines(result.scan);
+            }
             result.scan.mtime_us = file.mtime_us();
             result.scan.mode = file.mode();
             result.scan.target = target ? target.value() : std::string();

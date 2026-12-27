@@ -42,6 +42,10 @@ std::string side_problem_message(const DiffSide& side, std::string_view name,
                     {{"name", std::string(name)},
                      {"length", with_commas(side.longest_line)},
                      {"limit", with_commas(long_line_limit)}});
+    case SideProblem::HeavyLine:
+        return fill(tr("Cannot compare: {name} has a line that takes long to display, with many "
+                       "tabs, piled accents or mixed scripts."),
+                    {{"name", std::string(name)}});
     case SideProblem::CannotDecode:
         return fill(tr("Cannot compare: {name} is not valid {encoding}."),
                     {{"name", std::string(name)}, {"encoding", encoding_label(side.format)}});
