@@ -88,7 +88,7 @@ TEST_F(RecoveryStoreTest, AValidItemCarriesTheHeaderAndNoText) {
     RecoveryHeader header;
     header.uri = "file:///home/adam/a.txt";
     header.copied_us = 777;
-    header.file_mtime_us = 555;
+    header.file_version = 555;
     ASSERT_TRUE(store.write(kA, header, "the text").is_ok());
     std::vector<RecoveryItem> items = vermilion::scan_recovery(store);
     ASSERT_EQ(items.size(), 1u);
@@ -96,7 +96,7 @@ TEST_F(RecoveryStoreTest, AValidItemCarriesTheHeaderAndNoText) {
     EXPECT_TRUE(items[0].problem.empty());
     EXPECT_EQ(items[0].header.uri, std::optional<std::string>("file:///home/adam/a.txt"));
     EXPECT_EQ(items[0].header.copied_us, 777);
-    EXPECT_EQ(items[0].header.file_mtime_us, std::optional<std::int64_t>(555));
+    EXPECT_EQ(items[0].header.file_version, std::optional<std::int64_t>(555));
     EXPECT_EQ(items[0].header.length, 8u);
 }
 

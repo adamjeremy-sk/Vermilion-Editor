@@ -45,7 +45,7 @@ TEST_F(RecoveryTrackerTest, AnEditedUntitledDocumentGetsACopyAfterTheIdleTime) {
     EXPECT_EQ(job->recovery_id, "id-1");
     EXPECT_EQ(job->header.title, std::optional<std::string>("Untitled 1"));
     EXPECT_FALSE(job->header.uri.has_value());
-    EXPECT_FALSE(job->header.file_mtime_us.has_value());
+    EXPECT_FALSE(job->header.file_version.has_value());
     EXPECT_EQ(job->header.copied_us, kCopied);
     EXPECT_EQ(job->header.length, std::uint64_t(0));
     EXPECT_EQ(job->header.format.encoding, TextEncoding::Utf8);
@@ -62,14 +62,14 @@ TEST_F(RecoveryTrackerTest, AFileDocumentGetsItsUriItsFormatAndItsFileTime) {
     format.line_ending = LineEnding::CrLf;
     DocumentId id = list_.add_file("/home/adam/My Notes/a b.txt", "a b.txt", format, true);
     list_.set_modified(id, true);
-    tracker_.set_file_mtime(id, 555);
+    tracker_.set_file_version(id, 555);
     tracker_.note_edit(id, 10, 0);
     std::optional<RecoveryJob> job = begin(5000);
     ASSERT_TRUE(job.has_value());
     EXPECT_EQ(job->header.uri,
               std::optional<std::string>("file:///home/adam/My%20Notes/a%20b.txt"));
     EXPECT_FALSE(job->header.title.has_value());
-    EXPECT_EQ(job->header.file_mtime_us, std::optional<std::int64_t>(555));
+    EXPECT_EQ(job->header.file_version, std::optional<std::int64_t>(555));
     EXPECT_EQ(job->header.format.encoding, TextEncoding::Utf16Le);
     EXPECT_TRUE(job->header.format.bom);
     EXPECT_EQ(job->header.format.line_ending, LineEnding::CrLf);
@@ -102,25 +102,25 @@ TEST_F(RecoveryTrackerTest, TheHeaderIsMadeFromTheRecordWhenTheCopyBegins) {
 
 TEST_F(RecoveryTrackerTest, TheFileTimeCanBeReplacedClearedAndIsNotWrittenForUntitled) {
     DocumentId id = edited_file("/home/adam/a.txt");
-    tracker_.set_file_mtime(id, 100);
-    tracker_.set_file_mtime(id, 200);
-    EXPECT_EQ(begin(5000)->header.file_mtime_us, std::optional<std::int64_t>(200));
+    tracker_.set_file_version(id, 100);
+    tracker_.set_file_version(id, 200);
+    EXPECT_EQ(begin(5000)->header.file_version, std::optional<std::int64_t>(200));
     tracker_.end_copy(5000, 0, true);
     tracker_.note_edit(id, 10, 6000);
-    tracker_.set_file_mtime(id, std::nullopt);
-    EXPECT_FALSE(begin(11000)->header.file_mtime_us.has_value());
+    tracker_.set_file_version(id, std::nullopt);
+    EXPECT_FALSE(begin(11000)->header.file_version.has_value());
     tracker_.end_copy(11000, 0, true);
     DocumentId untitled = edited_untitled(20000);
-    tracker_.set_file_mtime(untitled, 300);
+    tracker_.set_file_version(untitled, 300);
     std::optional<RecoveryJob> job = begin(25000);
     ASSERT_TRUE(job.has_value());
     EXPECT_EQ(job->document, untitled);
-    EXPECT_FALSE(job->header.file_mtime_us.has_value());
+    EXPECT_FALSE(job->header.file_version.has_value());
 }
 
 TEST_F(RecoveryTrackerTest, TheFileTimeOfADocumentThatIsNotThereYetIsIgnored) {
     edited_untitled();
-    tracker_.set_file_mtime(2, 77);
+    tracker_.set_file_version(2, 77);
     DocumentId id = list_.add_file("/home/adam/b.txt", "b.txt", TextFormat{}, false);
     ASSERT_EQ(id, DocumentId(2));
     list_.set_modified(id, true);
@@ -130,7 +130,7 @@ TEST_F(RecoveryTrackerTest, TheFileTimeOfADocumentThatIsNotThereYetIsIgnored) {
     std::optional<RecoveryJob> job = begin(5000);
     ASSERT_TRUE(job.has_value());
     EXPECT_EQ(job->document, id);
-    EXPECT_FALSE(job->header.file_mtime_us.has_value());
+    EXPECT_FALSE(job->header.file_version.has_value());
 }
 
 TEST_F(RecoveryTrackerTest, ATitleIsUsedWhenThePathCannotBeAUri) {
@@ -166,7 +166,7 @@ TEST_F(RecoveryTrackerTest, EveryHeaderTheTrackerMakesCanBeWrittenAndReadBack) {
     DocumentId a = list_.add_untitled();
     DocumentId b = list_.add_file("/tmp/\xC3\xA9 \xD1\x84.txt", "f.txt", format, true);
     DocumentId c = list_.add_file("rel\n", "a\r\nb", TextFormat{}, false);
-    tracker_.set_file_mtime(b, 42);
+    tracker_.set_file_version(b, 42);
     for (DocumentId id : {a, b, c}) {
         list_.set_modified(id, true);
         tracker_.note_edit(id, 10, 0);

@@ -55,8 +55,9 @@ Some details:
 
 ## When nothing happens
 Saving from Vermilion, `touch`, and an application that writes the identical text again produce no visible reaction,
-because Vermilion compares the file's modification time and size, then its contents, and acts exclusively when the
-text actually differs. What Vermilion compares with is the text it last loaded or saved, never a later examination of
+because Vermilion compares the file's times and size, then its contents, and acts exclusively when the text actually
+differs. A file whose modification time was set back after a change, as `cp -p` and some synchronisation tools do, is
+noticed all the same, whereas other permissions or another name alone are no change. What Vermilion compares with is the text it last loaded or saved, never a later examination of
 the file.
 
 ## A save that the file does not hold

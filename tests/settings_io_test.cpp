@@ -67,6 +67,36 @@ TEST_F(SettingsIoTest, AnotherProgramsChangeIsSeenAtTheNextRead) {
     EXPECT_TRUE(reread_settings(ours) == changed());
 }
 
+// The window showed 4 and true. Another program changes both, and the person two other settings,
+// one after the other: at the second time what the window had shown went over the other program's.
+TEST_F(SettingsIoTest, WhatAnotherProgramChangedIsNoChoiceOfThePerson) {
+    SettingsFile ours(path_);
+    EditorSettings shown = reread_settings(ours);
+    put("[editor]\ntab_width=8\nauto_indent=" + std::string(shown.auto_indent ? "false" : "true") +
+        "\n");
+    const bool theirs = !shown.auto_indent;
+    EditorSettings chosen = shown;
+    for (bool* box : {&chosen.show_word_count, &chosen.suggest_words}) {
+        *box = !*box;
+        ASSERT_TRUE(vermilion::save_changes(shown, chosen, ours).is_ok());
+        shown = chosen;
+        SettingsFile reader(path_);
+        const EditorSettings now = reread_settings(reader);
+        EXPECT_EQ(now.tab_width, 8);
+        EXPECT_EQ(now.auto_indent, theirs);
+        EXPECT_EQ(now.show_word_count, chosen.show_word_count);
+        EXPECT_EQ(now.suggest_words, chosen.suggest_words);
+    }
+}
+
+TEST_F(SettingsIoTest, AKeyWithALanguageStays) {
+    put("[editor]\nfoo=1\nfoo[de]=2\n");
+    SettingsFile file(path_);
+    reread_settings(file);
+    ASSERT_TRUE(save_settings(changed(), file).is_ok());
+    EXPECT_NE(text().find("foo[de]=2"), std::string::npos) << text();
+}
+
 TEST_F(SettingsIoTest, TheFileObjectHoldsWhatWasSaved) {
     SettingsFile file(path_);
     reread_settings(file);

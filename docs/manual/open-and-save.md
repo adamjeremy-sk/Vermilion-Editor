@@ -30,14 +30,16 @@
   active one, so that it does not interrupt you.
 - When many files open at once and that takes longer than a second, the others open behind the tab in front, so that
   you can already work there, and the status bar counts them, for example "Opening files: 1200 of 3000". The last file
-  comes to the front at the end, unless you have changed the text or the tab since.
+  comes to the front at the end, unless you have typed, or changed the tab, since. A question that appears while you are
+  typing ignores every key except Escape until you have paused for half a second, so that no letter answers it.
 - A file that contains NUL characters resembles a binary file, and a file with a line longer than 350,000 characters
   (Long line limit, a setting; see [Settings](settings.md)) can make any text editor slow or unresponsive. For either,
   Vermilion first asks "Open Anyway" or "Cancel", and a binary file opened anyway is read-only.
 - Shorter lines can take just as long when the editor has to assemble them from many pieces: thousands of tabs, accents
   piled on one letter, or scripts that alternate from letter to letter. Vermilion estimates that, and asks in the same
   way about a line that takes as long as an ordinary one over the limit ("“name” has a line that takes long to
-  display."). It is the same limit, so a higher one in Settings lets such lines through, too.
+  display."). It is the same limit, so a higher one in Settings lets such lines through, too. Ordinary Japanese text, which
+  mixes its scripts, is not such a line.
 - A file with bytes that cannot be displayed as text in the encoding it was read in also opens read-only, and the
   status bar indicates this; a read-only document cannot be saved, so File → Save is unavailable (greyed out).
 - When the file is not plain UTF-8, the status bar indicates how it was interpreted, for example "Opened “name” as

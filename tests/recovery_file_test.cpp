@@ -170,12 +170,12 @@ TEST(RecoveryFile, EncodeRefusesAHeaderThatCannotBeRead) {
 TEST(RecoveryFile, AFileFromBefore1970KeepsItsTime) {
     RecoveryHeader header = file_header(1);
     for (const std::int64_t time_us : {std::int64_t{-1}, std::int64_t{-2682000000000}}) {
-        header.file_mtime_us = time_us;
+        header.file_version = time_us;
         const std::optional<std::string> text = vermilion::encode_header(header);
         ASSERT_TRUE(text.has_value());
         const auto read = vermilion::parse_header(*text, text->size() + 1);
         ASSERT_TRUE(read.is_ok());
-        EXPECT_EQ(read.value().header.file_mtime_us, time_us);
+        EXPECT_EQ(read.value().header.file_version, time_us);
     }
 }
 
@@ -184,12 +184,12 @@ TEST(RecoveryFile, AnImpossibleFileTimeIsLeftOut) {
     RecoveryHeader header = file_header(1);
     for (const std::int64_t time_us :
          {std::numeric_limits<std::int64_t>::max(), std::numeric_limits<std::int64_t>::min()}) {
-        header.file_mtime_us = time_us;
+        header.file_version = time_us;
         const std::optional<std::string> text = vermilion::encode_header(header);
         ASSERT_TRUE(text.has_value());
         const auto read = vermilion::parse_header(*text, text->size() + 1);
         ASSERT_TRUE(read.is_ok());
-        EXPECT_FALSE(read.value().header.file_mtime_us.has_value());
+        EXPECT_FALSE(read.value().header.file_version.has_value());
     }
 }
 

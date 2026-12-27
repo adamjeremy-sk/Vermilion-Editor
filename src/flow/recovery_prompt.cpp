@@ -53,14 +53,15 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
             if (path.has_value()) {
                 std::weak_ptr<Core> weak = weak_from_this();
                 std::string file = std::move(*path);
-                query_file_time(std::move(file), [weak, item = std::move(item)](
-                                                     std::optional<std::int64_t> mtime) mutable {
-                    std::shared_ptr<Core> self = weak.lock();
-                    if (!self) {
-                        return;
-                    }
-                    self->show(std::move(item), std::move(mtime));
-                });
+                query_file_version(
+                    std::move(file),
+                    [weak, item = std::move(item)](std::optional<FileVersion> version) mutable {
+                        std::shared_ptr<Core> self = weak.lock();
+                        if (!self) {
+                            return;
+                        }
+                        self->show(std::move(item), std::move(version));
+                    });
                 return;
             }
         }
@@ -68,10 +69,10 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     }
 
     // Asks the question about one copy and carries out the answer when it comes.
-    void show(RecoveryItem item, std::optional<std::int64_t> mtime) {
-        RecoveryQuestion question = recovery_question(item, offer.number(), offer.total(), mtime);
+    void show(RecoveryItem item, std::optional<FileVersion> version) {
+        RecoveryQuestion question = recovery_question(item, offer.number(), offer.total(), version);
         std::vector<RecoveryAnswer> answers =
-            recovery_answers(item, offer.can_recover_all(), recovery_can_compare(item, mtime));
+            recovery_answers(item, offer.can_recover_all(), recovery_can_compare(item, version));
         std::vector<std::string> labels;
         labels.reserve(answers.size());
         for (RecoveryAnswer answer : answers) {
@@ -79,18 +80,18 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
         }
         std::weak_ptr<Core> weak = weak_from_this();
         host.ask(question.message, question.detail, labels,
-                 [weak, item = std::move(item), mtime = std::move(mtime),
+                 [weak, item = std::move(item), version = std::move(version),
                   answers = std::move(answers)](int index) mutable {
                      std::shared_ptr<Core> self = weak.lock();
                      if (!self) {
                          return;
                      }
-                     self->answered(std::move(item), mtime, self->answer_at(answers, index));
+                     self->answered(std::move(item), version, self->answer_at(answers, index));
                  });
     }
 
     // The answer to the question about one copy, carried out.
-    void answered(RecoveryItem item, std::optional<std::int64_t> mtime, RecoveryAnswer answer) {
+    void answered(RecoveryItem item, std::optional<FileVersion> version, RecoveryAnswer answer) {
         switch (answer) {
         case RecoveryAnswer::Recover:
             recover(std::move(item));
@@ -99,7 +100,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
             compare(std::move(item));
             break;
         case RecoveryAnswer::Discard:
-            confirm_discard(std::move(item), std::move(mtime));
+            confirm_discard(std::move(item), std::move(version));
             break;
         case RecoveryAnswer::RecoverAll:
             recover_all();
@@ -112,24 +113,24 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     }
 
     // The second question, asked after Discard and before a file is deleted.
-    void confirm_discard(RecoveryItem item, std::optional<std::int64_t> mtime) {
+    void confirm_discard(RecoveryItem item, std::optional<FileVersion> version) {
         RecoveryQuestion question = recovery_discard_question(item);
         std::weak_ptr<Core> weak = weak_from_this();
         host.ask(question.message, question.detail, {tr("Delete"), tr("Cancel")},
-                 [weak, item = std::move(item), mtime = std::move(mtime)](int index) mutable {
+                 [weak, item = std::move(item), version = std::move(version)](int index) mutable {
                      std::shared_ptr<Core> self = weak.lock();
                      if (!self) {
                          return;
                      }
-                     self->discard_answered(std::move(item), mtime, index);
+                     self->discard_answered(std::move(item), version, index);
                  });
     }
 
     // The answer to the delete question: Delete removes the copy, Cancel asks the first question
     // again.
-    void discard_answered(RecoveryItem item, std::optional<std::int64_t> mtime, int index) {
+    void discard_answered(RecoveryItem item, std::optional<FileVersion> version, int index) {
         if (index != 0) {
-            show(std::move(item), mtime);
+            show(std::move(item), version);
             return;
         }
         Status removed = store.remove(item.id);
@@ -315,11 +316,11 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
         document.path = std::move(path);
         document.format = copy.header.format;
         document.mixed_line_endings = copy.header.mixed_line_endings;
-        document.file_mtime_us = copy.header.file_mtime_us;
+        document.file_version = copy.header.file_version;
         document.place = recovery_place(copy.header);
         document.text = std::move(copy.text);
         Added added = host.add_document(std::move(document));
-        bool adopted = host.adopt(added.id, id, copy.header.file_mtime_us);
+        bool adopted = host.adopt(added.id, id, copy.header.file_version);
         if (had_path && !added.has_path) {
             host.message(recovered_untitled_message(copy.header));
         }

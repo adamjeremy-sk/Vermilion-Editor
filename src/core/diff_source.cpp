@@ -57,7 +57,8 @@ bool decode(std::string_view bytes, TextEncoding encoding, std::string& out) {
     return true;
 }
 
-// The text behind its byte-order mark. The recovery copies of versions before 0.9.1 have it too.
+// The text behind its byte-order mark. The text of a document never has it (core/text_codec.h, and
+// recovery_text() for the copies of older versions): one at its start is a character of its own.
 std::string_view without_mark(std::string_view text, const TextFormat& format) {
     if (format.bom && text.substr(0, kUtf8Mark.size()) == kUtf8Mark) {
         text.remove_prefix(kUtf8Mark.size());
@@ -128,7 +129,7 @@ DiffSide side_from_text(std::string_view utf8, const TextFormat& format, bool mi
         return side;
     }
 
-    std::string lf = lf_endings(without_mark(utf8, format));
+    std::string lf = lf_endings(utf8);
     side.longest_line = longest_line(lf);
     if (side.longest_line > long_line_limit) {
         side.problem = SideProblem::LongLine;

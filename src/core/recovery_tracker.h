@@ -37,6 +37,8 @@ struct RecoveryEffects {
     // The message of announce_failure is true no more, and nothing takes its place: the last
     // document without a copy needs none now (saved, undone or closed). Take that message away.
     bool failure_over = false;
+    // No text is too large any more: the message of announce_too_large is over.
+    bool too_large_over = false;
 };
 
 // One copy to write: the document, the id of its file, and the header for it. header.length is 0:
@@ -90,19 +92,19 @@ public:
     // The modified time of the document's file as of its last load or save, in microseconds since
     // the Unix epoch, or nothing when unknown. Copies of a document with a path carry it. Ignored
     // for a document that is not in the list.
-    void set_file_mtime(DocumentId id, std::optional<std::int64_t> mtime_us);
+    void set_file_version(DocumentId id, std::optional<FileVersion> version);
 
     // Where the document's file is and its mode, for its next copies, like the time.
     void set_file_place(DocumentId id, const FilePlace& place);
 
     // The document was recovered from the copy with this id (the start-up question): it takes the
     // id over, so its next copy replaces that file, and the copy counts as existing, so it is
-    // deleted when the document is cleaned or closed. file_mtime_us is the file time the copy's
+    // deleted when the document is cleaned or closed. file_version is the file time the copy's
     // text was based on (the copy's header), or nothing. True when it was adopted. False, and
     // nothing changes, for an unknown document, an id that is not valid_recovery_id(), a document
     // that already has an id, and an id that another document uses.
     bool adopt_copy(DocumentId id, const std::string& recovery_id,
-                    std::optional<std::int64_t> file_mtime_us);
+                    std::optional<FileVersion> file_version);
 
     // When begin_next() can next name a document (RecoverySchedule::wake_at), or nothing.
     std::optional<Millis> wake_at() const;
@@ -143,7 +145,7 @@ public:
 private:
     struct Entry {
         std::string recovery_id; // empty until the first copy is needed
-        std::optional<std::int64_t> file_mtime_us;
+        std::optional<FileVersion> file_version;
         FilePlace place;
         bool copy_exists = false; // a copy was written and has not been deleted
         bool too_large_announced = false;
@@ -156,6 +158,7 @@ private:
 
     // No more copies for the document: not pending, and its existing copy is to be deleted.
     RecoveryEffects stop_copies(DocumentId id);
+    bool small_again(Entry& entry);
     RecoveryHeader header_of(const DocumentRecord& record, const Entry& entry,
                              std::int64_t copied_us) const;
 

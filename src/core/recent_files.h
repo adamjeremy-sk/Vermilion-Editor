@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "core/open_arguments.h"
@@ -70,6 +71,22 @@ RecentFiles load_recent(const SettingsFile& file, const char* group);
 // after the last; a path that has no URI (a relative one, say) is left out. An empty list gives an
 // empty value. The group's other keys (the tabs) are not touched.
 void store_recent(const RecentFiles& list, SettingsFile& file, const char* group);
+
+// What has been done to the list since it was written last. Two editors keep one list: each writes
+// what it has done into the list as it finds it, and never its own copy of the whole.
+class RecentChanges {
+public:
+    void add(const std::string& path) { changes_.emplace_back(Kind::Add, path); }
+    void remove(const std::string& path) { changes_.emplace_back(Kind::Remove, path); }
+    void clear() { changes_.assign(1, {Kind::Clear, std::string()}); }
+    void forget() { changes_.clear(); } // they are written
+    RecentFiles apply(RecentFiles list) const;
+
+private:
+    enum class Kind { Add, Remove, Clear };
+    std::vector<std::pair<Kind, std::string>> changes_;
+};
+void store_recent(const RecentChanges& changes, SettingsFile& file, const char* group);
 
 // One entry of the Open Recent menu.
 struct RecentEntry {

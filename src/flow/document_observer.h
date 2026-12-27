@@ -10,6 +10,7 @@
 
 #include "core/document_list.h"
 #include "core/file_place.h"
+#include "core/file_stamp.h"
 
 namespace vermilion {
 
@@ -46,7 +47,7 @@ public:
     // The file's modified time as read after a load or a save: microseconds since the Unix epoch,
     // or nothing when it could not be read. It arrives a little after the load or save, and never
     // for a document closed meanwhile.
-    virtual void document_synced(DocumentId id, std::optional<std::int64_t> file_mtime_us) = 0;
+    virtual void document_synced(DocumentId id, std::optional<FileVersion> file_version) = 0;
 
     // Where the document's file is and its mode, after a load, a save, a look that saw another mode
     // or a recovery. The default does nothing.

@@ -42,10 +42,11 @@ void MainWindow::open_settings() {
             return WindowSize{width, height};
         };
         // The file first, then the look.
-        host.apply = [this](const EditorSettings& chosen) {
+        host.apply = [this](const EditorSettings& shown, const EditorSettings& wanted) {
             const EditorSettings before = load_settings(settings_);
+            const Status saved = save_changes(shown, wanted, settings_);
+            const EditorSettings chosen = load_settings(settings_);
             const bool other_language = before.language != chosen.language;
-            const Status saved = save_settings(chosen, settings_);
             if (before.personal_languages || chosen.personal_languages) {
                 apply_languages(chosen);
             }
@@ -61,6 +62,7 @@ void MainWindow::open_settings() {
             apply_spelling(chosen);
             apply_words(chosen);
             update_state();
+            return chosen;
         };
         host.confirmed = [this] {
             const EditorSettings now = load_settings(settings_);

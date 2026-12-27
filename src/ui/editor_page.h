@@ -198,10 +198,10 @@ public:
     // modified. It is not passed on as an edit, because the copy it came from still exists.
     void restore_text(const std::string& copied);
 
-    // The text is based on the file at path (absolute) as it was at mtime_us (microseconds since
-    // the Unix epoch): a time-only baseline, which a recovered document has until its first save.
-    // See save(). Replaced after a successful save, and dropped by load().
-    void expect_file_time(const std::string& path, std::int64_t mtime_us);
+    // The text is based on the file at path (absolute) as a recovery copy knows it (its times
+    // and size, but no hash): a time-only baseline, which a recovered document has until its first
+    // save. See save(). Replaced after a successful save, and dropped by load().
+    void expect_file_version(const std::string& path, const FileVersion& version);
 
     // Where the page's file was and its mode when it was last seen: from a load, a save, a look
     // (note_file_mode) or a recovery copy (expect_file_place).

@@ -263,14 +263,16 @@ bool TextColours::read_to(int line, std::int64_t limit_us) {
     return text_->known() > last;
 }
 
-void TextColours::finish(int first, int last) {
+int TextColours::finish(int first, int last, std::int64_t limit_us) {
     if (text_ == nullptr) {
-        return;
+        return last - first + 1;
     }
-    read_to(last, std::numeric_limits<std::int64_t>::max() / 2);
-    if (scheme_ != nullptr) {
-        paint(first, std::min(last, text_->lines() - 1));
+    const bool all = read_to(last, limit_us);
+    const int end = std::min({last, text_->lines() - 1, text_->known() - 1});
+    if (scheme_ != nullptr && first <= end) {
+        paint(first, end);
     }
+    return all ? last - first + 1 : std::max(end - first + 1, 0);
 }
 
 const std::vector<LineLooks::Classes>& TextColours::classes_of(int line) {

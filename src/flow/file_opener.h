@@ -47,6 +47,10 @@ public:
         // Whether the file has a tab, without selecting it: its path is then not looked at, and a
         // late file is left alone. Without one, no file has.
         std::function<bool(const std::string&)> is_open = {};
+        // The turn of the next file that nobody has picked here (OpenBatch::chosen) has come,
+        // before it is known whether it comes to the front: the receiver may still say
+        // open_behind(). It has a tab already, or gets one.
+        std::function<void()> next = {};
     };
 
     // How a question is put: its message, its detail, its buttons (the last is Cancel) and what to
@@ -80,8 +84,8 @@ public:
     // The same for `paths`, with `remember` for each of them.
     void open_paths(const std::vector<std::string>& paths, bool remember = true);
 
-    // The same for one file.
-    void open_path(const std::string& path);
+    // The same for files that somebody has just picked in the window (OpenBatch::chosen).
+    void open_chosen(const std::vector<std::string>& paths);
 
     // The longest line, in characters, that opens without a question (open_warning in
     // core/text_scan.h). Files that are checked after the call use it; until the first call it is
@@ -122,7 +126,11 @@ public:
     // in front by then, for what is typed goes there. When the row is done, last_of_long_row() is
     // the one that would have been in front; empty without a long row, and after Callbacks::idle.
     bool long_row() const { return long_row_; }
+    // The rest of the row opens behind, long or not. Nothing without a row.
+    void open_behind() { long_row_ = long_row_ || busy(); }
     const std::string& last_of_long_row() const { return last_of_long_row_; }
+    // The same among those that somebody has picked; empty when none of them came.
+    const std::string& last_chosen() const { return last_chosen_; }
     static constexpr unsigned kFrontMs = 1000;
 
     // For the tests: a row is long at once, with a breath after every file.
@@ -206,6 +214,7 @@ private:
     std::size_t row_opened_ = 0;
     std::size_t row_done_ = 0; // files of the row that are open, refused or cancelled
     std::string last_of_long_row_;
+    std::string last_chosen_;
     GlibTimer order_wait_;             // runs while answered files wait for one that is silent
     GlibTimer silent_;                 // runs until the oldest look has been silent for silent_ms_
     std::unique_ptr<FileProbe> probe_; // of the current file

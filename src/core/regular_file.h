@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <string>
 
+#include "core/file_stamp.h"
 #include "core/result.h"
 #include "core/translate.h"
 
@@ -48,6 +49,8 @@ public:
     // epoch (UTC), by file_time_us() (core/file_stamp.h), as every other look at a file's time.
     // 0 before open().
     std::int64_t mtime_us() const { return mtime_us_; }
+    // The same with its size and the time of its last change of any kind.
+    FileVersion version() const { return FileVersion(mtime_us_, changed_us_, size_); }
 
     // The file's type and permission bits (st_mode) at the open.
     unsigned mode() const { return mode_; }
@@ -73,7 +76,8 @@ private:
     std::uint64_t size_ = 0; // fstat's size at the open
     unsigned mode_ = 0;
     std::int64_t mtime_us_ = 0; // fstat's modified time at the open, in microseconds
-    std::uint64_t done_ = 0;    // bytes read so far
+    std::int64_t changed_us_ = 0;
+    std::uint64_t done_ = 0; // bytes read so far
 };
 
 } // namespace vermilion

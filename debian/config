@@ -1,13 +1,15 @@
 #!/bin/sh
 # Asks the PPA question of debian/templates, but only on an Ubuntu release the PPA builds for and
-# only when no source lists the PPA yet: apt stops reading every source when two of them trust the
-# PPA's key differently. debian/postinst repeats both checks before it adds anything.
+# only when no source of a person's lists the PPA yet, switched on or off (beside a source of the package's
+# own the question is asked all the same: No takes that away): apt stops reading every
+# source when two of them trust the PPA's key differently. debian/postinst repeats both checks before it adds anything.
 set -e
 
 . /usr/share/debconf/confmodule
 
-# One of the first five lines of the package's own source file, as debian/postinst looks for it; any
-# other file that lists the PPA is the user's.
+# One of the first five lines of the package's own source file, as debian/postinst looks for it (also
+# with more # before it, where a person put the whole file in a comment); any other file that lists
+# the PPA is the user's.
 mark='# Added by the vermilion package; purging the package removes this file.'
 
 # The Ubuntu release: UBUNTU_CODENAME where a system is based on Ubuntu (Linux Mint), else
@@ -20,18 +22,61 @@ release() {
 }
 
 ours() {
-    [ -f "$1" ] && head -n 5 "$1" | tr -d '\r' | grep -Fqx "$mark"
+    [ -f "$1" ] && head -n 5 "$1" | tr -d '\r' | grep -Eqx "#[# ]*${mark#??}"
 }
 
-# True when a source file other than the package's own lists the PPA (commented lines aside).
+# Whether apt reads the PPA from the file $1: an entry in a comment does not count, nor one that is
+# switched off with "Enabled: no". With "off-too" such a one counts too, and with "here" only when
+# it is one of packages for this release: switched on, it would do what the package's own does.
+names_ppa() {
+    tr -d '\r' <"$1" | awk -v RS= -v count="${2:-}" -v codename="$(release)" '{
+        named = 0
+        off = 0
+        split("", value)
+        n = split($0, line, "\n")
+        for (i = 1; i <= n; i++) {
+            if (line[i] ~ /^[ \t]*#/) {
+                continue
+            }
+            if (line[i] ~ /^[^#]*ppa\.launchpad(content)?\.net\/adamjeremy-sk\/vermilion([^-A-Za-z0-9]|$)/) {
+                named = 1
+            }
+            text = line[i]
+            if (text !~ /^[ \t]/) {
+                field = tolower(text)
+                sub(/[ \t]*:.*/, "", field)
+                sub(/^[^:]*:/, "", text)
+            }
+            gsub(/[ \t]+/, " ", text)
+            value[field] = value[field] " " text " "
+        }
+        off = tolower(value["enabled"]) ~ /^ *(no|false|without|off|disable|0) *$/
+        here = index(value["types"], " deb ") && index(value["suites"], " " codename " ")
+        if (named && (!off || count == "off-too" || (count == "here" && here))) {
+            found = 1
+        }
+    } END { exit !found }'
+}
+
+# Whether the package has a source of its own, for any release, switched on or off.
+has_own() {
+    for old in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources; do
+        if ours "$old" && names_ppa "$old" off-too; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+# True when apt reads the PPA from a source file other than the package's own, and then $file is that
+# one; with "here" as names_ppa has it. apt passes over a file with any other character in its name.
 listed_elsewhere() {
     for file in /etc/apt/sources.list /etc/apt/sources.list.d/*.list \
         /etc/apt/sources.list.d/*.sources; do
-        if [ ! -f "$file" ] || ours "$file"; then
-            continue
-        fi
-        if grep -Eqs '^[^#]*ppa\.launchpad(content)?\.net/adamjeremy-sk/vermilion([^-A-Za-z0-9]|$)' \
-            "$file"; then
+        case "${file##*/}" in
+        *[!-A-Za-z0-9_.:]*) continue ;;
+        esac
+        if [ -f "$file" ] && ! ours "$file" && names_ppa "$file" "$@"; then
             return 0
         fi
     done
@@ -42,7 +87,7 @@ case "$(release)" in
 noble | resolute | stonking) ;;
 *) exit 0 ;;
 esac
-if listed_elsewhere; then
+if listed_elsewhere || { ! has_own && listed_elsewhere here; }; then
     exit 0
 fi
 # A question that is shown now gets its answer carried out, whatever was there before

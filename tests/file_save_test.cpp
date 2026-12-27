@@ -185,6 +185,21 @@ TEST_F(FileSaveTest, AFileThatChangesDuringTheSaveIsNotWrittenOver) {
     EXPECT_EQ(files(), 1U);
 }
 
+// It writes as many bytes, and puts the old time back.
+TEST_F(FileSaveTest, AChangeDuringTheSaveIsSeenAlsoWhenItsTimeWasSetBack) {
+    const std::string path = make("a.txt", "old");
+    FileSave save = plain(path);
+    save.unchanged = [&](const struct stat& seen) {
+        g_usleep(20000); // the clock of the file system is coarse
+        std::ofstream(path, std::ios::binary) << "new";
+        const struct timespec times[2] = {seen.st_atim, seen.st_mtim};
+        return ::utimensat(AT_FDCWD, path.c_str(), times, 0) == 0;
+    };
+    EXPECT_EQ(save_file(save, "mine").end, FileSaveEnd::Touched); // may be its rights alone
+    EXPECT_EQ(read(path), "new");
+    EXPECT_EQ(files(), 1U);
+}
+
 // A write that stops half way, as on a full disk: the limit on a file's size stands in for it.
 class FileSaveLimitTest : public FileSaveTest {
 protected:

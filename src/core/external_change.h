@@ -81,8 +81,8 @@ enum class ReloadAsk {
 bool is_large(std::uint64_t size);
 
 // Whether the caller must read and hash the file before calling decide(): the file exists, the
-// document's file is not marked deleted (a returned file needs no hash), and either the time or the
-// size differs from the stamp. For a time-only stamp (crash recovery) it is true when the time
+// document's file is not marked deleted (a returned file needs no hash), and match() is
+// not sure that it is the same. For a time-only stamp (crash recovery) it is true when the time
 // matches the stored one, so that the size and the hash can be filled in; a different time is
 // already a change and needs no hash.
 bool needs_hash(const FileStamp& stamp, const DiskState& disk, bool deleted_on_disk);

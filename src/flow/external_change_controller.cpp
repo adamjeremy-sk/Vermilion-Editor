@@ -21,6 +21,10 @@ bool same_stamp(const FileStamp& a, const FileStamp& b) {
            a.time_only == b.time_only;
 }
 
+FileStamp stamp_seen(const FileInspection& seen) {
+    return stamp_of(version_of(seen.disk), seen.hash, seen.looked_us);
+}
+
 } // namespace
 
 ExternalChangeController::ExternalChangeController(DocumentList& list, ExternalChangeHost& host,
@@ -166,11 +170,7 @@ void ExternalChangeController::conclude(DocumentId id, const FileStamp& stamp,
         finish(id);
         break;
     case ChangeAction::UpdateStampOnly: {
-        FileStamp fresh;
-        fresh.mtime_us = seen.disk.mtime_us;
-        fresh.size = seen.disk.size;
-        fresh.hash = seen.hash;
-        host_.set_baseline(id, fresh);
+        host_.set_baseline(id, stamp_seen(seen));
         settle_banner(id);
         finish(id);
         break;
@@ -182,10 +182,9 @@ void ExternalChangeController::conclude(DocumentId id, const FileStamp& stamp,
         if ((action.banner == BannerKind::NotAsSaved || action.banner == BannerKind::HalfSaved) &&
             seen.hash.has_value()) {
             // Touched only: the next save has nothing to ask.
-            host_.set_baseline(id, FileStamp{seen.disk.mtime_us, seen.disk.size, seen.hash, false});
+            host_.set_baseline(id, stamp_seen(seen));
         }
-        show_banner(id, action.banner,
-                    FileStamp{seen.disk.mtime_us, seen.disk.size, seen.hash, false});
+        show_banner(id, action.banner, stamp_seen(seen));
         finish(id);
         break;
     case ChangeAction::MarkDeleted: {
@@ -459,15 +458,13 @@ void ExternalChangeController::on_banner_secondary(DocumentId id, BannerKind kin
             finish(id);
             return;
         }
-        FileStamp stamp;
-        stamp.mtime_us = seen.disk.mtime_us;
-        stamp.size = seen.disk.size;
-        stamp.hash = seen.hash;
+        FileStamp stamp = stamp_seen(seen);
         // What the person keeps their text against is the version that the bar told of. One written
         // since is news: the next look finds it, and a save asks.
         const auto shown = shown_.find(id);
-        const bool newer = shown != shown_.end() && (shown->second.mtime_us != stamp.mtime_us ||
-                                                     shown->second.size != stamp.size);
+        const bool newer = shown != shown_.end() &&
+                           match(version_of(shown->second), version_of(stamp)) != FileMatch::Same &&
+                           !(stamp.hash.has_value() && stamp.hash == shown->second.hash);
         if (newer) {
             stamp = shown->second;
             wanted_.insert(id);

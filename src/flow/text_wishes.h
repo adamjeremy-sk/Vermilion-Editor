@@ -17,10 +17,19 @@
 
 namespace vermilion {
 
+// Why a clipboard that was asked for its text gave none.
+enum class ClipboardMiss {
+    NoText,  // it offers none
+    Silent,  // the program that owns it did not answer in time
+    Broken,  // it offered one, but it did not come whole, or is not valid
+    Changed, // something else was copied before it came
+    Locked,  // it came while the document could not be edited
+};
+
 // What came of asking a clipboard for its text.
 struct ClipboardText {
-    std::optional<std::string> text; // nothing when it has none, or did not answer
-    bool silent = false;             // the program that owns it did not answer in time
+    std::optional<std::string> text;
+    ClipboardMiss miss = ClipboardMiss::NoText; // when there is no text
 };
 
 // On X11 nothing says who has answered: GTK 4.14 gives each answer to the reader that has waited
@@ -56,8 +65,8 @@ public:
     void answered(unsigned owner, const ClipboardText& got);
     // A reading has ended that nobody waits for any more.
     void unwanted();
-    // The clipboard has another owner: whoever waits is told that there is no text.
-    void owner_changed();
+    // The clipboard has another owner, or none any more (the program ended): whoever waits is told.
+    void owner_changed(bool none = false);
     bool empty() const { return waiting_.empty(); }
 
 private:

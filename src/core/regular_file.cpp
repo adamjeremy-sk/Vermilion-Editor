@@ -93,6 +93,7 @@ Status RegularFile::open(const std::string& path) {
     fd_ = fd;
     size_ = st.st_size > 0 ? static_cast<std::uint64_t>(st.st_size) : 0;
     mtime_us_ = file_time_us(st.st_mtim.tv_sec, st.st_mtim.tv_nsec / 1000);
+    changed_us_ = file_time_us(st.st_ctim.tv_sec, st.st_ctim.tv_nsec / 1000);
     mode_ = st.st_mode;
     done_ = 0;
     return ok_status();
@@ -126,7 +127,8 @@ Result<std::size_t> RegularFile::read(char* buffer, std::size_t capacity) {
 bool RegularFile::changed_since_open() const {
     struct stat st {};
     return fd_ < 0 || ::fstat(fd_, &st) != 0 || static_cast<std::uint64_t>(st.st_size) != size_ ||
-           file_time_us(st.st_mtim.tv_sec, st.st_mtim.tv_nsec / 1000) != mtime_us_;
+           file_time_us(st.st_mtim.tv_sec, st.st_mtim.tv_nsec / 1000) != mtime_us_ ||
+           file_time_us(st.st_ctim.tv_sec, st.st_ctim.tv_nsec / 1000) != changed_us_;
 }
 
 } // namespace vermilion

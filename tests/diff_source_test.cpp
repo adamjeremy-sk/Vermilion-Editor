@@ -218,4 +218,14 @@ TEST(DiffSource, TheTextOfADocumentHasTheSizeAndLineLimitsButNoBinaryCheck) {
     EXPECT_EQ(side.lines, kDiffMaxLines + 1);
 }
 
+// A file that begins with two marks: the second one is a character of its text, however it comes.
+TEST(DiffSourceTest, AMarkInTheTextIsPartOfIt) {
+    TextFormat format;
+    format.bom = true;
+    const std::string file = "\xEF\xBB\xBF\xEF\xBB\xBFone\n";
+    EXPECT_EQ(vermilion::side_from_file(file, kLimit).text, "\xEF\xBB\xBFone\n");
+    EXPECT_EQ(vermilion::side_from_text("\xEF\xBB\xBFone\n", format, false, kLimit).text,
+              "\xEF\xBB\xBFone\n");
+}
+
 } // namespace

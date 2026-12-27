@@ -631,15 +631,15 @@ msgstr "Impossible de lire le lien {path} : {reason}"
 msgid "Could not find the folder of {path}: {reason}"
 msgstr "Impossible de trouver le dossier de {path} : {reason}"
 
-#: src/core/file_rewrite.cpp src/core/file_save.cpp
-#, python-brace-format
-msgid "{path} is not a regular file"
-msgstr "{path} n’est pas un fichier ordinaire"
-
 #: src/core/file_rewrite.cpp
 #, python-brace-format
 msgid "Could not keep the mode of {path}: {reason}"
 msgstr "Impossible de garder les permissions de {path} : {reason}"
+
+#: src/core/file_rewrite.cpp src/core/file_save.cpp
+#, python-brace-format
+msgid "{path} is not a regular file"
+msgstr "{path} n’est pas un fichier ordinaire"
 
 #: src/core/file_save.cpp
 #, python-brace-format
@@ -1192,6 +1192,11 @@ msgstr "Le fichier n’a pas changé depuis la version sur laquelle repose le te
 #, python-brace-format
 msgid "The file was last changed {time}, after the copy's text was based on it. Saving will ask before it overwrites the file."
 msgstr "Le fichier a été modifié depuis la version sur laquelle repose le texte de la copie (dernière modification : {time}). L’enregistrement demandera avant de l’écraser."
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask before it overwrites the file."
+msgstr "Quelque chose a changé dans le fichier le {time}, peut-être seulement ses permissions ou son nom. L’enregistrement demandera confirmation avant de l’écraser."
 
 #: src/core/recovery_question.cpp
 msgid "The file no longer exists or cannot be read. Saving will write it again."
@@ -1962,6 +1967,18 @@ msgstr "Il n’y a pas de fichiers de langage dans {folder}."
 #: src/ui/main_window_quick_compare.cpp
 msgid "The program that holds the clipboard does not answer."
 msgstr "Le programme qui détient le presse-papiers ne répond pas."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the document could not be edited when the text came."
+msgstr "Rien n’a été collé : le document ne pouvait pas être modifié quand le texte est arrivé."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the clipboard changed before its text came."
+msgstr "Rien n’a été collé : le presse-papiers a changé avant l’arrivée de son texte."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the text on the clipboard did not come whole."
+msgstr "Rien n’a été collé : le texte du presse-papiers n’est pas arrivé en entier."
 
 #: src/ui/main_window_settings.cpp
 #, python-brace-format

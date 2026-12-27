@@ -149,7 +149,7 @@ TEST_F(FileOpenerQuestionTest, WithoutAnyoneToAskTheAnswerIsCancel) {
 TEST_F(FileOpenerQuestionTest, AFileOverTheLimitIsAskedAboutBeforeItsCheck) {
     opener_->set_large_file_limit(1);
     const std::string path = write_text("big.txt", kMegabyte + 100);
-    opener_->open_path(path);
+    opener_->open_paths({path});
     ASSERT_TRUE(pump_until([this] { return asked_.size() == 1; }));
     const OpenQuestion expected = vermilion::large_file_question("big.txt", kMegabyte + 100);
     EXPECT_EQ(asked_[0].message, expected.message);
@@ -165,7 +165,7 @@ TEST_F(FileOpenerQuestionTest, AFileOverTheLimitIsAskedAboutBeforeItsCheck) {
 
 TEST_F(FileOpenerQuestionTest, CancelOpensNothingAndChecksNothing) {
     opener_->set_large_file_limit(1);
-    opener_->open_path(write_text("big.txt", kMegabyte + 100));
+    opener_->open_paths({write_text("big.txt", kMegabyte + 100)});
     ASSERT_TRUE(pump_until([this] { return asked_.size() == 1; }));
     asked_[0].answer(1);
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
@@ -177,7 +177,7 @@ TEST_F(FileOpenerQuestionTest, CancelOpensNothingAndChecksNothing) {
 
 TEST_F(FileOpenerQuestionTest, OpenAnywayChecksTheFileAndOpensIt) {
     opener_->set_large_file_limit(1);
-    opener_->open_path(write_text("big.txt", kMegabyte + 100));
+    opener_->open_paths({write_text("big.txt", kMegabyte + 100)});
     ASSERT_TRUE(pump_until([this] { return asked_.size() == 1; }));
     asked_[0].answer(0);
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
@@ -191,7 +191,7 @@ TEST_F(FileOpenerQuestionTest, ASmallFileOfVeryManyLinesAsksAfterItsCheck) {
     opener_->set_large_file_limit(1);
     const std::string path = (fs::path(root_) / "lines.txt").string();
     std::ofstream(path, std::ios::binary) << std::string(100000, '\n');
-    opener_->open_path(path);
+    opener_->open_paths({path});
     ASSERT_TRUE(pump_until([this] { return asked_.size() == 1; }));
     EXPECT_NE(asked_[0].message.find("has 100,000 lines."), std::string::npos) << asked_[0].message;
     EXPECT_TRUE(opened_.empty());
@@ -202,7 +202,7 @@ TEST_F(FileOpenerQuestionTest, ASmallFileOfVeryManyLinesAsksAfterItsCheck) {
 
 TEST_F(FileOpenerQuestionTest, AFileOfExactlyTheLimitOpensWithoutAQuestion) {
     opener_->set_large_file_limit(1);
-    opener_->open_path(write_text("exact.txt", kMegabyte));
+    opener_->open_paths({write_text("exact.txt", kMegabyte)});
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
     EXPECT_TRUE(asked_.empty());
     EXPECT_EQ(opened_, std::vector<std::string>{"exact.txt"});
@@ -211,18 +211,18 @@ TEST_F(FileOpenerQuestionTest, AFileOfExactlyTheLimitOpensWithoutAQuestion) {
 TEST_F(FileOpenerQuestionTest, TheLimitSetLastIsTheOneUsed) {
     const std::string path = write_text("mid.txt", 3 * kMegabyte / 2);
     opener_->set_large_file_limit(2);
-    opener_->open_path(path);
+    opener_->open_paths({path});
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
     EXPECT_TRUE(asked_.empty());
     opener_->set_large_file_limit(1);
-    opener_->open_path(path);
+    opener_->open_paths({path});
     ASSERT_TRUE(pump_until([this] { return asked_.size() == 1; }));
     EXPECT_EQ(asked_[0].message,
               vermilion::large_file_question("mid.txt", 3 * kMegabyte / 2).message);
 }
 
 TEST_F(FileOpenerQuestionTest, TheDefaultLimitLetsSmallFilesThrough) {
-    opener_->open_path(write_text("small.txt", 64 * 1024));
+    opener_->open_paths({write_text("small.txt", 64 * 1024)});
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
     EXPECT_TRUE(asked_.empty());
     EXPECT_EQ(opened_, std::vector<std::string>{"small.txt"});
@@ -230,7 +230,7 @@ TEST_F(FileOpenerQuestionTest, TheDefaultLimitLetsSmallFilesThrough) {
 
 TEST_F(FileOpenerQuestionTest, ALargeBinaryFileIsAskedAboutTwice) {
     opener_->set_large_file_limit(1);
-    opener_->open_path(write_binary("big.bin", kMegabyte + 100));
+    opener_->open_paths({write_binary("big.bin", kMegabyte + 100)});
     ASSERT_TRUE(pump_until([this] { return asked_.size() == 1; }));
     EXPECT_EQ(asked_[0].message,
               vermilion::large_file_question("big.bin", kMegabyte + 100).message);
@@ -249,7 +249,7 @@ TEST_F(FileOpenerQuestionTest, ALongLineIsStillAskedAboutAfterTheCheck) {
     opener_->set_long_line_limit(1000);
     const std::string path = (fs::path(root_) / "long.txt").string();
     std::ofstream(path, std::ios::binary) << std::string(5000, 'a') << '\n';
-    opener_->open_path(path);
+    opener_->open_paths({path});
     ASSERT_TRUE(pump_until([this] { return asked_.size() == 1; }));
     EXPECT_EQ(asked_[0].message,
               vermilion::open_question("long.txt", OpenWarning::LongLine, 5000).message);
@@ -282,7 +282,7 @@ TEST_F(FileOpenerQuestionTest, AnAnswerGivenAtOnceWorksForBothButtons) {
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
     EXPECT_EQ(opened_, std::vector<std::string>{"third.txt"});
     answer_at_once_ = 0;
-    opener_->open_path(second);
+    opener_->open_paths({second});
     ASSERT_TRUE(pump_until([this] { return idle_ == 2; }));
     EXPECT_EQ(opened_, (std::vector<std::string>{"third.txt", "second.txt"}));
     EXPECT_EQ(asked_.size(), std::size_t{2});

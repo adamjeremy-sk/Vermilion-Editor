@@ -149,9 +149,9 @@ TEST_F(CodeViewScrollTest, WithoutACursorTheEndComesIntoViewToo) {
     EXPECT_TRUE(in_view(end));
 }
 
-// COMPARE-2 of 0.9.3: a text that fits takes the place of one that was scrolled. GTK set the scroll
-// bar to its beginning before a line of the new text had its height, held the last line for the
-// first in view, and drew that at the top.
+// COMPARE-2 of 0.10.0: a text that fits takes the place of one that was scrolled. GTK set the
+// scroll bar to its beginning before a line of the new text had its height, held the last line for
+// the first in view, and drew that at the top.
 TEST_F(CodeViewScrollTest, AShortTextInThePlaceOfALongOneIsDrawnFromItsTop) {
     for (const int scrolled : {22, 300, 2000}) {
         put(200);

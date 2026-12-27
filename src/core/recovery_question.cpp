@@ -50,18 +50,23 @@ std::string recovery_name(const RecoveryHeader& header) {
     return tr("Untitled");
 }
 
-FileState file_state(const RecoveryHeader& header, std::optional<std::int64_t> current_mtime_us) {
+FileState file_state(const RecoveryHeader& header, std::optional<FileVersion> current) {
     if (!header.uri.has_value()) {
         return FileState::Untitled;
     }
-    if (!current_mtime_us.has_value()) {
+    if (!current.has_value()) {
         return FileState::Missing;
     }
-    if (!header.file_mtime_us.has_value()) {
+    if (!header.file_version.has_value()) {
         return FileState::Unknown;
     }
-    if (*current_mtime_us == *header.file_mtime_us) {
+    switch (match(*header.file_version, *current)) {
+    case FileMatch::Same:
         return FileState::Unchanged;
+    case FileMatch::Unsure: // its bytes are not known here
+        return FileState::Unsure;
+    case FileMatch::Other:
+        break;
     }
     return FileState::Changed;
 }
@@ -86,8 +91,14 @@ std::string format_recovery_time(std::int64_t microseconds, bool local_time) {
     return std::string(text);
 }
 
+// The time to tell: a file that was put back with an old time was changed later than it says.
+static std::int64_t last_change(const RecoveryHeader& header, const FileVersion& now) {
+    const bool put_back = header.file_version && header.file_version->mtime_us == now.mtime_us;
+    return put_back ? std::max(now.mtime_us, now.changed_us) : now.mtime_us;
+}
+
 RecoveryQuestion recovery_question(const RecoveryItem& item, std::size_t number, std::size_t total,
-                                   std::optional<std::int64_t> current_mtime_us, bool local_time) {
+                                   std::optional<FileVersion> current, bool local_time) {
     // The question, with its number when there are several copies.
     const auto numbered = [number, total](const std::string& question) {
         return total > 1 ? fill(tr("{question} ({number} of {total})"),
@@ -111,7 +122,7 @@ RecoveryQuestion recovery_question(const RecoveryItem& item, std::size_t number,
     // Translators: {time} is 2026-12-24 13:05:00, or "an unknown time".
     question.detail = fill(tr("The copy was made {time}."),
                            {{"time", format_recovery_time(header.copied_us, local_time)}});
-    FileState state = file_state(header, current_mtime_us);
+    FileState state = file_state(header, current);
     if (state == FileState::Untitled) {
         question.detail += std::string("\n") + tr("The document was never saved to a file.");
         return question;
@@ -126,10 +137,18 @@ RecoveryQuestion recovery_question(const RecoveryItem& item, std::size_t number,
         question.detail += tr("The file has not changed since the copy's text was based on it.");
         break;
     case FileState::Changed: {
-        std::string now = format_recovery_time(*current_mtime_us, local_time);
+        std::string now = format_recovery_time(last_change(header, *current), local_time);
         question.detail += fill(tr("The file was last changed {time}, after the copy's text was "
                                    "based on it. Saving will ask before it overwrites the file."),
                                 {{"time", now}});
+        break;
+    }
+    case FileState::Unsure: {
+        std::string now = format_recovery_time(last_change(header, *current), local_time);
+        question.detail +=
+            fill(tr("Something was done to the file {time}, perhaps only to its permissions or its "
+                    "name. Saving will ask before it overwrites the file."),
+                 {{"time", now}});
         break;
     }
     case FileState::Missing:
@@ -137,7 +156,7 @@ RecoveryQuestion recovery_question(const RecoveryItem& item, std::size_t number,
             tr("The file no longer exists or cannot be read. Saving will write it again.");
         break;
     case FileState::Unknown: {
-        std::string now = format_recovery_time(*current_mtime_us, local_time);
+        std::string now = format_recovery_time(last_change(header, *current), local_time);
         question.detail +=
             fill(tr("The copy does not record which version of the file its text was based on. The "
                     "file was last changed {time}."),

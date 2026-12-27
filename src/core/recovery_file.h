@@ -10,6 +10,7 @@
 #include <string>
 #include <string_view>
 
+#include "core/file_stamp.h"
 #include "core/result.h"
 #include "core/text_format.h"
 
@@ -36,6 +37,9 @@ namespace vermilion {
 //   copied       When the copy was made: Unix time in microseconds, UTC. Required.
 //   file-mtime   The file's modified time when the document was loaded or last saved, in the same
 //                unit. Optional (not present for an untitled document).
+//   file-changed The time of its last change of any kind then, and its size in bytes: together
+//   file-size    they tell a file that was put back with its old time. Optional, and only after
+//                file-mtime; since 0.10.0. One that is no number is as if it were not there.
 //   leads-to     Percent-encoded URI of the file that the name in uri led to when the document was
 //                read (core/file_place.h): a save after the recovery goes nowhere else. Optional;
 //                since 0.9.2.
@@ -47,7 +51,7 @@ namespace vermilion {
 //                Required.
 //   mixed        "yes" when the text has more than one kind of line ending. Written only then.
 //   mark         "apart" when the byte-order mark of the format is not in the body. Written only
-//                then; since 0.9.3. Copies of versions before 0.9.1 have it in the body.
+//                then; since 0.10.0. Copies of versions before 0.9.1 have it in the body.
 //   length       Size of the body in bytes. Required.
 // Times and length are decimal digits only. A key that is not listed is ignored when reading, so
 // a later version can add fields; a repeated key (known or not) is an error.
@@ -61,7 +65,7 @@ struct RecoveryHeader {
     std::optional<std::string> uri;
     std::optional<std::string> title;
     std::int64_t copied_us = 0;
-    std::optional<std::int64_t> file_mtime_us;
+    std::optional<FileVersion> file_version;
     std::optional<std::string> leads_to; // a uri
     std::optional<unsigned> mode;
     TextFormat format;

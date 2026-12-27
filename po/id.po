@@ -616,15 +616,15 @@ msgstr "Tidak dapat membaca tautan {path}: {reason}"
 msgid "Could not find the folder of {path}: {reason}"
 msgstr "Tidak dapat menemukan folder dari {path}: {reason}"
 
-#: src/core/file_rewrite.cpp src/core/file_save.cpp
-#, python-brace-format
-msgid "{path} is not a regular file"
-msgstr "{path} bukan berkas biasa"
-
 #: src/core/file_rewrite.cpp
 #, python-brace-format
 msgid "Could not keep the mode of {path}: {reason}"
 msgstr "Tidak dapat mempertahankan hak akses {path}: {reason}"
+
+#: src/core/file_rewrite.cpp src/core/file_save.cpp
+#, python-brace-format
+msgid "{path} is not a regular file"
+msgstr "{path} bukan berkas biasa"
 
 #: src/core/file_save.cpp
 #, python-brace-format
@@ -1171,6 +1171,11 @@ msgstr "Berkas tidak berubah sejak versi yang menjadi dasar teks salinan ini."
 #, python-brace-format
 msgid "The file was last changed {time}, after the copy's text was based on it. Saving will ask before it overwrites the file."
 msgstr "Berkas terakhir diubah {time}, setelah versi yang menjadi dasar teks salinan ini. Saat menyimpan akan ditanyakan sebelum berkas ditimpa."
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask before it overwrites the file."
+msgstr "Ada yang berubah pada berkas ini pada {time}, mungkin hanya izin atau namanya. Saat menyimpan, Anda akan ditanya sebelum berkas ditimpa."
 
 #: src/core/recovery_question.cpp
 msgid "The file no longer exists or cannot be read. Saving will write it again."
@@ -1928,6 +1933,18 @@ msgstr "Tidak ada berkas bahasa di {folder}."
 #: src/ui/main_window_quick_compare.cpp
 msgid "The program that holds the clipboard does not answer."
 msgstr "Program yang memegang papan klip tidak menjawab."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the document could not be edited when the text came."
+msgstr "Tidak ada yang ditempelkan: dokumen tidak dapat disunting saat teksnya tiba."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the clipboard changed before its text came."
+msgstr "Tidak ada yang ditempel: papan klip berubah sebelum teksnya tiba."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the text on the clipboard did not come whole."
+msgstr "Tidak ada yang ditempel: teks di papan klip tidak tiba secara utuh."
 
 #: src/ui/main_window_settings.cpp
 #, python-brace-format

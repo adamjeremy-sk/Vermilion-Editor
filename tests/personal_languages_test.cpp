@@ -169,7 +169,7 @@ TEST_F(PersonalLanguagesTest, ANameHasItsLimit) {
 // A few kilobytes that PCRE2 needs seconds to compile again and again.
 TEST_F(PersonalLanguagesTest, AFileThatTakesTooLongToReadIsRefused) {
     std::string text = "<define-regex id=\"p\">";
-    for (int i = 0; i < 300; ++i) {
+    for (int i = 0; i < 60; ++i) { // one with more of them is refused by itself
         text += "(?i)[\\u0100-\\uFFFE]";
     }
     text += "</define-regex><context id=\"my\"><include>";
@@ -180,6 +180,24 @@ TEST_F(PersonalLanguagesTest, AFileThatTakesTooLongToReadIsRefused) {
     EXPECT_EQ(refusal(file_of("my", text + "</include></context>")),
               "It has a mistake: its patterns take too long to read");
     EXPECT_LT(g_get_monotonic_time() - before, 3 * G_USEC_PER_SEC);
+}
+
+// The pattern that finds the next place in a context is made of those of all its children: a list
+// that names a long one 300 times, 300 times over, came to gigabytes.
+TEST_F(PersonalLanguagesTest, ALongPatternNamedManyTimesFillsNoMemory) {
+    std::string text = "<context id=\"long\"><match>a(?#" + std::string(60000, 'x') +
+                       ")</match></context><context id=\"list\"><include>";
+    for (int i = 0; i < 300; ++i) {
+        text += "<context ref=\"long\"/>";
+    }
+    text += "</include></context><context id=\"my\"><include>";
+    for (int i = 0; i < 300; ++i) {
+        text += "<context ref=\"list\"/>";
+    }
+    ASSERT_EQ(refusal(file_of("my", text + "</include></context>")), "");
+    const gint64 before = g_get_monotonic_time();
+    parts("my", "a b a");
+    EXPECT_LT(g_get_monotonic_time() - before, G_USEC_PER_SEC);
 }
 
 // 20,000 attempts at one place, each cheap enough by itself.

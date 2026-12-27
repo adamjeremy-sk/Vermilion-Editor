@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests of the weight of lines, against what they took in the editor (0.9.3).
+// Tests of the weight of lines, against what they took in the editor (0.10.0).
 
 #include "core/line_weight.h"
 
@@ -58,8 +58,8 @@ TEST(LineWeight, WhatTheEditorBearsIsNot) {
          {times("a", 340000), times("word ", 68000), times("\u4e2d", 300000),
           times("e\u0301", 170000), times("{\"k\":12,\"v\":\"x\u00e9\"},", 15000),
           times("\u0915\u094d\u0937\u093f ", 40000), times("\t", 9000), times("12\t", 5000),
-          times("a\u05e9", 5000), "e" + times("\u0301", 40000),
-          times(times("\t", 100) + "\n", 5000)}) {
+          times("a\u05e9", 5000), times("\u65e5\u672c\u306e\u6587\u7ae0\u3067\u30ab\u30bf", 40000),
+          "e" + times("\u0301", 40000), times(times("\t", 100) + "\n", 5000)}) {
         EXPECT_EQ(asked(line), OpenWarning::None) << line.substr(0, 20);
     }
 }
@@ -84,7 +84,7 @@ TEST(LineWeight, BytesThatAreNoTextWeighLikeLetters) {
     EXPECT_EQ(heaviest_line("a\tb\n").shown, 0U) << "too short to matter";
 }
 
-// GUI-5 of 0.9.3: read as UTF-16, the line breaks are gone.
+// GUI-5 of 0.10.0: read as UTF-16, the line breaks are gone.
 TEST(LineWeight, AnotherEncodingMakesOtherLines) {
     ScanResult scan = scan_of(times("int a = 1; /* x */ \u00e9\n", 100000));
     EXPECT_EQ(vermilion::open_warning(scan, kDefaultLongLineLimit), OpenWarning::None);

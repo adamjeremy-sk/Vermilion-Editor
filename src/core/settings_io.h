@@ -21,5 +21,7 @@ EditorSettings reread_settings(SettingsFile& file);
 // nothing differs. Returns the Status of save(). When saving fails, `file` still holds the new
 // values in memory and keeps the remembered changes, so the program goes on with them.
 Status save_settings(const EditorSettings& settings, SettingsFile& file);
+// The same with store_changes().
+Status save_changes(const EditorSettings& shown, const EditorSettings& chosen, SettingsFile& file);
 
 } // namespace vermilion

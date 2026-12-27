@@ -153,11 +153,20 @@ void SettingsWindow::apply() {
     if (working_ == applied_) {
         return;
     }
-    const EditorSettings chosen = working_;
-    applied_ = chosen;
+    const EditorSettings shown = applied_;
+    applied_ = working_;
     gtk_widget_set_sensitive(apply_, FALSE);
-    if (host_.apply) {
-        host_.apply(chosen);
+    if (!host_.apply) {
+        return;
+    }
+    const EditorSettings now = normalise_settings(host_.apply(shown, EditorSettings(applied_)));
+    if (now != applied_) { // another program has changed something too
+        applied_ = now;
+        working_ = now;
+        for (auto& page : pages_) {
+            page->load(now);
+        }
+        gtk_widget_set_sensitive(apply_, FALSE);
     }
 }
 

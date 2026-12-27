@@ -125,7 +125,10 @@ std::vector<Found> read_all(const std::string& root) {
         auto copy = store.read(id);
         if (copy.is_ok()) {
             const vermilion::RecoveryHeader& header = copy.value().header;
-            found.push_back(Found{copy.value().text, header.uri, header.title, header.file_mtime_us,
+            found.push_back(Found{copy.value().text, header.uri, header.title,
+                                  header.file_version
+                                      ? std::optional<std::int64_t>(header.file_version->mtime_us)
+                                      : std::nullopt,
                                   header.length});
         }
     }

@@ -16,4 +16,9 @@ Status save_settings(const EditorSettings& settings, SettingsFile& file) {
     return file.save();
 }
 
+Status save_changes(const EditorSettings& shown, const EditorSettings& chosen, SettingsFile& file) {
+    store_changes(shown, chosen, file);
+    return file.save();
+}
+
 } // namespace vermilion

@@ -218,7 +218,7 @@ TEST_F(FormatReopenTest, AnEditedDocumentAsksAboutItsChangesAfterTheSize) {
     EXPECT_TRUE(pump_until([this, id] { return quiet(id) && !list.find(id)->modified; }));
 }
 
-// GUI-5 of 0.9.3: read as UTF-16 the line breaks are gone, and one line of 100,000 characters
+// GUI-5 of 0.10.0: read as UTF-16 the line breaks are gone, and one line of 100,000 characters
 // stays.
 TEST_F(FormatReopenTest, ALineThatIsEnormousInTheNewEncodingAsks) {
     formats->set_long_line_limit(50000);
@@ -240,7 +240,7 @@ TEST_F(FormatReopenTest, ALineThatIsEnormousInTheNewEncodingAsks) {
     EXPECT_EQ(list.find(id)->format.encoding, TextEncoding::Utf16Le);
 }
 
-// FILES-3 of 0.9.3.
+// FILES-3 of 0.10.0.
 TEST_F(FormatReopenTest, WordWrapAsksAboutALineThatTakesLong) {
     std::string line;
     for (int i = 0; i < 20000; ++i) {

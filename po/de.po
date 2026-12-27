@@ -631,15 +631,15 @@ msgstr "Die Verknüpfung {path} konnte nicht gelesen werden: {reason}"
 msgid "Could not find the folder of {path}: {reason}"
 msgstr "Der Ordner von {path} wurde nicht gefunden: {reason}"
 
-#: src/core/file_rewrite.cpp src/core/file_save.cpp
-#, python-brace-format
-msgid "{path} is not a regular file"
-msgstr "{path} ist keine normale Datei"
-
 #: src/core/file_rewrite.cpp
 #, python-brace-format
 msgid "Could not keep the mode of {path}: {reason}"
 msgstr "Die Zugriffsrechte von {path} konnten nicht beibehalten werden: {reason}"
+
+#: src/core/file_rewrite.cpp src/core/file_save.cpp
+#, python-brace-format
+msgid "{path} is not a regular file"
+msgstr "{path} ist keine normale Datei"
 
 #: src/core/file_save.cpp
 #, python-brace-format
@@ -1192,6 +1192,11 @@ msgstr "Die Datei ist noch die, auf der der Text der Kopie beruht."
 #, python-brace-format
 msgid "The file was last changed {time}, after the copy's text was based on it. Saving will ask before it overwrites the file."
 msgstr "Die Datei wurde zuletzt geändert: {time}, also nach dem Stand, auf dem der Text der Kopie beruht. Vor dem Überschreiben wird beim Speichern gefragt."
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask before it overwrites the file."
+msgstr "An der Datei wurde {time} etwas geändert, vielleicht nur ihre Zugriffsrechte oder ihr Name. Vor dem Überschreiben der Datei wird beim Speichern gefragt."
 
 #: src/core/recovery_question.cpp
 msgid "The file no longer exists or cannot be read. Saving will write it again."
@@ -1962,6 +1967,18 @@ msgstr "In {folder} gibt es keine Sprachdateien."
 #: src/ui/main_window_quick_compare.cpp
 msgid "The program that holds the clipboard does not answer."
 msgstr "Das Programm, dem die Zwischenablage gehört, antwortet nicht."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the document could not be edited when the text came."
+msgstr "Nichts wurde eingefügt: Das Dokument ließ sich nicht bearbeiten, als der Text kam."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the clipboard changed before its text came."
+msgstr "Es wurde nichts eingefügt: Die Zwischenablage hat sich geändert, bevor ihr Text kam."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the text on the clipboard did not come whole."
+msgstr "Es wurde nichts eingefügt: Der Text der Zwischenablage kam nicht vollständig an."
 
 #: src/ui/main_window_settings.cpp
 #, python-brace-format

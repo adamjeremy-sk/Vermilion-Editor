@@ -63,16 +63,19 @@ void MainWindow::show_recent() {
 std::string MainWindow::keep_recent() {
     recent_later_.stop();
     recent_kept_us_ = g_get_monotonic_time();
-    show_recent();
-    return write_recent();
+    const std::string failed = write_recent();
+    show_recent(); // with what another editor has added
+    return failed;
 }
 
 std::string MainWindow::write_recent() {
     SettingsFile state(default_state_path());
     state.load();
-    store_recent(recent_, state, recent_group());
+    store_recent(recent_changes_, state, recent_group());
     const Status saved = state.save();
     if (saved.is_ok()) {
+        recent_changes_.forget();
+        recent_ = load_recent(state, recent_group());
         return {};
     }
     logging::warning("state: the recent files were not kept: " + saved.error().message);
@@ -97,13 +100,16 @@ void MainWindow::open_recent(const std::string& uri) {
     }
     OpenBatch batch;
     batch.paths = {*path};
+    batch.chosen = true;
     batch.refused = [this](const std::string& gone, PathKind kind) { forget_recent(gone, kind); };
+    session_.chosen();
     opener_.open_batch(std::move(batch));
 }
 
 void MainWindow::forget_recent(const std::string& path, PathKind kind) {
     std::string message = recent_gone_message(path, kind);
     if (recent_.remove(path)) {
+        recent_changes_.remove(path);
         const std::string failed = keep_recent();
         if (!failed.empty()) {
             message += "; " + failed;
@@ -114,6 +120,7 @@ void MainWindow::forget_recent(const std::string& path, PathKind kind) {
 
 void MainWindow::add_recent(const std::string& path) {
     if (recent_.add(path)) {
+        recent_changes_.add(path);
         keep_recent_soon();
     }
 }
@@ -179,6 +186,7 @@ void MainWindow::file_opened(DocumentId id) {
 
 void MainWindow::clear_recent() {
     if (recent_.clear()) {
+        recent_changes_.clear();
         tell_unkept(keep_recent());
     }
 }

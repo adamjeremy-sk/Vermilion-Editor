@@ -19,8 +19,8 @@ namespace vermilion {
 // it cannot be read (the file is gone, or not readable). The read is asynchronous: done runs
 // exactly once, from the main loop and never inside this call. It is not guarded: the caller
 // makes it harmless when its owner is gone.
-void query_file_time(const std::string& path,
-                     std::function<void(std::optional<std::int64_t>)> done);
+void query_file_version(const std::string& path,
+                        std::function<void(std::optional<FileVersion>)> done);
 
 // What reading a copy gave.
 struct CopyRead {

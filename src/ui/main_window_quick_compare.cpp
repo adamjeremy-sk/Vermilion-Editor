@@ -36,7 +36,16 @@ void MainWindow::start_quick_compare() {
     clipboard_ = gtk_widget_get_clipboard(GTK_WIDGET(window_)); // borrowed; the display owns it
     clipboard_changed_ = gtkx::connect<void(GdkClipboard*)>(
         clipboard_, "changed", [this](GdkClipboard*) { update_quick_compare(); });
-    listen_for_silent_clipboard([this] { status_.show_message(tr(kSilentClipboard)); });
+    listen_for_missed_pastes([this](ClipboardMiss why) {
+        status_.show_message(
+            why == ClipboardMiss::Silent ? tr(kSilentClipboard)
+            : why == ClipboardMiss::Locked
+                ? tr("Nothing was pasted: the document could not be edited when the text came.")
+            : why == ClipboardMiss::Changed
+                ? tr("Nothing was pasted: the clipboard changed before its text came.")
+                : tr("Nothing was pasted: the text on the clipboard did not come "
+                     "whole."));
+    });
 }
 
 // The active document goes to the front of the order; the one behind it carries the mark. A
@@ -134,9 +143,9 @@ void MainWindow::compare_with_clipboard() {
         if (*lost) {
             return std::string(tr(kSelectionGoneMessage));
         }
-        return std::string(tr(held->silent ? kSilentClipboard
-                              : held->text ? kDiffGoneMessage
-                                           : kNoClipboardTextMessage));
+        return std::string(tr(held->miss == ClipboardMiss::Silent ? kSilentClipboard
+                              : held->text                        ? kDiffGoneMessage
+                                                                  : kNoClipboardTextMessage));
     };
     diff_.compare(std::move(request));
 }

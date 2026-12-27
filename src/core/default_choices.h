@@ -36,6 +36,10 @@ using DefaultChoices = std::map<std::string, std::vector<std::string>, std::less
 // choices.
 DefaultChoices read_default_choices(const std::string& mimeapps_text);
 
+// Whether the text is a key file at all: read_default_choices() gives no choices for one that is
+// not, as for one that makes none.
+bool is_mimeapps_list(const std::string& mimeapps_text);
+
 // The first desktop ID listed for `type`, or an empty string when there is none.
 std::string first_choice(const DefaultChoices& choices, std::string_view type);
 

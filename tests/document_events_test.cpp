@@ -101,8 +101,9 @@ public:
     }
     void document_saved(DocumentId /*id*/) override { did_.emplace_back("r: saved"); }
     void document_reloading(DocumentId /*id*/) override { did_.emplace_back("r: reloading"); }
-    void document_synced(DocumentId /*id*/, std::optional<std::int64_t> time) override {
-        did_.push_back("r: synced " + (time ? std::to_string(*time) : std::string("nothing")));
+    void document_synced(DocumentId /*id*/, std::optional<vermilion::FileVersion> time) override {
+        did_.push_back("r: synced " +
+                       (time ? std::to_string(time->mtime_us) : std::string("nothing")));
     }
     void document_deleted_on_disk(DocumentId /*id*/, std::uint64_t /*chars*/) override {
         did_.emplace_back("r: deleted");

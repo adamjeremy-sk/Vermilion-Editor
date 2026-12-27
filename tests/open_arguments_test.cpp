@@ -2,7 +2,10 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests for open_arguments: what a path is, the typed answer and the texts.
 
+#include <glib.h>
 #include <gtest/gtest.h>
+
+#include <system_error>
 
 #include <sys/stat.h>
 
@@ -168,4 +171,22 @@ TEST(PathOfArgument, IsSeenFromTheFolderOfTheLaunch) {
     EXPECT_EQ(vermilion::path_of_argument("/etc/a:b", ""), "/etc/a:b");
     EXPECT_EQ(vermilion::path_of_argument("a", ""), "");
     EXPECT_EQ(vermilion::path_of_argument("", "/home/me"), "");
+}
+
+// `cat link/../f.txt` prints another file than ./f.txt: the editor opened that one.
+TEST(PathOfArgument, AStepBackIsTakenFromWhereALinkLeads) {
+    g_autofree char* made = g_dir_make_tmp("vermilion-steps-XXXXXX", nullptr);
+    ASSERT_NE(made, nullptr);
+    std::error_code error;
+    const std::string root = std::filesystem::canonical(made).string();
+    std::filesystem::create_directories(root + "/far/dir");
+    std::filesystem::create_directory_symlink("far/dir", root + "/link");
+    EXPECT_EQ(vermilion::path_of_argument("link/../f.txt", root), root + "/far/f.txt");
+    EXPECT_EQ(vermilion::path_of_argument("link/f.txt", root), root + "/link/f.txt");
+    EXPECT_EQ(vermilion::path_of_argument("far/dir/../f.txt", root), root + "/far/f.txt");
+    EXPECT_EQ(vermilion::path_of_argument("gone/../f.txt", root), root + "/f.txt");
+    EXPECT_EQ(vermilion::path_of_argument("../../../../../../x", root), "/x");
+    EXPECT_EQ(vermilion::path_of_argument("far/", root), root + "/far");
+    EXPECT_EQ(vermilion::path_of_argument("new/", root), root + "/new/");
+    std::filesystem::remove_all(root, error);
 }

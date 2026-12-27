@@ -76,6 +76,7 @@ private:
     Line line_at(std::size_t index) const;
     void open_line(std::size_t index);
     void add_piece();
+    bool has_colours(gint64 end);
     void set_piece(const Line& line, std::size_t piece);
     bool rows(const RowPlace& first, const RowTaker& each);
     void draw_header(cairo_t* cr, std::size_t index);

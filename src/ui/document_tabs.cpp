@@ -22,10 +22,10 @@ namespace vermilion::ui {
 DocumentTabs::DocumentTabs(DocumentList& list, Callbacks callbacks)
     : list_(list), callbacks_(std::move(callbacks)),
       events_(list, access_,
-              DocumentEvents::Callbacks{callbacks_.changed, callbacks_.message,
-                                        callbacks_.load_failed, callbacks_.saved,
-                                        callbacks_.settled, callbacks_.opened,
-                                        callbacks_.read_back_late, callbacks_.may_reopen}),
+              DocumentEvents::Callbacks{
+                  callbacks_.changed, callbacks_.message, callbacks_.load_failed, callbacks_.saved,
+                  callbacks_.settled, callbacks_.opened, callbacks_.read_back_late,
+                  callbacks_.may_reopen, callbacks_.edited}),
       box_(gtkx::ObjectPtr<GtkWidget>::adopt_floating(gtk_box_new(GTK_ORIENTATION_VERTICAL, 0))),
       notebook_(gtkx::ObjectPtr<GtkWidget>::adopt_floating(gtk_notebook_new())) {
     gtk_notebook_set_scrollable(notebook(), TRUE);
@@ -112,8 +112,8 @@ DocumentId DocumentTabs::add_recovered(Recovered recovered) {
                    " characters inserted in " + std::to_string(elapsed_ms) + " ms");
     if (as_file) {
         page.editor.guess_language(*recovered.path);
-        if (recovered.file_mtime_us) {
-            page.editor.expect_file_time(*recovered.path, *recovered.file_mtime_us);
+        if (recovered.file_version) {
+            page.editor.expect_file_version(*recovered.path, *recovered.file_version);
         }
         page.editor.expect_file_place(recovered.place);
         events_.placed(id, recovered.place);

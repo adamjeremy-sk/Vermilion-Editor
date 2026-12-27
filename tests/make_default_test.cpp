@@ -372,8 +372,6 @@ TEST(MakeDefault, TheWholeListComesBack) {
 TEST(ApplyRevert, NoStepsLeaveTheTextAsItIs) {
     EXPECT_EQ(vermilion::apply_revert(kAfterMakeDefault, {}, kOwn),
               std::optional<std::string>(kAfterMakeDefault));
-    EXPECT_EQ(vermilion::apply_revert("not [ a key file", {}, kOwn),
-              std::optional<std::string>("not [ a key file"));
 }
 
 TEST(ApplyRevert, EachStepEditsTheDefaultAndTheAddedListOfItsTypeOnly) {

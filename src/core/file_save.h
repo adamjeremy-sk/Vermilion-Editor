@@ -20,7 +20,9 @@ enum class FileSaveEnd {
     // where it is. Nothing was written; FileSave::in_place writes into it.
     NeedsInPlace,
     ChangedOnDisk, // another program changed it: FileSave::unchanged said so; nothing was written
-    Failed,        // `error` says why
+    Touched, // only its rights, its names or its attributes changed meanwhile: nothing was written,
+             // and the save may begin anew with what the file is now
+    Failed,  // `error` says why
 };
 
 struct FileSaveResult {

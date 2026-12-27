@@ -27,6 +27,19 @@ constexpr int kEmoji = -1;
 constexpr int kMathLetter = -2;
 constexpr int kNumberFromTheRight = -3;
 
+// Japanese goes from one of these to the other in every word, and one font has them all, so it is
+// one piece.
+int piece_script(GUnicodeScript script) {
+    switch (script) {
+    case G_UNICODE_SCRIPT_HIRAGANA:
+    case G_UNICODE_SCRIPT_KATAKANA:
+    case G_UNICODE_SCRIPT_BOPOMOFO:
+        return G_UNICODE_SCRIPT_HAN;
+    default:
+        return script;
+    }
+}
+
 bool right_to_left(int script) {
     return script == G_UNICODE_SCRIPT_ARABIC || script == G_UNICODE_SCRIPT_HEBREW ||
            script == G_UNICODE_SCRIPT_SYRIAC || script == G_UNICODE_SCRIPT_THAANA ||
@@ -64,7 +77,7 @@ public:
         } else if (c >= 0x1D400 && c <= 0x1D7FF) {
             go_to(kMathLetter);
         } else if (script != G_UNICODE_SCRIPT_COMMON) {
-            go_to(script);
+            go_to(piece_script(script));
         }
     }
 

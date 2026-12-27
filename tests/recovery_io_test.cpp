@@ -89,8 +89,8 @@ TEST(RecoveryIo, TheTimeOfAFileIsTheOneTheSystemReports) {
 
     std::optional<std::int64_t> got;
     bool done = false;
-    vermilion::query_file_time(path, [&](std::optional<std::int64_t> time) {
-        got = time;
+    vermilion::query_file_version(path, [&](std::optional<vermilion::FileVersion> time) {
+        got = (time ? std::optional<std::int64_t>(time->mtime_us) : std::nullopt);
         done = true;
     });
     run_until(done);
@@ -114,8 +114,8 @@ TEST(RecoveryIo, AFileWithAnImpossibleTimeIsNotMissing) {
 
     std::optional<std::int64_t> got;
     bool done = false;
-    vermilion::query_file_time(path, [&](std::optional<std::int64_t> time) {
-        got = time;
+    vermilion::query_file_version(path, [&](std::optional<vermilion::FileVersion> time) {
+        got = (time ? std::optional<std::int64_t>(time->mtime_us) : std::nullopt);
         done = true;
     });
     run_until(done);
@@ -132,10 +132,11 @@ TEST(RecoveryIo, AMissingFileHasNoTime) {
     Folder folder;
     std::optional<std::int64_t> got = 5;
     bool done = false;
-    vermilion::query_file_time(folder.root + "/gone.txt", [&](std::optional<std::int64_t> time) {
-        got = time;
-        done = true;
-    });
+    vermilion::query_file_version(
+        folder.root + "/gone.txt", [&](std::optional<vermilion::FileVersion> time) {
+            got = (time ? std::optional<std::int64_t>(time->mtime_us) : std::nullopt);
+            done = true;
+        });
     run_until(done);
     ASSERT_TRUE(done);
     EXPECT_FALSE(got.has_value());
@@ -144,7 +145,8 @@ TEST(RecoveryIo, AMissingFileHasNoTime) {
 TEST(RecoveryIo, TheTimeIsNeverReportedInsideTheCall) {
     Folder folder;
     bool called = false;
-    vermilion::query_file_time(folder.root, [&](std::optional<std::int64_t>) { called = true; });
+    vermilion::query_file_version(folder.root,
+                                  [&](std::optional<vermilion::FileVersion>) { called = true; });
     EXPECT_FALSE(called);
     run_until(called);
     EXPECT_TRUE(called);

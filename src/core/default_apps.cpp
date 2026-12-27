@@ -190,9 +190,13 @@ std::optional<DefaultsOutcome> try_revert_default(const std::string& own_id, con
     const std::vector<RevertStep> steps =
         plan_revert(record, read_default_choices(*text), own_id,
                     [](const std::string& id) { return find_app(id) != nullptr; });
-    // apply_revert refuses only a text that is not a key file, and such a text gives no choices,
-    // so no steps: the text as it is.
-    std::string edited = apply_revert(*text, steps, own_id).value_or(*text);
+    const std::optional<std::string> reverted = apply_revert(*text, steps, own_id);
+    if (!reverted) { // the record stays: it holds once the list is mended
+        outcome.err = read_error(path, tr("it is not a valid mimeapps.list")).message + "\n";
+        outcome.status = 1;
+        return outcome;
+    }
+    std::string edited = *reverted;
     edited = restore_associations(edited,
                                   parse_previous_associations(state.get_string(
                                       group, kStatePreviousAssociations, std::string())),
@@ -219,7 +223,9 @@ std::optional<DefaultsOutcome> try_revert_default(const std::string& own_id, con
         }
     }
     outcome.out = revert_default_report(put_back, removed);
-    if (!record.empty()) {
+    // A list that is not there says nothing, and may be put back.
+    const bool there = g_file_test(path.c_str(), G_FILE_TEST_EXISTS) != FALSE;
+    if (!record.empty() && there) {
         store_previous_defaults(PreviousDefaults{}, state, group);
         state.set_string(group, kStatePreviousAssociations, std::string());
         const Status saved = state.save();

@@ -133,10 +133,6 @@ PrintLayout::Line PrintLayout::line_at(std::size_t index) const {
 }
 
 void PrintLayout::open_line(std::size_t index) {
-    if (look_.options.colours && index >= coloured_ && index < part_.lines()) {
-        text_.colour_lines(part_, index, kColourLines);
-        coloured_ = index + kColourLines;
-    }
     line_ = line_at(index);
     next_piece_ = 0;
 }
@@ -191,9 +187,19 @@ void PrintLayout::add_piece() {
     ++next_piece_;
 }
 
+// Whether the line being laid out has its colours, or needs none. They take time as the layout
+// does: what is not done by `end` is done in the next step.
+bool PrintLayout::has_colours(gint64 end) {
+    if (look_.options.colours && line_.index >= coloured_) {
+        const gint64 left = std::max<gint64>(end - g_get_monotonic_time(), 1);
+        coloured_ = line_.index + text_.colour_lines(part_, line_.index, kColourLines, left);
+    }
+    return !look_.options.colours || line_.index < coloured_;
+}
+
 bool PrintLayout::step() {
     const gint64 end = g_get_monotonic_time() + kPrintSliceUs;
-    while (!done()) {
+    while (!done() && has_colours(end)) {
         add_piece();
         if (g_get_monotonic_time() >= end) {
             break;

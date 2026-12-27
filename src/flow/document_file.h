@@ -117,7 +117,7 @@ public:
 
     const std::optional<Baseline>& baseline() const { return baseline_; }
     void set_baseline_stamp(const FileStamp& stamp);
-    void expect_time(const std::string& path, std::int64_t mtime_us);
+    void expect_version(const std::string& path, const FileVersion& version);
 
     // The text that the baseline is about, for a merge; null when there is none.
     const FileText& merge_base() const { return merge_base_; }
@@ -142,6 +142,8 @@ private:
     void on_saved(DocumentSaver::Outcome outcome, const std::string& error);
     void check_file(const std::string& path, const std::string& written, const TextFormat& format,
                     bool overwrite_changes);
+    void look_at_file(const std::string& path, const std::string& written, const TextFormat& format,
+                      bool with_hash);
     void begin_save(const std::string& path, const std::string& written, const TextFormat& format,
                     std::optional<Baseline> known);
     void read_file_back();
@@ -165,7 +167,7 @@ private:
     std::unique_ptr<DocumentSaver> saver_; // set while the text is saved
     // The file's path and stamp as they were when the text and the file were last equal; set by
     // a load of checked bytes once it ends well, by a save once its file is read back and by
-    // expect_time(); dropped by begin_load() and when a save has written the file. After a save
+    // expect_version(); dropped by begin_load() and when a save has written the file. After a save
     // that went wrong: the stamp of what the file holds instead.
     std::optional<Baseline> baseline_;
     // The text that `baseline_` is about, for a merge; null when there is none.

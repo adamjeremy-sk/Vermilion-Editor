@@ -30,7 +30,7 @@ TEST_F(RecoveryTrackerTest, UnknownDocumentsAreIgnored) {
     EXPECT_TRUE(nothing(tracker_.note_edit(99, 10, 0)));
     EXPECT_TRUE(nothing(tracker_.note_clean(99)));
     EXPECT_TRUE(nothing(tracker_.note_closed(99)));
-    tracker_.set_file_mtime(99, 5);
+    tracker_.set_file_version(99, 5);
     EXPECT_FALSE(tracker_.wake_at().has_value());
     EXPECT_FALSE(tracker_.recovery_id_of(99).has_value());
     EXPECT_EQ(made_, 0);
@@ -52,7 +52,7 @@ TEST_F(RecoveryTrackerTest, TheIdIsMadeOnceForADocumentAndKept) {
 
 TEST_F(RecoveryTrackerTest, NoIdIsMadeUntilACopyIsNeeded) {
     DocumentId file = list_.add_file("/home/adam/a.txt", "a.txt", TextFormat{}, false);
-    tracker_.set_file_mtime(file, 1);
+    tracker_.set_file_version(file, 1);
     DocumentId read_only = list_.add_untitled();
     list_.set_read_only(read_only, true);
     tracker_.note_edit(read_only, 10, 0);
@@ -175,6 +175,19 @@ TEST_F(RecoveryTrackerTest, ACopyThatIsBeingWrittenStaysWhenTheDocumentGoesOverT
         EXPECT_EQ(tracker_.note_closed(id).delete_id.has_value(), written);
         list_.close(id);
     }
+}
+
+// It stayed in the status bar when the text was small again, and beside the other one of the two.
+TEST_F(RecoveryTrackerTest, TooLargeIsOverWithTheLastSuchText) {
+    const DocumentId one = edited_untitled(0);
+    const DocumentId two = edited_untitled(1);
+    tracker_.note_edit(one, kCeiling + 1, 10);
+    tracker_.note_edit(two, kCeiling + 1, 20);
+    EXPECT_FALSE(tracker_.note_edit(one, 5, 30).too_large_over);
+    EXPECT_TRUE(tracker_.note_clean(two).too_large_over);
+    EXPECT_FALSE(tracker_.note_closed(two).too_large_over);
+    tracker_.note_edit(one, kCeiling + 1, 40);
+    EXPECT_TRUE(tracker_.note_closed(one).too_large_over);
 }
 
 } // namespace

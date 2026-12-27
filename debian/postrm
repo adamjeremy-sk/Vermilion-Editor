@@ -9,16 +9,41 @@ set -e
 if [ "$1" = purge ]; then
     mark='# Added by the vermilion package; purging the package removes this file.'
 
-    # As in debian/postinst.
+    # The same as in debian/postinst (tools/check_ppa_files.sh compares them).
+    # What a file holds besides the package's own entries. An entry is the package's when it names the
+    # PPA, by its address or by its origin (another PPA's name may begin with this one's), also with that
+    # field in a comment; one that names it only in a remark is a person's.
     rest_of() {
-        tr -d '\r' <"$1" | grep -Fvx "$mark" | awk -v RS= -v ORS='\n\n' \
-            '!/(net\/adamjeremy-sk\/|o=LP-PPA-adamjeremy-sk-)vermilion([^-A-Za-z0-9]|$)/'
+        tr -d '\r' <"$1" | grep -Evx "#[# ]*${mark#??}" | awk -v RS= -v ORS='\n\n' '{
+            own = 0
+            silenced = 0
+            other = 0
+            n = split($0, line, "\n")
+            for (i = 1; i <= n; i++) {
+                field = tolower(line[i])
+                if (line[i] ~ /(net\/adamjeremy-sk\/|o=LP-PPA-adamjeremy-sk-)vermilion([^-A-Za-z0-9]|$)/) {
+                    if (line[i] !~ /^#/) {
+                        own = 1
+                    } else if (field ~ /^#[# \t]*(uris|pin):/) {
+                        silenced = 1
+                    }
+                } else if (field ~ /^(uris|pin):/) {
+                    other = 1
+                }
+            }
+            if (!own && (!silenced || other)) {
+                print
+            }
+        }'
     }
 
     umask 022
+    # What a power cut left behind.
+    rm -f /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources.new \
+        /etc/apt/preferences.d/adamjeremy-sk-ubuntu-vermilion.pref.new
     for file in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources \
         /etc/apt/preferences.d/adamjeremy-sk-ubuntu-vermilion.pref; do
-        if [ ! -f "$file" ] || ! head -n 5 "$file" | tr -d '\r' | grep -Fqx "$mark"; then
+        if [ ! -f "$file" ] || ! head -n 5 "$file" | tr -d '\r' | grep -Eqx "#[# ]*${mark#??}"; then
             continue
         fi
         rest=$(rest_of "$file")

@@ -11,17 +11,8 @@ bool needs_baseline_check(const std::optional<Baseline>& baseline, const std::st
     return baseline.has_value() && !overwrite_changes && baseline->path == save_path;
 }
 
-bool changed_since_baseline(const Baseline& baseline, const DiskState& disk) {
-    if (!disk.exists) {
-        return false;
-    }
-    if (disk.mtime_us != baseline.stamp.mtime_us) {
-        return true;
-    }
-    if (!baseline.stamp.time_only && disk.size != baseline.stamp.size) {
-        return true;
-    }
-    return false;
+FileMatch match(const Baseline& baseline, const DiskState& disk) {
+    return disk.exists ? match(baseline.stamp, disk) : FileMatch::Same;
 }
 
 } // namespace vermilion

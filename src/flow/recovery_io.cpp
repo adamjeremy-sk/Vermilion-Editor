@@ -20,27 +20,33 @@ namespace vermilion {
 namespace {
 
 // A file time query on its way: what to call with the answer.
-struct TimeQuery {
-    std::function<void(std::optional<std::int64_t>)> done;
+struct VersionQuery {
+    std::function<void(std::optional<FileVersion>)> done;
 };
 
-// The end of a query started by query_file_time(); data is the TimeQuery it released.
+// The end of a query started by query_file_version(); data is the VersionQuery it released.
 void on_time(GObject* source, GAsyncResult* result, gpointer data) {
-    std::unique_ptr<TimeQuery> query(static_cast<TimeQuery*>(data));
+    std::unique_ptr<VersionQuery> query(static_cast<VersionQuery*>(data));
     GError* raw = nullptr;
     auto info =
         gtkx::ObjectPtr<GFileInfo>::adopt(g_file_query_info_finish(G_FILE(source), result, &raw));
     std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
-    std::optional<std::int64_t> mtime_us;
+    std::optional<FileVersion> version;
     // The two numbers, not a GDateTime, which holds the years 1 to 9999 only: a file with a time
     // outside them would count as missing (LB-30).
     if (info && g_file_info_has_attribute(info.get(), G_FILE_ATTRIBUTE_TIME_MODIFIED)) {
-        mtime_us = file_time_us(
+        FileVersion seen(file_time_us(
             static_cast<std::int64_t>(
                 g_file_info_get_attribute_uint64(info.get(), G_FILE_ATTRIBUTE_TIME_MODIFIED)),
-            g_file_info_get_attribute_uint32(info.get(), G_FILE_ATTRIBUTE_TIME_MODIFIED_USEC));
+            g_file_info_get_attribute_uint32(info.get(), G_FILE_ATTRIBUTE_TIME_MODIFIED_USEC)));
+        seen.changed_us = file_time_us(
+            static_cast<std::int64_t>(
+                g_file_info_get_attribute_uint64(info.get(), G_FILE_ATTRIBUTE_TIME_CHANGED)),
+            g_file_info_get_attribute_uint32(info.get(), G_FILE_ATTRIBUTE_TIME_CHANGED_USEC));
+        seen.size = static_cast<std::uint64_t>(g_file_info_get_size(info.get()));
+        version = seen;
     }
-    query->done(mtime_us);
+    query->done(version);
 }
 
 // One copy read on a worker thread: the store and id it started with, the callback and the
@@ -91,13 +97,16 @@ void on_copy(GObject* /*source_object*/, GAsyncResult* result, gpointer /*callba
 
 } // namespace
 
-void query_file_time(const std::string& path,
-                     std::function<void(std::optional<std::int64_t>)> done) {
-    auto query = std::make_unique<TimeQuery>();
+void query_file_version(const std::string& path,
+                        std::function<void(std::optional<FileVersion>)> done) {
+    auto query = std::make_unique<VersionQuery>();
     query->done = std::move(done);
     auto location = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(path.c_str()));
     g_file_query_info_async(
-        location.get(), G_FILE_ATTRIBUTE_TIME_MODIFIED "," G_FILE_ATTRIBUTE_TIME_MODIFIED_USEC,
+        location.get(),
+        G_FILE_ATTRIBUTE_TIME_MODIFIED
+        "," G_FILE_ATTRIBUTE_TIME_MODIFIED_USEC "," G_FILE_ATTRIBUTE_TIME_CHANGED
+        "," G_FILE_ATTRIBUTE_TIME_CHANGED_USEC "," G_FILE_ATTRIBUTE_STANDARD_SIZE,
         G_FILE_QUERY_INFO_NONE, G_PRIORITY_DEFAULT, nullptr, &on_time, query.release());
 }
 

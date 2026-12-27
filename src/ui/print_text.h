@@ -7,6 +7,8 @@
 #include <gtk/gtk.h>
 
 #include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -51,8 +53,10 @@ public:
     std::string line(const PrintPart& part, std::size_t index) const;
 
     // Works out the colours of `count` lines from `index` on. A text is read from its start for
-    // that, so call this for the lines in their order.
-    void colour_lines(const PrintPart& part, std::size_t index, std::size_t count);
+    // that, so call this for the lines in their order. Works for `limit_us` at most and returns how
+    // many of them have theirs.
+    std::size_t colour_lines(const PrintPart& part, std::size_t index, std::size_t count,
+                             std::int64_t limit_us = std::numeric_limits<std::int64_t>::max() / 2);
 
     // The colours, the weight and the slant of the bytes `begin` to `end` of line(part, index), for
     // a layout of those bytes. Full reference.

@@ -15,6 +15,7 @@ namespace {
 
 using vermilion::Baseline;
 using vermilion::DiskState;
+using vermilion::FileMatch;
 using vermilion::FileStamp;
 using Base = std::optional<Baseline>;
 
@@ -72,30 +73,30 @@ TEST(BaselineCheck, ThePathIsComparedAsTextNotAsPrefix) {
 }
 
 TEST(BaselineChange, AnEqualTimeAndSizeIsNoChange) {
-    EXPECT_FALSE(vermilion::changed_since_baseline(*base(), disk(kBased, kBasedSize)));
+    EXPECT_EQ(match(*base(), disk(kBased, kBasedSize)), FileMatch::Same);
 }
 
 TEST(BaselineChange, AnyOtherTimeIsAChange) {
-    EXPECT_TRUE(vermilion::changed_since_baseline(*base(), disk(kBased + 1, kBasedSize)));
-    EXPECT_TRUE(vermilion::changed_since_baseline(*base(), disk(kBased - 1, kBasedSize)));
-    EXPECT_TRUE(vermilion::changed_since_baseline(*base(), disk(0, kBasedSize)));
+    EXPECT_EQ(match(*base(), disk(kBased + 1, kBasedSize)), FileMatch::Other);
+    EXPECT_EQ(match(*base(), disk(kBased - 1, kBasedSize)), FileMatch::Other);
+    EXPECT_EQ(match(*base(), disk(0, kBasedSize)), FileMatch::Other);
 }
 
 TEST(BaselineChange, AnotherSizeIsAChange) {
-    EXPECT_TRUE(vermilion::changed_since_baseline(*base(), disk(kBased, kBasedSize + 1)));
-    EXPECT_TRUE(vermilion::changed_since_baseline(*base(), disk(kBased, 0)));
+    EXPECT_EQ(match(*base(), disk(kBased, kBasedSize + 1)), FileMatch::Other);
+    EXPECT_EQ(match(*base(), disk(kBased, 0)), FileMatch::Other);
 }
 
 TEST(BaselineChange, AFileThatIsGoneIsNoChange) {
-    EXPECT_FALSE(vermilion::changed_since_baseline(*base(), DiskState{}));
-    EXPECT_FALSE(vermilion::changed_since_baseline(*recovered_base(), DiskState{}));
+    EXPECT_EQ(match(*base(), DiskState{}), FileMatch::Same);
+    EXPECT_EQ(match(*recovered_base(), DiskState{}), FileMatch::Same);
 }
 
 TEST(BaselineChange, ATimeOnlyStampComparesTheTimeAlone) {
-    EXPECT_FALSE(vermilion::changed_since_baseline(*recovered_base(), disk(kBased, 1)));
-    EXPECT_FALSE(vermilion::changed_since_baseline(*recovered_base(), disk(kBased, 999999)));
-    EXPECT_TRUE(vermilion::changed_since_baseline(*recovered_base(), disk(kBased + 1, 1)));
-    EXPECT_TRUE(vermilion::changed_since_baseline(*recovered_base(), disk(kBased - 1, 0)));
+    EXPECT_EQ(match(*recovered_base(), disk(kBased, 1)), FileMatch::Same);
+    EXPECT_EQ(match(*recovered_base(), disk(kBased, 999999)), FileMatch::Same);
+    EXPECT_EQ(match(*recovered_base(), disk(kBased + 1, 1)), FileMatch::Other);
+    EXPECT_EQ(match(*recovered_base(), disk(kBased - 1, 0)), FileMatch::Other);
 }
 
 } // namespace

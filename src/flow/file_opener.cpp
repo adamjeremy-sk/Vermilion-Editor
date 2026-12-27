@@ -45,8 +45,11 @@ void FileOpener::open_paths(const std::vector<std::string>& paths, bool remember
     open_batch(std::move(batch));
 }
 
-void FileOpener::open_path(const std::string& path) {
-    open_paths({path});
+void FileOpener::open_chosen(const std::vector<std::string>& paths) {
+    OpenBatch batch;
+    batch.paths = paths;
+    batch.chosen = true;
+    open_batch(std::move(batch));
 }
 
 void FileOpener::set_waits(unsigned order_ms, unsigned silent_ms, unsigned check_ms) {
@@ -129,6 +132,7 @@ void FileOpener::pump() {
         }
         long_row_ = false;
         last_of_long_row_.clear();
+        last_chosen_.clear();
     }
 }
 
@@ -170,6 +174,9 @@ bool FileOpener::start() {
         checked = std::move(aside->second);
         asides_.erase(aside);
     }
+    if (callbacks_.next && !turn_->batch->chosen) {
+        callbacks_.next();
+    }
     if (turn_->late || long_row_ ? is_open(path) : callbacks_.select_if_open(path)) {
         came(path);
         return false;
@@ -189,6 +196,9 @@ bool FileOpener::start() {
 void FileOpener::came(const std::string& path) {
     if (long_row_ && turn_ && !turn_->late) {
         last_of_long_row_ = path;
+        if (turn_->batch->chosen) {
+            last_chosen_ = path;
+        }
     }
 }
 

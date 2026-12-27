@@ -2,10 +2,12 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of one pattern of a language: matching, groups, the parts that come from a start, limits.
 
+#include <glib.h>
 #include <gtest/gtest.h>
 
 #include <chrono>
 #include <string>
+#include <utility>
 
 #include "core/language_pattern.h"
 
@@ -71,6 +73,45 @@ TEST(LanguagePatternTest, WhatTheStartMatched) {
     EXPECT_EQ(part.end, 7u);
     EXPECT_EQ(part.inside, "c");
     EXPECT_FALSE(next_part("ab\\%{c}d", 7, &part));
+}
+
+// The limits of PCRE2 count steps, and one step may read a whole line.
+TEST(LanguagePatternTest, ALongLineTakesItsTimeAndNoMore) {
+    using Clock = std::chrono::steady_clock;
+    const std::string digits = std::string(340000, '0') + "ge"; // without an "e" it is no work
+    const std::string letters = std::string(340000, 'a') + "c";
+    const auto strange =
+        LanguagePattern::make("(?:(?=[^\\x{1}]*+)a|b)*c(?!)", false, false).value();
+    const auto forth = made("[0-9]+[.]?[0-9]*[eE]");
+    const auto forth_here = made("[0-9]+[.]?[0-9]*[eE]", true);
+    for (const auto& [pattern, line] :
+         {std::pair{strange, &letters}, {forth, &digits}, {forth_here, &digits}}) {
+        const auto begin = Clock::now();
+        EXPECT_FALSE(pattern->match(*line, 0, g_get_monotonic_time() + 50000));
+        EXPECT_TRUE(pattern->gave_up());
+        EXPECT_LT(Clock::now() - begin, std::chrono::milliseconds(1000)); // 13 s without
+    }
+    const std::string number = std::string(20000, '0') + "e";
+    ASSERT_TRUE(forth_here->match(number, 0, g_get_monotonic_time() + 5000000));
+    EXPECT_EQ(forth_here->end(), number.size()) << "the same match as in a short line";
+}
+
+// Making it cannot be stopped: 5 ms for each of these ranges.
+TEST(LanguagePatternTest, OneThatTakesTooLongToMakeIsRefused) {
+    for (const std::string range : {"\u0100-\U0010FFFD", "\\o{400}-\\o{4177775}"}) {
+        std::string many = "(?i)[";
+        for (int i = 0; i < 100; ++i) {
+            many += range;
+        }
+        EXPECT_FALSE(LanguagePattern::make(many + "]", false, false).is_ok()) << range;
+        EXPECT_TRUE(LanguagePattern::make("(?i)[" + range + "]", false, false).is_ok()) << range;
+    }
+    std::string many = "(?i)[";
+    for (int i = 0; i < 100; ++i) {
+        many += "\\u0100-\\uFFFE";
+    }
+    EXPECT_FALSE(LanguagePattern::make(many + "]", false, false).is_ok());
+    EXPECT_TRUE(LanguagePattern::make("(?i)[a-z0-9_\\-]+-->", false, false).is_ok());
 }
 
 } // namespace

@@ -6,6 +6,7 @@
 #include "ui/main_window.h"
 #include "ui/clipboard_reader.h"
 #include "ui/close_dialog.h"
+#include "ui/early_keys.h"
 #include "ui/languages.h"
 
 #include <functional>
@@ -97,6 +98,13 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                 [this](DocumentId id) { external_->check(id); },
                 [this](DocumentId id, const ScanResult& scan, std::function<void(bool)> go_on) {
                     formats_.may_reopen(id, scan, std::move(go_on));
+                },
+                [this] { // a change by the Replace or Compare window is nobody's typing
+                    GtkWidget* focus = gtk_window_get_focus(window_); // borrowed
+                    if (gtk_window_is_active(window_) != FALSE && focus != nullptr &&
+                        GTK_IS_TEXT_VIEW(focus)) {
+                        session_.typed();
+                    }
                 }}),
       opener_(FileOpener::Callbacks{
                   [this](const std::string& message) { status_.show_message(message); },
@@ -123,7 +131,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                       status_.show_message(problem.message + ".");
                       show_error(problem.message, problem.detail);
                   },
-                  [this](const std::string& path) { return list_.find_by_path(path) != nullptr; }},
+                  [this](const std::string& path) { return list_.find_by_path(path) != nullptr; },
+                  [this] { session_.before_next_file(); }},
               [this](const std::string& message, const std::string& detail,
                      const std::vector<std::string>& buttons, std::function<void(int)> on_answer) {
                   ask(window_, message, detail, buttons, std::move(on_answer));
@@ -147,7 +156,10 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                    },
                    [this](DocumentId id) { tabs_.select(id); }}),
       open_dialog_(window_, OpenDialog::Callbacks{
-                                [this](const std::string& path) { opener_.open_path(path); },
+                                [this](const std::string& path) {
+                                    session_.chosen();
+                                    opener_.open_chosen({path});
+                                },
                                 [this](const std::string& message, const std::string& detail) {
                                     show_error(message, detail);
                                 }}),
@@ -233,11 +245,13 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
     });
     file_drop_ = std::make_unique<FileDrop>(
         GTK_WIDGET(window_),
-        FileDrop::Callbacks{
-            [this](const std::vector<std::string>& paths) { opener_.open_paths(paths); },
-            [this](const std::string& message, const std::string& detail) {
-                show_error(message, detail);
-            }});
+        FileDrop::Callbacks{[this](const std::vector<std::string>& paths) {
+                                session_.chosen();
+                                opener_.open_chosen(paths);
+                            },
+                            [this](const std::string& message, const std::string& detail) {
+                                show_error(message, detail);
+                            }});
     start_quick_compare();
     start_printing();
     start_zoom();
@@ -265,7 +279,7 @@ MainWindow::~MainWindow() {
     clipboard_changed_.disconnect();
     tabs_.set_observer(nullptr);
     listen_for_stopped_language({});
-    listen_for_silent_clipboard({});
+    listen_for_missed_pastes({});
     // The Settings window first: its functions reach the look and the file.
     settings_window_.reset();
     // The look next: its controller waits for a timer and its host reaches the parts below.
@@ -379,7 +393,11 @@ void MainWindow::show_error(const std::string& message, const std::string& detai
         gtk_alert_dialog_new("%s", breakable_text(message).c_str()));
     gtk_alert_dialog_set_detail(dialog.get(), breakable_text(detail).c_str());
     gtk_alert_dialog_set_modal(dialog.get(), TRUE);
+    const NewWindows windows;
     gtk_alert_dialog_show(dialog.get(), window_);
+    if (GtkWindow* shown = windows.over(window_)) {
+        ignore_early_keys(shown);
+    }
 }
 
 } // namespace vermilion::ui

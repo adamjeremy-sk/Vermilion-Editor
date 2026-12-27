@@ -25,9 +25,9 @@ const char* recovery_answer_label(RecoveryAnswer answer);
 
 // True when the question about item offers Compare (M2.6): the copy is valid, belongs to a local
 // file (recovery_path() of its header has a value) and that file's modified time could be read
-// now (current_mtime_us, as in file_state(), has a value). So never for a damaged copy, an
+// now (current, as in file_state(), has a value). So never for a damaged copy, an
 // untitled one, one whose uri is not a local file, or one whose file is gone or cannot be read.
-bool recovery_can_compare(const RecoveryItem& item, std::optional<std::int64_t> current_mtime_us);
+bool recovery_can_compare(const RecoveryItem& item, std::optional<FileVersion> current);
 
 // The buttons of the question about item, in the order they are shown. The last one is always
 // DecideLater: it is the dialog's Cancel, which Escape and the default key choose.

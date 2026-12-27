@@ -7,6 +7,8 @@
 #include <cstddef>
 #include <vector>
 
+#include <glib.h>
+
 #include "core/file_hash.h"
 #include "core/regular_file.h"
 #include "core/result.h"
@@ -29,6 +31,7 @@ SavedCheck check_saved_file(const std::string& path, const std::string& text,
     if (!opened) {
         return check;
     }
+    const std::int64_t opened_us = g_get_real_time();
     std::vector<char> block(kBlockSize);
     std::string bytes;
     bytes.reserve(file.size());
@@ -43,9 +46,8 @@ SavedCheck check_saved_file(const std::string& path, const std::string& text,
         bytes.append(block.data(), n.value());
     }
     check.readable = true;
-    check.stamp.mtime_us = file.mtime_us();
-    check.stamp.size = bytes.size();
-    check.stamp.hash = hash_bytes(bytes.data(), bytes.size());
+    check.stamp = stamp_of(FileVersion(file.mtime_us(), file.version().changed_us, bytes.size()),
+                           hash_bytes(bytes.data(), bytes.size()), opened_us);
     check.mode = file.mode();
     const Result<std::string> written = bytes_for_file(text, format);
     check.same = written && written.value() == bytes;

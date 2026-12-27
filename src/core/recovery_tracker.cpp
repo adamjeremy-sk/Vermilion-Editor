@@ -71,19 +71,24 @@ RecoveryEffects RecoveryTracker::note_edit(DocumentId id, std::uint64_t chars, M
         }
         return effects;
     }
-    entry.too_large_announced = false;
+    RecoveryEffects effects;
+    effects.too_large_over = small_again(entry);
     if (entry.recovery_id.empty()) {
         entry.recovery_id = ids_();
     }
     schedule_.note_change(id, now);
-    return {};
+    return effects;
+}
+
+// Whether it was the last one whose text is too large.
+bool RecoveryTracker::small_again(Entry& entry) {
+    const bool was = entry.too_large_announced;
+    entry.too_large_announced = false;
+    return was && std::none_of(entries_.begin(), entries_.end(),
+                               [](const auto& one) { return one.second.too_large_announced; });
 }
 
 RecoveryEffects RecoveryTracker::note_clean(DocumentId id) {
-    auto it = entries_.find(id);
-    if (it != entries_.end()) {
-        it->second.too_large_announced = false;
-    }
     return stop_copies(id);
 }
 
@@ -93,9 +98,9 @@ RecoveryEffects RecoveryTracker::note_closed(DocumentId id) {
     return effects;
 }
 
-void RecoveryTracker::set_file_mtime(DocumentId id, std::optional<std::int64_t> mtime_us) {
+void RecoveryTracker::set_file_version(DocumentId id, std::optional<FileVersion> version) {
     if (list_.find(id) != nullptr) {
-        entries_[id].file_mtime_us = mtime_us;
+        entries_[id].file_version = version;
     }
 }
 
@@ -106,7 +111,7 @@ void RecoveryTracker::set_file_place(DocumentId id, const FilePlace& place) {
 }
 
 bool RecoveryTracker::adopt_copy(DocumentId id, const std::string& recovery_id,
-                                 std::optional<std::int64_t> file_mtime_us) {
+                                 std::optional<FileVersion> file_version) {
     if (list_.find(id) == nullptr || !valid_recovery_id(recovery_id)) {
         return false;
     }
@@ -121,7 +126,7 @@ bool RecoveryTracker::adopt_copy(DocumentId id, const std::string& recovery_id,
     }
     Entry& entry = entries_[id];
     entry.recovery_id = recovery_id;
-    entry.file_mtime_us = file_mtime_us;
+    entry.file_version = file_version;
     entry.copy_exists = true;
     return true;
 }
@@ -218,6 +223,7 @@ RecoveryEffects RecoveryTracker::stop_copies(DocumentId id) {
     RecoveryEffects effects;
     effects.failure_over = failed_.erase(id) != 0 && failed_.empty();
     auto it = entries_.find(id);
+    effects.too_large_over = it != entries_.end() && small_again(it->second);
     if (it != entries_.end() && it->second.copy_exists) {
         effects.delete_id = it->second.recovery_id;
         it->second.copy_exists = false;
@@ -231,7 +237,7 @@ RecoveryHeader RecoveryTracker::header_of(const DocumentRecord& record, const En
     std::optional<std::string> uri = uri_of(record.path);
     if (uri.has_value()) {
         header.uri = std::move(uri);
-        header.file_mtime_us = entry.file_mtime_us;
+        header.file_version = entry.file_version;
         header.leads_to = uri_of(entry.place.target);
         if (entry.place.mode) {
             header.mode = static_cast<unsigned>(*entry.place.mode) & 07777U;

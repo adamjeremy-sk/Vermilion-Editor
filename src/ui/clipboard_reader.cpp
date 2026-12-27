@@ -16,7 +16,7 @@
 #include "gtkx/signal.h"
 #include "gtkx/soon.h"
 #include "gtkx/string.h"
-#include "ui/view_place.h"
+#include "ui/paste_place.h"
 
 namespace vermilion::ui {
 
@@ -24,6 +24,9 @@ namespace {
 
 constexpr char kKey[] = "vermilion-clipboard-reader";
 constexpr char kPlain[] = "text/plain;charset=utf-8"; // on X11 also what its own names stand for
+// The same without a word on its encoding. GDK takes it for ASCII and writes every other byte as a
+// code; a text that is valid UTF-8 is taken for that here, and any other is refused.
+constexpr char kUnnamed[] = "text/plain";
 constexpr gsize kPiece = 1 << 20;
 
 // One text on its way, from the first word of its owner to its end. It owns itself while a piece is
@@ -46,9 +49,10 @@ void on_piece(GObject* source, GAsyncResult* result, gpointer data) {
         g_input_stream_read_bytes_finish(G_INPUT_STREAM(source), result, nullptr), &g_bytes_unref);
     if (!piece) {
         transfer->wishes->answered(
-            transfer->owner,
-            ClipboardText{std::nullopt,
-                          g_cancellable_is_cancelled(transfer->cancellable.get()) != FALSE});
+            transfer->owner, ClipboardText{std::nullopt, g_cancellable_is_cancelled(
+                                                             transfer->cancellable.get()) != FALSE
+                                                             ? ClipboardMiss::Silent
+                                                             : ClipboardMiss::Broken});
         return;
     }
     gsize size = 0;
@@ -71,7 +75,8 @@ void on_piece(GObject* source, GAsyncResult* result, gpointer data) {
                                                     nullptr) != FALSE;
     transfer->wishes->answered(
         transfer->owner,
-        ClipboardText{right ? std::optional<std::string>(std::move(text)) : std::nullopt, false});
+        ClipboardText{right ? std::optional<std::string>(std::move(text)) : std::nullopt,
+                      ClipboardMiss::Broken});
 }
 
 void next_piece(std::unique_ptr<Transfer> transfer) {
@@ -88,8 +93,12 @@ class ClipboardReader {
 public:
     explicit ClipboardReader(GdkClipboard* clipboard)
         : clipboard_(clipboard), wishes_([this] { begin(); }, !on_x11(clipboard)),
-          changed_(gtkx::connect<void(GdkClipboard*)>(
-              clipboard, "changed", [this](GdkClipboard*) { wishes_.owner_changed(); })) {}
+          changed_(
+              gtkx::connect<void(GdkClipboard*)>(clipboard, "changed", [this](GdkClipboard* now) {
+                  gsize types = 0;
+                  gdk_content_formats_get_mime_types(gdk_clipboard_get_formats(now), &types);
+                  wishes_.owner_changed(types == 0 && gdk_clipboard_is_local(now) == FALSE);
+              })) {}
 
     static ClipboardReader& of(GdkClipboard* clipboard) {
         auto* reader = static_cast<ClipboardReader*>(g_object_get_data(G_OBJECT(clipboard), kKey));
@@ -104,7 +113,7 @@ public:
 
     void read(TextWishes::Done done) {
         if (gdk_clipboard_is_local(clipboard_) != FALSE) {
-            done(ClipboardText{own_text(), false});
+            done(ClipboardText{own_text()});
             return;
         }
         if (!clipboard_has_text(clipboard_)) {
@@ -128,8 +137,10 @@ private:
 
     void begin() {
         auto* reading = new Reading{this, wishes_.owner()}; // its answer takes it back
-        if (gdk_content_formats_contain_mime_type(gdk_clipboard_get_formats(clipboard_), kPlain)) {
-            const char* types[] = {kPlain, nullptr};
+        GdkContentFormats* formats = gdk_clipboard_get_formats(clipboard_); // borrowed
+        const bool named = gdk_content_formats_contain_mime_type(formats, kPlain) != FALSE;
+        if (named || gdk_content_formats_contain_mime_type(formats, kUnnamed) != FALSE) {
+            const char* types[] = {named ? kPlain : kUnnamed, nullptr};
             gdk_clipboard_read_async(clipboard_, types, G_PRIORITY_DEFAULT, nullptr, &on_stream,
                                      reading);
         } else { // another kind of text, which GDK knows how to make ours
@@ -182,7 +193,7 @@ private:
             gdk_clipboard_read_finish(GDK_CLIPBOARD(source), result, &type, nullptr));
         TextWishes& wishes = reading->reader->wishes_;
         if (!stream) {
-            wishes.answered(owner_of(*reading), ClipboardText{});
+            wishes.answered(owner_of(*reading), ClipboardText{std::nullopt, ClipboardMiss::Broken});
             return;
         }
         if (wishes.empty()) {
@@ -204,7 +215,8 @@ private:
         if (text != nullptr) {
             got = gtkx::take_string(text);
         }
-        reading->reader->wishes_.answered(owner_of(*reading), ClipboardText{std::move(got), false});
+        reading->reader->wishes_.answered(owner_of(*reading),
+                                          ClipboardText{std::move(got), ClipboardMiss::Broken});
     }
 
     GdkClipboard* clipboard_;
@@ -212,63 +224,17 @@ private:
     gtkx::SignalConnection changed_;
 };
 
-std::function<void()>& silent_listener() {
-    static std::function<void()> listener;
+std::function<void(ClipboardMiss)>& miss_listener() {
+    static std::function<void(ClipboardMiss)> listener;
     return listener;
 }
 
-// A view that may go while its text is on the way, and the place in it, if not the cursor's.
-struct Target {
-    GWeakRef view;
-    gtkx::ObjectPtr<GtkTextMark> place;
-
-    explicit Target(GtkTextView* to) { g_weak_ref_init(&view, to); }
-    ~Target() {
-        if (place && !gtk_text_mark_get_deleted(place.get())) {
-            gtk_text_buffer_delete_mark(gtk_text_mark_get_buffer(place.get()), place.get());
-        }
-        g_weak_ref_clear(&view);
-    }
-    Target(const Target&) = delete;
-    Target& operator=(const Target&) = delete;
-};
-
-// A step of Undo of its own. A click in the selection puts the text in the place of it, as the
-// cursor does; elsewhere what is selected stays.
-void put_in(Target& target, const std::string& text) {
-    const auto view = gtkx::ObjectPtr<GtkTextView>::adopt(
-        static_cast<GtkTextView*>(g_weak_ref_get(&target.view)));
-    if (!view || text.empty() || gtk_text_view_get_editable(view.get()) == FALSE) {
-        return;
-    }
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(view.get()); // borrowed
-    GtkTextMark* mark = target.place ? target.place.get() : gtk_text_buffer_get_insert(buffer);
-    if (gtk_text_mark_get_buffer(mark) != buffer) {
-        return;
-    }
-    GtkTextIter at;
-    gtk_text_buffer_get_iter_at_mark(buffer, &at, mark);
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_begin_user_action(buffer);
-    if (gtk_text_buffer_get_selection_bounds(buffer, &start, &end) != FALSE &&
-        gtk_text_iter_compare(&start, &at) <= 0 && gtk_text_iter_compare(&at, &end) <= 0) {
-        gtk_text_buffer_delete(buffer, &start, &end);
-        at = start;
-    }
-    gtk_text_buffer_insert(buffer, &at, text.data(), static_cast<int>(text.size()));
-    gtk_text_buffer_end_user_action(buffer);
-    if (!target.place) {
-        show_cursor(view.get());
-    }
-}
-
-void paste(GdkClipboard* clipboard, const std::shared_ptr<Target>& target) {
-    read_clipboard(clipboard, [target](const ClipboardText& got) {
-        if (got.text) {
-            put_in(*target, *got.text);
-        } else if (got.silent && silent_listener()) {
-            silent_listener()();
+void paste(GdkClipboard* clipboard, const std::shared_ptr<PastePlace>& place) {
+    read_clipboard(clipboard, [place](const ClipboardText& got) {
+        const bool put = got.text && place->put_in(*got.text);
+        const ClipboardMiss miss = got.text ? ClipboardMiss::Locked : got.miss;
+        if (!put && miss != ClipboardMiss::NoText && miss_listener()) {
+            miss_listener()(miss);
         }
     });
 }
@@ -286,13 +252,17 @@ void read_clipboard(GdkClipboard* clipboard, TextWishes::Done done) {
     ClipboardReader::of(clipboard).read(std::move(done));
 }
 
-void listen_for_silent_clipboard(std::function<void()> listener) {
-    silent_listener() = std::move(listener);
+void listen_for_missed_pastes(std::function<void(ClipboardMiss)> listener) {
+    miss_listener() = std::move(listener);
 }
 
 void paste_plain_text(GtkTextViewClass* klass) {
     klass->paste_clipboard = [](GtkTextView* view) {
-        paste(gtk_widget_get_clipboard(GTK_WIDGET(view)), std::make_shared<Target>(view));
+        GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
+        GtkTextIter cursor;
+        gtk_text_buffer_get_iter_at_mark(buffer, &cursor, gtk_text_buffer_get_insert(buffer));
+        paste(gtk_widget_get_clipboard(GTK_WIDGET(view)),
+              std::make_shared<PastePlace>(view, cursor));
     };
 }
 
@@ -330,10 +300,7 @@ void add_middle_click(GtkTextView* view) {
             gtk_text_iter_compare(&start, &at) <= 0 && gtk_text_iter_compare(&at, &end) <= 0) {
             return;
         }
-        const auto target = std::make_shared<Target>(text_view);
-        target->place = gtkx::ObjectPtr<GtkTextMark>::ref(
-            gtk_text_buffer_create_mark(buffer, nullptr, &at, TRUE));
-        paste(primary, target);
+        paste(primary, std::make_shared<PastePlace>(text_view, at));
     };
     g_signal_connect(click, "pressed", G_CALLBACK(pressed), nullptr);
     gtk_widget_add_controller(GTK_WIDGET(view), GTK_EVENT_CONTROLLER(click)); // takes it over

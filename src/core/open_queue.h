@@ -26,6 +26,9 @@ struct OpenBatch {
     // The tabs of the last quit: one that has not come back when the program quits stays on the
     // list for the next start (LB-31).
     bool kept = false;
+    // Somebody has just picked these files in the window; else they come by themselves, with a
+    // launch or as the tabs of the last quit.
+    bool chosen = false;
     // Told of a path that is missing, a folder or not a regular file, instead of the usual status
     // line and error. May be empty.
     std::function<void(const std::string& path, PathKind kind)> refused = {};

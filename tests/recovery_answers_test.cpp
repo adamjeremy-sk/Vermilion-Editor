@@ -113,9 +113,9 @@ TEST(RecoveryCanCompare, NeedsAValidCopyOfALocalFileWhoseTimeWasRead) {
 
 TEST(RecoveryCanCompare, DoesNotNeedTheCopyToRecordAFileTime) {
     RecoveryItem item = valid_item();
-    item.header.file_mtime_us = std::nullopt;
+    item.header.file_version = std::nullopt;
     EXPECT_TRUE(vermilion::recovery_can_compare(item, 1794450001123456));
-    item.header.file_mtime_us = 1794450001123456;
+    item.header.file_version = 1794450001123456;
     EXPECT_TRUE(vermilion::recovery_can_compare(item, 1794450009999999)) << "a changed file";
 }
 

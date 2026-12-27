@@ -646,15 +646,15 @@ msgstr "Не удалось прочитать ссылку {path}: {reason}"
 msgid "Could not find the folder of {path}: {reason}"
 msgstr "Не удалось найти папку для {path}: {reason}"
 
-#: src/core/file_rewrite.cpp src/core/file_save.cpp
-#, python-brace-format
-msgid "{path} is not a regular file"
-msgstr "{path} — не обычный файл"
-
 #: src/core/file_rewrite.cpp
 #, python-brace-format
 msgid "Could not keep the mode of {path}: {reason}"
 msgstr "Не удалось сохранить права доступа {path}: {reason}"
+
+#: src/core/file_rewrite.cpp src/core/file_save.cpp
+#, python-brace-format
+msgid "{path} is not a regular file"
+msgstr "{path} — не обычный файл"
 
 #: src/core/file_save.cpp
 #, python-brace-format
@@ -1213,6 +1213,11 @@ msgstr "Файл не изменился с той версии, на котор
 #, python-brace-format
 msgid "The file was last changed {time}, after the copy's text was based on it. Saving will ask before it overwrites the file."
 msgstr "Файл изменён после той версии, на которой основан текст копии (последнее изменение: {time}). При сохранении будет вопрос, прежде чем файл перезапишется."
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask before it overwrites the file."
+msgstr "С файлом что-то произошло {time}: возможно, изменились только его права доступа или имя. При сохранении появится вопрос, прежде чем файл будет перезаписан."
 
 #: src/core/recovery_question.cpp
 msgid "The file no longer exists or cannot be read. Saving will write it again."
@@ -1996,6 +2001,18 @@ msgstr "В {folder} нет файлов языков."
 #: src/ui/main_window_quick_compare.cpp
 msgid "The program that holds the clipboard does not answer."
 msgstr "Программа, которой принадлежит буфер обмена, не отвечает."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the document could not be edited when the text came."
+msgstr "Ничего не вставлено: документ нельзя было изменить, когда пришёл текст."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the clipboard changed before its text came."
+msgstr "Ничего не вставлено: буфер обмена изменился до того, как пришёл его текст."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the text on the clipboard did not come whole."
+msgstr "Ничего не вставлено: текст из буфера обмена пришёл не полностью."
 
 #: src/ui/main_window_settings.cpp
 #, python-brace-format

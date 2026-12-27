@@ -631,15 +631,15 @@ msgstr "Não foi possível ler o link {path}: {reason}"
 msgid "Could not find the folder of {path}: {reason}"
 msgstr "Não foi possível encontrar a pasta de {path}: {reason}"
 
-#: src/core/file_rewrite.cpp src/core/file_save.cpp
-#, python-brace-format
-msgid "{path} is not a regular file"
-msgstr "{path} não é um arquivo comum"
-
 #: src/core/file_rewrite.cpp
 #, python-brace-format
 msgid "Could not keep the mode of {path}: {reason}"
 msgstr "Não foi possível manter as permissões de {path}: {reason}"
+
+#: src/core/file_rewrite.cpp src/core/file_save.cpp
+#, python-brace-format
+msgid "{path} is not a regular file"
+msgstr "{path} não é um arquivo comum"
 
 #: src/core/file_save.cpp
 #, python-brace-format
@@ -1192,6 +1192,11 @@ msgstr "O arquivo não mudou desde a versão em que o texto da cópia se baseia.
 #, python-brace-format
 msgid "The file was last changed {time}, after the copy's text was based on it. Saving will ask before it overwrites the file."
 msgstr "O arquivo foi modificado depois da versão em que o texto da cópia se baseia (última modificação: {time}). Ao salvar, haverá uma pergunta antes de sobrescrevê-lo."
+
+#: src/core/recovery_question.cpp
+#, python-brace-format
+msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask before it overwrites the file."
+msgstr "Algo mudou no arquivo em {time}, talvez apenas as permissões ou o nome. Ao salvar, será perguntado antes de sobrescrever o arquivo."
 
 #: src/core/recovery_question.cpp
 msgid "The file no longer exists or cannot be read. Saving will write it again."
@@ -1962,6 +1967,18 @@ msgstr "Não há arquivos de linguagem em {folder}."
 #: src/ui/main_window_quick_compare.cpp
 msgid "The program that holds the clipboard does not answer."
 msgstr "O programa que detém a área de transferência não responde."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the document could not be edited when the text came."
+msgstr "Nada foi colado: o documento não podia ser editado quando o texto chegou."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the clipboard changed before its text came."
+msgstr "Nada foi colado: a área de transferência mudou antes de o texto chegar."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the text on the clipboard did not come whole."
+msgstr "Nada foi colado: o texto da área de transferência não chegou inteiro."
 
 #: src/ui/main_window_settings.cpp
 #, python-brace-format

@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <map>
 #include <memory>
 #include <vector>
@@ -60,7 +61,10 @@ public:
     // Reads on until `line` is known, for `limit_us` at most; whether it is.
     bool read_to(int line, std::int64_t limit_us);
     // Reads and shows the lines `first` to `last`, however long it takes.
-    void finish(int first, int last);
+    // Works for `limit_us` at most and returns how many of them have theirs now; the rest is for
+    // another call. Without a limit all of them, at once.
+    int finish(int first, int last,
+               std::int64_t limit_us = std::numeric_limits<std::int64_t>::max() / 2);
 
     // Shows a part of the text as something wrong ("def:error"), over its colours, in every scheme.
     void mark_wrong(const GtkTextIter& start, const GtkTextIter& end);

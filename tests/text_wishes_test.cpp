@@ -19,12 +19,14 @@ class TextWishesTest : public ::testing::Test {
 protected:
     TextWishes::Done as(const std::string& who) {
         return [this, who](const ClipboardText& got) {
-            told_.push_back(who + ": " + (got.silent ? "silent" : got.text.value_or("nothing")));
+            told_.push_back(who + ": " +
+                            (got.text                                        ? *got.text
+                             : got.miss == vermilion::ClipboardMiss::Silent  ? "silent"
+                             : got.miss == vermilion::ClipboardMiss::Changed ? "changed"
+                                                                             : "nothing"));
         };
     }
-    void answer(const std::string& text) {
-        wishes_.answered(wishes_.owner(), ClipboardText{text, false});
-    }
+    void answer(const std::string& text) { wishes_.answered(wishes_.owner(), ClipboardText{text}); }
     static void wait(int ms) {
         const gint64 end = g_get_monotonic_time() + static_cast<gint64>(ms) * 1000;
         while (g_get_monotonic_time() < end) {
@@ -66,10 +68,10 @@ TEST_F(TextWishesTest, AfterAnOwnerThatNeverAnswersTheNextTextIsReadTwice) {
     wishes_.owner_changed();
     wishes_.ask(as("b"));
     answer("four");
-    EXPECT_EQ(told_, Told{"a: nothing"});
+    EXPECT_EQ(told_, Told{"a: changed"});
     EXPECT_EQ(readings_, 3);
     answer("four");
-    EXPECT_EQ(told_, (Told{"a: nothing", "b: four"}));
+    EXPECT_EQ(told_, (Told{"a: changed", "b: four"}));
     wishes_.ask(as("c"));
     answer("four");
     EXPECT_EQ(told_.back(), "c: four") << "known by now";
@@ -94,16 +96,22 @@ TEST_F(TextWishesTest, ALateAnswerOfAnEarlierOwnerIsNotTaken) {
     EXPECT_EQ(told_.back(), "d: new");
 }
 
+TEST_F(TextWishesTest, AnOwnerThatEndsIsNoOtherText) {
+    wishes_.ask(as("a"));
+    wishes_.owner_changed(true);
+    EXPECT_EQ(told_, Told{"a: nothing"});
+}
+
 // A long text of the old owner was on its way already when the clipboard changed hands.
 TEST_F(TextWishesTest, AnAnswerThatBeganBeforeIsTheOldOwners) {
     wishes_.ask(as("a"));
     const unsigned before = wishes_.owner();
     wishes_.owner_changed();
     wishes_.ask(as("b"));
-    wishes_.answered(before, ClipboardText{"old", false});
-    EXPECT_EQ(told_, Told{"a: nothing"});
+    wishes_.answered(before, ClipboardText{"old"});
+    EXPECT_EQ(told_, Told{"a: changed"});
     answer("new");
-    EXPECT_EQ(told_, (Told{"a: nothing", "b: new"})) << "no old answer is left";
+    EXPECT_EQ(told_, (Told{"a: changed", "b: new"})) << "no old answer is left";
 }
 
 TEST_F(TextWishesTest, WhereEachReaderGetsItsOwnAnswerNothingIsReadTwice) {
@@ -113,9 +121,9 @@ TEST_F(TextWishesTest, WhereEachReaderGetsItsOwnAnswerNothingIsReadTwice) {
     const unsigned before = exact.owner();
     exact.owner_changed();
     exact.ask(as("b"));
-    exact.answered(before, ClipboardText{"old", false});
-    exact.answered(exact.owner(), ClipboardText{"new", false});
-    EXPECT_EQ(told_, (Told{"a: nothing", "b: new"}));
+    exact.answered(before, ClipboardText{"old"});
+    exact.answered(exact.owner(), ClipboardText{"new"});
+    EXPECT_EQ(told_, (Told{"a: changed", "b: new"}));
     EXPECT_EQ(readings, 2);
 }
 

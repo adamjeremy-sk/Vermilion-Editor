@@ -194,7 +194,7 @@ TEST_F(KeptByGtkTest, WhatIsHiddenIsNotCopied) {
     EXPECT_EQ(clipboard_text(), "one three");
 }
 
-// SOAK-1 of 0.9.3: the label of every closed tab stayed until the program ended.
+// SOAK-1 of 0.10.0: the label of every closed tab stayed until the program ended.
 TEST_F(KeptByGtkTest, ALabelGoesWithItsTab) {
     GtkWidget* window = gtk_window_new();
     GtkWidget* notebook = gtk_notebook_new();

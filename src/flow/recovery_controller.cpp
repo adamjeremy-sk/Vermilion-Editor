@@ -91,8 +91,8 @@ std::string RecoveryController::claim(const std::string& recovery_id) {
 }
 
 bool RecoveryController::adopt(DocumentId id, const std::string& recovery_id,
-                               std::optional<std::int64_t> file_mtime_us) {
-    return active() && tracker_.adopt_copy(id, recovery_id, file_mtime_us);
+                               std::optional<FileVersion> file_version) {
+    return active() && tracker_.adopt_copy(id, recovery_id, file_version);
 }
 
 void RecoveryController::document_edited(DocumentId id, std::uint64_t chars) {
@@ -149,9 +149,9 @@ void RecoveryController::document_reloading(DocumentId id) {
     clean(id);
 }
 
-void RecoveryController::document_synced(DocumentId id, std::optional<std::int64_t> file_mtime_us) {
+void RecoveryController::document_synced(DocumentId id, std::optional<FileVersion> file_version) {
     if (active()) {
-        tracker_.set_file_mtime(id, file_mtime_us);
+        tracker_.set_file_version(id, file_version);
     }
 }
 
@@ -189,16 +189,28 @@ void RecoveryController::apply(const RecoveryEffects& effects) {
         push(std::move(task));
     }
     if (effects.announce_too_large) {
-        callbacks_.message(tr(effects.last_copy_stays ? kLastCopyMessage : kTooLargeMessage));
+        say(size_said_, effects.last_copy_stays ? kLastCopyMessage : kTooLargeMessage);
+    } else if (effects.too_large_over) {
+        say(size_said_, nullptr);
     }
     if (effects.announce_failure) {
-        callbacks_.message(tr(kFailedMessage));
+        say(writing_said_, kFailedMessage);
+    } else if (effects.announce_working) {
+        say(writing_said_, kWorkingAgainMessage);
+    } else if (effects.failure_over) {
+        say(writing_said_, nullptr);
     }
-    if (effects.failure_over && callbacks_.message_over) {
-        callbacks_.message_over(tr(kFailedMessage));
+}
+
+// What was said last of the same thing is true no more, so it goes: the messages tell how it
+// stands, not what has happened. Null when there is nothing to tell.
+void RecoveryController::say(const char*& said, const char* now) {
+    if (said != nullptr && callbacks_.message_over) {
+        callbacks_.message_over(tr(said));
     }
-    if (effects.announce_working) {
-        callbacks_.message(tr(kWorkingAgainMessage));
+    said = now;
+    if (now != nullptr) {
+        callbacks_.message(tr(now));
     }
 }
 

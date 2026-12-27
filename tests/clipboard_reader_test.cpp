@@ -10,12 +10,14 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "gtkx/object_ptr.h"
 #include "gtkx/string.h"
 #include "test_environment.h"
 #include "test_resource.h"
 #include "ui/editor_text_view.h"
+#include "ui/paste_place.h"
 
 namespace {
 
@@ -88,6 +90,91 @@ TEST_F(ClipboardReaderTest, PasteTakesThePlaceOfTheSelectionInOneStep) {
     EXPECT_EQ(text(), "a\xc3\xa9\nb");
 }
 
+// Only what was selected when the text was asked for is replaced: what is typed while it is on its
+// way stays, wherever that is.
+TEST_F(ClipboardReaderTest, WhatIsTypedWhileAPasteIsOnItsWayStays) {
+    struct Typed {
+        int at;
+        const char* text;
+    };
+    struct Way {
+        std::vector<Typed> typed;
+        const char* end;
+    };
+    const Way ways[] = {
+        {{}, "one P three"},
+        {{{4, "ab"}}, "one Pab three"},
+        {{{5, "ab"}}, "one Pab three"},
+        {{{7, "ab"}}, "one Pab three"},
+        {{{5, "a"}, {7, "b"}, {4, "c"}}, "one Pcab three"},
+        {{{5, "a"}, {6, "b"}}, "one Pab three"},
+        {{{0, "a"}, {14, "b"}}, "aone P threeb"},
+    };
+    for (const Way& way : ways) {
+        put("one two three", 4, 7);
+        GtkTextIter at;
+        gtk_text_buffer_get_iter_at_offset(buffer(), &at, 7);
+        vermilion::ui::PastePlace place(GTK_TEXT_VIEW(view_), at);
+        for (const Typed& typed : way.typed) {
+            gtk_text_buffer_get_iter_at_offset(buffer(), &at, typed.at);
+            gtk_text_buffer_insert(buffer(), &at, typed.text, -1);
+        }
+        const std::string before = text();
+        place.put_in("P");
+        EXPECT_EQ(text(), way.end);
+        gtk_text_buffer_undo(buffer());
+        EXPECT_EQ(text(), before);
+    }
+}
+
+TEST_F(ClipboardReaderTest, TwoPastesAtOnePlaceStandInTheOrderTheyWereAskedFor) {
+    for (const bool later_first : {false, true}) {
+        put("one two", 0, 3);
+        GtkTextIter at;
+        gtk_text_buffer_get_iter_at_offset(buffer(), &at, 3);
+        vermilion::ui::PastePlace first(GTK_TEXT_VIEW(view_), at);
+        vermilion::ui::PastePlace second(GTK_TEXT_VIEW(view_), at);
+        (later_first ? second : first).put_in(later_first ? "Y" : "X");
+        (later_first ? first : second).put_in(later_first ? "X" : "Y");
+        EXPECT_EQ(text(), "XY two");
+    }
+}
+
+// As when the file is read again: the text is locked, goes as a whole, and the cursor is put back.
+TEST_F(ClipboardReaderTest, APasteThatComesAfterAReloadGoesToTheCursor) {
+    put("one two", 4, 4);
+    GtkTextIter at;
+    gtk_text_buffer_get_iter_at_offset(buffer(), &at, 4);
+    vermilion::ui::PastePlace place(GTK_TEXT_VIEW(view_), at);
+    vermilion::ui::PastePlace early(GTK_TEXT_VIEW(view_), at);
+    gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), FALSE);
+    put("ONE two", 4, 4);
+    EXPECT_FALSE(early.put_in("Y"));
+    gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), TRUE);
+    EXPECT_TRUE(place.put_in("X"));
+    EXPECT_EQ(text(), "ONE Xtwo");
+}
+
+TEST_F(ClipboardReaderTest, APasteOverATextThatIsGoneReplacesNothingElse) {
+    put("one two three", 4, 7);
+    GtkTextIter start;
+    GtkTextIter end;
+    gtk_text_buffer_get_iter_at_offset(buffer(), &start, 7);
+    vermilion::ui::PastePlace place(GTK_TEXT_VIEW(view_), start);
+    gtk_text_buffer_get_iter_at_offset(buffer(), &start, 4);
+    gtk_text_buffer_get_iter_at_offset(buffer(), &end, 7);
+    gtk_text_buffer_delete(buffer(), &start, &end);
+    gtk_text_buffer_insert(buffer(), &start, "2", -1);
+    place.put_in("P");
+    EXPECT_EQ(text(), "one P2 three");
+    put("one two three", 0, 13);
+    gtk_text_buffer_get_start_iter(buffer(), &start);
+    vermilion::ui::PastePlace all(GTK_TEXT_VIEW(view_), start);
+    gtk_text_buffer_set_text(buffer(), "new", -1);
+    all.put_in("P");
+    EXPECT_EQ(text(), "Pnew");
+}
+
 TEST_F(ClipboardReaderTest, NothingGoesIntoATextThatIsReadOnly) {
     put("ab", 1, 1);
     gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), FALSE);
@@ -117,7 +204,7 @@ TEST_F(ClipboardReaderTest, APictureIsNoText) {
     vermilion::ui::read_clipboard(clipboard_, [&told](const ClipboardText& text) {
         ++told;
         EXPECT_FALSE(text.text);
-        EXPECT_FALSE(text.silent);
+        EXPECT_EQ(text.miss, vermilion::ClipboardMiss::NoText);
     });
     EXPECT_EQ(told, 1);
 }

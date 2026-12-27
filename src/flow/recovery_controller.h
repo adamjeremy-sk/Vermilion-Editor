@@ -39,7 +39,7 @@ public:
         std::function<std::optional<std::string>(DocumentId)> take_text;
         // A line for the status bar's message panel; called from the main loop.
         std::function<void(const std::string&)> message;
-        // May be empty. That line is true no more, and no other takes its place.
+        // May be empty. That line is true no more; another may take its place at once.
         std::function<void(const std::string&)> message_over = {};
     };
 
@@ -71,20 +71,20 @@ public:
     // The document was recovered from the copy with this id (the start-up question): the
     // controller takes the id over, so the document's next copy replaces that file, and the file
     // is deleted when the document is saved, closed without saving, or at a clean end of the
-    // program. file_mtime_us is the file time the copy's text was based on (its header). Call it
+    // program. file_version is the file time the copy's text was based on (its header). Call it
     // from the main loop, after the document is in the list. True when the id was taken over;
     // false, and nothing changes, when the controller is not active or RecoveryTracker::adopt_copy
     // refuses (an unknown document, an invalid id, a document that already has an id, an id that
     // another document uses): the copy then stays on disk and is offered again at the next start.
     bool adopt(DocumentId id, const std::string& recovery_id,
-               std::optional<std::int64_t> file_mtime_us);
+               std::optional<FileVersion> file_version);
 
     void document_edited(DocumentId id, std::uint64_t chars) override;
     void document_modified(DocumentId id, bool modified) override;
     void document_saved(DocumentId id) override;
     void document_at_risk(DocumentId id, std::function<void()> go_on) override;
     void document_reloading(DocumentId id) override;
-    void document_synced(DocumentId id, std::optional<std::int64_t> file_mtime_us) override;
+    void document_synced(DocumentId id, std::optional<FileVersion> file_version) override;
     void document_place(DocumentId id, const FilePlace& place) override;
     void document_deleted_on_disk(DocumentId id, std::uint64_t chars) override;
     void document_closing(DocumentId id) override;
@@ -99,6 +99,7 @@ private:
 
     void clean(DocumentId id);
     void apply(const RecoveryEffects& effects);
+    void say(const char*& said, const char* now);
     Millis now_ms() const; // the time the schedule is given
     void arm();
     void disarm();
@@ -116,11 +117,15 @@ private:
     RecoveryStore store_;
     std::shared_ptr<RecoveryRun> run_; // whose copies the files are; after store_
     RecoveryTracker tracker_;
-    std::unique_ptr<GThreadPool, PoolDeleter> pool_;   // after store_ and run_: freed first
-    RecoveryClock own_clock_;                          // the real one, used unless given another
-    RecoveryClock* clock_;                             // own_clock_ or the one given (borrowed)
-    guint timer_ = 0;                                  // the clock's timer, 0 when not armed
-    std::optional<Millis> armed_for_;                  // the wake_at() the timer was set for
+    std::unique_ptr<GThreadPool, PoolDeleter> pool_; // after store_ and run_: freed first
+    RecoveryClock own_clock_;                        // the real one, used unless given another
+    RecoveryClock* clock_;                           // own_clock_ or the one given (borrowed)
+    guint timer_ = 0;                                // the clock's timer, 0 when not armed
+    std::optional<Millis> armed_for_;                // the wake_at() the timer was set for
+    // What was said last, while it is true: whether copies can be written, and whether a text is
+    // too large for one.
+    const char* writing_said_ = nullptr;
+    const char* size_said_ = nullptr;
     gtkx::AsyncGuard<RecoveryController> guard_{this}; // last member: it goes first
 };
 
