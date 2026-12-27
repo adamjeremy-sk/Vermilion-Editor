@@ -8,7 +8,7 @@ displays every command's shortcut beside it.
 | Redo | Ctrl+Y or Ctrl+Shift+Z | Makes an undone change again. |
 | Cut | Ctrl+X | Moves the selected text to the clipboard. |
 | Copy | Ctrl+C | Copies the selected text to the clipboard. |
-| Paste | Ctrl+V | Inserts the clipboard's text at the cursor. When the program that holds the text does not answer within five seconds, the status bar says so and nothing is inserted. |
+| Paste | Ctrl+V | Inserts the clipboard's text at the cursor, or in the place of the selected text: where that was when you pressed the key, even if the text arrives later. When the program that holds the text does not answer within five seconds, when only a part of the text arrives, or when something else is copied meanwhile, the status bar says so and nothing is inserted. |
 | Select All | Ctrl+A | Selects the whole document. |
 | Move Line Up | Alt+Up | Exchanges the cursor's line, or the selected lines, with the line above. |
 | Move Line Down | Alt+Down | Exchanges them with the line below. |

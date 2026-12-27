@@ -10,7 +10,7 @@ a terminated process never costs you your text.
 - Before a save that has to write into the existing file (see [Opening and saving files](open-and-save.md)), Vermilion
   makes a copy at once.
 - A document that is currently loading receives no copy, and neither does a read-only document or a document of more
-  than 100,000,000 characters, for which the status bar reports "Too large for recovery copies". A document that grows
+  than 100,000,000 characters, for which the status bar reports "Too large for recovery copies", until no such document is open any more. A document that grows
   beyond that size keeps the last copy that it had, without what you type afterwards.
 - Vermilion deletes a copy immediately when you save its document or close it without saving, and every remaining copy
   whenever you quit normally.

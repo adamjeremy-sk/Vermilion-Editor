@@ -2,7 +2,8 @@
 
 ## Opening files from a terminal
 `vermilion file1 file2 ...` starts the editor and opens every file in a separate tab, in the order given. A relative
-name is resolved from the directory in which the command was typed, and a file that is already open under
+name is resolved from the directory in which the command was typed, `..` behind a link leads to the folder above the
+one that the link points to, as for every other command, and a file that is already open under
 that name merely becomes the active tab. Without a name, `vermilion` starts as On start in Settings specifies, with a blank page or with the tabs
 of the previous quit (see [The window and tabs](window-and-tabs.md)), and files named on the command line open instead
 of those tabs. Every file that opens moves to the top of File → Open Recent (see [Opening and saving
@@ -74,7 +75,8 @@ need a restart to see the change.", because a file manager reads the default pro
 The settings of other programs, the comments, the permissions and, when the file is a link to a copy kept elsewhere,
 the link all stay, but the file is written anew, so blanks around `=`, Windows line endings and a group that occurs
 twice do not survive. When the file cannot be read as a list of default programs,
-`--make-default` reports an error and changes nothing.
+both options report an error and change nothing, and the record of your earlier programs stays for the time when the
+file is mended.
 
 ## Options
 - `--help` or `-h` prints a brief usage summary and exits without opening a window.
