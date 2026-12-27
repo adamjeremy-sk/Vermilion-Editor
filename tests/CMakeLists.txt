@@ -455,6 +455,14 @@ target_link_libraries(vermilion_look_limit_tests PRIVATE
     vermilion_warnings)
 gtest_discover_tests(vermilion_look_limit_tests)
 
+# Saving, closing and quitting with a window that only writes down what it is told; no display.
+add_executable(vermilion_save_controller_tests save_controller_test.cpp)
+target_link_libraries(vermilion_save_controller_tests PRIVATE
+    GTest::gtest_main
+    vermilion_flow
+    vermilion_warnings)
+gtest_discover_tests(vermilion_save_controller_tests)
+
 # Typewriter mode on a text view of its own (the tests skip without a display).
 add_executable(vermilion_typewriter_tests typewriter_scroll_test.cpp)
 target_link_libraries(vermilion_typewriter_tests PRIVATE

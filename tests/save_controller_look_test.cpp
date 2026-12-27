@@ -25,9 +25,10 @@
 #include "core/text_scan.h"
 #include "flow/file_probe.h"
 #include "flow/look_limit.h"
+#include "flow/save_controller.h"
 #include "test_resource.h"
 #include "ui/document_tabs.h"
-#include "ui/save_controller.h"
+#include "ui/tabs_save_host.h"
 
 namespace {
 
@@ -36,9 +37,10 @@ using vermilion::DocumentId;
 using vermilion::DocumentList;
 using vermilion::FileLook;
 using vermilion::kLookLimitMs;
+using vermilion::SaveController;
 using vermilion::ScanResult;
 using vermilion::ui::DocumentTabs;
-using vermilion::ui::SaveController;
+using vermilion::ui::TabsSaveHost;
 
 bool g_display = false;
 
@@ -114,10 +116,12 @@ protected:
             [](DocumentId) {},
             {}};
         tabs_ = std::make_unique<DocumentTabs>(list_, std::move(tab_callbacks));
+        host_ = std::make_unique<TabsSaveHost>(parent_, *tabs_);
     }
 
     void TearDown() override {
         controller_.reset();
+        host_.reset();
         tabs_.reset();
         if (parent_ != nullptr) {
             gtk_window_destroy(parent_);
@@ -144,8 +148,8 @@ protected:
 
     // Makes the controller with such callbacks and the tests' short limit.
     void make_controller(std::optional<FileLook> answer) {
-        controller_ = std::make_unique<SaveController>(parent_, list_, *tabs_, callbacks(answer),
-                                                       kShortLimitMs);
+        controller_ =
+            std::make_unique<SaveController>(*host_, list_, callbacks(answer), kShortLimitMs);
     }
 
     // Opens a clean file of a few lines and waits until its load has ended.
@@ -170,7 +174,8 @@ protected:
     GtkWindow* parent_ = nullptr;
     DocumentList list_;
     std::unique_ptr<DocumentTabs> tabs_;                 // after list_, which it uses
-    std::unique_ptr<SaveController> controller_;         // after tabs_, which it uses
+    std::unique_ptr<TabsSaveHost> host_;                 // after tabs_, which it uses
+    std::unique_ptr<SaveController> controller_;         // after its host
     std::vector<std::function<void(FileLook)>> waiting_; // the looks that never answer
     int looks_ = 0;
 };
@@ -226,7 +231,7 @@ TEST_F(SaveLookTest, SaveAsOntoAnyNameOfAnotherTabsFileIsRefused) {
     with_errors.error = [&errors](const std::string& message, const std::string&) {
         errors.push_back(message);
     };
-    controller_ = std::make_unique<SaveController>(parent_, list_, *tabs_, with_errors);
+    controller_ = std::make_unique<SaveController>(*host_, list_, with_errors);
     const std::string file = list_.find(open_clean_file())->path;
     tabs_->add_untitled();
     const DocumentId other = *list_.active();
@@ -257,7 +262,7 @@ TEST_F(SaveLookTest, SaveAsIntoAnEncryptedProjectIsRefused) {
         errors.push_back(message + " / " + detail);
     };
     with_errors.named = [&named](const std::string& path) { named.push_back(path); };
-    controller_ = std::make_unique<SaveController>(parent_, list_, *tabs_, with_errors);
+    controller_ = std::make_unique<SaveController>(*host_, list_, with_errors);
     const std::string project = test_root() + "/project/";
     controller_->set_looker([project](const std::string& path) {
         vermilion::PathLook look = vermilion::look_at_path(path);
@@ -298,7 +303,7 @@ TEST_F(SaveLookTest, SaveAsIntoAnEncryptedProjectIsRefused) {
 
 // The program names no limit, so it gets kLookLimitMs, which is not over after a second.
 TEST_F(SaveLookTest, TheProgramsLimitIsNotOverAfterASecond) {
-    controller_ = std::make_unique<SaveController>(parent_, list_, *tabs_, callbacks(std::nullopt));
+    controller_ = std::make_unique<SaveController>(*host_, list_, callbacks(std::nullopt));
     open_clean_file();
     bool quit = false;
     controller_->ask_before_quit([&] { quit = true; });

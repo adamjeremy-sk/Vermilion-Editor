@@ -117,7 +117,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                       show_error(problem.message, problem.detail);
                   },
                   [this](const std::string& path) { return list_.find_by_path(path) != nullptr; }}),
-      saves_(window_, list_, tabs_,
+      save_host_(window_, tabs_),
+      saves_(save_host_, list_,
              SaveController::Callbacks{
                  [this] { refresh(); },
                  [this](const std::string& message) { status_.show_message(message); },

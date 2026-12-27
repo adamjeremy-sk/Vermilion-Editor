@@ -5,7 +5,8 @@ add_library(vermilion_flow STATIC external_change_controller.cpp external_change
     external_change_reload.cpp external_change_merge.cpp recovery_clock.cpp recovery_controller.cpp
     recovery_encrypted.cpp recovery_io.cpp recovery_prompt.cpp argument_looks.cpp background_task.cpp
     document_saver.cpp file_inspector.cpp file_probe.cpp file_watcher.cpp glib_timer.cpp
-    look_limit.cpp)
+    look_limit.cpp save_controller.cpp save_controller_place.cpp save_controller_quit.cpp
+    save_controller_undecided.cpp)
 target_include_directories(vermilion_flow PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(vermilion_flow
     PUBLIC PkgConfig::GIO2

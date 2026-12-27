@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Runs saves and the questions around them; their endings are handled from the main loop.
 
-#include "ui/save_controller.h"
+#include "flow/save_controller.h"
 
 #include <algorithm>
-#include <iterator>
 #include <memory>
+#include <optional>
 #include <utility>
 
 #include "core/external_messages.h"
@@ -14,11 +14,8 @@
 #include "core/shown_name.h"
 #include "core/translate.h"
 #include "gtkx/soon.h"
-#include "gtkx/string.h"
-#include "ui/close_dialog.h"
-#include "ui/editor_page.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 namespace {
 
@@ -33,15 +30,10 @@ void report(const std::function<void(bool)>& done, bool saved) {
 
 } // namespace
 
-SaveController::SaveController(GtkWindow* parent, DocumentList& list, DocumentTabs& tabs,
-                               Callbacks callbacks, unsigned look_limit_ms)
-    : parent_(parent), list_(list), tabs_(tabs), callbacks_(std::move(callbacks)),
-      cancellable_(gtkx::ObjectPtr<GCancellable>::adopt(g_cancellable_new())),
-      look_limit_ms_(look_limit_ms), look_limit_(callbacks_.look, look_limit_ms) {}
-
-SaveController::~SaveController() {
-    g_cancellable_cancel(cancellable_.get());
-}
+SaveController::SaveController(SaveHost& host, DocumentList& list, Callbacks callbacks,
+                               unsigned look_limit_ms)
+    : host_(host), list_(list), callbacks_(std::move(callbacks)), look_limit_ms_(look_limit_ms),
+      look_limit_(callbacks_.look, look_limit_ms) {}
 
 void SaveController::save(DocumentId id, std::function<void(bool)> done) {
     if (!done && pending_.count(id) != 0) {
@@ -69,59 +61,40 @@ void SaveController::save_own(DocumentId id, bool anywhere, std::function<void(b
     start(id, record->path, false, anywhere, std::move(done));
 }
 
-// Full references from _new (not floating); save() keeps its own while the dialog is shown. Only
-// one Save As dialog is open at a time.
+// Only one Save As dialog is open at a time.
 void SaveController::save_as(DocumentId id, std::function<void(bool)> done) {
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr || record->read_only || choosing_ != 0) {
         report(done, false);
         return;
     }
-    auto dialog = gtkx::ObjectPtr<GtkFileDialog>::adopt(gtk_file_dialog_new());
-    gtk_file_dialog_set_title(dialog.get(), tr("Save As"));
-    gtk_file_dialog_set_modal(dialog.get(), TRUE);
-    if (record->path.empty()) {
-        // An untitled document is offered in the home folder. g_get_home_dir() is borrowed.
-        auto home = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(g_get_home_dir()));
-        gtk_file_dialog_set_initial_folder(dialog.get(), home.get());
-        gtk_file_dialog_set_initial_name(dialog.get(), record->title.c_str());
-    } else {
-        auto file = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(record->path.c_str()));
-        gtk_file_dialog_set_initial_file(dialog.get(), file.get());
-    }
     choosing_ = id;
     choosing_done_ = std::move(done);
-    gtk_file_dialog_save(dialog.get(), parent_, cancellable_.get(), &SaveController::on_chosen,
-                         guard_.ticket());
+    host_.choose_name(*record, [this, here = std::weak_ptr<char>(here_)](const std::string& path) {
+        if (!here.expired()) {
+            on_chosen(path);
+        }
+    });
 }
 
 // A dismissed dialog, or a location without a local path, cancels the save (and so a close or
 // quit that waits for it).
-void SaveController::on_chosen(GObject* source, GAsyncResult* result, gpointer ticket) {
-    GError* raw = nullptr;
-    auto file = gtkx::ObjectPtr<GFile>::adopt(
-        gtk_file_dialog_save_finish(GTK_FILE_DIALOG(source), result, &raw));
-    std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
-    SaveController* self = gtkx::AsyncGuard<SaveController>::take(ticket);
-    if (self == nullptr) {
-        return;
-    }
-    DocumentId id = self->choosing_;
-    std::function<void(bool)> done = std::move(self->choosing_done_);
-    self->choosing_ = 0;
-    self->choosing_done_ = nullptr;
-    std::string path = file ? gtkx::take_string(g_file_get_path(file.get())) : std::string();
+void SaveController::on_chosen(const std::string& path) {
+    const DocumentId id = choosing_;
+    std::function<void(bool)> done = std::move(choosing_done_);
+    choosing_ = 0;
+    choosing_done_ = nullptr;
     if (path.empty()) {
         report(done, false);
         return;
     }
-    self->save_to(id, path, std::move(done));
+    save_to(id, path, std::move(done));
 }
 
 void SaveController::request_close(DocumentId id) {
     const DocumentRecord* record = list_.find(id);
-    EditorPage* editor = tabs_.editor(id);
-    if (record == nullptr || editor == nullptr) {
+    const std::optional<SaveHost::Page> page = host_.page(id);
+    if (record == nullptr || !page) {
         return;
     }
     if (pending_.count(id) != 0) {
@@ -129,7 +102,7 @@ void SaveController::request_close(DocumentId id) {
         callbacks_.message(busy_message(record->title));
         return;
     }
-    if (editor->saving()) {
+    if (page->saving) {
         callbacks_.message(busy_message(record->title));
         return;
     }
@@ -149,8 +122,8 @@ bool SaveController::must_ask(const DocumentRecord& record, FileLook look) {
 void SaveController::continue_close(DocumentId id, FileLook look) {
     closing_.erase(id);
     const DocumentRecord* record = list_.find(id);
-    EditorPage* editor = tabs_.editor(id);
-    if (record == nullptr || editor == nullptr) {
+    const std::optional<SaveHost::Page> page = host_.page(id);
+    if (record == nullptr || !page) {
         return;
     }
     if (pending_.count(id) != 0) {
@@ -158,28 +131,28 @@ void SaveController::continue_close(DocumentId id, FileLook look) {
         callbacks_.message(busy_message(record->title));
         return;
     }
-    if (editor->saving()) {
+    if (page->saving) {
         callbacks_.message(busy_message(record->title));
         return;
     }
     if (!must_ask(*record, look)) {
-        tabs_.close(id);
+        host_.close(id);
         return;
     }
     OpenQuestion question = close_question_for(
         record->title, close_case(record->modified, record->deleted_on_disk, look), undecided(id));
-    ask(parent_, question.message, question.detail,
-        {tr("Save"), tr("Close Without Saving"), tr("Cancel")}, [this, id](int button) {
-            if (button == kSave) {
-                save_decided(id, false, [this, id](bool saved) {
-                    if (saved) {
-                        tabs_.close(id);
-                    }
-                });
-            } else if (button == kCloseWithoutSaving) {
-                tabs_.close(id);
-            }
-        });
+    host_.ask(question.message, question.detail,
+              {tr("Save"), tr("Close Without Saving"), tr("Cancel")}, [this, id](int button) {
+                  if (button == kSave) {
+                      save_decided(id, false, [this, id](bool saved) {
+                          if (saved) {
+                              host_.close(id);
+                          }
+                      });
+                  } else if (button == kCloseWithoutSaving) {
+                      host_.close(id);
+                  }
+              });
 }
 
 // Without a look, or when it takes longer than its limit, the answer is Unknown: the usual
@@ -197,19 +170,19 @@ void SaveController::on_saved(DocumentId id, DocumentSaver::Outcome outcome,
 void SaveController::start(DocumentId id, const std::string& path, bool overwrite_changes,
                            bool anywhere, std::function<void(bool)> done) {
     const DocumentRecord* record = list_.find(id);
-    EditorPage* editor = tabs_.editor(id);
-    if (record == nullptr || editor == nullptr) {
+    const std::optional<SaveHost::Page> page = host_.page(id);
+    if (record == nullptr || !page) {
         report(done, false);
         return;
     }
     // A save that has ended in the page still has its ending here to come (finish()).
-    if (editor->busy() || pending_.count(id) != 0) {
+    if (page->busy || pending_.count(id) != 0) {
         callbacks_.message(busy_message(record->title));
         report(done, false);
         return;
     }
     pending_[id] = Pending{path, record->format, std::move(done), anywhere};
-    editor->save(path, record->format, overwrite_changes, anywhere);
+    host_.save(id, path, record->format, overwrite_changes, anywhere);
     callbacks_.changed();
 }
 
@@ -259,8 +232,8 @@ void SaveController::tell_failed(DocumentId id, DocumentSaver::Outcome outcome,
         callbacks_.not_as_saved(id);
     }
     if (harmed && !quit_asking_) {
-        ask(parent_, problem.message, problem.detail, {tr("Save As")},
-            [this, id](int /*button*/) { save_as(id); });
+        host_.ask(problem.message, problem.detail, {tr("Save As")},
+                  [this, id](int /*button*/) { save_as(id); });
     } else {
         callbacks_.error(problem.message, problem.detail);
     }
@@ -281,21 +254,21 @@ void SaveController::ask_save_anyway(DocumentId id, const Pending& pending) {
     }
     ++save_anyway_open_;
     save_wait_.stop();
-    ask(parent_, question.message, question.detail, {tr("Save Anyway"), tr("Cancel")},
-        [this, id, pending](int button) {
-            --save_anyway_open_;
-            if (button == 0) {
-                start(id, pending.path, true, pending.anywhere, pending.done);
-            } else {
-                callbacks_.message(std::string()); // "Saving..." is over
-                report(pending.done, false);
-            }
-            if (pending_.count(id) == 0) {
-                go_on_after_save(id, false); // nothing is being saved
-            } else if (quit_after_saves_) {
-                wait_for_saves();
-            }
-        });
+    host_.ask(question.message, question.detail, {tr("Save Anyway"), tr("Cancel")},
+              [this, id, pending](int button) {
+                  --save_anyway_open_;
+                  if (button == 0) {
+                      start(id, pending.path, true, pending.anywhere, pending.done);
+                  } else {
+                      callbacks_.message(std::string()); // "Saving..." is over
+                      report(pending.done, false);
+                  }
+                  if (pending_.count(id) == 0) {
+                      go_on_after_save(id, false); // nothing is being saved
+                  } else if (quit_after_saves_) {
+                      wait_for_saves();
+                  }
+              });
 }
 
 // The file is written. The document is the file's from now on also when that holds something else:
@@ -303,27 +276,27 @@ void SaveController::ask_save_anyway(DocumentId id, const Pending& pending) {
 void SaveController::finish_written(DocumentId id, DocumentSaver::Outcome outcome,
                                     const Pending& pending) {
     const DocumentRecord* record = list_.find(id);
-    EditorPage* editor = tabs_.editor(id); // borrowed
-    if (record == nullptr || editor == nullptr) {
+    const std::optional<SaveHost::Page> page = host_.page(id);
+    if (record == nullptr || !page) {
         report(pending.done, false);
         return;
     }
     const bool new_file = pending.path != record->path;
     if (new_file) {
         list_.set_path(id, pending.path, shown_basename(pending.path));
-        editor->guess_language(pending.path);
+        host_.guess_language(id, pending.path);
     }
     // Written with one line ending; the format itself may have been chosen anew since.
     list_.set_format(id, record->format, false);
-    // The buffer's own flag: the text may have changed since the save ended.
-    const bool modified = gtk_text_buffer_get_modified(GTK_TEXT_BUFFER(editor->buffer())) != FALSE;
+    // The page's own flag: the text may have changed since the save ended.
+    const bool modified = page->modified;
     list_.set_modified(id, modified);
-    tabs_.refresh_tab(id);
+    host_.refresh_tab(id);
     // By now a late answer may have come, so the page tells, not the outcome.
-    const bool saved = outcome == DocumentSaver::Outcome::Saved ||
-                       editor->read_back() == EditorPage::ReadBack::Same;
+    const bool saved =
+        outcome == DocumentSaver::Outcome::Saved || page->read_back == ReadBack::Same;
     if (saved) {
-        editor->hide_banner(); // whatever it said was about the file before
+        host_.hide_banner(id); // whatever it said was about the file before
         callbacks_.message(saved_message(list_.find(id)->title));
     }
     if (new_file && callbacks_.named) {
@@ -343,12 +316,12 @@ void SaveController::finish_written(DocumentId id, DocumentSaver::Outcome outcom
 
 void SaveController::on_read_back_late(DocumentId id) {
     const DocumentRecord* record = list_.find(id);
-    EditorPage* editor = tabs_.editor(id); // borrowed
-    if (record == nullptr || editor == nullptr || pending_.count(id) != 0) {
+    const std::optional<SaveHost::Page> page = host_.page(id);
+    if (record == nullptr || !page || pending_.count(id) != 0) {
         return; // finish_written() is still to come
     }
-    if (editor->read_back() == EditorPage::ReadBack::Same) {
-        editor->hide_banner();
+    if (page->read_back == ReadBack::Same) {
+        host_.hide_banner(id);
         callbacks_.message(saved_message(record->title));
     } else {
         tell_read_back(id);
@@ -358,7 +331,8 @@ void SaveController::on_read_back_late(DocumentId id) {
 // Why the save of a document whose file is written does not count.
 void SaveController::tell_read_back(DocumentId id) {
     const std::string title = list_.find(id)->title;
-    if (tabs_.editor(id)->read_back() != EditorPage::ReadBack::Differs) {
+    const std::optional<SaveHost::Page> page = host_.page(id);
+    if (!page || page->read_back != ReadBack::Differs) {
         callbacks_.message(not_read_back_message(title));
         return;
     }
@@ -414,4 +388,4 @@ void SaveController::run_deferred(gpointer ticket) {
     work();
 }
 
-} // namespace vermilion::ui
+} // namespace vermilion

@@ -4,11 +4,10 @@
 
 #pragma once
 
-#include <gtk/gtk.h>
-
 #include <cstddef>
 #include <functional>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <utility>
@@ -21,11 +20,10 @@
 #include "flow/document_saver.h"
 #include "flow/glib_timer.h"
 #include "flow/look_limit.h"
+#include "flow/save_host.h"
 #include "gtkx/async_guard.h"
-#include "gtkx/object_ptr.h"
-#include "ui/document_tabs.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 class SaveController {
 public:
@@ -49,18 +47,17 @@ public:
         std::function<void(DocumentId)> show_diff = {};
     };
 
-    // parent, list and tabs are borrowed and must outlive this object. look_limit_ms: how long a
+    // host and list are borrowed and must outlive this object. look_limit_ms: how long a
     // look may take before a close or a quit goes on without it (the tests pass shorter limits).
-    SaveController(GtkWindow* parent, DocumentList& list, DocumentTabs& tabs, Callbacks callbacks,
+    SaveController(SaveHost& host, DocumentList& list, Callbacks callbacks,
                    unsigned look_limit_ms = kLookLimitMs);
-    ~SaveController();
 
     SaveController(const SaveController&) = delete;
     SaveController& operator=(const SaveController&) = delete;
 
     // File > Save: Save As for an untitled document. done (optional) gets true once the document is
     // saved, its file read back and right, and nothing was changed meanwhile: only then may a tab
-    // or the window close. While places of a merge wait for a choice (EditorPage::undecided()) it
+    // or the window close. While places of a merge wait for a choice (SaveHost::undecided()) it
     // asks first, since the file's version of them would go: Save Anyway, Show Diff or Cancel.
     // During a save of the document it is remembered: what was typed since is saved when that ends.
     void save(DocumentId id, std::function<void(bool)> done = {});
@@ -71,7 +68,7 @@ public:
     // Save As with the name chosen (an absolute path): the path is looked at on a worker thread
     // first (LB-25). A name inside an open encrypted project (PathLook::place) is refused with an
     // error and a status line (encrypted_save_refusal in core/encrypted_messages.h), and its entry
-    // leaves GTK's list of recent files (ui/recent_forget.h), which the dialog may have made;
+    // leaves the desktop's list of recent files, which the dialog may have made;
     // nothing is written. A name that another tab shows is refused (already_open_error).
     // Otherwise the document is saved there. done (optional) gets true once saved.
     void save_to(DocumentId id, const std::string& path, std::function<void(bool)> done = {});
@@ -135,16 +132,14 @@ private:
     void quit_looked(DocumentId id, FileLook look);
     void next_quit_question();
     void defer(std::function<void()> work);
-    static void on_chosen(GObject* source, GAsyncResult* result, gpointer ticket);
+    void on_chosen(const std::string& path);
     static void run_deferred(gpointer ticket);
 
-    GtkWindow* parent_; // borrowed
+    SaveHost& host_;
     DocumentList& list_;
-    DocumentTabs& tabs_;
     Callbacks callbacks_;
-    gtkx::ObjectPtr<GCancellable> cancellable_; // cancels an open Save As dialog
-    std::map<DocumentId, Pending> pending_;     // saves in progress
-    DocumentId choosing_ = 0;                   // the document the Save As dialog is for
+    std::map<DocumentId, Pending> pending_; // saves in progress
+    DocumentId choosing_ = 0;               // the document the Save As dialog is for
     std::function<void(bool)> choosing_done_;
     bool quitting_ = false;
     std::vector<DocumentId> quit_skipped_;      // answered Close Without Saving while quitting
@@ -164,10 +159,11 @@ private:
     std::function<void()> quit_;
     std::vector<std::function<void()>> deferred_;
     bool idle_pending_ = false;
-    LookLimit look_limit_;                         // callbacks_.look with its time limit
-    Looker looker_ = look_at_path;                 // set_looker()
-    BackgroundScope looks_;                        // the looks of save_to(); none after this
-    gtkx::AsyncGuard<SaveController> guard_{this}; // last member: it goes first
+    LookLimit look_limit_;         // callbacks_.look with its time limit
+    Looker looker_ = look_at_path; // set_looker()
+    BackgroundScope looks_;        // the looks of save_to(); none after this
+    std::shared_ptr<char> here_ = std::make_shared<char>(); // gone with this object
+    gtkx::AsyncGuard<SaveController> guard_{this};          // last member: it goes first
 };
 
-} // namespace vermilion::ui
+} // namespace vermilion

@@ -3,19 +3,18 @@
 // Saving while places of a merge wait for a choice: the file's version of them would be gone, so
 // the user is asked first.
 
+#include <optional>
 #include <utility>
 
 #include "core/external_messages.h"
 #include "core/translate.h"
-#include "ui/close_dialog.h"
-#include "ui/editor_page.h"
-#include "ui/save_controller.h"
+#include "flow/save_controller.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 std::size_t SaveController::undecided(DocumentId id) const {
-    const EditorPage* editor = tabs_.editor(id); // borrowed
-    return editor != nullptr && !editor->busy() ? editor->undecided() : 0;
+    const std::optional<SaveHost::Page> page = host_.page(id);
+    return page && !page->busy ? host_.undecided(id) : 0;
 }
 
 // The save of a question that has told of the undecided places.
@@ -38,20 +37,19 @@ void SaveController::ask_undecided(DocumentId id, std::size_t places, bool anywh
         }
         return;
     }
-    ask(parent_, question.message, question.detail,
-        {tr("Save Anyway"), tr("Show Diff"), tr("Cancel")},
-        [this, id, anywhere, done = std::move(done)](int button) {
-            if (button == 0) {
-                save_decided(id, anywhere, done);
-                return;
-            }
-            if (button == 1 && callbacks_.show_diff) {
-                callbacks_.show_diff(id);
-            }
-            if (done) {
-                done(false);
-            }
-        });
+    host_.ask(question.message, question.detail, {tr("Save Anyway"), tr("Show Diff"), tr("Cancel")},
+              [this, id, anywhere, done = std::move(done)](int button) {
+                  if (button == 0) {
+                      save_decided(id, anywhere, done);
+                      return;
+                  }
+                  if (button == 1 && callbacks_.show_diff) {
+                      callbacks_.show_diff(id);
+                  }
+                  if (done) {
+                      done(false);
+                  }
+              });
 }
 
-} // namespace vermilion::ui
+} // namespace vermilion

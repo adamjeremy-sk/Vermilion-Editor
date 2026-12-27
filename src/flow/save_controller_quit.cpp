@@ -8,11 +8,9 @@
 
 #include "core/external_messages.h"
 #include "core/translate.h"
-#include "ui/close_dialog.h"
-#include "ui/editor_page.h"
-#include "ui/save_controller.h"
+#include "flow/save_controller.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 namespace {
 
@@ -99,7 +97,7 @@ void SaveController::next_quit_question() {
         return;
     }
     DocumentId id = *next;
-    tabs_.select(id);
+    host_.select(id);
     const DocumentRecord* record = list_.find(id);
     auto looked = quit_looks_.find(id);
     const FileLook look = looked != quit_looks_.end() ? looked->second : FileLook::Unknown;
@@ -110,34 +108,34 @@ void SaveController::next_quit_question() {
                      : close_case(record->modified, record->deleted_on_disk, look),
         undecided(id));
     quit_asking_ = true;
-    ask(parent_, question.message, question.detail,
-        {still_saving ? tr("Wait") : tr("Save"), tr("Close Without Saving"), tr("Cancel")},
-        [this, id, still_saving](int button) {
-            quit_asking_ = false;
-            if (button == kFirst && still_saving) {
-                quit_waited_ = false;
-                next_quit_question(); // it may have ended while the question was open
-            } else if (button == kFirst) {
-                quit_saving_ = id;
-                save_decided(id, false, [this, id, round = quit_round_](bool saved) {
-                    if (round != quit_round_) {
-                        return; // the quit has begun again since
-                    }
-                    quit_saving_ = 0;
-                    if (saved) {
-                        quit_looks_[id] = FileLook::Same;
-                        next_quit_question();
-                    } else {
-                        quitting_ = false;
-                    }
-                });
-            } else if (button == kCloseWithoutSaving) {
-                quit_skipped_.push_back(id);
-                next_quit_question();
-            } else {
-                quitting_ = false;
-            }
-        });
+    host_.ask(question.message, question.detail,
+              {still_saving ? tr("Wait") : tr("Save"), tr("Close Without Saving"), tr("Cancel")},
+              [this, id, still_saving](int button) {
+                  quit_asking_ = false;
+                  if (button == kFirst && still_saving) {
+                      quit_waited_ = false;
+                      next_quit_question(); // it may have ended while the question was open
+                  } else if (button == kFirst) {
+                      quit_saving_ = id;
+                      save_decided(id, false, [this, id, round = quit_round_](bool saved) {
+                          if (round != quit_round_) {
+                              return; // the quit has begun again since
+                          }
+                          quit_saving_ = 0;
+                          if (saved) {
+                              quit_looks_[id] = FileLook::Same;
+                              next_quit_question();
+                          } else {
+                              quitting_ = false;
+                          }
+                      });
+                  } else if (button == kCloseWithoutSaving) {
+                      quit_skipped_.push_back(id);
+                      next_quit_question();
+                  } else {
+                      quitting_ = false;
+                  }
+              });
 }
 
-} // namespace vermilion::ui
+} // namespace vermilion

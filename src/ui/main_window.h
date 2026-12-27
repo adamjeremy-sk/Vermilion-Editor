@@ -26,6 +26,7 @@
 #include "flow/glib_timer.h"
 #include "flow/recovery_controller.h"
 #include "flow/recovery_prompt.h"
+#include "flow/save_controller.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/signal.h"
 #include "ui/appearance_controller.h"
@@ -45,7 +46,6 @@
 #include "ui/recent_menu.h"
 #include "ui/replace_controller.h"
 #include "ui/replace_window.h"
-#include "ui/save_controller.h"
 #include "ui/search_controller.h"
 #include "ui/settings_window.h"
 #include "ui/spell_checker.h"
@@ -53,6 +53,7 @@
 #include "ui/status_bar.h"
 #include "ui/system_theme.h"
 #include "ui/tabs_external_host.h"
+#include "ui/tabs_save_host.h"
 #include "ui/text_counts.h"
 #include "ui/word_completion.h"
 
@@ -341,7 +342,8 @@ private:
     SpellChecker spell_{word_list_path(), language_names()};
     DocumentTabs tabs_;      // after list_ and status_, which it uses
     FileOpener opener_;      // after tabs_ and status_, which it uses
-    SaveController saves_;   // after tabs_; DocumentTabs reports saves to it
+    TabsSaveHost save_host_; // after tabs_, which it uses
+    SaveController saves_;   // after its host; DocumentTabs reports saves to it
     FormatCommands formats_; // after tabs_
     // After tabs_ and status_, which its callbacks use, so it is destroyed before them; its
     // destructor deletes the recovery copies of the documents that are still open.

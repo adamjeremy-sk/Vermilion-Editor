@@ -28,6 +28,7 @@
 #include "flow/banner_offer.h"
 #include "flow/document_saver.h"
 #include "flow/glib_timer.h"
+#include "flow/save_host.h"
 #include "gtkx/async_guard.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/signal.h"
@@ -157,12 +158,11 @@ public:
     // while the file is read back.
     bool saving() const { return writing() || reading_back_; }
 
-    // What reading the file back after the latest save found: Differs when it holds something else
-    // than the text, Unreadable also while there is no answer yet. None before the first save,
-    // while a file is read back or after a save that failed, and once a load or a baseline of other
-    // bytes has made it old. While a file is written it still tells of the save before. Half after
-    // a save that ended as Harmed.
-    enum class ReadBack { None, Same, Differs, Unreadable, Half };
+    // What reading the file back after the latest save found (flow/save_host.h). None before the
+    // first save, while a file is read back or after a save that failed, and once a load or a
+    // baseline of other bytes has made it old. While a file is written it still tells of the save
+    // before. Half after a save that ended as Harmed.
+    using ReadBack = vermilion::ReadBack;
     ReadBack read_back() const { return read_back_; }
 
     // How a saved file is read back, on a worker thread: check_saved_file with kReadBackLimitMs

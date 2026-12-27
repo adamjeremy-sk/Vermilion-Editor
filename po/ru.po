@@ -425,7 +425,8 @@ msgstr "Пропустить"
 msgid "Save Again"
 msgstr "Сохранить ещё раз"
 
-#: src/core/external_messages.cpp src/ui/save_controller.cpp
+#: src/core/external_messages.cpp src/flow/save_controller.cpp
+#: src/ui/tabs_save_host.cpp
 msgid "Save As"
 msgstr "Сохранить как"
 
@@ -1572,16 +1573,36 @@ msgstr "Копии для восстановления снова работаю
 msgid "Delete"
 msgstr "Удалить"
 
-#: src/flow/recovery_prompt.cpp src/ui/check_question.cpp
-#: src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-#: src/ui/save_controller_undecided.cpp
+#: src/flow/recovery_prompt.cpp src/flow/save_controller.cpp
+#: src/flow/save_controller_quit.cpp src/flow/save_controller_undecided.cpp
+#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
+#: src/ui/format_commands.cpp
 msgid "Cancel"
 msgstr "Отмена"
 
 #: src/flow/recovery_prompt.cpp
 msgid "That recovery copy is gone: another window has recovered or deleted it."
 msgstr "Этой копии для восстановления больше нет: её восстановило или удалило другое окно."
+
+#: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
+msgid "Save"
+msgstr "Сохранить"
+
+#: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
+msgid "Close Without Saving"
+msgstr "Закрыть без сохранения"
+
+#: src/flow/save_controller.cpp src/flow/save_controller_undecided.cpp
+msgid "Save Anyway"
+msgstr "Всё равно сохранить"
+
+#: src/flow/save_controller_quit.cpp
+msgid "Wait"
+msgstr "Подождать"
+
+#: src/flow/save_controller_undecided.cpp
+msgid "Show Diff"
+msgstr "Показать различия"
 
 #: src/ui/ask_missing.cpp src/ui/print_job.cpp
 msgid "unknown error"
@@ -2095,26 +2116,6 @@ msgstr "Только в_ыделение"
 #: src/ui/replace_window.cpp
 msgid "C_ancel"
 msgstr "О_тмена"
-
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-msgid "Save"
-msgstr "Сохранить"
-
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-msgid "Close Without Saving"
-msgstr "Закрыть без сохранения"
-
-#: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
-msgid "Save Anyway"
-msgstr "Всё равно сохранить"
-
-#: src/ui/save_controller_quit.cpp
-msgid "Wait"
-msgstr "Подождать"
-
-#: src/ui/save_controller_undecided.cpp
-msgid "Show Diff"
-msgstr "Показать различия"
 
 #: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
 msgid "System"

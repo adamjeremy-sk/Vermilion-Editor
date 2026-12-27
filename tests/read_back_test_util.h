@@ -34,11 +34,12 @@
 #include "flow/external_change_controller.h"
 #include "flow/file_probe.h"
 #include "flow/glib_timer.h"
+#include "flow/save_controller.h"
 #include "test_environment.h"
 #include "test_resource.h"
 #include "ui/document_tabs.h"
-#include "ui/save_controller.h"
 #include "ui/tabs_external_host.h"
+#include "ui/tabs_save_host.h"
 
 namespace read_back_test {
 
@@ -48,9 +49,9 @@ using vermilion::DocumentId;
 using vermilion::DocumentList;
 using vermilion::DocumentSaver;
 using vermilion::FileLook;
+using vermilion::SaveController;
 using vermilion::ScanResult;
 using vermilion::ui::DocumentTabs;
-using vermilion::ui::SaveController;
 
 inline bool g_display = false;
 
@@ -193,7 +194,8 @@ protected:
             }
         };
         callbacks.show_diff = [this](DocumentId) { ++shown_; };
-        saves_ = std::make_unique<SaveController>(parent_, list_, *tabs_, std::move(callbacks),
+        save_host_ = std::make_unique<vermilion::ui::TabsSaveHost>(parent_, *tabs_);
+        saves_ = std::make_unique<SaveController>(*save_host_, list_, std::move(callbacks),
                                                   kShortLimitMs);
         write_file(path_, "one\n");
         open();
@@ -203,6 +205,7 @@ protected:
         external_.reset();
         host_.reset();
         saves_.reset();
+        save_host_.reset();
         tabs_.reset();
         if (parent_ != nullptr) {
             gtk_window_destroy(parent_);
@@ -323,8 +326,9 @@ protected:
     std::string path_;
     GtkWindow* parent_ = nullptr;
     DocumentList list_;
-    std::unique_ptr<DocumentTabs> tabs_;    // after list_, which it uses
-    std::unique_ptr<SaveController> saves_; // after tabs_, which it uses
+    std::unique_ptr<DocumentTabs> tabs_;                     // after list_, which it uses
+    std::unique_ptr<vermilion::ui::TabsSaveHost> save_host_; // after tabs_, which it uses
+    std::unique_ptr<SaveController> saves_;                  // after its host
     std::unique_ptr<vermilion::SettingsFile> settings_;
     std::unique_ptr<vermilion::ui::TabsExternalHost> host_;
     std::unique_ptr<vermilion::ExternalChangeController> external_;

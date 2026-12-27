@@ -11,11 +11,9 @@
 #include "core/encrypted_messages.h"
 #include "core/save_messages.h"
 #include "core/shown_name.h"
-#include "gtkx/string.h"
-#include "ui/recent_forget.h"
-#include "ui/save_controller.h"
+#include "flow/save_controller.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 void SaveController::save_to(DocumentId id, const std::string& path,
                              std::function<void(bool)> done) {
@@ -49,7 +47,7 @@ void SaveController::save_to(DocumentId id, const std::string& path,
 void SaveController::save_looked(DocumentId id, const std::string& path, const PathLook& look,
                                  const std::string& open_as, std::function<void(bool)> done) {
     if (look.place) {
-        forget_recent_file(path);
+        host_.forget_recent(path);
         const OpenQuestion refusal =
             encrypted_save_refusal(shown_basename(path), look.place->digits);
         callbacks_.message(refusal.message + ".");
@@ -86,4 +84,4 @@ void SaveController::save_looked(DocumentId id, const std::string& path, const P
     start(id, path, false, true, std::move(done));
 }
 
-} // namespace vermilion::ui
+} // namespace vermilion

@@ -417,7 +417,8 @@ msgstr "Ignorer"
 msgid "Save Again"
 msgstr "Enregistrer de nouveau"
 
-#: src/core/external_messages.cpp src/ui/save_controller.cpp
+#: src/core/external_messages.cpp src/flow/save_controller.cpp
+#: src/ui/tabs_save_host.cpp
 msgid "Save As"
 msgstr "Enregistrer sous"
 
@@ -1541,16 +1542,36 @@ msgstr "Les copies de récupération fonctionnent de nouveau."
 msgid "Delete"
 msgstr "Supprimer"
 
-#: src/flow/recovery_prompt.cpp src/ui/check_question.cpp
-#: src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-#: src/ui/save_controller_undecided.cpp
+#: src/flow/recovery_prompt.cpp src/flow/save_controller.cpp
+#: src/flow/save_controller_quit.cpp src/flow/save_controller_undecided.cpp
+#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
+#: src/ui/format_commands.cpp
 msgid "Cancel"
 msgstr "Annuler"
 
 #: src/flow/recovery_prompt.cpp
 msgid "That recovery copy is gone: another window has recovered or deleted it."
 msgstr "Cette copie de récupération n’est plus là : une autre fenêtre l’a récupérée ou supprimée."
+
+#: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
+msgid "Save"
+msgstr "Enregistrer"
+
+#: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
+msgid "Close Without Saving"
+msgstr "Fermer sans enregistrer"
+
+#: src/flow/save_controller.cpp src/flow/save_controller_undecided.cpp
+msgid "Save Anyway"
+msgstr "Enregistrer quand même"
+
+#: src/flow/save_controller_quit.cpp
+msgid "Wait"
+msgstr "Attendre"
+
+#: src/flow/save_controller_undecided.cpp
+msgid "Show Diff"
+msgstr "Voir les différences"
 
 #: src/ui/ask_missing.cpp src/ui/print_job.cpp
 msgid "unknown error"
@@ -2061,26 +2082,6 @@ msgstr "_Sélection seulement"
 #: src/ui/replace_window.cpp
 msgid "C_ancel"
 msgstr "A_nnuler"
-
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-msgid "Save"
-msgstr "Enregistrer"
-
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-msgid "Close Without Saving"
-msgstr "Fermer sans enregistrer"
-
-#: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
-msgid "Save Anyway"
-msgstr "Enregistrer quand même"
-
-#: src/ui/save_controller_quit.cpp
-msgid "Wait"
-msgstr "Attendre"
-
-#: src/ui/save_controller_undecided.cpp
-msgid "Show Diff"
-msgstr "Voir les différences"
 
 #: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
 msgid "System"

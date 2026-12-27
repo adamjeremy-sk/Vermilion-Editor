@@ -402,7 +402,8 @@ msgstr ""
 msgid "Save Again"
 msgstr ""
 
-#: src/core/external_messages.cpp src/ui/save_controller.cpp
+#: src/core/external_messages.cpp src/flow/save_controller.cpp
+#: src/ui/tabs_save_host.cpp
 msgid "Save As"
 msgstr ""
 
@@ -1524,15 +1525,35 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: src/flow/recovery_prompt.cpp src/ui/check_question.cpp
-#: src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-#: src/ui/save_controller_undecided.cpp
+#: src/flow/recovery_prompt.cpp src/flow/save_controller.cpp
+#: src/flow/save_controller_quit.cpp src/flow/save_controller_undecided.cpp
+#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
+#: src/ui/format_commands.cpp
 msgid "Cancel"
 msgstr ""
 
 #: src/flow/recovery_prompt.cpp
 msgid "That recovery copy is gone: another window has recovered or deleted it."
+msgstr ""
+
+#: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
+msgid "Save"
+msgstr ""
+
+#: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
+msgid "Close Without Saving"
+msgstr ""
+
+#: src/flow/save_controller.cpp src/flow/save_controller_undecided.cpp
+msgid "Save Anyway"
+msgstr ""
+
+#: src/flow/save_controller_quit.cpp
+msgid "Wait"
+msgstr ""
+
+#: src/flow/save_controller_undecided.cpp
+msgid "Show Diff"
 msgstr ""
 
 #: src/ui/ask_missing.cpp src/ui/print_job.cpp
@@ -2043,26 +2064,6 @@ msgstr ""
 
 #: src/ui/replace_window.cpp
 msgid "C_ancel"
-msgstr ""
-
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-msgid "Save"
-msgstr ""
-
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-msgid "Close Without Saving"
-msgstr ""
-
-#: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
-msgid "Save Anyway"
-msgstr ""
-
-#: src/ui/save_controller_quit.cpp
-msgid "Wait"
-msgstr ""
-
-#: src/ui/save_controller_undecided.cpp
-msgid "Show Diff"
 msgstr ""
 
 #: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
