@@ -4,14 +4,14 @@
 // collected again.
 
 #include <gtest/gtest.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <functional>
 #include <map>
 #include <string>
 #include <vector>
 
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 #include "ui/word_completion.h"
 
 namespace {
@@ -79,7 +79,7 @@ TEST_F(WordCompletionTest, AVeryLargeDocumentGivesNone) {
     EXPECT_EQ(find("re"), (Words{"return"}));
 }
 
-// GtkSourceView waits for every answer that it has asked for.
+// Whoever asks waits for an answer to every question.
 TEST_F(WordCompletionTest, AQuestionThatIsOvertakenIsAnsweredToo) {
     put(1, "return");
     int answers = 0;

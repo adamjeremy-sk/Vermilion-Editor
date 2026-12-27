@@ -47,7 +47,7 @@ inline constexpr int kTabWidthDefault = 4;
 inline constexpr const char* kIndentWith = "indent_with";
 inline constexpr const char* kIndentWithDefault = "spaces";
 
-// A new line starts with the indentation of the line above (GtkSourceView's auto-indent). Boolean.
+// A new line starts with the indentation of the line above. Boolean.
 inline constexpr const char* kAutoIndent = "auto_indent";
 inline constexpr bool kAutoIndentDefault = true;
 
@@ -87,6 +87,11 @@ inline constexpr bool kSpellingPersonalWordsDefault = true;
 // (ui/word_completion.h); Ctrl+Space opens it in any case. Boolean.
 inline constexpr const char* kSuggestWords = "suggest_words";
 inline constexpr bool kSuggestWordsDefault = false;
+
+// Language files of one's own are read (core/language_folder.h). Off, that folder is not even
+// looked for: each file in it is one more thing that a stranger may have written. Boolean.
+inline constexpr const char* kPersonalLanguages = "personal_language_files";
+inline constexpr bool kPersonalLanguagesDefault = false;
 
 // [files]
 inline constexpr const char* kFilesGroup = "files";

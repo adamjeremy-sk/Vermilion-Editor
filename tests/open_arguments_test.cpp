@@ -145,3 +145,27 @@ TEST(ArgumentFile, AFileOfAnotherComputerHasNoPathHere) {
 }
 
 } // namespace
+
+TEST(IsAddress, ASchemeAndTwoSlashesOrFileAndOne) {
+    for (const char* address : {"file:///home/me/a.txt", "file:/home/me/a.txt", "FILE:///a",
+                                "https://example.org/a", "sftp://host/a", "x-a.b+c://d"}) {
+        EXPECT_TRUE(vermilion::is_address(address)) << address;
+    }
+}
+
+TEST(IsAddress, ANameWithAColonIsAName) {
+    for (const char* name :
+         {"backup-12:30.txt", "re: mail.txt", "a:b", "file:a.txt", "c:/a.txt", "std::vector.txt",
+          "://a", "1a://b", "a b://c", "/a://b", "./a://b", "notes.txt", ":", ""}) {
+        EXPECT_FALSE(vermilion::is_address(name)) << name;
+    }
+}
+
+TEST(PathOfArgument, IsSeenFromTheFolderOfTheLaunch) {
+    EXPECT_EQ(vermilion::path_of_argument("re: mail.txt", "/home/me"), "/home/me/re: mail.txt");
+    EXPECT_EQ(vermilion::path_of_argument("../b:c", "/home/me"), "/home/b:c");
+    EXPECT_EQ(vermilion::path_of_argument("/etc/a:b", "/home/me"), "/etc/a:b");
+    EXPECT_EQ(vermilion::path_of_argument("/etc/a:b", ""), "/etc/a:b");
+    EXPECT_EQ(vermilion::path_of_argument("a", ""), "");
+    EXPECT_EQ(vermilion::path_of_argument("", "/home/me"), "");
+}

@@ -16,7 +16,7 @@ The following problems count as security bugs and belong in a private report rat
 - an install script or package that changes more than it says it does;
 - and release files that do not match the checksums, the signature or the attestation published with them.
 
-Hangs, slowness and wrong display are ordinary bugs, so please report them in a public issue, where other users can see them and add what they know. Problems in GTK, GtkSourceView or GLib belong to those projects, and a problem that needs an attacker who already controls your account is out of scope.
+Hangs, slowness and wrong display are ordinary bugs, so please report them in a public issue, where other users can see them and add what they know. Problems in GTK or GLib belong to those projects, and a problem that needs an attacker who already controls your account is out of scope.
 
 ## Supported versions
 

@@ -9,9 +9,9 @@
 #include <memory>
 #include <string>
 
+#include "gtkx/object_ptr.h"
 #include "ui/font_css.h"
 #include "ui/font_style.h"
-#include "ui/gtkx/object_ptr.h"
 
 namespace {
 

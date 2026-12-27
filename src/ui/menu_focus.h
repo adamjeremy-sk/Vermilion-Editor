@@ -8,8 +8,8 @@
 
 #include <functional>
 
-#include "ui/glib_timer.h"
-#include "ui/gtkx/signal.h"
+#include "flow/glib_timer.h"
+#include "gtkx/signal.h"
 
 namespace vermilion::ui {
 

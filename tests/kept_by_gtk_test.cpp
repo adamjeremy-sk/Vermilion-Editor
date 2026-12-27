@@ -6,13 +6,13 @@
 #include "ui/kept_by_gtk.h"
 
 #include <gtest/gtest.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <string>
 
+#include "gtkx/object_ptr.h"
 #include "ui/diff_text_view.h"
 #include "ui/editor_text_view.h"
-#include "ui/gtkx/object_ptr.h"
 
 namespace {
 
@@ -20,19 +20,13 @@ bool g_display = false;
 
 class KeptByGtkTest : public ::testing::Test {
 protected:
-    static void SetUpTestSuite() {
-        g_display = gtk_init_check();
-        if (g_display) {
-            gtk_source_init();
-        }
-    }
+    static void SetUpTestSuite() { g_display = gtk_init_check(); }
 
     void SetUp() override {
         if (!g_display) {
             GTEST_SKIP() << "no display";
         }
-        buffer_ =
-            vermilion::gtkx::ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
+        buffer_ = vermilion::gtkx::ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
         gtk_text_buffer_set_text(text(), "one two three", -1);
     }
 
@@ -55,6 +49,13 @@ protected:
         gtk_window_set_child(GTK_WINDOW(window_), box);
         gtk_window_present(GTK_WINDOW(window_));
         while (g_main_context_iteration(nullptr, FALSE) != FALSE) {
+        }
+    }
+
+    static void settle() {
+        const gint64 end = g_get_monotonic_time() + 300 * G_GINT64_CONSTANT(1000);
+        while (g_get_monotonic_time() < end) {
+            g_main_context_iteration(nullptr, FALSE);
         }
     }
 
@@ -98,7 +99,7 @@ protected:
         return found;
     }
 
-    vermilion::gtkx::ObjectPtr<GtkSourceBuffer> buffer_;
+    vermilion::gtkx::ObjectPtr<GtkTextBuffer> buffer_;
     GtkWidget* window_ = nullptr;
     GtkWidget* entry_ = nullptr;
     GtkTextView* view_ = nullptr;
@@ -191,6 +192,92 @@ TEST_F(KeptByGtkTest, WhatIsHiddenIsNotCopied) {
     select(0, 13);
     g_signal_emit_by_name(view_, "copy-clipboard");
     EXPECT_EQ(clipboard_text(), "one three");
+}
+
+// SOAK-1 of 0.9.3: the label of every closed tab stayed until the program ended.
+TEST_F(KeptByGtkTest, ALabelGoesWithItsTab) {
+    GtkWidget* window = gtk_window_new();
+    GtkWidget* notebook = gtk_notebook_new();
+    gtk_window_set_child(GTK_WINDOW(window), notebook);
+    const auto add = [notebook](gpointer* gone, bool held) {
+        GtkWidget* label = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+        gtk_box_append(GTK_BOX(label), gtk_label_new("tab"));
+        gtk_notebook_append_page(GTK_NOTEBOOK(notebook), gtk_label_new("page"), label);
+        *gone = label;
+        g_object_add_weak_pointer(G_OBJECT(label), gone);
+        return held ? vermilion::gtkx::ObjectPtr<GtkWidget>::ref(label)
+                    : vermilion::gtkx::ObjectPtr<GtkWidget>();
+    };
+    gpointer labels[4] = {};
+    add(&labels[0], false);
+    const vermilion::gtkx::ObjectPtr<GtkWidget> held = add(&labels[1], true);
+    add(&labels[2], false);
+    add(&labels[3], false);
+    gtk_window_present(GTK_WINDOW(window));
+    settle();
+    vermilion::ui::remove_page(GTK_NOTEBOOK(notebook), 0);
+    vermilion::ui::remove_page(GTK_NOTEBOOK(notebook), 0);
+    settle();
+    EXPECT_EQ(labels[0], nullptr);
+    ASSERT_NE(labels[1], nullptr) << "somebody else holds it";
+    EXPECT_EQ(G_OBJECT(labels[1])->ref_count, 1U);
+    vermilion::ui::free_label_with(GTK_NOTEBOOK(notebook), 0);
+    vermilion::ui::free_label_with(GTK_NOTEBOOK(notebook), 1);
+    gtk_window_destroy(GTK_WINDOW(window));
+    settle();
+    EXPECT_EQ(labels[2], nullptr);
+    EXPECT_EQ(labels[3], nullptr);
+}
+
+// LB-82: an edit that selects something else at its end lost that in every third round or so. The
+// tests beside this one share the display and its one primary selection, and may take it, too.
+TEST_F(KeptByGtkTest, WhatAnEditSelectsStaysSelected) {
+    show(vermilion::ui::editor_text_view_new(text()));
+    int lost = 0;
+    constexpr int kRounds = 200;
+    for (int i = 0; i < kRounds; ++i) {
+        gtk_text_buffer_set_text(text(), "one two three", -1);
+        select(4, 7);
+        {
+            const vermilion::ui::QuietSelection quiet(text());
+            GtkTextIter start;
+            GtkTextIter end;
+            gtk_text_buffer_get_selection_bounds(text(), &start, &end);
+            gtk_text_buffer_delete(text(), &start, &end);
+            gtk_text_buffer_insert(text(), &start, "2", -1);
+            gtk_text_buffer_place_cursor(text(), &start);
+            select(6, 11);
+        }
+        for (int turn = 0; turn < 12; ++turn) {
+            g_main_context_iteration(nullptr, FALSE);
+            g_usleep(200);
+        }
+        lost += gtk_text_buffer_get_has_selection(text()) == FALSE ? 1 : 0;
+    }
+    EXPECT_LT(lost, kRounds / 5);
+}
+
+// A key that is handled before the look for a lost selection: what the person did holds.
+TEST_F(KeptByGtkTest, AMoveOfThePersonIsNotUndone) {
+    show(vermilion::ui::editor_text_view_new(text()));
+    for (int i = 0; i < 20; ++i) {
+        gtk_text_buffer_set_text(text(), "one two three", -1);
+        select(4, 7);
+        {
+            const vermilion::ui::QuietSelection quiet(text());
+            GtkTextIter start;
+            GtkTextIter end;
+            gtk_text_buffer_get_selection_bounds(text(), &start, &end);
+            gtk_text_buffer_delete(text(), &start, &end);
+            gtk_text_buffer_place_cursor(text(), &start);
+            select(5, 9);
+        }
+        g_signal_emit_by_name(view_, "move-cursor", GTK_MOVEMENT_VISUAL_POSITIONS, 1, FALSE);
+        for (int turn = 0; turn < 12; ++turn) {
+            g_main_context_iteration(nullptr, FALSE);
+        }
+        EXPECT_FALSE(gtk_text_buffer_get_has_selection(text())) << i;
+    }
 }
 
 } // namespace

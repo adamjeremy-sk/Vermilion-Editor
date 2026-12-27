@@ -1,0 +1,17 @@
+1: 0-15=def:shebang | 0-16=no-spell-check
+2: 0-10=perl:include-statement | 0-12=no-spell-check
+3: 0-2=perl:keyword 4-9=perl:variable 11-16=perl:variable 18-22=perl:variable 24-25=perl:operator 27-32=perl:string 36-38=perl:operator | 0-43=no-spell-check
+4: 0-5=perl:variable 6-8=perl:operator 9-19=perl:regex 19-21=perl:regex>def:special-char 21-23=perl:regex 23-25=perl:regex>perl:variable 25-30=perl:regex | 0-32=no-spell-check
+5: 0-5=perl:builtin 6-13=perl:string 13-18=perl:string>perl:variable 18-19=perl:string 19-23=perl:string>perl:variable 23-29=perl:string 29-34=perl:string>perl:variable 34-36=perl:string>def:special-char 36-37=perl:string 38-40=perl:keyword 41-46=perl:variable 47-49=perl:operator 50-56=perl:string 58-69=def:comment | 0-58=no-spell-check 58-69=comment 69-70=no-spell-check
+6: 0-7=perl:keyword 8-10=perl:keyword 11-16=perl:variable 18-23=perl:variable 27-31=perl:keyword 32-38=perl:keyword 39-46=perl:builtin 47-52=perl:variable 54-58=perl:builtin 59-70=perl:variable 73-80=perl:string | 0-84=no-spell-check
+7: 0-5=perl:builtin 6-13=perl:here-doc-bound | 0-15=no-spell-check
+8: 0-5=perl:here-doc 5-10=perl:here-doc>perl:variable 10-11=perl:here-doc | 0-11=no-spell-check
+9: 0-4=perl:here-doc | 0-4=no-spell-check
+10: 0-5=perl:here-doc | 0-5=no-spell-check
+11: | 0-1=no-spell-check
+12: | 0-14=no-spell-check
+13: | 0-1=no-spell-check
+14: 0-1=perl:pod 1-4=perl:pod>perl:pod-keyword | 4-5=no-spell-check
+15: 0-3=perl:keyword 11-17=perl:keyword | 0-26=no-spell-check
+16: 0-7=perl:comment>perl:keyword 7-8=perl:comment | 0-8=no-spell-check
+17: 0-9=perl:comment | 0-9=no-spell-check

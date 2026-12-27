@@ -6,7 +6,6 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 #include <sys/stat.h>
 
 #include <cstdint>
@@ -26,10 +25,10 @@
 #include "core/file_hash.h"
 #include "core/text_format.h"
 #include "core/text_scan.h"
+#include "flow/document_observer.h"
+#include "flow/file_probe.h"
 #include "test_resource.h"
-#include "ui/document_observer.h"
 #include "ui/document_tabs.h"
-#include "ui/file_probe.h"
 
 namespace {
 
@@ -68,11 +67,10 @@ std::string write_file(const std::string& name, const std::string& bytes) {
 // What a FileProbe finds in the file at path, as the window gets it before the file opens.
 ScanResult probe(const std::string& path) {
     std::optional<ScanResult> found;
-    vermilion::ui::FileProbe reading(
-        path,
-        vermilion::ui::FileProbe::Callbacks{
-            [](int) {},
-            [&found](const vermilion::ui::FileProbe::Result& result) { found = result.scan; }});
+    vermilion::FileProbe reading(
+        path, vermilion::FileProbe::Callbacks{
+                  [](int) {},
+                  [&found](const vermilion::FileProbe::Result& result) { found = result.scan; }});
     EXPECT_TRUE(pump_until([&found] { return found.has_value(); }));
     return found.value_or(ScanResult{});
 }
@@ -85,7 +83,7 @@ std::int64_t mtime_us(const std::string& path) {
 }
 
 // Notes the file times the tabs report.
-class SaveObserver : public vermilion::ui::DocumentObserver {
+class SaveObserver : public vermilion::DocumentObserver {
 public:
     void document_edited(DocumentId /*id*/, std::uint64_t /*chars*/) override {}
     void document_modified(DocumentId /*id*/, bool /*modified*/) override {}
@@ -111,7 +109,6 @@ protected:
         }
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }
@@ -130,7 +127,7 @@ protected:
             [](DocumentId) {},
             [](const std::string&) {},
             [](const std::string&, const std::string&) {},
-            [this](DocumentId, vermilion::ui::DocumentSaver::Outcome outcome, const std::string&) {
+            [this](DocumentId, vermilion::DocumentSaver::Outcome outcome, const std::string&) {
                 outcomes.push_back(outcome);
             },
             [this](DocumentId) { ++settled; },
@@ -174,7 +171,7 @@ protected:
     DocumentList list;
     SaveObserver observer;
     std::unique_ptr<DocumentTabs> tabs; // after list and observer, which it uses
-    std::vector<vermilion::ui::DocumentSaver::Outcome> outcomes;
+    std::vector<vermilion::DocumentSaver::Outcome> outcomes;
     int settled = 0;
 };
 
@@ -183,8 +180,8 @@ TEST_F(TabsSaveTest, ASaveTakesTheStampOfWhatItWrote) {
     const std::string path = write_file("saved.txt", "one\n");
     const DocumentId id = open(path);
     edit_and_save(id, "two\n");
-    ASSERT_EQ(outcomes, (std::vector<vermilion::ui::DocumentSaver::Outcome>{
-                            vermilion::ui::DocumentSaver::Outcome::Saved}));
+    ASSERT_EQ(outcomes, (std::vector<vermilion::DocumentSaver::Outcome>{
+                            vermilion::DocumentSaver::Outcome::Saved}));
     const std::string written = "one\ntwo\n";
     const std::optional<vermilion::Baseline>& baseline = tabs->editor(id)->baseline();
     ASSERT_TRUE(baseline.has_value());
@@ -223,7 +220,7 @@ TEST_F(TabsSaveTest, AChangeAfterTheSaveStopsTheNextSave) {
     gtk_text_buffer_insert(GTK_TEXT_BUFFER(page->buffer()), &end, "three\n", -1);
     page->save(path, list.find(id)->format, false);
     ASSERT_TRUE(pump_until([this] { return outcomes.size() == 2u; }));
-    EXPECT_EQ(outcomes.back(), vermilion::ui::DocumentSaver::Outcome::ChangedOnDisk);
+    EXPECT_EQ(outcomes.back(), vermilion::DocumentSaver::Outcome::ChangedOnDisk);
     std::ifstream in(path, std::ios::binary);
     const std::string on_disk((std::istreambuf_iterator<char>(in)),
                               std::istreambuf_iterator<char>());

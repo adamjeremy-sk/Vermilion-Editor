@@ -20,6 +20,13 @@ namespace vermilion {
 // 500,000 still felt fine; a setting at M2.5).
 inline constexpr std::uint64_t kDefaultLongLineLimit = 350000;
 
+// How heavy a text's heaviest line is, as the number of plain letters that would take as long: to
+// be shown, and with Word Wrap (core/line_weight.h). 0 when no line is long enough to matter.
+struct LineWeight {
+    std::uint64_t shown = 0;
+    std::uint64_t wrapped = 0;
+};
+
 struct ScanResult {
     TextFormat format; // encoding, byte-order mark and the majority line ending
     LineEndingCounts endings;
@@ -27,6 +34,7 @@ struct ScanResult {
     // Characters on the longest line, without its line ending and without the byte-order mark:
     // code points for UTF-8, bytes for Windows-1252 and Latin-1, 16-bit units for UTF-16.
     std::uint64_t longest_line = 0;
+    LineWeight weight; // only from a scan of a file (FileProbe), as `bytes`
     // A NUL character, or a UTF-16 file with an odd number of bytes: the file looks binary.
     bool binary = false;
     std::uint64_t size = 0; // bytes fed, byte-order mark included
@@ -96,20 +104,22 @@ private:
 };
 
 // Why opening a file asks first.
-enum class OpenWarning { None, Binary, LongLine, ManyLines };
+enum class OpenWarning { None, Binary, LongLine, HeavyLine, ManyLines };
 
 // Binary wins over a long line, and that over many lines; a line longer than long_line_limit
-// characters is a long line, and there are many lines when the text takes more memory than the
-// large-file limit stands for (needs_much_memory). Without a limit in megabytes nobody asks for
-// those.
+// characters is a long line, one that weighs more than so many is a heavy one, and there are many
+// lines when the text takes more memory than the large-file limit stands for (needs_much_memory).
+// Without a limit in megabytes nobody asks for those.
 OpenWarning open_warning(const ScanResult& result, std::uint64_t long_line_limit,
                          std::optional<std::uint64_t> large_file_mb = std::nullopt);
 
 // The same for a reload. Without the user's choice of an encoding a NUL byte means a binary file;
 // with one it is what that encoding makes of it (UTF-16 without a byte-order mark has many).
+// `wrapped`: the document has Word Wrap on, so its lines weigh what they weigh then, too.
 OpenWarning reload_warning(const ScanResult& result, std::uint64_t long_line_limit,
                            bool encoding_chosen,
-                           std::optional<std::uint64_t> large_file_mb = std::nullopt);
+                           std::optional<std::uint64_t> large_file_mb = std::nullopt,
+                           bool wrapped = false);
 
 // How many lines the scan found, and about how much memory the editor takes for its text, in bytes.
 // GTK keeps some 170 bytes for each line, however short (measured: 5 million line breaks, 5 MB,

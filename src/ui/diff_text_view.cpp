@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The diff text view: a final GtkSourceView subclass that paints the rows' colours below the text.
+// The diff text view: a final subclass of the code view that paints the rows' colours below the
+// text.
 
 #include "ui/diff_text_view.h"
 
-#include <gtksourceview/gtksource.h>
-
 #include <cstddef>
 
+#include "ui/code_view.h"
 #include "ui/kept_by_gtk.h"
 #include "ui/search_marks.h"
 
 G_DECLARE_FINAL_TYPE(VermilionDiffTextView, vermilion_diff_text_view, VERMILION, DIFF_TEXT_VIEW,
-                     GtkSourceView)
+                     VermilionCodeView)
 
 struct _VermilionDiffTextView {
-    GtkSourceView parent_instance;
+    VermilionCodeView parent_instance;
     const vermilion::ui::DiffPaint* paint; // borrowed; null paints nothing
 };
 
-G_DEFINE_FINAL_TYPE(VermilionDiffTextView, vermilion_diff_text_view, GTK_SOURCE_TYPE_VIEW)
+G_DEFINE_FINAL_TYPE(VermilionDiffTextView, vermilion_diff_text_view, vermilion_code_view_get_type())
 
 namespace {
 

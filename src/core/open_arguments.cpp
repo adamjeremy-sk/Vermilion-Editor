@@ -133,6 +133,32 @@ std::string not_local_message(const std::string& name) {
                 {{"file", name}});
 }
 
+bool is_address(std::string_view argument) {
+    const std::size_t colon = argument.find(':');
+    if (colon == 0 || colon == std::string_view::npos ||
+        g_ascii_isalpha(argument.front()) == FALSE) {
+        return false;
+    }
+    for (const char c : argument.substr(0, colon)) {
+        if (g_ascii_isalnum(c) == FALSE && c != '+' && c != '.' && c != '-') {
+            return false;
+        }
+    }
+    const std::string scheme(argument.substr(0, colon));
+    const std::string_view rest = argument.substr(colon + 1);
+    return rest.substr(0, 2) == "//" ||
+           (g_ascii_strcasecmp(scheme.c_str(), "file") == 0 && rest.substr(0, 1) == "/");
+}
+
+std::string path_of_argument(const std::string& name, const std::string& from) {
+    if (name.empty() || (from.empty() && !g_path_is_absolute(name.c_str()))) {
+        return {};
+    }
+    g_autofree char* path =
+        g_canonicalize_filename(name.c_str(), from.empty() ? nullptr : from.c_str());
+    return path;
+}
+
 ArgumentFile argument_file(const std::string& name, std::string path) {
     g_autofree char* shown = g_filename_display_name(name.c_str());
     ArgumentFile argument;

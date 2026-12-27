@@ -4,7 +4,7 @@
 
 #include <glib.h>
 #include <gtest/gtest.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <functional>
 #include <memory>
@@ -13,15 +13,15 @@
 
 #include "core/search_messages.h"
 #include "core/search_options.h"
-#include "ui/debounce_timer.h"
-#include "ui/gtkx/object_ptr.h"
+#include "flow/debounce_timer.h"
+#include "gtkx/object_ptr.h"
 #include "ui/search_controller.h"
 
 namespace {
 
+using vermilion::DebounceTimer;
 using vermilion::SearchOptions;
 using vermilion::gtkx::ObjectPtr;
-using vermilion::ui::DebounceTimer;
 using vermilion::ui::FindResult;
 using vermilion::ui::SearchController;
 using vermilion::ui::SearchSession;
@@ -88,10 +88,8 @@ int selection_end(GtkTextBuffer* buffer) {
 
 class SearchControllerTest : public ::testing::Test {
 protected:
-    static void SetUpTestSuite() { gtk_source_init(); }
-
     void SetUp() override {
-        buffer_ = ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
+        buffer_ = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
         std::unique_ptr<FakeTimer> timer = std::make_unique<FakeTimer>();
         timer_ = timer.get();
         controller_ = std::make_unique<SearchController>(std::move(timer));
@@ -115,7 +113,7 @@ protected:
     int start() const { return selection_start(text_buffer()); }
     int end() const { return selection_end(text_buffer()); }
 
-    ObjectPtr<GtkSourceBuffer> buffer_;
+    ObjectPtr<GtkTextBuffer> buffer_;
     FakeTimer* timer_ = nullptr; // borrowed; owned by controller_
     std::unique_ptr<SearchController> controller_;
 };
@@ -334,8 +332,7 @@ TEST_F(SearchControllerTest, ChangingTheBufferMovesTheSearch) {
     open("ab ab");
     search("ab");
     wait_for_status(*controller_, "2 matches");
-    ObjectPtr<GtkSourceBuffer> other =
-        ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
+    ObjectPtr<GtkTextBuffer> other = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
     GtkTextBuffer* other_text = GTK_TEXT_BUFFER(other.get());
     gtk_text_buffer_set_text(other_text, "ab ab ab", -1);
     select_range(other_text, 0, 0);
@@ -401,7 +398,7 @@ TEST_F(SearchControllerTest, ShowMessageReplacesTheStatusUntilTheNextFind) {
 TEST_F(SearchControllerTest, TheBufferHookRunsBeforeTheOldSessionGoes) {
     int calls = 0;
     bool had_session = false;
-    GtkSourceBuffer* seen = nullptr;
+    GtkTextBuffer* seen = nullptr;
     controller_->set_on_buffer_changing([&]() {
         ++calls;
         had_session = controller_->session() != nullptr;
@@ -413,8 +410,7 @@ TEST_F(SearchControllerTest, TheBufferHookRunsBeforeTheOldSessionGoes) {
     EXPECT_EQ(seen, nullptr);
     controller_->set_buffer(buffer_.get());
     EXPECT_EQ(calls, 1);
-    ObjectPtr<GtkSourceBuffer> other =
-        ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
+    ObjectPtr<GtkTextBuffer> other = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
     controller_->set_buffer(other.get());
     EXPECT_EQ(calls, 2);
     EXPECT_TRUE(had_session);

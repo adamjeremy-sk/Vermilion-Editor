@@ -1,0 +1,5 @@
+1: | 0-2=no-spell-check
+2: 4-11=json:keyname 12-15=json:string 15-17=json:string>json:special-char 17-21=json:string 21-23=json:string>json:special-char 23-29=json:string 29-35=json:string>json:special-char 35-36=json:string | 0-4=no-spell-check 4-10=string 10-12=no-spell-check 12-36=string 36-38=no-spell-check
+3: 4-14=json:keyname 16-17=json:decimal 19-27=json:float 29-30=json:decimal | 0-4=no-spell-check 4-13=string 13-33=no-spell-check
+4: 4-13=json:keyname 15-21=json:keyname 22-26=json:boolean 28-33=json:keyname 34-39=json:boolean 41-51=json:keyname 52-56=json:null-value | 0-4=no-spell-check 4-12=string 12-15=no-spell-check 15-20=string 20-28=no-spell-check 28-32=string 32-41=no-spell-check 41-50=string 50-58=no-spell-check
+5: | 0-2=no-spell-check

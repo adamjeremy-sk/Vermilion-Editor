@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <vector>
 
@@ -28,6 +29,7 @@ public:
 
 private:
     std::vector<DocumentId> order_;
+    std::uint64_t closed_ = 0; // DocumentList::closed() when order_ was last looked through
 };
 
 } // namespace vermilion

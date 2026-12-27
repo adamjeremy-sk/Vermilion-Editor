@@ -5,6 +5,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <glib.h>
 
 #include <memory>
@@ -147,6 +148,27 @@ TEST(InvalidText, TheResultIsNeverValidUtf8) {
         ASSERT_TRUE(got.has_value());
         EXPECT_FALSE(g_utf8_validate(got->data(), static_cast<gssize>(got->size()), nullptr));
     }
+}
+
+TEST(InvalidText, ATextIsPartsOfCharactersAndOfOtherBytes) {
+    const std::string text = std::string("a\u00e9\xff\xfe") + '\0' + "b\xc3";
+    std::string parts;
+    for (std::size_t at = 0; at < text.size();) {
+        const vermilion::TextPart part = vermilion::text_part_at(text, at);
+        ASSERT_EQ(part.begin, at);
+        ASSERT_GT(part.end, at);
+        parts += (part.valid ? "+" : "-") + std::to_string(part.end - part.begin);
+        at = part.end;
+    }
+    EXPECT_EQ(parts, "+3-3+1-1");
+}
+
+TEST(InvalidText, BytesAreShownAsEscapesEightyInALine) {
+    EXPECT_EQ(vermilion::escapes_of(std::string("\xff\x00\x0a", 3)), "\\FF\\00\\0A");
+    const std::string many = vermilion::escapes_of(std::string(161, '\xc0'));
+    EXPECT_EQ(std::count(many.begin(), many.end(), '\n'), 2);
+    EXPECT_EQ(many.find('\n'), 240u);
+    EXPECT_EQ(many.size(), 161u * 3 + 2);
 }
 
 } // namespace

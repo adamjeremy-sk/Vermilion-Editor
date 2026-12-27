@@ -24,14 +24,14 @@
 
 #include "core/file_hash.h"
 #include "core/text_scan.h"
-#include "ui/file_probe.h"
+#include "flow/file_probe.h"
 
 namespace {
 
 namespace fs = std::filesystem;
+using vermilion::FileProbe;
 using vermilion::ScanResult;
 using vermilion::TextScanner;
-using vermilion::ui::FileProbe;
 
 // Runs the main loop until `done` is true, for at most ten seconds.
 bool pump_until(const std::function<bool()>& done) {

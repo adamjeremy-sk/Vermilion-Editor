@@ -6,7 +6,7 @@
 
 #include <gtk/gtk.h>
 
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 
 namespace vermilion::ui {
 

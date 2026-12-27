@@ -12,12 +12,12 @@
 #include "core/quick_compare.h"
 #include "core/text_merge.h"
 #include "core/translate.h"
+#include "flow/file_inspector.h"
+#include "flow/file_watcher.h"
+#include "flow/glib_timer.h"
+#include "gtkx/async_guard.h"
+#include "gtkx/signal.h"
 #include "ui/editor_page.h"
-#include "ui/file_inspector.h"
-#include "ui/file_watcher.h"
-#include "ui/glib_timer.h"
-#include "ui/gtkx/async_guard.h"
-#include "ui/gtkx/signal.h"
 
 namespace vermilion::ui {
 
@@ -29,7 +29,7 @@ class CompareWatch {
 public:
     CompareWatch(std::function<void(const std::string&)> changed) : changed_(std::move(changed)) {}
 
-    void follow_text(GtkSourceBuffer* buffer, std::string_view name) {
+    void follow_text(GtkTextBuffer* buffer, std::string_view name) {
         texts_.push_back(gtkx::connect<void(GtkTextBuffer*)>(
             buffer, "changed",
             [this, note = changed_note(name)](GtkTextBuffer*) { changed_(note); }));

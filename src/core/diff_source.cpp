@@ -10,7 +10,9 @@
 #include <memory>
 #include <utility>
 
+#include "core/line_weight.h"
 #include "core/text_codec.h"
+#include "core/text_lines.h"
 #include "core/text_scan.h"
 
 namespace vermilion {
@@ -28,29 +30,6 @@ std::size_t line_count(std::string_view text) {
         ++count;
     }
     return count;
-}
-
-// The most code points on one line of an LF UTF-8 text: a code point is a byte that is not a
-// continuation byte.
-std::uint64_t longest_line(std::string_view text) {
-    std::uint64_t best = 0;
-    std::uint64_t current = 0;
-    for (const char c : text) {
-        if (c == '\n') {
-            if (current > best) {
-                best = current;
-            }
-            current = 0;
-            continue;
-        }
-        if ((static_cast<unsigned char>(c) & 0xC0) != 0x80) {
-            ++current;
-        }
-    }
-    if (current > best) {
-        best = current;
-    }
-    return best;
 }
 
 // Decode `bytes` in `encoding` to UTF-8, giving false when it fails. UTF-8 is copied once it is
@@ -129,7 +108,12 @@ DiffSide side_from_file(std::string_view bytes, std::uint64_t long_line_limit) {
         return side;
     }
 
-    keep_text(side, lf_endings(without_mark(decoded, scan.format)));
+    std::string lf = lf_endings(without_mark(decoded, scan.format));
+    if (heaviest_line(lf).shown > long_line_limit) {
+        side.problem = SideProblem::HeavyLine;
+        return side;
+    }
+    keep_text(side, std::move(lf));
     return side;
 }
 
@@ -148,6 +132,10 @@ DiffSide side_from_text(std::string_view utf8, const TextFormat& format, bool mi
     side.longest_line = longest_line(lf);
     if (side.longest_line > long_line_limit) {
         side.problem = SideProblem::LongLine;
+        return side;
+    }
+    if (heaviest_line(lf).shown > long_line_limit) {
+        side.problem = SideProblem::HeavyLine;
         return side;
     }
 

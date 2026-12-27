@@ -13,7 +13,7 @@
 #include <vector>
 
 #include "core/text_words.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 
 namespace vermilion::ui {
 

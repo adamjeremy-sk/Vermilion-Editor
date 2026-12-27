@@ -8,8 +8,8 @@
 
 #include <set>
 
-#include "ui/gtkx/signal.h"
-#include "ui/gtkx/string.h"
+#include "gtkx/signal.h"
+#include "gtkx/string.h"
 
 namespace vermilion::ui {
 

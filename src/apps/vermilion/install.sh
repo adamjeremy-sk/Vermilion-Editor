@@ -69,7 +69,6 @@ ours() {
 package_for() {
   case $1 in
     libgtk-4.so.1) printf 'libgtk-4-1' ;;
-    libgtksourceview-5.so.0) printf 'libgtksourceview-5-0' ;;
     libgraphene-1.0.so.0) printf 'libgraphene-1.0-0' ;;
     libenchant-2.so.2) printf 'libenchant-2-2' ;;
     libpcre2-8.so.0) printf 'libpcre2-8-0' ;;

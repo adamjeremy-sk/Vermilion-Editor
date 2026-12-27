@@ -13,7 +13,6 @@
 
 #include "core/diff_job.h"
 #include "core/editor_program.h"
-#include "core/recovery_blank.h"
 #include "core/recovery_store.h"
 #include "ui/close_dialog.h"
 #include "ui/main_window.h"
@@ -29,7 +28,7 @@ void MainWindow::offer_recovery() {
                       const std::vector<std::string>& buttons, std::function<void(int)> on_answer) {
         ask(window_, message, detail, buttons, std::move(on_answer));
     };
-    host.close_blank = [this] { close_blank_document(); };
+    host.close_blank = [this] { session_.close_blank(); };
     host.add_document = [this](RecoveryPrompt::Document document) {
         return add_recovered_document(std::move(document));
     };
@@ -43,25 +42,10 @@ void MainWindow::offer_recovery() {
     host.compare = [this](RecoveryPrompt::Comparison comparison) {
         compare_recovered(std::move(comparison));
     };
-    host.ended = [this] { on_recovery_ended(); };
+    host.ended = [this] { session_.recovery_ended(); };
     prompt_ = std::make_unique<RecoveryPrompt>(
         RecoveryStore(default_recovery_root(), program().group), std::move(host));
     prompt_->start();
-}
-
-// The blank document of the start is closed once, before the first recovered document is added,
-// and only while it is still untouched.
-void MainWindow::close_blank_document() {
-    if (!blank_id_) {
-        return;
-    }
-    DocumentId id = *blank_id_;
-    blank_id_.reset();
-    const DocumentRecord* record = list_.find(id); // borrowed
-    EditorPage* page = tabs_.editor(id);           // borrowed
-    if (record != nullptr && page != nullptr && is_untouched_blank(*record, page->char_count())) {
-        tabs_.close(id);
-    }
 }
 
 RecoveryPrompt::Added MainWindow::add_recovered_document(RecoveryPrompt::Document document) {

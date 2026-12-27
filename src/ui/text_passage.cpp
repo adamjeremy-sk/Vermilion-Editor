@@ -8,8 +8,8 @@
 
 #include <string>
 
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/string.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/string.h"
 
 namespace vermilion::ui {
 
@@ -20,6 +20,8 @@ TextPassage::TextPassage(GtkTextBuffer* buffer)
     if (gtk_text_buffer_get_selection_bounds(buffer, &start, &end) == FALSE) {
         return;
     }
+    part_ = gtk_text_iter_starts_line(&end) != FALSE ? ComparedPart::FullLines
+                                                     : ComparedPart::PartOfLine;
     // Left gravity at the start and right gravity at the end: what is typed there is inside.
     start_ = gtk_text_buffer_create_mark(buffer, nullptr, &start, TRUE);
     end_ = gtk_text_buffer_create_mark(buffer, nullptr, &end, FALSE);

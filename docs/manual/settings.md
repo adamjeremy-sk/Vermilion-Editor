@@ -56,6 +56,8 @@ The window reads the settings file again whenever it opens.
   the Compare window never shades either, whatever this setting specifies.
 - **Suggest words while typing**, off by default, opens the list of words that could complete the one you are typing
   after its second letter; Ctrl+Space opens the list in either case, see [Edit commands](edit-commands.md).
+- **Personal language files**, off by default, reads the language files in a folder of your own, in addition to those
+  within the program; see "Language files of your own" below.
 - **Typewriter mode**, off by default, holds the cursor's line in the middle of the window while the text moves past
   it, whether you type, press the arrow keys or jump with Find; the empty space below the last line lets that one
   reach the middle too, whereas the first lines of a text remain at the top. The mouse wheel and the scroll bar work
@@ -75,7 +77,8 @@ The window reads the settings file again whenever it opens.
 - **Long line limit** is the maximum number of characters that an individual line may contain before Vermilion asks
   "Open Anyway" or "Cancel" ahead of opening its file (see [Opening and saving files](open-and-save.md)): any number
   from 10,000 to 5,000,000, with 350,000 as the default. The Compare window applies the identical limit and refuses to
-  compare a side with a longer line.
+  compare a side with a longer line. A shorter line of many pieces, such as thousands of tabs, counts as the ordinary
+  line that would take as long.
 - **Large file limit** is the size, in megabytes, above which Vermilion asks "Open Anyway" or "Cancel" before it opens
   a file (see [Opening and saving files](open-and-save.md)): any number from 10 to 10,000, with 100 as the default. A
   smaller file with so many lines that it would need more than five times that amount of memory asks as well.
@@ -100,6 +103,7 @@ the file it points to is written.
 | `[editor]` | `auto_indent` | `true`, `false` | `true` |
 | `[editor]` | `highlight_matching_brackets` | `true`, `false` | `false` |
 | `[editor]` | `suggest_words` | `true`, `false` | `false` |
+| `[editor]` | `personal_language_files` | `true`, `false` | `false` |
 | `[editor]` | `typewriter_mode` | `true`, `false` | `false` |
 | `[editor]` | `typewriter_click` | `true`, `false` | `false` |
 | `[editor]` | `check_spelling` | `true`, `false` | `false` |
@@ -120,6 +124,24 @@ next time you apply a modification, with the previous file preserved as `setting
 cannot be opened at all, such as one without read permission, a folder or a pipe, is ignored too but never replaced.
 If the file cannot be written, the status bar reports "Could not save the settings" and the application continues
 with the new values until it closes.
+
+## Language files of your own
+Vermilion contains the descriptions of all its languages, and reads no other file to colour a text. With **Personal
+language files** on, it also reads the files whose names end in `.lang` in `~/.config/vermilion/languages/` (or under
+`$XDG_CONFIG_HOME`), a folder that you create yourself. While the box is off, Vermilion does not even look for that
+folder.
+
+- The files have the format of GtkSourceView's language definitions, version 2.0. Vermilion does not look into the
+  folders of GtkSourceView, so copy any file that you made for it into this folder.
+- A language of yours precedes every other wherever its file names match. One with the same `id` as a built-in
+  language replaces it, except inside other built-in languages that contain it.
+- Vermilion reads the folder when it starts and again each time you press OK, or Apply after a change of a setting, so
+  a modified file needs no restart.
+- A file with a mistake is not used, and the status bar states its name and the reason. The same applies to a file
+  over 500 KB, and to everything beyond 100 files.
+- A language file can keep the computer busy with patterns that never come to an end. Vermilion abandons any pattern
+  that takes too long, and switches off the colours of a language that is too slow in line after line. Nevertheless,
+  use only files whose origin you trust.
 
 ## What Vermilion remembers
 The tabs of the last quit are not a setting: Vermilion records them in `~/.local/state/vermilion/state.ini` (or under

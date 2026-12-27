@@ -23,6 +23,7 @@ DocumentId DocumentList::add_untitled() {
     record.title = fill(tr("Untitled {number}"), {{"number", std::to_string(number)}});
     record.untitled_number = number;
     records_.push_back(record);
+    place_from(records_.size() - 1);
     active_ = record.id;
     return record.id;
 }
@@ -41,6 +42,7 @@ DocumentId DocumentList::add_file(const std::string& path, const std::string& ti
     record.format = format;
     record.mixed_line_endings = mixed_line_endings;
     records_.push_back(record);
+    place_from(records_.size() - 1);
     active_ = record.id;
     return record.id;
 }
@@ -51,6 +53,9 @@ bool DocumentList::close(DocumentId id) {
         return false;
     }
     records_.erase(records_.begin() + static_cast<std::ptrdiff_t>(*index));
+    places_.erase(id);
+    place_from(*index);
+    ++closed_;
     if (active_ == id) {
         if (records_.empty()) {
             active_.reset();
@@ -143,6 +148,7 @@ bool DocumentList::move(DocumentId id, std::size_t index) {
     records_.erase(records_.begin() + static_cast<std::ptrdiff_t>(*from));
     std::size_t to = std::min(index, records_.size());
     records_.insert(records_.begin() + static_cast<std::ptrdiff_t>(to), std::move(record));
+    place_from(std::min(*from, to));
     return true;
 }
 
@@ -164,12 +170,14 @@ const DocumentRecord* DocumentList::find_by_path(const std::string& path) const 
 }
 
 std::optional<std::size_t> DocumentList::index_of(DocumentId id) const {
-    for (std::size_t i = 0; i < records_.size(); ++i) {
-        if (records_[i].id == id) {
-            return i;
-        }
+    const auto place = places_.find(id);
+    return place == places_.end() ? std::nullopt : std::optional<std::size_t>(place->second);
+}
+
+void DocumentList::place_from(std::size_t from) {
+    for (std::size_t i = from; i < records_.size(); ++i) {
+        places_[records_[i].id] = i;
     }
-    return std::nullopt;
 }
 
 std::size_t DocumentList::modified_count() const {

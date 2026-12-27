@@ -4,14 +4,14 @@
 
 #pragma once
 
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <functional>
 #include <memory>
 #include <string>
 
 #include "core/search_options.h"
-#include "ui/debounce_timer.h"
+#include "flow/debounce_timer.h"
 #include "ui/search_session.h"
 
 namespace vermilion::ui {
@@ -42,11 +42,11 @@ public:
     // same buffer again changes nothing. Another buffer: the old session is destroyed first (its
     // highlighting goes with it), a new one starts with the applied options, and a message shown
     // by show_message() or by a wrapped search is dropped.
-    void set_buffer(GtkSourceBuffer* buffer);
+    void set_buffer(GtkTextBuffer* buffer);
     bool has_buffer() const { return session_ != nullptr; }
 
     // The buffer that is searched (borrowed), or nullptr when there is none.
-    GtkSourceBuffer* buffer() const { return buffer_; }
+    GtkTextBuffer* buffer() const { return buffer_; }
 
     // Called on the main loop at the start of set_buffer() when the buffer really changes (also
     // to or from none), before the old session is destroyed, so that something that works on the
@@ -137,7 +137,7 @@ private:
     std::unique_ptr<DebounceTimer> timer_;
     std::unique_ptr<SearchSession> session_;
     // Borrowed; the session keeps the buffer alive. Null exactly when there is no session.
-    GtkSourceBuffer* buffer_ = nullptr;
+    GtkTextBuffer* buffer_ = nullptr;
     SearchOptions typed_;
     SearchOptions applied_;
     bool pending_ = false;

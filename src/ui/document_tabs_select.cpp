@@ -7,8 +7,8 @@
 
 #include <algorithm>
 
+#include "gtkx/soon.h"
 #include "ui/document_tabs_page.h"
-#include "ui/gtkx/soon.h"
 #include "ui/kept_by_gtk.h"
 
 namespace vermilion::ui {
@@ -19,18 +19,15 @@ void DocumentTabs::close(DocumentId id) {
     if (it == pages_.end()) {
         return;
     }
-    if (observer_ != nullptr) {
-        observer_->document_closing(id);
-    }
+    events_.closing(id);
+    access_.forget_view(id);
     int index = gtk_notebook_page_num(notebook(), (*it)->editor.widget());
     std::optional<DocumentId> restore;
     if (close_press_ && close_press_->closing == id) {
         restore = close_press_->active_before;
     }
     close_press_.reset();
-    reloads_.erase(id);
-    reopens_.erase(id);
-    const auto text = gtkx::ObjectPtr<GtkSourceBuffer>::ref((*it)->editor.buffer());
+    const auto text = gtkx::ObjectPtr<GtkTextBuffer>::ref((*it)->editor.buffer());
     // The page's load, connections and label go first, then the notebook page itself.
     pages_.erase(it);
     list_.close(id);
@@ -41,7 +38,7 @@ void DocumentTabs::close(DocumentId id) {
     if (index >= 0) {
         // GTK picks a new current page on removal; DocumentList's neighbour rule decides instead.
         changing_ = true;
-        gtk_notebook_remove_page(notebook(), index);
+        remove_page(notebook(), index);
         changing_ = false;
     }
     select_active();

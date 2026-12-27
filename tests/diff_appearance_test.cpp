@@ -3,12 +3,12 @@
 // Tests of the diff window's own look on a real display (the tests skip without one): the
 // settings and the desktop's answer, given to the style, the font style and the launcher.
 
+#include "ui/code_view.h"
 #include "ui/diff_appearance.h"
 
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <cstdint>
 #include <filesystem>
@@ -67,15 +67,16 @@ SideSource text_side(const std::string& text, bool left) {
 
 // The paint colours of the dark or the light scheme, as the panes show them.
 std::string scheme_colours(bool dark) {
-    return colours_of(vermilion::ui::diff_shade_colours(vermilion::ui::editor_scheme(dark), dark));
+    return colours_of(
+        vermilion::ui::diff_shade_colours(vermilion::ui::editor_scheme(dark).get(), dark));
 }
 
 std::string pane_colours(DiffPane& pane) {
     return colours_of(vermilion::ui::diff_text_view_paint(pane.view())->colours);
 }
 
-unsigned pane_tab_width(DiffPane& pane) {
-    return gtk_source_view_get_tab_width(GTK_SOURCE_VIEW(pane.view()));
+int pane_tab_width(DiffPane& pane) {
+    return vermilion::ui::CodeView::of(pane.view()).tab_width();
 }
 
 class DiffAppearanceTest : public ::testing::Test {
@@ -89,7 +90,6 @@ protected:
         }
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }
@@ -173,7 +173,7 @@ TEST_F(DiffAppearanceTest, TheSettingsAreGivenAtOnce) {
     EXPECT_EQ(launcher_->long_line_limit(), std::uint64_t{20000});
     open_window();
     for (DiffPane* pane : {&left(), &right()}) {
-        EXPECT_EQ(pane_tab_width(*pane), 8u);
+        EXPECT_EQ(pane_tab_width(*pane), 8);
         EXPECT_EQ(pane_colours(*pane), scheme_colours(true));
     }
     appearance_.reset();
@@ -187,7 +187,7 @@ TEST_F(DiffAppearanceTest, AnOpenWindowTakesTheLookAtOnce) {
     values.tab_width = 8;
     appearance_ = std::make_unique<DiffAppearance>(nullptr, nullptr, *launcher_, values, false);
     for (DiffPane* pane : {&left(), &right()}) {
-        EXPECT_EQ(pane_tab_width(*pane), 8u);
+        EXPECT_EQ(pane_tab_width(*pane), 8);
         EXPECT_EQ(pane_colours(*pane), scheme_colours(true));
     }
     EXPECT_EQ(launcher_->long_line_limit(),
@@ -301,7 +301,7 @@ TEST_F(DiffAppearanceTest, EachPartGoesWhereItBelongs) {
     look.font = "Monospace 11";
     appearance_->apply_look(look);
     EXPECT_EQ(font->font(), std::string("Monospace 11"));
-    EXPECT_EQ(pane_tab_width(right()), 8u);
+    EXPECT_EQ(pane_tab_width(right()), 8);
     EXPECT_EQ(pane_colours(right()), scheme_colours(true));
     appearance_->apply_long_line_limit(777);
     EXPECT_EQ(launcher_->long_line_limit(), std::uint64_t{777});

@@ -120,10 +120,10 @@ void on_previous_tab(GSimpleAction*, GVariant*, gpointer data) {
     self(data)->previous_tab();
 }
 // The menu item toggles the boolean state (GSimpleAction's default for an action without an
-// activate handler); the new state is applied here and then stored in the action.
-void on_word_wrap(GSimpleAction* action, GVariant* value, gpointer data) {
+// activate handler). The state follows the document (MainWindow::update_state()), which may ask
+// before it wraps.
+void on_word_wrap(GSimpleAction*, GVariant* value, gpointer data) {
     self(data)->set_word_wrap(g_variant_get_boolean(value) != FALSE);
-    g_simple_action_set_state(action, value);
 }
 // As Word Wrap: the state follows the active document (MainWindow::update_spelling_state()).
 void on_check_spelling(GSimpleAction* action, GVariant* value, gpointer data) {

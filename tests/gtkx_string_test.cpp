@@ -8,7 +8,7 @@
 
 #include <string>
 
-#include "ui/gtkx/string.h"
+#include "gtkx/string.h"
 
 TEST(GtkxString, FromUtf8NullIsEmpty) {
     EXPECT_EQ(vermilion::gtkx::from_utf8(nullptr), std::string());

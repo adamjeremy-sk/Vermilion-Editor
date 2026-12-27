@@ -12,9 +12,12 @@
 namespace vermilion {
 
 void TabHistory::follow(const DocumentList& list) {
-    order_.erase(std::remove_if(order_.begin(), order_.end(),
-                                [&list](DocumentId id) { return list.find(id) == nullptr; }),
-                 order_.end());
+    if (closed_ != list.closed()) {
+        closed_ = list.closed();
+        order_.erase(std::remove_if(order_.begin(), order_.end(),
+                                    [&list](DocumentId id) { return list.find(id) == nullptr; }),
+                     order_.end());
+    }
     const std::optional<DocumentId> active = list.active();
     if (!active || (!order_.empty() && order_.front() == *active)) {
         return;

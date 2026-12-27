@@ -23,4 +23,25 @@ std::string_view lines_of(std::string_view text, const std::vector<std::size_t>&
     return text.substr(starts[begin], starts[end] - starts[begin]);
 }
 
+std::uint64_t longest_line(std::string_view text) {
+    std::uint64_t best = 0;
+    std::uint64_t current = 0;
+    for (const char c : text) {
+        if (c == '\n') {
+            if (current > best) {
+                best = current;
+            }
+            current = 0;
+            continue;
+        }
+        if ((static_cast<unsigned char>(c) & 0xC0) != 0x80) {
+            ++current;
+        }
+    }
+    if (current > best) {
+        best = current;
+    }
+    return best;
+}
+
 } // namespace vermilion

@@ -11,9 +11,9 @@
 #include <vector>
 
 #include "core/text_words.h"
-#include "ui/glib_timer.h"
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/signal.h"
+#include "flow/glib_timer.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/signal.h"
 
 namespace vermilion::ui {
 

@@ -236,4 +236,23 @@ TEST(RecoveryFile, EncodeKeepsALongestTitleAndRefusesOneMoreByte) {
     EXPECT_FALSE(vermilion::encode_header(header).has_value());
 }
 
+// The mark of the format, and one that the text itself begins with.
+TEST(RecoveryFile, OnlyTheMarkOfTheFormatIsTakenOffTheText) {
+    const std::string mark = "\xef\xbb\xbf";
+    RecoveryHeader header;
+    header.title = "Untitled 1";
+    header.format.bom = true;
+    EXPECT_EQ(vermilion::recovery_text(header, mark + "abc"), "abc"); // before 0.9.1
+    header.mark_apart = true;
+    EXPECT_EQ(vermilion::recovery_text(header, mark + "abc"), mark + "abc");
+    const std::string text = vermilion::encode_header(header).value_or("");
+    EXPECT_NE(text.find("\nmark: apart\n"), std::string::npos);
+    const auto parsed = vermilion::parse_header(text, text.size());
+    ASSERT_TRUE(parsed.is_ok());
+    EXPECT_TRUE(parsed.value().header.mark_apart);
+    header.format.bom = false;
+    EXPECT_EQ(vermilion::recovery_text(header, mark + "abc"), mark + "abc");
+    EXPECT_EQ(vermilion::encode_header(header).value_or("").find("mark:"), std::string::npos);
+}
+
 } // namespace

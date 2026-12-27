@@ -14,6 +14,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "core/result.h"
@@ -361,6 +362,32 @@ TEST_F(SettingsFileTest, ALinkStaysAndItsFileIsWritten) {
 TEST(SettingsFileMessages, UnusableMessageNamesThePath) {
     EXPECT_EQ(vermilion::settings_unusable_message("/x/settings.ini"),
               std::string("Could not read /x/settings.ini; using the default settings."));
+}
+
+// Two programs that write the same file at the same time, each its own keys: none is lost.
+TEST_F(SettingsFileTest, TwoWritersAtOnceLoseNothing) {
+    constexpr int kKeys = 40;
+    const auto write = [this](const char* group) {
+        for (int i = 0; i < kKeys; ++i) {
+            SettingsFile file(path_);
+            file.load();
+            file.set_int(group, ("key" + std::to_string(i)).c_str(), i);
+            const auto saved = file.save();
+            EXPECT_TRUE(saved) << saved.error().message;
+        }
+    };
+    std::thread other(write, "one");
+    write("two");
+    other.join();
+    SettingsFile both(path_);
+    both.load();
+    int lost = 0;
+    for (const char* group : {"one", "two"}) {
+        for (int i = 0; i < kKeys; ++i) {
+            lost += both.get_int(group, ("key" + std::to_string(i)).c_str(), -1) == i ? 0 : 1;
+        }
+    }
+    EXPECT_EQ(lost, 0);
 }
 
 } // namespace

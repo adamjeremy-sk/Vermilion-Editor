@@ -1,0 +1,11 @@
+1: 0-24=rust:comment | 0-24=comment 24-25=no-spell-check
+2: 0-20=rust:attribute | 0-21=no-spell-check
+3: 0-3=rust:keyword 4-22=rust:scope | 0-31=no-spell-check
+4: 0-46=rust:comment | 0-46=comment 46-47=no-spell-check
+5: 0-23=rust:attribute | 0-24=no-spell-check
+6: 0-3=rust:keyword 4-10=rust:keyword 17-19=rust:lifetime 35-38=rust:type 47-49=rust:lifetime 50-53=rust:type | 0-74=no-spell-check
+7: 0-4=rust:keyword 5-7=rust:lifetime 15-17=rust:lifetime 19-21=rust:type | 0-25=no-spell-check
+8: 4-7=rust:keyword 8-10=rust:keyword 20-24=rust:self 27-30=rust:keyword 31-34=rust:keyword 39-47=rust:number 49-53=rust:keyword 56-61=rust:keyword 65-73=rust:macro 74-83=rust:string 88-91=rust:char | 0-74=no-spell-check 74-83=string 83-96=no-spell-check
+9: | 0-2=no-spell-check
+10: 0-5=rust:keyword 12-15=rust:type 18-37=rust:string | 0-18=no-spell-check 18-37=string 37-39=no-spell-check
+11: 0-6=rust:keyword 16-18=rust:type 22-24=rust:string 24-30=rust:string>def:special-char 30-31=rust:string | 0-22=no-spell-check 22-31=string 31-33=no-spell-check

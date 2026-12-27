@@ -4,12 +4,13 @@
 
 #include "ui/status_bar.h"
 
+#include <algorithm>
 #include <utility>
 
 #include "core/count_text.h"
 #include "core/shown_name.h"
 #include "core/translate.h"
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 #include "ui/menus.h"
 
 namespace vermilion::ui {
@@ -120,27 +121,52 @@ void StatusBar::show_message(const std::string& text, bool lasting) {
     const std::string message = short_words(text);
     if (message.empty()) {
         message_goes_.stop();
-        set_text(message_, std::exchange(lasting_, std::string()));
+        bring_back();
         return;
     }
-    set_text(message_, message);
     if (lasting) {
         message_goes_.stop();
-        lasting_ = message;
-    } else {
-        message_goes_.start(message_ms_,
-                            [this] { set_text(message_, std::exchange(lasting_, std::string())); });
+        if (lasting_shown_) { // it was read, and this one is news
+            lasting_.clear();
+        }
+        if (std::find(lasting_.begin(), lasting_.end(), message) == lasting_.end()) {
+            lasting_.push_back(message);
+        }
+        lasting_shown_ = false;
+        show_lasting();
+        return;
     }
+    if (lasting_shown_) {
+        lasting_.clear();
+        lasting_shown_ = false;
+    }
+    set_text(message_, message);
+    message_goes_.start(lasting_.empty() ? message_ms_ : over_lasting_ms_,
+                        [this] { bring_back(); });
+}
+
+void StatusBar::show_lasting() {
+    std::string all;
+    for (const std::string& one : lasting_) {
+        all += (all.empty() ? "" : " ") + one;
+    }
+    set_text(message_, all);
+}
+
+// Once: the next message ends them.
+void StatusBar::bring_back() {
+    show_lasting();
+    lasting_shown_ = true;
 }
 
 void StatusBar::end_message(const std::string& text) {
-    const std::string message = short_words(text);
-    if (lasting_ != message) {
+    const auto one = std::find(lasting_.begin(), lasting_.end(), short_words(text));
+    if (one == lasting_.end()) {
         return;
     }
-    lasting_.clear();
-    if (gtk_label_get_text(GTK_LABEL(message_)) == message) {
-        set_text(message_, std::string());
+    lasting_.erase(one);
+    if (!message_goes_.pending()) { // no other message is over them
+        show_lasting();
     }
 }
 

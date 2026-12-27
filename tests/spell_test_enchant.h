@@ -20,7 +20,8 @@ namespace spell_test {
 // finds it. So the test's file names hunspell first for every language the system's files name and
 // for any other ("*"), as on a machine without aspell (CI), and ASPELL_CONF gives aspell the test's
 // folder as its home: nothing a test adds reaches the home folder of the person who runs it.
-inline void use_test_enchant(const std::string& folder) {
+inline void fill_test_enchant(const std::string& folder) {
+    std::filesystem::remove_all(folder);
     std::filesystem::create_directories(folder);
     const std::string providers = ":hunspell,nuspell,aspell\n";
     std::string ordering = "*" + providers;
@@ -36,6 +37,12 @@ inline void use_test_enchant(const std::string& folder) {
         }
     }
     std::ofstream(folder + "/enchant.ordering") << ordering;
+}
+
+// fill_test_enchant(), and the environment names the folder: for tests without GTK alone, whose
+// threads read the environment (a display test sets it once, before GTK: test_environment.h).
+inline void use_test_enchant(const std::string& folder) {
+    fill_test_enchant(folder);
     g_setenv("ENCHANT_CONFIG_DIR", folder.c_str(), TRUE);
     g_setenv("ASPELL_CONF", ("home-dir " + folder).c_str(), TRUE);
 }

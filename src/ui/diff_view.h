@@ -16,9 +16,9 @@
 #include "core/diff_choice.h"
 #include "core/diff_job.h"
 #include "core/editor_look.h"
+#include "gtkx/object_ptr.h"
 #include "ui/diff_pane.h"
 #include "ui/diff_scroll.h"
-#include "ui/gtkx/object_ptr.h"
 
 namespace vermilion::ui {
 

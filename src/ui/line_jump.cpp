@@ -13,7 +13,7 @@
 #include "core/goto_column.h"
 #include "core/goto_line.h"
 #include "core/translate.h"
-#include "ui/gtkx/string.h"
+#include "gtkx/string.h"
 
 namespace vermilion::ui {
 

@@ -8,18 +8,19 @@
 #include <initializer_list>
 #include <utility>
 
+#include "ui/code_view.h"
+#include "ui/cursor_arrival.h"
 #include "ui/diff_colours.h"
 #include "ui/editor_scheme.h"
 #include "ui/font_css.h"
 #include "ui/kept_by_gtk.h"
-#include "ui/search_marks.h"
-#include "ui/source_language.h"
+#include "ui/languages.h"
+#include "ui/text_colours.h"
 
 namespace vermilion::ui {
 
 namespace {
 // The pane's own mark in a buffer and how far down the pane a row goes.
-constexpr char kRowMark[] = "vermilion-diff-row";
 constexpr double kRowAlign = 0.25;
 // So many marks are tagged in one idle call.
 constexpr std::size_t kMarkBatch = 2000;
@@ -37,13 +38,10 @@ DiffPane::DiffPane(PaneSide side)
     gtk_text_view_set_cursor_visible(text, FALSE);
     gtk_text_view_set_monospace(text, TRUE);
     gtk_text_view_set_wrap_mode(text, GTK_WRAP_NONE);
-    gtk_source_view_set_show_line_numbers(GTK_SOURCE_VIEW(view_), FALSE);
-    gtk_source_view_set_highlight_current_line(GTK_SOURCE_VIEW(view_), FALSE);
     gtk_widget_add_css_class(view_, kEditorFontClass);
-    gutter_ = std::make_unique<DiffGutter>(GTK_SOURCE_VIEW(view_));
+    gutter_ = std::make_unique<DiffGutter>(view_);
     empty_ = make_buffer();
-    gtk_text_view_set_buffer(text, GTK_TEXT_BUFFER(empty_.get()));
-    remember_view_of(GTK_TEXT_BUFFER(empty_.get()), text);
+    gtk_text_view_set_buffer(text, empty_.get());
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scrolled_.get()), GTK_POLICY_AUTOMATIC,
                                    GTK_POLICY_AUTOMATIC);
     gtk_widget_set_hexpand(scrolled_.get(), TRUE);
@@ -77,17 +75,17 @@ DiffPane::~DiffPane() {
     gutter_.reset();
     diff_text_view_set_paint(view_, nullptr); // the view may live on in a parent
     if (shown_) {
-        release_text(GTK_TEXT_BUFFER(shown_.get()));
+        release_text(shown_.get());
     }
 }
 
 void DiffPane::apply_look(const EditorLook& look) {
-    scheme_ = gtkx::ObjectPtr<GtkSourceStyleScheme>::ref(editor_scheme(look.dark));
-    if (scheme_) {
-        for (GtkSourceBuffer* buffer : {empty_.get(), shown_.get(), next_.get()}) {
-            if (buffer != nullptr) {
-                gtk_source_buffer_set_style_scheme(buffer, scheme_.get());
-            }
+    scheme_ = editor_scheme(look.dark);
+    CodeView::of(view_).set_scheme(scheme_);
+    gutter_->set_look(*scheme_);
+    for (GtkTextBuffer* buffer : {empty_.get(), shown_.get(), next_.get()}) {
+        if (buffer != nullptr) {
+            TextColours::of(buffer).set_scheme(scheme_);
         }
     }
     paint_.colours = diff_shade_colours(scheme_.get(), look.dark);
@@ -105,13 +103,13 @@ void DiffPane::apply_look(const EditorLook& look) {
             set_marker_colours(*tags, marker_text_, row);
         }
     }
-    gtk_source_view_set_tab_width(GTK_SOURCE_VIEW(view_), static_cast<guint>(look.tab_width));
+    CodeView::of(view_).set_tab_width(look.tab_width);
     diff_text_view_set_paint(view_, &paint_);
     gutter_->measure();
 }
 
 void DiffPane::set_syntax_file(const std::string& file) {
-    language_ = gtkx::ObjectPtr<GtkSourceLanguage>::ref(guess_source_language(file));
+    language_ = language_of_file(file);
 }
 
 void DiffPane::show(std::string text, const DiffLayout& layout, std::function<void()> done,
@@ -123,10 +121,10 @@ void DiffPane::show(std::string text, const DiffLayout& layout, std::function<vo
         show_empty();
     }
     next_ = make_buffer();
-    next_tags_ = add_fold_tags(GTK_TEXT_BUFFER(next_.get()), marker_text_,
+    next_tags_ = add_fold_tags(next_.get(), marker_text_,
                                paint_.colours[static_cast<std::size_t>(RowShade::Marker)]);
-    next_word_ = gtk_text_buffer_create_tag(GTK_TEXT_BUFFER(next_.get()), nullptr,
-                                            "background-rgba", &word_, nullptr); // borrowed
+    next_word_ = gtk_text_buffer_create_tag(next_.get(), nullptr, "background-rgba", &word_,
+                                            nullptr); // borrowed
     folds_ = layout.folds;
     folds_tagged_ = 0;
     marks_ = std::move(marks);
@@ -181,13 +179,7 @@ void DiffPane::scroll_now() {
         static_cast<int>(scroll_row_ < static_cast<std::size_t>(lines) ? scroll_row_ : lines - 1);
     GtkTextIter at;
     gtk_text_buffer_get_iter_at_line(buffer, &at, row);
-    GtkTextMark* mark = gtk_text_buffer_get_mark(buffer, kRowMark);
-    if (mark == nullptr) {
-        mark = gtk_text_buffer_create_mark(buffer, kRowMark, &at, TRUE);
-    } else {
-        gtk_text_buffer_move_mark(buffer, mark, &at);
-    }
-    gtk_text_view_scroll_to_mark(GTK_TEXT_VIEW(view_), mark, 0.0, TRUE, 0.0, kRowAlign);
+    bring_into_view(GTK_TEXT_VIEW(view_), at, {0.0, true, kRowAlign});
 }
 
 void DiffPane::stop_scroll() {
@@ -202,7 +194,7 @@ gboolean DiffPane::on_fill(gpointer data) {
 }
 
 bool DiffPane::fill_slice() {
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(next_.get());
+    GtkTextBuffer* buffer = next_.get();
     if (offset_ < text_.size()) {
         const std::size_t end = next_slice_end(text_, offset_, kDiffFillSlice);
         GtkTextIter at;
@@ -232,7 +224,7 @@ bool DiffPane::fill_slice() {
 }
 
 void DiffPane::tag_marks(std::size_t end) {
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(next_.get());
+    GtkTextBuffer* buffer = next_.get();
     for (; marks_tagged_ < end; ++marks_tagged_) {
         const RowMark& mark = marks_[marks_tagged_];
         GtkTextIter from;
@@ -268,16 +260,16 @@ void DiffPane::attach() {
         show_empty();
         behind_ = false;
     }
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(next_.get());
+    GtkTextBuffer* buffer = next_.get();
     GtkTextIter at;
     gtk_text_buffer_get_start_iter(buffer, &at);
     gtk_text_buffer_place_cursor(buffer, &at); // the insert mark has right gravity
     set_buffer(buffer);
     // The language only now: the text and its folds went in without it (design item 17).
-    gtk_source_buffer_set_language(next_.get(), language_.get());
+    TextColours::of(next_.get()).set_language(language_);
     std::swap(shown_, next_);
     if (next_) {
-        release_text(GTK_TEXT_BUFFER(next_.get()));
+        release_text(next_.get());
         next_.reset();
     }
     shown_tags_ = next_tags_;
@@ -324,15 +316,14 @@ void DiffPane::set_buffer(GtkTextBuffer* buffer) {
     const int indent = gtk_text_view_get_indent(text);
     gtk_text_view_set_indent(text, indent + 1);
     gtk_text_view_set_indent(text, indent);
-    remember_view_of(buffer, text);
     gtk_text_view_set_buffer(text, buffer);
 }
 
 void DiffPane::show_empty() {
     stop_scroll();
-    set_buffer(GTK_TEXT_BUFFER(empty_.get()));
+    set_buffer(empty_.get());
     if (shown_) {
-        release_text(GTK_TEXT_BUFFER(shown_.get()));
+        release_text(shown_.get());
     }
     shown_.reset();
     shown_tags_ = FoldTags{};
@@ -349,13 +340,10 @@ void DiffPane::show_empty() {
     diff_text_view_set_paint(view_, &paint_);
 }
 
-gtkx::ObjectPtr<GtkSourceBuffer> DiffPane::make_buffer() const {
-    auto buffer = gtkx::ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
-    gtk_text_buffer_set_enable_undo(GTK_TEXT_BUFFER(buffer.get()), FALSE);
-    gtk_source_buffer_set_highlight_matching_brackets(buffer.get(), FALSE);
-    if (scheme_) {
-        gtk_source_buffer_set_style_scheme(buffer.get(), scheme_.get());
-    }
+gtkx::ObjectPtr<GtkTextBuffer> DiffPane::make_buffer() const {
+    auto buffer = gtkx::ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
+    gtk_text_buffer_set_enable_undo(buffer.get(), FALSE);
+    TextColours::of(buffer.get()).set_scheme(scheme_);
     return buffer;
 }
 

@@ -16,6 +16,7 @@
 #include <string_view>
 #include <utility>
 
+#include "core/text_codec.h"
 #include "core/translate.h"
 
 namespace vermilion {
@@ -155,6 +156,10 @@ std::optional<std::string> apply_plain(std::string_view key, std::string_view va
             return tr("mixed is not yes");
         }
         header.mixed_line_endings = true;
+        return std::nullopt;
+    }
+    if (key == "mark") {
+        header.mark_apart = value == "apart";
         return std::nullopt;
     }
     std::optional<std::uint64_t> number = number_value(key, value);
@@ -307,6 +312,9 @@ std::optional<std::string> encode_header(const RecoveryHeader& header) {
     if (header.mixed_line_endings) {
         text += "mixed: yes\n";
     }
+    if (header.format.bom && header.mark_apart) {
+        text += "mark: apart\n";
+    }
     text += "length: " + std::to_string(header.length) + "\n";
     text += "\n";
     return text;
@@ -362,6 +370,14 @@ Result<RecoveryParse> parse_header(std::string_view prefix, std::uint64_t file_s
     }
     parsed.body_offset = position;
     return Result<RecoveryParse>::ok(std::move(parsed));
+}
+
+std::string recovery_text(const RecoveryHeader& header, std::string body) {
+    if (header.format.bom && !header.mark_apart &&
+        body.compare(0, kUtf8Mark.size(), kUtf8Mark) == 0) {
+        body.erase(0, kUtf8Mark.size());
+    }
+    return body;
 }
 
 } // namespace vermilion

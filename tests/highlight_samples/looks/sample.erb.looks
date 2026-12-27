@@ -1,0 +1,3 @@
+1: 13-16=erb:erb-block>erb:preprocessor 16-17=erb:erb-block 17-22=erb:erb-block>ruby:variable 22-30=erb:erb-block 30-32=erb:erb-block>erb:preprocessor | 13-32=no-spell-check
+2: 0-2=erb:erb-block>erb:preprocessor 2-3=erb:erb-block 3-5=erb:erb-block>ruby:keyword 5-6=erb:erb-block 6-10=erb:erb-block>ruby:boolean 10-11=erb:erb-block 11-25=erb:erb-block>def:comment 25-26=erb:erb-block | 0-11=no-spell-check 11-25=comment 25-26=no-spell-check
+3: 0-2=erb:erb-block 2-18=erb:erb-block>def:comment 18-19=erb:erb-block | 0-2=no-spell-check 2-18=comment 18-19=no-spell-check

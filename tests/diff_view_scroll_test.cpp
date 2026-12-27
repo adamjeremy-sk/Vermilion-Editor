@@ -8,7 +8,6 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <cstddef>
 #include <filesystem>
@@ -52,7 +51,6 @@ protected:
         }
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }

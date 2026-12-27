@@ -51,7 +51,7 @@ fresh() {
   printf 'KEY\n\nEND\n' >"$root/usr/share/vermilion/ppa-signing-key.asc"
   printf 'db_get() { RET=$(cat "%s/etc/answer"); }\n' "$root" >"$root/usr/share/debconf/confmodule"
   printf 'db_input() { echo asked; }\ndb_go() { :; }\n' >>"$root/usr/share/debconf/confmodule"
-  printf 'db_fget() { RET=$(cat "%s/etc/flag" 2>/dev/null || echo false); }\ndb_fset() { echo "$3" >"%s/etc/flag"; }\n' \
+  printf 'db_fget() { RET=$(cat "%s/etc/flag.$2" 2>/dev/null || echo false); }\ndb_fset() { echo "$3" >"%s/etc/flag.$2"; }\n' \
     "$root" "$root" >>"$root/usr/share/debconf/confmodule"
 }
 
@@ -167,15 +167,10 @@ for file in "$ours" "$pin"; do
   { printf '# A note of mine.\n\n'; cat "$file"; } | sed 's/$/\r/' >"$file.edited"
   mv "$file.edited" "$file"
 done
+edited=$(cat "$ours")
+edited_pin=$(cat "$pin")
 upgrade
-holds 'an upgrade after a line above and Windows line endings' "$mark
-$entry
-
-# A note of mine." "$mark
-$pins
-
-# A note of mine."
-sed -i 's/$/\r/' "$ours" "$pin"
+holds 'an upgrade after a line above and Windows line endings' "$edited" "$edited_pin"
 purge
 holds 'a purge after them' '# A note of mine.' '# A note of mine.'
 
@@ -186,6 +181,20 @@ install true
 holds "the user's own source of the PPA" none "$mark
 $pins"
 expect 'and no question is asked' "$(sh "$root/config" configure)" ''
+sed -i 's/^Pin-Priority: 500$/Pin-Priority: -1/' "$pin"
+upgrade
+holds "an upgrade leaves the pin beside the user's own source" none "$mark
+$(printf '%s\n' "$pins" | sed 's/500/-1/')"
+rm -f "$pin"
+upgrade
+holds 'and a deleted one deleted' none none
+fresh noble
+install false
+printf 'deb https://ppa.launchpadcontent.net/adamjeremy-sk/vermilion/ubuntu noble main\n' \
+  >"$sources/mine.list"
+upgrade
+holds "the user's own source, added after No" none "$mark
+$pins"
 
 fresh noble
 printf 'deb https://ppa.launchpadcontent.net/adamjeremy-sk/vermilion-testing/ubuntu noble main\n' \
@@ -236,6 +245,27 @@ done
 fresh noble
 install true
 
+# Changed by hand in any other way (the SYSTEM-1 of the round of 0.9.3).
+sed -i 's/^Components: main$/&\nArchitectures: amd64/' "$ours"
+sed -i 's/^Pin-Priority: 500$/Pin-Priority: -1/' "$pin"
+upgrade
+upgrade
+holds 'an upgrade leaves a field and a priority' "$mark
+$(printf '%s\n' "$entry" | sed 's/^Components: main$/&\nArchitectures: amd64/')" "$mark
+$(printf '%s\n' "$pins" | sed 's/500/-1/')"
+rm -f "$pin"
+upgrade
+upgrade
+holds 'an upgrade does not bring a deleted pin back' "$mark
+$(printf '%s\n' "$entry" | sed 's/^Components: main$/&\nArchitectures: amd64/')" none
+rm -f "$root"/etc/flag.pinned
+upgrade
+expect 'also not one that a version before 0.9.3 wrote' "$(text "$pin")" none
+reconfigure true
+holds 'Yes to the question starts afresh' "$mark
+$entry" "$mark
+$pins"
+
 # Deleted by hand.
 rm -f "$ours"
 upgrade
@@ -246,6 +276,14 @@ $entry" "$mark
 $pins"
 
 # An upgrade of the system turns every PPA off, and its own name for this one is the old release's.
+fresh noble
+install true
+mv "$ours" "${ours%noble.sources}jammy.sources"
+sed -i 's/^Types: deb$/Enabled: no\n&/' "${ours%noble.sources}jammy.sources"
+rm -f "$pin" "$root"/etc/flag.pinned
+upgrade
+holds 'an upgrade after one of the system, the pin deleted before 0.9.3' "$mark
+$entry" none
 fresh noble
 install true
 mv "$ours" "${ours%noble.sources}jammy.sources"

@@ -91,10 +91,15 @@ public:
     // replaced) and a new file holds only the remembered changes. If it is Unreadable, nothing is
     // written and the error says so. An error is also returned when the folder cannot be created or
     // the file cannot be written; the remembered changes are kept so that save() can be tried
-    // again.
+    // again. When another program writes the file between the reading and the rename, it is read
+    // again (rewrite_file_as_seen), so neither one's keys are lost.
     Status save();
 
 private:
+    // One reading and writing for save(); false when the file was written by another program in the
+    // meantime. The `last` one writes in any case.
+    Result<bool> try_save(bool last);
+
     // Remembers the text written after the "=" for save(): replaces an earlier change of the same
     // group and key, otherwise appends one. It does not touch the in-memory key file.
     void remember(const char* group, const char* key, const char* text);

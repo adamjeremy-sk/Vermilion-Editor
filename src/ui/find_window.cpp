@@ -11,7 +11,7 @@
 #include <utility>
 
 #include "core/translate.h"
-#include "ui/gtkx/string.h"
+#include "gtkx/string.h"
 #include "ui/kept_by_gtk.h"
 #include "ui/view_place.h"
 

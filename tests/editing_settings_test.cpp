@@ -208,6 +208,17 @@ TEST_F(EditingSettingsFile, TheWordCountAndTheSuggestionsAreKept) {
     EXPECT_TRUE(read_back() == settings);
 }
 
+// Off, so that a folder with files of strangers is not even looked for.
+TEST_F(EditingSettingsFile, PersonalLanguageFilesAreOffUntilTheyAreSwitchedOn) {
+    EditorSettings settings = default_settings();
+    EXPECT_FALSE(settings.personal_languages);
+    settings.personal_languages = true;
+    EXPECT_TRUE(settings != default_settings());
+    store(settings);
+    EXPECT_TRUE(contains(text(), "[editor]\npersonal_language_files=true"));
+    EXPECT_TRUE(read_back() == settings);
+}
+
 TEST_F(EditingSettingsFile, BracketShadingOnWritesOnlyItself) {
     EditorSettings settings = default_settings();
     settings.highlight_matching_brackets = true;

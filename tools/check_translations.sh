@@ -24,7 +24,7 @@ tools/update_translations.sh --check || fail=1
 # The calls that put a text on the screen, with a word of three letters or more in the same line.
 calls='(new_with_mnemonic|new_with_label|gtk_label_new|set_label|set_title|set_tooltip_text'
 calls="$calls|placeholder_text|label_set_text|g_menu_append|settings_label)"
-unmarked=$(grep -rnE "$calls\([^\"]*\"[^\"]*[A-Za-z]{3,}" src/ui src/core src/apps/vermilion \
+unmarked=$(grep -rnE "$calls\([^\"]*\"[^\"]*[A-Za-z]{3,}" src/ui src/flow src/core src/apps/vermilion \
   --include='*.cpp' --include='*.h' | grep -vE '\btr(_in|_count|_later)?\(')
 if [ -n "$unmarked" ]; then
   printf 'NOT-TRANSLATABLE (put the text in tr(), core/translate.h):\n%s\n' "$unmarked"

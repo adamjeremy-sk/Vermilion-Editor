@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Adds the editor pages, finds them and keeps their labels; DocumentTabs' load and save events
-// are in document_tabs_events.cpp, selecting and closing in document_tabs_select.cpp.
+// Adds the editor pages, finds them and keeps their labels; what their loads, saves and
+// edits mean is in flow/document_events.h, selecting and closing in document_tabs_select.cpp.
 
 #include "ui/document_tabs.h"
 
@@ -11,10 +11,9 @@
 #include "core/log.h"
 #include "core/recovery_store.h"
 #include "core/shown_name.h"
-#include "core/text_codec.h"
 #include "core/translate.h"
+#include "gtkx/string.h"
 #include "ui/document_tabs_page.h"
-#include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
 
@@ -22,6 +21,11 @@ namespace vermilion::ui {
 // until its own connections and pages are gone (members are destroyed in reverse order).
 DocumentTabs::DocumentTabs(DocumentList& list, Callbacks callbacks)
     : list_(list), callbacks_(std::move(callbacks)),
+      events_(list, access_,
+              DocumentEvents::Callbacks{callbacks_.changed, callbacks_.message,
+                                        callbacks_.load_failed, callbacks_.saved,
+                                        callbacks_.settled, callbacks_.opened,
+                                        callbacks_.read_back_late, callbacks_.may_reopen}),
       box_(gtkx::ObjectPtr<GtkWidget>::adopt_floating(gtk_box_new(GTK_ORIENTATION_VERTICAL, 0))),
       notebook_(gtkx::ObjectPtr<GtkWidget>::adopt_floating(gtk_notebook_new())) {
     gtk_notebook_set_scrollable(notebook(), TRUE);
@@ -61,7 +65,7 @@ void DocumentTabs::add_untitled() {
 // before its page is made.
 std::optional<DocumentId> DocumentTabs::add_file(const std::string& path, const std::string& title,
                                                  const ScanResult& scan,
-                                                 std::optional<std::size_t> behind) {
+                                                 std::optional<std::size_t> behind, bool quiet) {
     const DocumentRecord* open = list_.find_by_path(path);
     if (open != nullptr) {
         select(open->id);
@@ -80,7 +84,7 @@ std::optional<DocumentId> DocumentTabs::add_file(const std::string& path, const 
         list_.set_active(*active);
     }
     Page& page = create_page(id, behind);
-    page.first_load = true;
+    events_.expect_first_load(id, quiet);
     page.editor.load(path, scan.format.encoding, scan);
     callbacks_.changed();
     return id;
@@ -102,10 +106,6 @@ DocumentId DocumentTabs::add_recovered(Recovered recovered) {
     }
     Page& page = create_page(id);
     gint64 started = g_get_monotonic_time();
-    // The copies of versions before 0.9.1 have the byte-order mark in their text.
-    if (recovered.format.bom && recovered.text.compare(0, kUtf8Mark.size(), kUtf8Mark) == 0) {
-        recovered.text.erase(0, kUtf8Mark.size());
-    }
     page.editor.restore_text(recovered.text);
     gint64 elapsed_ms = (g_get_monotonic_time() - started) / 1000;
     logging::debug("recovery: " + std::to_string(page.editor.char_count()) +
@@ -116,9 +116,7 @@ DocumentId DocumentTabs::add_recovered(Recovered recovered) {
             page.editor.expect_file_time(*recovered.path, *recovered.file_mtime_us);
         }
         page.editor.expect_file_place(recovered.place);
-        if (observer_ != nullptr) {
-            observer_->document_place(id, recovered.place);
-        }
+        events_.placed(id, recovered.place);
     }
     callbacks_.changed();
     return id;
@@ -199,29 +197,23 @@ DocumentTabs::Page& DocumentTabs::create_page(DocumentId id, std::optional<std::
         id,
         EditorPage::Callbacks{
             [this, id] { request_close(id); }, [this](int step) { select_relative(step, false); },
-            [this, id](bool modified) { on_modified(id, modified); },
+            [this, id](bool modified) { events_.on_modified(id, modified); },
             [this, id] { notify_if_active(id); },
-            [this, id](int percent) { on_load_progress(id, percent); },
-            [this, id](DocumentLoader::Outcome outcome, const std::string& error) {
-                on_loaded(id, outcome, error);
+            [this, id](int percent) { events_.on_load_progress(id, percent); },
+            [this, id](DocumentLoader::Outcome outcome) {
+                events_.on_loaded(id, outcome != DocumentLoader::Outcome::LoadedWithInvalidBytes);
             },
-            [this, id] { on_save_begun(id); },
+            [this, id] { events_.on_save_begun(id); },
             [this, id](DocumentSaver::Outcome outcome, const std::string& error) {
-                on_saved(id, outcome, error);
+                events_.on_saved(id, outcome, error);
             },
-            [this, id] { on_edited(id); }, [this, id] { on_read_back_late(id); },
+            [this, id] { events_.on_edited(id); }, [this, id] { events_.on_read_back_late(id); },
             [this, id] {
                 if (callbacks_.undone_after_merge) {
                     callbacks_.undone_after_merge(id);
                 }
             },
-            [this, id](std::function<void()> go_on) {
-                if (observer_ != nullptr) {
-                    observer_->document_at_risk(id, std::move(go_on));
-                } else {
-                    go_on();
-                }
-            }});
+            [this, id](std::function<void()> go_on) { events_.at_risk(id, std::move(go_on)); }});
     Page& added = *page;
     added.editor.apply_look(look_);
     attach_spelling(added);

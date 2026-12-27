@@ -25,8 +25,9 @@ inline constexpr std::size_t kIndentLookBytes = 256 * 1024;
 // number wins; nothing when they are the same, as in a text without an indented line.
 std::optional<IndentStyle> indent_style_of(std::string_view text);
 
-// What the Tab key types in a document: always a tab in a makefile (`language` is GtkSourceView's
-// id), which has no other way to begin a recipe's line; else what the document is indented with
+// What the Tab key types in a document: always a tab in a makefile (`language` is the id of
+// the document's language), which has no other way to begin a recipe's line; else what the document
+// is indented with
 // (`found`); else what Settings say (`chosen`).
 IndentStyle indent_style_for(const std::string& language, std::optional<IndentStyle> found,
                              IndentStyle chosen);

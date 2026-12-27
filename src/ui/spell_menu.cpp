@@ -10,7 +10,7 @@
 
 #include "core/editor_program.h"
 #include "core/translate.h"
-#include "ui/gtkx/string.h"
+#include "gtkx/string.h"
 
 namespace vermilion::ui {
 

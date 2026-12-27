@@ -13,7 +13,7 @@
 #include <vector>
 
 #include "core/open_timing.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 
 namespace vermilion::ui {
 

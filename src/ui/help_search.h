@@ -14,7 +14,7 @@
 
 #include "core/manual_results.h"
 #include "core/search_options.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 
 namespace vermilion::ui {
 

@@ -3,12 +3,14 @@
 // Tests of the copy of a document that is printed. They need a display for the text buffers' tags.
 
 #include <gtest/gtest.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <string>
 
 #include "print_test_util.h"
+#include "ui/editor_scheme.h"
 #include "ui/print_text.h"
+#include "ui/text_colours.h"
 
 namespace {
 
@@ -104,9 +106,7 @@ TEST_F(PrintTextTest, TheLanguageGivesColoursInBytes) {
 TEST_F(PrintTextTest, ADarkDocumentPrintsLikeALightOne) {
     const auto buffer = document("int a = 1; // one\n", "c");
     PrintText light(buffer.get());
-    GtkSourceStyleSchemeManager* schemes = gtk_source_style_scheme_manager_get_default();
-    gtk_source_buffer_set_style_scheme(
-        buffer.get(), gtk_source_style_scheme_manager_get_scheme(schemes, "Adwaita-dark"));
+    vermilion::ui::TextColours::of(buffer.get()).set_scheme(vermilion::ui::editor_scheme(true));
     PrintText dark(buffer.get());
     const std::string expected = colours(light, 0);
     EXPECT_FALSE(expected.empty());

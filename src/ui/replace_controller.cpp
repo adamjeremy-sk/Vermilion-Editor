@@ -4,7 +4,7 @@
 
 #include "ui/replace_controller.h"
 
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <memory>
 #include <optional>

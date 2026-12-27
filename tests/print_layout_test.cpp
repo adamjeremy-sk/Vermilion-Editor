@@ -3,7 +3,7 @@
 // Tests of the pages of a document: where they begin and what is drawn on them.
 
 #include <gtest/gtest.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <memory>
 #include <string>

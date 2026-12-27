@@ -9,7 +9,6 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <cstddef>
 #include <filesystem>
@@ -58,7 +57,6 @@ protected:
         }
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }
@@ -277,6 +275,50 @@ TEST_F(DiffPaneFoldTest, OpeningAFoldShowsItsRowsAndHidesItsMarker) {
     pane.open_fold(3); // no such fold: nothing
     pane.open_fold(2);
     EXPECT_TRUE(folded_as(pane, report, {false, true, true}));
+}
+
+// The lines that Show All brings into view are coloured like those that a click opens: the view
+// asks what is hidden now, not what a tag could hide.
+TEST_F(DiffPaneFoldTest, ShowAllGivesTheLinesTheirColours) {
+    std::string left;
+    for (int i = 0; i < 40; ++i) {
+        left += "int a" + std::to_string(i) + ";\n";
+    }
+    const DiffReport report = report_of(left, left + "int last;\n");
+    ASSERT_EQ(report.layout.folds.size(), 1U);
+    DiffPane pane(PaneSide::Left);
+    pane.apply_look(vermilion::EditorLook{});
+    pane.set_syntax_file("a.c");
+    Shown shown(pane.widget());
+    fill(pane, report);
+    const auto coloured = [&pane](int line) {
+        GtkTextIter at;
+        gtk_text_buffer_get_iter_at_line(buffer_of(pane), &at, line);
+        GSList* tags = gtk_text_iter_get_tags(&at);
+        bool found = false;
+        for (GSList* item = tags; item != nullptr; item = item->next) {
+            gboolean set = FALSE;
+            gboolean invisible = FALSE;
+            g_object_get(item->data, "foreground-set", &set, "invisible", &invisible, nullptr);
+            found = found || (set != FALSE && invisible == FALSE);
+        }
+        g_slist_free(tags);
+        return found;
+    };
+    const auto rest = [] {
+        const gint64 end = g_get_monotonic_time() + 300 * 1000;
+        while (g_get_monotonic_time() < end) {
+            g_main_context_iteration(nullptr, FALSE);
+            g_usleep(500);
+        }
+    };
+    rest();
+    const int inside = static_cast<int>(report.layout.folds[0].begin) + 3;
+    EXPECT_TRUE(coloured(static_cast<int>(report.layout.folds[0].end) + 1));
+    EXPECT_FALSE(coloured(inside)); // nobody sees it
+    pane.show_all_folds(true);
+    rest();
+    EXPECT_TRUE(coloured(inside));
 }
 
 TEST_F(DiffPaneFoldTest, ShowAllOpensEveryFoldAndFoldingAgainClosesThemAll) {

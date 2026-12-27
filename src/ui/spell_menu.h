@@ -12,8 +12,8 @@
 #include <vector>
 
 #include "core/translate.h"
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/signal.h"
 #include "ui/spell_adapter.h"
 #include "ui/spell_checker.h"
 

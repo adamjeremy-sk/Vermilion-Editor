@@ -1,0 +1,15 @@
+%YAML 1.2
+---
+# a comment
+name: some text
+list:
+  - one
+  - "two \t"
+  - 'three'
+anchor: &here {a: 1, b: 2.5, c: true}
+again: *here
+block: |
+  first line
+  second line
+when: 2026-12-26
+...

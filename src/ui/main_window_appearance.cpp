@@ -4,7 +4,7 @@
 
 #include "core/editor_look.h"
 #include "core/editor_settings.h"
-#include "ui/glib_timer.h"
+#include "flow/glib_timer.h"
 #include "ui/main_window.h"
 #include "ui/style.h"
 
@@ -17,6 +17,7 @@ void MainWindow::start_appearance(Style* style, FontStyle* font_style) {
         [this](std::uint64_t limit) {
             long_line_limit_ = limit;
             opener_.set_long_line_limit(limit);
+            formats_.set_long_line_limit(limit);
             if (external_) {
                 external_->set_long_line_limit(limit);
             }

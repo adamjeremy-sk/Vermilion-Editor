@@ -7,6 +7,7 @@
 #include <glib.h>
 
 #include <algorithm>
+#include <iterator>
 #include <utility>
 #include <vector>
 
@@ -119,10 +120,10 @@ PreviousDefaults record_before_make_default(const PreviousDefaults& earlier,
     for (std::string_view type : kDefaultTypes) {
         std::string ids;
         if (first_choice(now, type) == own_id) {
-            ids = without_own(recorded_ids(earlier, type), own_id);
-            if (ids.empty()) {
-                ids = without_own(joined_ids(now, type), own_id);
-            }
+            const bool known =
+                std::any_of(earlier.begin(), earlier.end(),
+                            [type](const PreviousDefault& entry) { return entry.type == type; });
+            ids = known ? recorded_ids(earlier, type) : joined_ids(now, type);
         } else {
             ids = joined_ids(now, type);
         }
@@ -140,9 +141,10 @@ std::vector<RevertStep> plan_revert(const PreviousDefaults& record, const Defaul
             continue;
         }
         const std::string before = recorded_ids(record, type);
-        const std::vector<std::string> programs = split_ids(without_own(before, own_id));
+        const std::vector<std::string> programs = split_ids(before);
         RevertStep step{std::string(type), RevertStep::Action::Remove, std::string()};
-        if (std::any_of(programs.begin(), programs.end(), installed)) {
+        if (std::any_of(programs.begin(), programs.end(),
+                        [&](const std::string& id) { return id == own_id || installed(id); })) {
             step.action = RevertStep::Action::PutBack;
             step.desktop_ids = before;
         }
@@ -165,6 +167,104 @@ std::optional<std::string> apply_revert(const std::string& mimeapps_text,
             return std::nullopt;
         }
         text = without_association(*text, step.type, own_id);
+        if (!text.has_value()) {
+            return std::nullopt;
+        }
+    }
+    return text;
+}
+
+std::string format_previous_associations(const std::vector<PreviousAssociation>& record) {
+    std::string text;
+    for (const PreviousAssociation& entry : record) {
+        text += (text.empty() ? "" : "\n") + std::string(entry.removed ? "removed " : "added ") +
+                entry.type + " " + entry.desktop_ids;
+    }
+    return text;
+}
+
+std::vector<PreviousAssociation> parse_previous_associations(const std::string& text) {
+    std::vector<PreviousAssociation> record;
+    for (std::size_t start = 0; start < text.size();) {
+        const std::size_t end = std::min(text.find('\n', start), text.size());
+        const std::string line = text.substr(start, end - start);
+        start = end + 1;
+        const std::size_t first = line.find(' ');
+        const std::size_t second = first == std::string::npos ? first : line.find(' ', first + 1);
+        const std::string kind = line.substr(0, first);
+        if (second == std::string::npos || (kind != "added" && kind != "removed")) {
+            continue;
+        }
+        record.push_back(PreviousAssociation{line.substr(first + 1, second - first - 1),
+                                             kind == "removed", line.substr(second + 1)});
+    }
+    return record;
+}
+
+namespace {
+
+bool holds(const std::vector<std::string>& ids, const std::string& id) {
+    return std::find(ids.begin(), ids.end(), id) != ids.end();
+}
+
+} // namespace
+
+std::vector<PreviousAssociation>
+associations_before_make_default(const std::string& mimeapps_text, const std::string& own_id,
+                                 const PreviousDefaults& earlier,
+                                 const std::vector<PreviousAssociation>& known) {
+    std::vector<PreviousAssociation> record;
+    for (std::string_view type : kDefaultTypes) {
+        const std::vector<std::string> added = listed(mimeapps_text, kAddedAssociationsGroup, type);
+        const std::vector<std::string> removed =
+            listed(mimeapps_text, kRemovedAssociationsGroup, type);
+        const bool run_before =
+            std::any_of(earlier.begin(), earlier.end(),
+                        [type](const PreviousDefault& entry) { return entry.type == type; });
+        if (run_before && holds(added, own_id) && !holds(removed, own_id)) {
+            std::copy_if(known.begin(), known.end(), std::back_inserter(record),
+                         [type](const PreviousAssociation& entry) { return entry.type == type; });
+            continue;
+        }
+        if (holds(added, own_id) && !run_before) {
+            record.push_back(PreviousAssociation{std::string(type), false, join_ids(added)});
+        }
+        if (holds(removed, own_id)) {
+            record.push_back(PreviousAssociation{std::string(type), true, join_ids(removed)});
+        }
+    }
+    return record;
+}
+
+std::optional<std::string> restore_associations(const std::string& mimeapps_text,
+                                                const std::vector<PreviousAssociation>& record,
+                                                const PreviousDefaults& defaults,
+                                                const std::string& own_id) {
+    std::optional<std::string> text = mimeapps_text;
+    for (const PreviousDefault& entry : defaults) {
+        // What the run had added, wherever the default has gone to since.
+        std::vector<std::string> added = listed(*text, kAddedAssociationsGroup, entry.type);
+        if (holds(added, own_id)) {
+            text = with_list(*text, kAddedAssociationsGroup, entry.type,
+                             split_ids(without_own(join_ids(added), own_id)));
+        }
+        if (!text.has_value()) {
+            return std::nullopt;
+        }
+    }
+    for (const PreviousAssociation& entry : record) {
+        if (!entry.removed && holds(listed(*text, kRemovedAssociationsGroup, entry.type), own_id)) {
+            continue;
+        }
+        const char* group = entry.removed ? kRemovedAssociationsGroup : kAddedAssociationsGroup;
+        std::vector<std::string> now =
+            split_ids(without_own(join_ids(listed(*text, group, entry.type)), own_id));
+        if (join_ids(now) == without_own(entry.desktop_ids, own_id)) {
+            now = split_ids(entry.desktop_ids);
+        } else {
+            now.push_back(own_id);
+        }
+        text = with_list(*text, group, entry.type, now);
         if (!text.has_value()) {
             return std::nullopt;
         }

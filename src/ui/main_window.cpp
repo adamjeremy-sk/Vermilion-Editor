@@ -4,6 +4,9 @@
 // the commands of its menus and keys are in main_window_commands.cpp.
 
 #include "ui/main_window.h"
+#include "ui/clipboard_reader.h"
+#include "ui/close_dialog.h"
+#include "ui/languages.h"
 
 #include <functional>
 #include <memory>
@@ -15,11 +18,12 @@
 #include "core/editor_program.h"
 #include "core/editor_settings.h"
 #include "core/encrypted_messages.h"
+#include "core/last_tabs.h"
 #include "core/recovery_store.h"
 #include "core/shown_name.h"
+#include "flow/glib_timer.h"
+#include "gtkx/object_ptr.h"
 #include "ui/editor_page.h"
-#include "ui/glib_timer.h"
-#include "ui/gtkx/object_ptr.h"
 #include "ui/menus.h"
 #include "ui/recent_forget.h"
 #include "ui/start_size.h"
@@ -73,24 +77,28 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                        ManualLibrary& manual, DiffLauncher& diff, GMenu* recent_section)
     : window_(GTK_WINDOW(gtk_application_window_new(app))), manual_(manual), diff_(diff),
       search_(std::make_unique<GlibTimer>()), replace_(search_, std::make_unique<GlibTimer>()),
-      tabs_(list_, DocumentTabs::Callbacks{
-                       [this] { refresh(); }, [this](DocumentId id) { close_document(id); },
-                       [this](const std::string& message) { status_.show_message(message); },
-                       [this](const std::string& message, const std::string& detail) {
-                           show_error(message, detail);
-                       },
-                       [this](DocumentId id, DocumentSaver::Outcome outcome,
-                              const std::string& error) { saves_.on_saved(id, outcome, error); },
-                       [this](DocumentId id) {
-                           if (external_) {
-                               external_->settled(id);
-                           }
-                       },
-                       [this](DocumentId id) { file_opened(id); },
-                       [this](DocumentId id) { saves_.on_read_back_late(id); },
-                       [this](DocumentId id) { external_->check(id); }}),
-      opener_(window_,
-              FileOpener::Callbacks{
+      tabs_(list_,
+            DocumentTabs::Callbacks{
+                [this] { refresh(); }, [this](DocumentId id) { close_document(id); },
+                [this](const std::string& message) { status_.show_message(message); },
+                [this](const std::string& message, const std::string& detail) {
+                    show_error(message, detail);
+                },
+                [this](DocumentId id, DocumentSaver::Outcome outcome, const std::string& error) {
+                    saves_.on_saved(id, outcome, error);
+                },
+                [this](DocumentId id) {
+                    if (external_) {
+                        external_->settled(id);
+                    }
+                },
+                [this](DocumentId id) { file_opened(id); },
+                [this](DocumentId id) { saves_.on_read_back_late(id); },
+                [this](DocumentId id) { external_->check(id); },
+                [this](DocumentId id, const ScanResult& scan, std::function<void(bool)> go_on) {
+                    formats_.may_reopen(id, scan, std::move(go_on));
+                }}),
+      opener_(FileOpener::Callbacks{
                   [this](const std::string& message) { status_.show_message(message); },
                   [this](const std::string& message, const std::string& detail) {
                       show_error(message, detail);
@@ -105,7 +113,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                   },
                   [this](const std::string& path, const std::string& title, const ScanResult& scan,
                          bool remember) { open_checked_file(path, title, scan, remember); },
-                  [this] { on_open_queue_idle(); },
+                  [this] { session_.on_opener_idle(); },
                   [this](const std::string& path, const std::string& title,
                          const EncryptedPlace& place) {
                       // Nothing about it may stay outside its project, so a file dialog's entry in
@@ -115,8 +123,36 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                       status_.show_message(problem.message + ".");
                       show_error(problem.message, problem.detail);
                   },
-                  [this](const std::string& path) { return list_.find_by_path(path) != nullptr; }}),
-      saves_(window_, list_, tabs_,
+                  [this](const std::string& path) { return list_.find_by_path(path) != nullptr; }},
+              [this](const std::string& message, const std::string& detail,
+                     const std::vector<std::string>& buttons, std::function<void(int)> on_answer) {
+                  ask(window_, message, detail, buttons, std::move(on_answer));
+              }),
+      session_(list_, opener_, default_state_path(),
+               WindowSession::Callbacks{
+                   [this] { offer_recovery(); },
+                   [this](const std::string& message) { status_.show_message(message); },
+                   [this](DocumentId id) -> std::optional<WindowSession::Page> {
+                       const EditorPage* page = tabs_.editor(id); // borrowed
+                       if (page == nullptr) {
+                           return std::nullopt;
+                       }
+                       return WindowSession::Page{page->loading(), page->char_count()};
+                   },
+                   [this](DocumentId id) { tabs_.close(id); },
+                   [this](DocumentId id) {
+                       tabs_.select(id);
+                       tab_history_.forget_others(); // Rearview Diff has no last tab yet
+                       update_quick_compare();
+                   },
+                   [this](DocumentId id) { tabs_.select(id); }}),
+      open_dialog_(window_, OpenDialog::Callbacks{
+                                [this](const std::string& path) { opener_.open_path(path); },
+                                [this](const std::string& message, const std::string& detail) {
+                                    show_error(message, detail);
+                                }}),
+      save_host_(window_, tabs_),
+      saves_(save_host_, list_,
              SaveController::Callbacks{
                  [this] { refresh(); },
                  [this](const std::string& message) { status_.show_message(message); },
@@ -183,12 +219,13 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
     external_ = std::make_unique<ExternalChangeController>(list_, *external_host_,
                                                            std::make_unique<GlibTimer>());
     start_appearance(style, font_style);
+    start_languages();
     start_spelling();
     start_words();
     search_.set_on_found_later([this](const FindResult& result) { show_found(result); });
     if (program().starts_with_blank_page) {
         tabs_.add_untitled();
-        blank_id_ = list_.active();
+        session_.set_blank(*list_.active());
     }
     menu_focus_ = std::make_unique<MenuFocus>(window_, [this]() -> GtkWidget* {
         EditorPage* page = tabs_.active_editor(); // borrowed
@@ -216,6 +253,10 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
 // first. Then recovery_ waits for its worker and deletes the copies of the open documents (a
 // clean end: every unsaved document was saved or given up).
 MainWindow::~MainWindow() {
+    if (recent_later_.pending()) {
+        recent_later_.stop();
+        write_recent();
+    }
     completion_.reset();
     counts_.reset();
     printing_.reset();
@@ -223,6 +264,8 @@ MainWindow::~MainWindow() {
     file_drop_.reset();
     clipboard_changed_.disconnect();
     tabs_.set_observer(nullptr);
+    listen_for_stopped_language({});
+    listen_for_silent_clipboard({});
     // The Settings window first: its functions reach the look and the file.
     settings_window_.reset();
     // The look next: its controller waits for a timer and its host reaches the parts below.
@@ -236,6 +279,15 @@ MainWindow::~MainWindow() {
 
 void MainWindow::present() {
     gtk_window_present(window_);
+}
+
+void MainWindow::start(bool plain) {
+    session_.start(plain, load_settings(settings_).start_choice);
+}
+
+void MainWindow::open_command_line(const std::vector<std::string>& paths,
+                                   const std::vector<std::string>& messages, bool remember) {
+    session_.open_command_line(paths, messages, remember);
 }
 
 // The file of every document is looked at first; then the documents that need a save (unsaved
@@ -253,11 +305,11 @@ bool MainWindow::on_close_request() {
         return false;
     }
     if (list_.empty()) {
-        remember_tabs(tabs_at_quit());
+        session_.remember_tabs(session_.tabs_at_quit());
         return false;
     }
-    saves_.ask_before_quit([this, quit = tabs_at_quit()] {
-        remember_tabs(quit);
+    saves_.ask_before_quit([this, quit = session_.tabs_at_quit()] {
+        session_.remember_tabs(quit);
         quit_confirmed_ = true;
         gtk_window_close(window_);
     });
@@ -270,7 +322,7 @@ void MainWindow::refresh() {
     update_state();
     if (external_) {
         external_->follow_active();
-        show_pending_messages();
+        session_.show_pending_messages();
     }
 }
 

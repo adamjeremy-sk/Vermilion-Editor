@@ -46,6 +46,8 @@ namespace vermilion {
 //   line-ending  line_ending_id of the ending the next save writes: "lf", "crlf" or "cr".
 //                Required.
 //   mixed        "yes" when the text has more than one kind of line ending. Written only then.
+//   mark         "apart" when the byte-order mark of the format is not in the body. Written only
+//                then; since 0.9.3. Copies of versions before 0.9.1 have it in the body.
 //   length       Size of the body in bytes. Required.
 // Times and length are decimal digits only. A key that is not listed is ignored when reading, so
 // a later version can add fields; a repeated key (known or not) is an error.
@@ -64,6 +66,7 @@ struct RecoveryHeader {
     std::optional<unsigned> mode;
     TextFormat format;
     bool mixed_line_endings = false;
+    bool mark_apart = false;
     std::uint64_t length = 0;
 };
 
@@ -90,5 +93,9 @@ std::optional<std::string> encode_header(const RecoveryHeader& header);
 // not 1 to 18 (length: 1 to 15) decimal digits, an unknown encoding or line-ending id, a mixed
 // that is not "yes", or a file size that is not body_offset + length.
 Result<RecoveryParse> parse_header(std::string_view prefix, std::uint64_t file_size);
+
+// The text of a copy with this header, without the byte-order mark of the format. Where the header
+// does not say that the mark is apart, one at the start is taken for it.
+std::string recovery_text(const RecoveryHeader& header, std::string body);
 
 } // namespace vermilion

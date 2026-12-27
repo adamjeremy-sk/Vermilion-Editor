@@ -13,38 +13,40 @@
 #include <vector>
 
 #include "core/document_list.h"
+#include "core/language_list.h"
 #include "core/log.h"
 #include "core/open_arguments.h"
 #include "core/recent_files.h"
-#include "core/reopen_plan.h"
 #include "core/settings_file.h"
 #include "core/spell_word_list.h"
 #include "core/tab_history.h"
 #include "core/text_scan.h"
+#include "flow/external_change_controller.h"
+#include "flow/file_opener.h"
+#include "flow/glib_timer.h"
+#include "flow/recovery_controller.h"
+#include "flow/recovery_prompt.h"
+#include "flow/save_controller.h"
+#include "flow/window_session.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/signal.h"
 #include "ui/appearance_controller.h"
 #include "ui/appearance_host.h"
 #include "ui/diff_launcher.h"
 #include "ui/document_tabs.h"
-#include "ui/external_change_controller.h"
 #include "ui/file_drop.h"
-#include "ui/file_opener.h"
 #include "ui/find_window.h"
 #include "ui/format_commands.h"
-#include "ui/glib_timer.h"
 #include "ui/goto_line_window.h"
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/signal.h"
 #include "ui/help_window.h"
 #include "ui/manual_library.h"
 #include "ui/menu_focus.h"
+#include "ui/open_dialog.h"
 #include "ui/open_report.h"
 #include "ui/print_controller.h"
 #include "ui/recent_menu.h"
-#include "ui/recovery_controller.h"
-#include "ui/recovery_prompt.h"
 #include "ui/replace_controller.h"
 #include "ui/replace_window.h"
-#include "ui/save_controller.h"
 #include "ui/search_controller.h"
 #include "ui/settings_window.h"
 #include "ui/spell_checker.h"
@@ -52,6 +54,7 @@
 #include "ui/status_bar.h"
 #include "ui/system_theme.h"
 #include "ui/tabs_external_host.h"
+#include "ui/tabs_save_host.h"
 #include "ui/text_counts.h"
 #include "ui/word_completion.h"
 
@@ -163,14 +166,14 @@ public:
     // question about the recovery copies an earlier run left; when it has ended, and only when
     // `plain` (a start without files) and Settings say "Reopen last tabs", the file
     // tabs of the last quit (state.ini) open as the command line's files do, and the active one of
-    // them is selected. The code is in main_window_start.cpp.
+    // them is selected. The order is WindowSession's.
     void start(bool plain);
 
     // Opens the files named on the command line and shows what was refused (the messages, joined
     // with "; ") on the status bar once the files are done. The files are opened one after the
     // other; the first that opens replaces the blank document of the start while it is still
     // untouched. With `remember` they go on the recent list as they open (the tabs reopened at a
-    // start pass false). The code is in main_window_command_line.cpp.
+    // start pass false).
     void open_command_line(const std::vector<std::string>& paths,
                            const std::vector<std::string>& messages, bool remember = true);
 
@@ -193,40 +196,9 @@ private:
     void set_enabled(const char* action, bool enabled);
     void show_error(const std::string& message, const std::string& detail);
     // Starts the start-up question about the recovery copies (main_window_recovery.cpp); its
-    // Host::ended calls on_recovery_ended().
+    // Host::ended calls WindowSession::recovery_ended().
     void offer_recovery();
-    // The walk of the recovery question has ended: the tabs of the last quit open, when start()
-    // asked for them (main_window_start.cpp).
-    void on_recovery_ended();
-    // Opens the files of the tabs kept in state.ini and names the skipped ones on the status bar
-    // (main_window_start.cpp).
-    void reopen_last_tabs();
-    // The opener is idle: tells which of those files did not open and selects the active one.
-    void end_reopen();
-    // The ids of the documents in the order of their tabs: the document list follows a dragged tab
-    // (main_window_start.cpp).
-    std::vector<DocumentId> tab_order() const;
-    // The tabs as they are when a quit starts, before its questions select and save them.
-    struct QuitTabs {
-        std::vector<DocumentId> order;
-        std::optional<DocumentId> active;
-        std::optional<std::string> not_come; // active_not_come() in core/reopen_plan.h
-    };
-    QuitTabs tabs_at_quit() const;
-    // Keeps the tabs in state.ini at a quit (main_window_start.cpp): those of `quit` and the ones
-    // that opened since, the files as the document list has them now.
-    void remember_tabs(const QuitTabs& quit);
     // The window's parts of the recovery prompt's Host (main_window_recovery.cpp).
-    void close_blank_document();
-    // The FileOpener's callbacks for the command line: a file is about to open; the queue is empty.
-    // The code is in main_window_command_line.cpp.
-    void before_file_opens();
-    void on_open_queue_idle();
-    // Shows what the command line refused (and the tabs not reopened) once the queue is empty and
-    // no page is loading (main_window_command_line.cpp).
-    void show_pending_messages();
-    // One more line for show_pending_messages().
-    void add_pending_message(const std::string& text);
     RecoveryPrompt::Added add_recovered_document(RecoveryPrompt::Document document);
     // The recovery prompt's Compare: shows a copy against its file in the diff window, which
     // calls the comparison's `closed` when it closes (main_window_recovery.cpp).
@@ -247,6 +219,10 @@ private:
     // for a failed write the first time a write fails in this window's life, else an empty text
     // (every failure is logged).
     std::string keep_recent();
+    // The same for files that have opened, unless more of the same row are on their way.
+    void keep_recent_soon();
+    std::string write_recent(); // keep_recent() without the menu
+    void tell_unkept(const std::string& failed);
     // An entry whose file is gone (`kind`: missing, a folder, not a regular file): it leaves the
     // list, and the status bar names it.
     void forget_recent(const std::string& path, PathKind kind);
@@ -255,9 +231,9 @@ private:
     // shown.
     void add_recent(const std::string& path);
     // The FileOpener's checked file: its tab opens (the blank page of a command-line start goes
-    // first, before_file_opens()), in front, or in its place behind when it comes late
-    // (FileOpener::late); with `remember` its new document waits in recent_waiting_ for
-    // its first load to end. The file's check line goes to open_report_ first.
+    // first, WindowSession::before_file_opens()), in front, or in its place behind when it comes
+    // late (FileOpener::late); with `remember` its new document waits in recent_waiting_ for its
+    // first load to end. The file's check line goes to open_report_ first.
     void open_checked_file(const std::string& path, const std::string& title,
                            const ScanResult& scan, bool remember);
     // DocumentTabs::Callbacks::opened: the document's load goes to open_report_, and a waiting
@@ -301,6 +277,11 @@ private:
     void start_zoom();
     void set_zoom(int percent);
     void update_quick_compare();
+    // The language files of one's own (main_window_languages.cpp), before the first page; Apply
+    // reads them again.
+    void start_languages();
+    void apply_languages(const EditorSettings& settings);
+    void show_refused_languages(const std::vector<LanguageRefusal>& refused);
     // Spell checking (main_window_spelling.cpp): the checker takes the options of Settings and the
     // tabs take the checker, before the first page; Apply gives it the new options; the state of
     // the Tools items follows the active document; the system's language names.
@@ -324,6 +305,7 @@ private:
     // while they are destroyed.
     TabHistory tab_history_;
     StatusBar status_;
+    std::string refused_languages_; // the message about them, or empty
     // The one search of the Find window (and, later, the Replace window). Before tabs_: the tabs
     // may call refresh(), which uses it, while they are destroyed, so it must outlive them.
     SearchController search_;
@@ -334,7 +316,10 @@ private:
     SpellChecker spell_{word_list_path(), language_names()};
     DocumentTabs tabs_;      // after list_ and status_, which it uses
     FileOpener opener_;      // after tabs_ and status_, which it uses
-    SaveController saves_;   // after tabs_; DocumentTabs reports saves to it
+    WindowSession session_;  // after tabs_, status_ and opener_, which it uses
+    OpenDialog open_dialog_; // after opener_, which gets its files
+    TabsSaveHost save_host_; // after tabs_, which it uses
+    SaveController saves_;   // after its host; DocumentTabs reports saves to it
     FormatCommands formats_; // after tabs_
     // After tabs_ and status_, which its callbacks use, so it is destroyed before them; its
     // destructor deletes the recovery copies of the documents that are still open.
@@ -344,6 +329,8 @@ private:
     RecentFiles recent_;
     // Set by the first failed write of the list: later failures are only logged.
     bool recent_write_failed_ = false;
+    gint64 recent_kept_us_ = 0; // when keep_recent() last ran
+    GlibTimer recent_later_;    // runs while recent_ has files that the menu and state.ini lack
     // Set while show_recent() waits for the focus to leave the menus.
     bool recent_due_ = false;
     gtkx::SignalConnection recent_focus_;
@@ -352,24 +339,6 @@ private:
     // The Open: lines of the files that new tabs open, seen under
     // G_MESSAGES_DEBUG=vermilion. After window_, which it watches.
     OpenReport open_report_{window_, &logging::debug, &g_get_monotonic_time};
-    // The blank document the window made at start; none once it was closed by the recovery.
-    std::optional<DocumentId> blank_id_;
-    // Set by open_command_line() and the reopened tabs, cleared by the first file that opens or
-    // when no file is waited for.
-    bool close_blank_on_open_ = false;
-    // What the command line refused, shown when the queue is empty and no page is loading.
-    std::string pending_messages_;
-    // Set when the queue is empty, cleared when the pending messages are shown.
-    bool messages_due_ = false;
-    // Shows the pending messages from the main loop (show_pending_messages). After status_, which
-    // it uses, so it is destroyed first.
-    GlibTimer messages_timer_;
-    // Set by start(); a second start does nothing.
-    bool started_ = false;
-    // Set by start() when the tabs of the last quit are to open once the recovery walk has ended.
-    bool reopen_on_start_ = false;
-    // The tabs of the last quit while they open, until the last late one has come (end_reopen).
-    std::optional<ReopenPlan> reopen_;
     // The document that a running Replace All job has locked; none without a job.
     std::optional<DocumentId> job_document_;
     // After recovery_ and tabs_, which its Host uses, so it is destroyed before them: a question

@@ -30,6 +30,12 @@ OpenQuestion open_question(const std::string& title, OpenWarning warning,
                  {{"title", title}, {"count", with_commas(longest_line)}});
         question.detail = tr("Lines this long can make the editor slow or stop responding.");
         break;
+    case OpenWarning::HeavyLine:
+        question.message =
+            fill(tr("“{title}” has a line that takes long to display."), {{"title", title}});
+        question.detail = tr("Many tabs, piled accents or mixed scripts on one line can make the "
+                             "editor slow or stop responding.");
+        break;
     case OpenWarning::ManyLines: // open_question() with the scan
     case OpenWarning::None:
         break;
@@ -52,6 +58,15 @@ OpenQuestion open_question(const std::string& title, OpenWarning warning, const 
     return question;
 }
 
+OpenQuestion wrap_question(const std::string& title) {
+    OpenQuestion question;
+    question.message =
+        fill(tr("“{title}” has a line that takes long to wrap."), {{"title", title}});
+    question.detail = tr("Many tabs, piled accents or mixed scripts on one line can make the "
+                         "editor slow or stop responding.");
+    return question;
+}
+
 OpenQuestion large_file_question(const std::string& title, std::uint64_t size) {
     OpenQuestion question;
     question.message =
@@ -64,6 +79,15 @@ OpenQuestion large_file_question(const std::string& title, std::uint64_t size) {
 std::string checking_message(const std::string& title, int percent) {
     return fill(tr("Checking “{title}”… {percent}%"),
                 {{"title", title}, {"percent", std::to_string(percent)}});
+}
+
+std::string opening_message(std::size_t done, std::size_t total) {
+    return fill(tr("Opening files: {done} of {total}"),
+                {{"done", std::to_string(done)}, {"total", std::to_string(total)}});
+}
+
+std::string files_opened_message(std::size_t count) {
+    return fill(tr("Files opened: {count}"), {{"count", std::to_string(count)}});
 }
 
 std::string waiting_message(const std::vector<std::string>& paths) {

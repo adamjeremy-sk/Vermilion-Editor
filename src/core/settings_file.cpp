@@ -149,36 +149,50 @@ void SettingsFile::remember(const char* group, const char* key, const char* text
 }
 
 Status SettingsFile::save() {
-    if (changes_.empty()) {
-        return ok_status();
+    for (int i = 1; !changes_.empty(); ++i) {
+        const Result<bool> saved = try_save(i >= kMostRewrites);
+        if (!saved) {
+            return Status::err(saved.error());
+        }
     }
+    return ok_status();
+}
 
+Result<bool> SettingsFile::try_save(bool last) {
+    const FileTurn turn(path_);
+    FileMark seen = FileMark::of(path_);
     KeyFilePtr merged = new_key_file();
     const SettingsLoad on_disk = read_into(merged.get(), path_);
     if (on_disk == SettingsLoad::Unreadable) {
-        return Status::err(
+        if (!last) { // another program may just be putting a new file in its place
+            constexpr gulong kMomentUs = 2000;
+            g_usleep(kMomentUs);
+            return Result<bool>::ok(false);
+        }
+        return Result<bool>::err(
             Error{fill(tr("Could not read {path} before saving the settings"), {{"path", path_}})});
     }
 
     // The file itself, which a link leads to: the link stays (dotfiles kept in another folder).
     const Result<std::string> target = link_target(path_);
     if (!target.is_ok()) {
-        return Status::err(target.error());
+        return Result<bool>::err(target.error());
     }
     g_autofree char* folder = g_path_get_dirname(target.value().c_str());
     if (g_mkdir_with_parents(folder, 0700) != 0) {
         const char* reason = g_strerror(errno);
-        return Status::err(Error{
+        return Result<bool>::err(Error{
             fill(tr("Could not create {path}: {reason}"), {{"path", folder}, {"reason", reason}})});
     }
 
     if (on_disk == SettingsLoad::Damaged) {
         if (g_rename(target.value().c_str(), (target.value() + ".bad").c_str()) != 0) {
             const char* reason = g_strerror(errno);
-            return Status::err(Error{fill(tr("Could not move {path} aside: {reason}"),
-                                          {{"path", path_}, {"reason", reason}})});
+            return Result<bool>::err(Error{fill(tr("Could not move {path} aside: {reason}"),
+                                                {{"path", path_}, {"reason", reason}})});
         }
         merged = new_key_file();
+        seen = FileMark::of(path_);
     }
 
     for (const Change& change : changes_) {
@@ -188,15 +202,19 @@ Status SettingsFile::save() {
 
     gsize length = 0;
     g_autofree char* text = g_key_file_to_data(merged.get(), &length, nullptr);
-    const Status written = rewrite_file(target.value(), std::string(text, length));
+    const Result<bool> written = rewrite_file_as_seen(target.value(), std::string(text, length),
+                                                      last ? FileMark::of(path_) : seen);
     if (!written.is_ok()) {
-        return Status::err(write_error(path_, written.error().message));
+        return Result<bool>::err(write_error(path_, written.error().message));
     }
 
+    if (!written.value()) {
+        return written;
+    }
     keys_ = std::move(merged);
     changes_.clear();
     state_ = SettingsLoad::Loaded;
-    return ok_status();
+    return written;
 }
 
 } // namespace vermilion

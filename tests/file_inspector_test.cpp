@@ -18,14 +18,14 @@
 #include "core/file_hash.h"
 #include "core/file_stamp.h"
 #include "core/regular_file.h"
-#include "ui/file_inspector.h"
+#include "flow/file_inspector.h"
 
 namespace {
 
 namespace fs = std::filesystem;
 
-using vermilion::ui::FileInspection;
-using vermilion::ui::inspect_file;
+using vermilion::FileInspection;
+using vermilion::inspect_file;
 
 // Runs inspect_file and waits for the answer on the default main context (at most 10 seconds).
 // `calls` is how many times the callback ran, to show that it runs exactly once.

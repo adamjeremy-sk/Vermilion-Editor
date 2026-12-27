@@ -248,7 +248,7 @@ TEST_F(SaveFailureTest, AFailedSaveGivesAQuitUp) {
     EXPECT_EQ(question_button("Close Without Saving"), nullptr);
 }
 
-// GtkSourceView's own saver writes other bytes in its place (LB-23).
+// A saver that takes it for a line break writes other bytes in its place (LB-23).
 TEST_F(SaveFailureTest, ATextWithAParagraphSeparatorIsWrittenAsItIs) {
     gtk_text_buffer_set_text(buffer(), "a\u2029b\n", -1);
     EXPECT_TRUE(save_and_wait());

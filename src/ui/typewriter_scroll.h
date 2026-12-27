@@ -6,8 +6,8 @@
 
 #include <gtk/gtk.h>
 
-#include "ui/gtkx/async_guard.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/async_guard.h"
+#include "gtkx/signal.h"
 
 namespace vermilion::ui {
 

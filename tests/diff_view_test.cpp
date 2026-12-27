@@ -3,12 +3,12 @@
 // Tests of the diff view on a real display (the tests skip without one): its parts, a report in
 // its panes and status line, the titles, messages, the look and the sizes of its text areas.
 
+#include "ui/code_view.h"
 #include "ui/diff_view.h"
 
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <cstddef>
 #include <filesystem>
@@ -26,6 +26,7 @@
 #include "diff_pixels.h"
 #include "test_resource.h"
 #include "ui/diff_text_view.h"
+#include "ui/text_colours.h"
 
 namespace {
 
@@ -63,7 +64,6 @@ protected:
         }
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }
@@ -378,11 +378,11 @@ TEST_F(DiffViewTest, TheLookReachesBothPanes) {
     look.tab_width = 8;
     view.apply_look(look);
     for (vermilion::ui::DiffPane* pane : {&view.left(), &view.right()}) {
-        GtkSourceStyleScheme* scheme =
-            gtk_source_buffer_get_style_scheme(GTK_SOURCE_BUFFER(buffer_of(*pane)));
+        const vermilion::StyleScheme* scheme =
+            vermilion::ui::TextColours::of(buffer_of(*pane)).scheme();
         ASSERT_NE(scheme, nullptr);
-        EXPECT_STREQ(gtk_source_style_scheme_get_id(scheme), "vermilion-classic-dark");
-        EXPECT_EQ(gtk_source_view_get_tab_width(GTK_SOURCE_VIEW(pane->view())), 8U);
+        EXPECT_EQ(scheme->id(), "vermilion-classic-dark");
+        EXPECT_EQ(vermilion::ui::CodeView::of(pane->view()).tab_width(), 8);
     }
 }
 

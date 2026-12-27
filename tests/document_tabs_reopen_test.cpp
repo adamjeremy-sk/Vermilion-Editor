@@ -8,7 +8,6 @@
 #include <glib/gstdio.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 #include <sys/stat.h>
 
 #include <cstdint>
@@ -24,9 +23,9 @@
 #include "core/document_list.h"
 #include "core/text_format.h"
 #include "core/text_scan.h"
+#include "flow/file_probe.h"
 #include "test_resource.h"
 #include "ui/document_tabs.h"
-#include "ui/file_probe.h"
 
 namespace {
 
@@ -73,11 +72,10 @@ std::string write_file(const std::string& name, const std::string& bytes) {
 // What a FileProbe finds in the file at path, as the window gets it before the file opens.
 ScanResult probe(const std::string& path) {
     std::optional<ScanResult> found;
-    vermilion::ui::FileProbe reading(
-        path,
-        vermilion::ui::FileProbe::Callbacks{
-            [](int) {},
-            [&found](const vermilion::ui::FileProbe::Result& result) { found = result.scan; }});
+    vermilion::FileProbe reading(
+        path, vermilion::FileProbe::Callbacks{
+                  [](int) {},
+                  [&found](const vermilion::FileProbe::Result& result) { found = result.scan; }});
     EXPECT_TRUE(pump_until([&found] { return found.has_value(); }));
     return found.value_or(ScanResult{});
 }
@@ -99,7 +97,6 @@ protected:
         }
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }
@@ -120,7 +117,7 @@ protected:
             [this](const std::string& message, const std::string& detail) {
                 failures.push_back(message + " | " + detail);
             },
-            [](DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+            [](DocumentId, vermilion::DocumentSaver::Outcome, const std::string&) {},
             [](DocumentId) {},
             {}};
         tabs = std::make_unique<DocumentTabs>(list, callbacks);

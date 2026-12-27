@@ -1,0 +1,8 @@
+1: 0-5=xml:processing-instruction 6-14=xml:attribute-name 14-19=xml:attribute-value 20-29=xml:attribute-name 29-36=xml:attribute-value 36-38=xml:processing-instruction | 0-14=no-spell-check 14-19=string 19-29=no-spell-check 29-36=string 36-38=no-spell-check
+2: 0-9=xml:doctype 10-14=xml:doctype 15-21=xml:doctype 22-32=xml:attribute-value 32-33=xml:doctype | 0-33=no-spell-check
+3: 0-5=xml:tag>xml:element-name 5-6=xml:tag 6-12=xml:tag>xml:namespace 12-14=xml:tag>xml:attribute-name 14-36=xml:tag>xml:attribute-value 36-37=xml:tag 37-42=xml:tag>xml:attribute-name 42-54=xml:tag>xml:attribute-value 54-55=xml:tag>xml:element-name | 0-14=no-spell-check 14-36=string 36-42=no-spell-check 42-54=string 54-55=no-spell-check
+4: 2-20=xml:comment | 2-20=comment
+5: 2-3=xml:tag>xml:element-name 3-5=xml:tag>xml:namespace 5-7=xml:tag>xml:element-name 7-8=xml:tag 8-11=xml:tag>xml:attribute-name 11-14=xml:tag>xml:attribute-value 14-15=xml:tag>xml:element-name 20-24=xml:entity 25-30=xml:entity 35-37=xml:tag>xml:element-name 37-39=xml:tag>xml:namespace 39-42=xml:tag>xml:element-name | 2-11=no-spell-check 11-14=string 14-15=no-spell-check 20-24=no-spell-check 35-42=no-spell-check
+6: 2-11=xml:cdata-delim 26-29=xml:cdata-delim | 2-29=no-spell-check
+7: 2-10=xml:tag>xml:element-name | 2-10=no-spell-check
+8: 0-7=xml:tag>xml:element-name | 0-7=no-spell-check

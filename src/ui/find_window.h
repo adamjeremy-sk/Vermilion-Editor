@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 #include "ui/search_controller.h"
 
 namespace vermilion::ui {

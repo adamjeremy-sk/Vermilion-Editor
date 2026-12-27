@@ -12,7 +12,7 @@
 
 #include "core/editor_settings.h"
 #include "core/translate.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 #include "ui/settings_page.h"
 
 namespace vermilion::ui {
@@ -20,7 +20,8 @@ namespace vermilion::ui {
 // The fields of EditorSettings that change how a document is edited, in two columns (M2.8): the row
 // "Tab width:" with a drop-down of "4" and "8", "Indent with:" with "Spaces" and "Tabs" (what the
 // Tab key types in a text that is not indented yet), then the check boxes "Auto-indent" and
-// "Matching brackets", each alone on its row. Then the check boxes "Typewriter mode"
+// "Matching brackets", "Suggest words while typing" and "Personal language files"
+// (personal_languages), each alone on its row. Then the check boxes "Typewriter mode"
 // (typewriter_mode) and "Centre on a click" (typewriter_click), which is greyed out while the first
 // is off. Then spell checking (LB-34): the check box "Check spelling" (check_spelling), the row
 // "Language:" with a drop-down of "System" and each installed dictionary (spelling_language; a
@@ -54,6 +55,7 @@ public:
     GtkWidget* brackets_check() const { return brackets_; }
     GtkWidget* typewriter_check() const { return typewriter_; }
     GtkWidget* suggest_check() const { return suggest_; }
+    GtkWidget* personal_languages_check() const { return personal_languages_; }
     GtkWidget* typewriter_click_check() const { return typewriter_click_; }
     GtkWidget* spelling_check() const { return spelling_; }
     GtkWidget* language_dropdown() const { return language_; }
@@ -77,6 +79,7 @@ private:
     GtkWidget* brackets_ = nullptr;
     GtkWidget* typewriter_ = nullptr;
     GtkWidget* suggest_ = nullptr;
+    GtkWidget* personal_languages_ = nullptr;
     GtkWidget* typewriter_click_ = nullptr;
     GtkWidget* spelling_ = nullptr;
     GtkWidget* language_ = nullptr;

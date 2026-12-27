@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <string_view>
 #include <vector>
 
@@ -18,5 +19,9 @@ std::vector<std::size_t> line_starts(std::string_view text);
 // Lines `begin` to `end` (not included) of `text`, whose line_starts() are `starts`.
 std::string_view lines_of(std::string_view text, const std::vector<std::size_t>& starts,
                           std::size_t begin, std::size_t end);
+
+// The most code points on one line of an LF UTF-8 text: a code point is a byte that is not a
+// continuation byte.
+std::uint64_t longest_line(std::string_view text);
 
 } // namespace vermilion

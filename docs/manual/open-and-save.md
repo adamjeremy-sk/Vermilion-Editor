@@ -15,7 +15,8 @@
   ("Loading “name”… 40%"), without reading the file a second time: the tab shows exactly the text that was checked, and
   a change made to the file meanwhile is noticed later like any other (see [Files changed on
   disk](files-changed-on-disk.md)). The tab is not editable until the load ends, and syntax colouring begins
-  afterwards, which keeps enormous files responsive.
+  afterwards, which keeps enormous files responsive. In one enormous line, only the first 2,000 coloured parts
+  have their colours, and a line that takes longer than a fifth of a second to examine keeps those found until then.
 - A file larger than 100 MB (Large file limit, a setting; see [Settings](settings.md)) can take several times its size
   in memory, so Vermilion asks "Open Anyway" or "Cancel" before it reads such a file at all, and Cancel leaves it
   unread. Lines need memory too, however short they are, so a smaller file with millions of them asks once it is
@@ -27,16 +28,24 @@
   and after 5 seconds the status bar names the file, for example "Waiting for “notes.txt”: its disk or network share
   does not answer yet." Such a file opens once it is answered for, at its own place among the tabs and behind the
   active one, so that it does not interrupt you.
+- When many files open at once and that takes longer than a second, the others open behind the tab in front, so that
+  you can already work there, and the status bar counts them, for example "Opening files: 1200 of 3000". The last file
+  comes to the front at the end, unless you have changed the text or the tab since.
 - A file that contains NUL characters resembles a binary file, and a file with a line longer than 350,000 characters
   (Long line limit, a setting; see [Settings](settings.md)) can make any text editor slow or unresponsive. For either,
   Vermilion first asks "Open Anyway" or "Cancel", and a binary file opened anyway is read-only.
+- Shorter lines can take just as long when the editor has to assemble them from many pieces: thousands of tabs, accents
+  piled on one letter, or scripts that alternate from letter to letter. Vermilion estimates that, and asks in the same
+  way about a line that takes as long as an ordinary one over the limit ("“name” has a line that takes long to
+  display."). It is the same limit, so a higher one in Settings lets such lines through, too.
 - A file with bytes that cannot be displayed as text in the encoding it was read in also opens read-only, and the
   status bar indicates this; a read-only document cannot be saved, so File → Save is unavailable (greyed out).
 - When the file is not plain UTF-8, the status bar indicates how it was interpreted, for example "Opened “name” as
   Windows-1252"; see [Encodings and line endings](encodings-and-line-endings.md).
 - File → Reload from Disk (Ctrl+R) reads the active document's file again; see [Files changed on
   disk](files-changed-on-disk.md).
-- View → Word Wrap switches word wrap on or off for the active document, and every document opens without it.
+- View → Word Wrap switches word wrap on or off for the active document, and every document opens without it. A text
+  with an enormous line that is slow to wrap asks first, "Wrap Anyway" or "Cancel".
 
 ## Open Recent
 - File → Open Recent, directly beneath File → Open…, lists the six most recently opened files, the newest at the top;

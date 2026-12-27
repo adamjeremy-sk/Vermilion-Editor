@@ -11,8 +11,8 @@
 #include <memory>
 #include <vector>
 
-#include "ui/glib_timer.h"
-#include "ui/gtkx/signal.h"
+#include "flow/glib_timer.h"
+#include "gtkx/signal.h"
 #include "ui/print_job.h"
 #include "ui/print_layout.h"
 #include "ui/print_setup.h"

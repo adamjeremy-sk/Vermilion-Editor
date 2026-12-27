@@ -6,8 +6,8 @@
 
 #include "core/translate.h"
 #include "core/zoom.h"
+#include "gtkx/signal.h"
 #include "ui/font_style.h"
-#include "ui/gtkx/signal.h"
 #include "ui/main_window.h"
 
 namespace vermilion::ui {

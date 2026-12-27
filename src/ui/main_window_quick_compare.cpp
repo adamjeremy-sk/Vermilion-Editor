@@ -15,10 +15,11 @@
 #include "core/diff_disk.h"
 #include "core/quick_compare.h"
 #include "core/translate.h"
+#include "gtkx/signal.h"
+#include "gtkx/string.h"
+#include "ui/clipboard_reader.h"
 #include "ui/compare_target.h"
 #include "ui/editor_page.h"
-#include "ui/gtkx/signal.h"
-#include "ui/gtkx/string.h"
 #include "ui/main_window.h"
 #include "ui/text_passage.h"
 
@@ -26,35 +27,8 @@ namespace vermilion::ui {
 
 namespace {
 
-// What a comparison with the clipboard keeps between its reads.
-struct ClipboardText {
-    std::optional<std::string> text; // nothing while there is none
-};
-
-// One read of the clipboard on its way.
-struct ClipboardRead {
-    std::shared_ptr<ClipboardText> into;
-    std::function<void()> ready;
-};
-
-// The read has ended: null, with an error that says why, when the clipboard gives no text.
-void on_clipboard_text(GObject* source, GAsyncResult* result, gpointer data) {
-    std::unique_ptr<ClipboardRead> read(static_cast<ClipboardRead*>(data));
-    g_autoptr(GError) error = nullptr;
-    char* text = gdk_clipboard_read_text_finish(GDK_CLIPBOARD(source), result, &error);
-    if (text == nullptr) {
-        read->into->text.reset();
-    } else {
-        read->into->text = gtkx::take_string(text);
-    }
-    read->ready();
-}
-
-// Whether the clipboard offers text, as Paste asks it.
-bool has_text(GdkClipboard* clipboard) {
-    GdkContentFormats* formats = gdk_clipboard_get_formats(clipboard); // borrowed
-    return gdk_content_formats_contain_gtype(formats, G_TYPE_STRING) != FALSE;
-}
+constexpr const char* kSilentClipboard =
+    tr_later("The program that holds the clipboard does not answer.");
 
 } // namespace
 
@@ -62,6 +36,7 @@ void MainWindow::start_quick_compare() {
     clipboard_ = gtk_widget_get_clipboard(GTK_WIDGET(window_)); // borrowed; the display owns it
     clipboard_changed_ = gtkx::connect<void(GdkClipboard*)>(
         clipboard_, "changed", [this](GdkClipboard*) { update_quick_compare(); });
+    listen_for_silent_clipboard([this] { status_.show_message(tr(kSilentClipboard)); });
 }
 
 // The active document goes to the front of the order; the one behind it carries the mark. A
@@ -74,7 +49,8 @@ void MainWindow::update_quick_compare() {
     const EditorPage* other = last ? tabs_.editor(*last) : nullptr;
     const bool ready = page != nullptr && !page->busy();
     set_enabled("rearview-diff", ready && other != nullptr && !other->busy());
-    set_enabled("compare-with-clipboard", ready && clipboard_ != nullptr && has_text(clipboard_));
+    set_enabled("compare-with-clipboard",
+                ready && clipboard_ != nullptr && clipboard_has_text(clipboard_));
 }
 
 // The request keeps both documents' ids: Refresh compares the same two again, whichever tab is in
@@ -111,8 +87,8 @@ void MainWindow::rearview_diff() {
 }
 
 // The clipboard is read before every comparison of the request, off the main loop's back: the
-// program that owns it may answer late or never. The passage follows the edits made in it, so
-// Refresh compares the same lines although the selection has gone.
+// program that owns it may answer late or never, which is said after a while. The passage follows
+// the edits made in it, so Refresh compares the same lines although the selection has gone.
 void MainWindow::compare_with_clipboard() {
     const std::optional<DocumentId> active = list_.active();
     EditorPage* editor = tabs_.active_editor(); // borrowed
@@ -130,13 +106,10 @@ void MainWindow::compare_with_clipboard() {
         return passage->selection() ? selection_label(title_of(id)) : editor_label(title_of(id));
     };
     request.prepare = [clipboard = clipboard_, held](std::function<void()> ready) {
-        if (!has_text(clipboard)) { // a GTK program gives an empty text for its picture
-            held->text.reset();
+        read_clipboard(clipboard, [held, ready = std::move(ready)](const ClipboardText& got) {
+            *held = got;
             ready();
-            return;
-        }
-        auto read = std::make_unique<ClipboardRead>(ClipboardRead{held, std::move(ready)});
-        gdk_clipboard_read_text_async(clipboard, nullptr, &on_clipboard_text, read.release());
+        });
     };
     auto target = std::make_shared<CompareTarget>(tabs_, *active, passage,
                                                   [this](DocumentId at) { places_changed(at); });
@@ -153,7 +126,7 @@ void MainWindow::compare_with_clipboard() {
             return std::nullopt;
         }
         DiffRequest sides = clipboard_request(*held->text, *record, passage->text(),
-                                              passage->selection(), long_line_limit_);
+                                              passage->part(), long_line_limit_);
         target->taken(sides, false);
         return sides;
     };
@@ -161,7 +134,9 @@ void MainWindow::compare_with_clipboard() {
         if (*lost) {
             return std::string(tr(kSelectionGoneMessage));
         }
-        return std::string(tr(held->text ? kDiffGoneMessage : kNoClipboardTextMessage));
+        return std::string(tr(held->silent ? kSilentClipboard
+                              : held->text ? kDiffGoneMessage
+                                           : kNoClipboardTextMessage));
     };
     diff_.compare(std::move(request));
 }

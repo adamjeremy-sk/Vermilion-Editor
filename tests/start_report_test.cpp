@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 #include "ui/manual_library.h"
 #include "ui/start_report.h"
 

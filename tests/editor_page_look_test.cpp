@@ -6,7 +6,6 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <filesystem>
 #include <memory>
@@ -16,10 +15,12 @@
 #include "core/document_list.h"
 #include "core/editor_look.h"
 #include "test_resource.h"
+#include "ui/code_view.h"
 #include "ui/document_tabs.h"
 #include "ui/editor_page.h"
 #include "ui/editor_text_view.h"
 #include "ui/font_css.h"
+#include "ui/text_colours.h"
 
 namespace {
 
@@ -54,7 +55,6 @@ protected:
         }
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }
@@ -74,8 +74,8 @@ protected:
         return EditorPage::Callbacks{
             [] {},       [](int) {},
             [](bool) {}, [] {},
-            [](int) {},  [](vermilion::ui::DocumentLoader::Outcome, const std::string&) {},
-            [] {},       [](vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+            [](int) {},  [](vermilion::ui::DocumentLoader::Outcome) {},
+            [] {},       [](vermilion::DocumentSaver::Outcome, const std::string&) {},
             [] {}};
     }
 
@@ -85,19 +85,19 @@ protected:
             [](vermilion::DocumentId) {},
             [](const std::string&) {},
             [](const std::string&, const std::string&) {},
-            [](vermilion::DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+            [](vermilion::DocumentId, vermilion::DocumentSaver::Outcome, const std::string&) {},
             [](vermilion::DocumentId) {},
             [](vermilion::DocumentId) {}};
     }
 
     static std::string scheme_id(const EditorPage& page) {
-        GtkSourceStyleScheme* scheme =
-            gtk_source_buffer_get_style_scheme(page.buffer()); // borrowed
-        return scheme != nullptr ? gtk_source_style_scheme_get_id(scheme) : "";
+        const vermilion::StyleScheme* scheme =
+            vermilion::ui::TextColours::of(page.buffer()).scheme();
+        return scheme != nullptr ? scheme->id() : "";
     }
 
-    static GtkSourceView* source_view(const EditorPage& page) {
-        return GTK_SOURCE_VIEW(page.view());
+    static vermilion::ui::CodeView& code(const EditorPage& page) {
+        return vermilion::ui::CodeView::of(page.view());
     }
 
     static EditorLook dark_look() {
@@ -114,9 +114,9 @@ protected:
 TEST_F(LookTest, ANewPageHasTheDefaultLook) {
     EditorPage page(quiet_callbacks());
     EXPECT_EQ(scheme_id(page), std::string(kLightScheme));
-    EXPECT_TRUE(gtk_source_view_get_highlight_current_line(source_view(page)));
-    EXPECT_EQ(gtk_source_view_get_tab_width(source_view(page)), 4u);
-    EXPECT_TRUE(gtk_source_view_get_insert_spaces_instead_of_tabs(source_view(page)));
+    EXPECT_TRUE(code(page).current_line());
+    EXPECT_EQ(code(page).tab_width(), 4);
+    EXPECT_TRUE(code(page).types_spaces());
     EXPECT_TRUE(gtk_widget_has_css_class(page.view(), kEditorFontClass));
 }
 
@@ -207,9 +207,9 @@ TEST_F(LookTest, TheDarkLookChangesTheSchemeTheLineAndTheTab) {
     EditorPage page(quiet_callbacks());
     page.apply_look(dark_look());
     EXPECT_EQ(scheme_id(page), std::string(kDarkScheme));
-    EXPECT_FALSE(gtk_source_view_get_highlight_current_line(source_view(page)));
-    EXPECT_EQ(gtk_source_view_get_tab_width(source_view(page)), 8u);
-    EXPECT_TRUE(gtk_source_view_get_insert_spaces_instead_of_tabs(source_view(page)));
+    EXPECT_FALSE(code(page).current_line());
+    EXPECT_EQ(code(page).tab_width(), 8);
+    EXPECT_TRUE(code(page).types_spaces());
 }
 
 TEST_F(LookTest, TheLightLookComesBack) {
@@ -217,8 +217,8 @@ TEST_F(LookTest, TheLightLookComesBack) {
     page.apply_look(dark_look());
     page.apply_look(EditorLook{});
     EXPECT_EQ(scheme_id(page), std::string(kLightScheme));
-    EXPECT_TRUE(gtk_source_view_get_highlight_current_line(source_view(page)));
-    EXPECT_EQ(gtk_source_view_get_tab_width(source_view(page)), 4u);
+    EXPECT_TRUE(code(page).current_line());
+    EXPECT_EQ(code(page).tab_width(), 4);
 }
 
 TEST_F(LookTest, TheMisspeltWordsDotsFollowTheScheme) {
@@ -288,8 +288,8 @@ TEST_F(LookTest, SetLookReachesTheOpenPages) {
         EditorPage* page = tabs.editor(record.id); // borrowed
         ASSERT_NE(page, nullptr);
         EXPECT_EQ(scheme_id(*page), std::string(kDarkScheme));
-        EXPECT_EQ(gtk_source_view_get_tab_width(source_view(*page)), 8u);
-        EXPECT_FALSE(gtk_source_view_get_highlight_current_line(source_view(*page)));
+        EXPECT_EQ(code(*page).tab_width(), 8);
+        EXPECT_FALSE(code(*page).current_line());
     }
 }
 
@@ -301,7 +301,7 @@ TEST_F(LookTest, APageMadeLaterHasTheLookToo) {
     tabs.add_untitled();
     ASSERT_NE(tabs.active_editor(), nullptr);
     EXPECT_EQ(scheme_id(*tabs.active_editor()), std::string(kDarkScheme));
-    EXPECT_EQ(gtk_source_view_get_tab_width(source_view(*tabs.active_editor())), 8u);
+    EXPECT_EQ(code(*tabs.active_editor()).tab_width(), 8);
 }
 
 TEST_F(LookTest, SetLookTellsTheWindow) {
@@ -316,18 +316,18 @@ TEST_F(LookTest, SetLookTellsTheWindow) {
 
 TEST_F(LookTest, ANewPageIndentsAndLeavesBracketsUnshaded) {
     EditorPage page(quiet_callbacks());
-    EXPECT_TRUE(gtk_source_view_get_auto_indent(source_view(page)));
-    EXPECT_FALSE(gtk_source_buffer_get_highlight_matching_brackets(page.buffer()));
+    EXPECT_TRUE(code(page).auto_indent());
+    EXPECT_FALSE(page.shades_brackets());
 }
 
 TEST_F(LookTest, TheLookSwitchesIndentAndBracketsBothWays) {
     EditorPage page(quiet_callbacks());
     page.apply_look(dark_look());
-    EXPECT_FALSE(gtk_source_view_get_auto_indent(source_view(page)));
-    EXPECT_TRUE(gtk_source_buffer_get_highlight_matching_brackets(page.buffer()));
+    EXPECT_FALSE(code(page).auto_indent());
+    EXPECT_TRUE(page.shades_brackets());
     page.apply_look(EditorLook{});
-    EXPECT_TRUE(gtk_source_view_get_auto_indent(source_view(page)));
-    EXPECT_FALSE(gtk_source_buffer_get_highlight_matching_brackets(page.buffer()));
+    EXPECT_TRUE(code(page).auto_indent());
+    EXPECT_FALSE(page.shades_brackets());
 }
 
 TEST_F(LookTest, EachEditingSwitchActsAlone) {
@@ -335,13 +335,13 @@ TEST_F(LookTest, EachEditingSwitchActsAlone) {
     EditorLook look;
     look.auto_indent = false;
     page.apply_look(look);
-    EXPECT_FALSE(gtk_source_view_get_auto_indent(source_view(page)));
-    EXPECT_FALSE(gtk_source_buffer_get_highlight_matching_brackets(page.buffer()));
+    EXPECT_FALSE(code(page).auto_indent());
+    EXPECT_FALSE(page.shades_brackets());
     look = EditorLook{};
     look.highlight_matching_brackets = true;
     page.apply_look(look);
-    EXPECT_TRUE(gtk_source_view_get_auto_indent(source_view(page)));
-    EXPECT_TRUE(gtk_source_buffer_get_highlight_matching_brackets(page.buffer()));
+    EXPECT_TRUE(code(page).auto_indent());
+    EXPECT_TRUE(page.shades_brackets());
 }
 
 TEST_F(LookTest, SetLookGivesTheEditingSwitchesToEveryPage) {
@@ -356,8 +356,8 @@ TEST_F(LookTest, SetLookGivesTheEditingSwitchesToEveryPage) {
     for (const vermilion::DocumentRecord& record : list.records()) {
         EditorPage* page = tabs.editor(record.id); // borrowed
         ASSERT_NE(page, nullptr);
-        EXPECT_FALSE(gtk_source_view_get_auto_indent(source_view(*page)));
-        EXPECT_TRUE(gtk_source_buffer_get_highlight_matching_brackets(page->buffer()));
+        EXPECT_FALSE(code(*page).auto_indent());
+        EXPECT_TRUE(page->shades_brackets());
     }
 }
 

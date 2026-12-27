@@ -4,7 +4,9 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "core/document_list.h"
@@ -138,6 +140,35 @@ TEST(DocumentList, SetActiveSwitches) {
     ASSERT_TRUE(list.set_active(a));
     ASSERT_TRUE(list.active().has_value());
     EXPECT_EQ(*list.active(), a);
+}
+
+// Every place is kept by id; it must be right after each way in which the order changes.
+TEST(DocumentList, TheKeptPlacesFollowEveryChangeOfTheOrder) {
+    DocumentList list;
+    std::vector<DocumentId> ids;
+    for (int i = 0; i < 9; ++i) {
+        ids.push_back(list.add_untitled());
+    }
+    const auto places_are_right = [&list] {
+        for (std::size_t i = 0; i < list.records().size(); ++i) {
+            if (list.index_of(list.records()[i].id) != i) {
+                return false;
+            }
+        }
+        return true;
+    };
+    EXPECT_TRUE(places_are_right());
+    for (const auto& [from, to] : std::vector<std::pair<int, std::size_t>>{
+             {0, 5}, {8, 0}, {3, 3}, {4, 99}, {2, 1}, {7, 6}}) {
+        ASSERT_TRUE(list.move(ids[static_cast<std::size_t>(from)], to));
+        EXPECT_TRUE(places_are_right()) << from << " to " << to;
+    }
+    for (const int gone : {4, 0, 8}) {
+        ASSERT_TRUE(list.close(ids[static_cast<std::size_t>(gone)]));
+        EXPECT_FALSE(list.index_of(ids[static_cast<std::size_t>(gone)]).has_value());
+        EXPECT_TRUE(places_are_right()) << gone;
+    }
+    EXPECT_EQ(list.closed(), 3U);
 }
 
 TEST(DocumentList, IdsAreNeverReused) {

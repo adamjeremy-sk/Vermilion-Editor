@@ -86,6 +86,47 @@ void FormatCommands::reopen_checked(DocumentId id, const TextFormat& chosen) {
                  });
 }
 
+void FormatCommands::may_reopen(DocumentId id, const ScanResult& scan,
+                                std::function<void(bool)> go_on) {
+    const DocumentRecord* record = list_.find(id);
+    const EditorPage* editor = tabs_.editor(id); // borrowed
+    if (record == nullptr || editor == nullptr) {
+        return;
+    }
+    // The size was asked about before the file was read.
+    const OpenWarning warning =
+        reload_warning(scan, long_line_limit_, true, std::nullopt, editor->wraps());
+    if (warning == OpenWarning::None) {
+        go_on(true);
+        return;
+    }
+    const OpenQuestion question = open_question(record->title, warning, scan);
+    put_question(question.message, question.detail, {tr("Reopen Anyway"), tr("Cancel")},
+                 [go_on = std::move(go_on)](int button) { go_on(button == 0); });
+}
+
+void FormatCommands::set_wrap(DocumentId id, bool wrap) {
+    const DocumentRecord* record = list_.find(id);
+    EditorPage* editor = tabs_.editor(id); // borrowed
+    if (record == nullptr || editor == nullptr) {
+        return;
+    }
+    if (!wrap || editor->wraps() || editor->line_weight().wrapped <= long_line_limit_) {
+        editor->set_wrap(wrap);
+        callbacks_.changed();
+        return;
+    }
+    const OpenQuestion question = wrap_question(record->title);
+    put_question(question.message, question.detail, {tr("Wrap Anyway"), tr("Cancel")},
+                 [this, id](int button) {
+                     EditorPage* page = tabs_.editor(id); // borrowed
+                     if (button == 0 && page != nullptr) {
+                         page->set_wrap(true);
+                     }
+                     callbacks_.changed();
+                 });
+}
+
 // The format is not in the text: marking the text as changed makes the next save write it, and Undo
 // cannot take that away.
 void FormatCommands::save_with_encoding(DocumentId id, const std::string& encoding_id) {

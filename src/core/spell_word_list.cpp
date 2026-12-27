@@ -227,13 +227,18 @@ Error word_not_added(const std::string& path, std::string_view word, const std::
                       {{"word", std::string(word)}, {"path", path}, {"reason", reason}})};
 }
 
-Status add_to_word_list(const std::string& path, std::string_view word) {
+namespace {
+
+// False: another program has written the list in the meantime, and nothing is written here.
+Result<bool> try_add_to_word_list(const std::string& path, std::string_view word, bool last) {
     const auto refused = [&path, word](const std::string& reason) {
-        return Status::err(word_not_added(path, word, reason));
+        return Result<bool>::err(word_not_added(path, word, reason));
     };
     if (!is_list_word(word)) {
         return refused(tr("not a word"));
     }
+    const FileTurn turn(path);
+    const FileMark seen = FileMark::of(path);
     Result<std::string> text = read_list_file(path);
     if (!text.is_ok()) {
         return refused(path_error_reason(path, text.error().message));
@@ -243,7 +248,7 @@ Status add_to_word_list(const std::string& path, std::string_view word) {
         return refused(tr("the word list is not UTF-8 text"));
     }
     if (WordList::parse(text.value()).contains(word)) {
-        return ok_status();
+        return Result<bool>::ok(true);
     }
     const std::string written = with_line(std::move(text).value(), word);
     if (written.size() > kWordListLimit) {
@@ -253,11 +258,25 @@ Status add_to_word_list(const std::string& path, std::string_view word) {
     if (g_mkdir_with_parents(folder, 0700) != 0) {
         return refused(g_strerror(errno));
     }
-    const Status saved = rewrite_file(path, written);
+    Result<bool> saved = rewrite_file_as_seen(path, written, last ? FileMark::of(path) : seen);
     if (!saved.is_ok()) {
         return refused(saved.error().message);
     }
-    return ok_status();
+    return saved;
+}
+
+} // namespace
+
+Status add_to_word_list(const std::string& path, std::string_view word) {
+    for (int i = 1;; ++i) {
+        const Result<bool> added = try_add_to_word_list(path, word, i >= kMostRewrites);
+        if (!added) {
+            return Status::err(added.error());
+        }
+        if (added.value()) {
+            return ok_status();
+        }
+    }
 }
 
 } // namespace vermilion

@@ -1,0 +1,23 @@
+1: 0-11=markdown:header
+2: 0-16=markdown:header
+3:
+4: 5-15=markdown:emphasis 17-27=markdown:strong-emphasis 32-38=markdown:code-span 43-47=markdown:link-text 49-68=markdown:url 69-76=markdown:attribute-value 85-86=markdown:image-marker 87-92=markdown:attribute-value 94-99=markdown:url | 32-38=no-spell-check 49-68=no-spell-check 94-99=no-spell-check
+5:
+6: 0-1=markdown:blockquote-marker
+7: 0-1=markdown:blockquote-marker
+8:
+9: 0-2=markdown:list-marker
+10: 0-3=markdown:list-marker
+11:
+12: 0-4=markdown:code-block | 0-4=no-spell-check
+13: 0-15=markdown:code-block | 0-15=no-spell-check
+14: 0-3=markdown:code-block | 0-3=no-spell-check
+15:
+16:
+17:
+18: 0-3=html:tag 7-11=html:tag 12-17=xml:entity | 0-3=no-spell-check 7-11=no-spell-check 12-17=no-spell-check
+19:
+20:
+21: 0-21=markdown:header
+22:
+23: 0-3=markdown:header

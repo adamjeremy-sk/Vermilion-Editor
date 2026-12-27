@@ -6,7 +6,6 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <cstdint>
 #include <filesystem>
@@ -20,25 +19,26 @@
 #include "core/document_list.h"
 #include "core/editor_look.h"
 #include "core/editor_settings.h"
+#include "flow/debounce_timer.h"
 #include "test_resource.h"
 #include "ui/appearance_controller.h"
 #include "ui/appearance_host.h"
-#include "ui/debounce_timer.h"
 #include "ui/document_tabs.h"
 #include "ui/editor_page.h"
 #include "ui/font_style.h"
 #include "ui/style.h"
+#include "ui/text_colours.h"
 
 namespace {
 
 namespace fs = std::filesystem;
 using vermilion::ColourMode;
+using vermilion::DebounceTimer;
 using vermilion::DocumentList;
 using vermilion::EditorLook;
 using vermilion::EditorSettings;
 using vermilion::ui::AppearanceController;
 using vermilion::ui::AppearanceHost;
-using vermilion::ui::DebounceTimer;
 using vermilion::ui::DocumentTabs;
 using vermilion::ui::FontStyle;
 using vermilion::ui::Style;
@@ -71,7 +71,6 @@ protected:
         }
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }
@@ -101,15 +100,15 @@ protected:
             [](vermilion::DocumentId) {},
             [](const std::string&) {},
             [](const std::string&, const std::string&) {},
-            [](vermilion::DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+            [](vermilion::DocumentId, vermilion::DocumentSaver::Outcome, const std::string&) {},
             [](vermilion::DocumentId) {},
             [](vermilion::DocumentId) {}};
     }
 
     static std::string scheme_id(const vermilion::ui::EditorPage& page) {
-        GtkSourceStyleScheme* scheme =
-            gtk_source_buffer_get_style_scheme(page.buffer()); // borrowed
-        return scheme != nullptr ? gtk_source_style_scheme_get_id(scheme) : "";
+        const vermilion::StyleScheme* scheme =
+            vermilion::ui::TextColours::of(page.buffer()).scheme();
+        return scheme != nullptr ? scheme->id() : "";
     }
 
     static EditorLook dark_look() {

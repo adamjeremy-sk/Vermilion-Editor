@@ -14,7 +14,7 @@
 #include "core/colour_mode.h"
 #include "core/editor_settings.h"
 #include "core/window_size.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 #include "ui/settings_page.h"
 
 namespace vermilion::ui {

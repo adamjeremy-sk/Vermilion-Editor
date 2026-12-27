@@ -13,8 +13,8 @@
 #include <utility>
 
 #include "core/search_messages.h"
+#include "gtkx/signal.h"
 #include "ui/editor_page.h"
-#include "ui/gtkx/signal.h"
 #include "ui/view_place.h"
 
 namespace vermilion::ui {

@@ -4,7 +4,7 @@
 // types. On a real display.
 
 #include <gtest/gtest.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <memory>
 #include <string>
@@ -26,8 +26,8 @@ protected:
         }
         page_ = std::make_unique<EditorPage>(EditorPage::Callbacks{
             [] {}, [](int) {}, [](bool) {}, [] {}, [](int) {},
-            [](vermilion::ui::DocumentLoader::Outcome, const std::string&) {}, [] {},
-            [](vermilion::ui::DocumentSaver::Outcome, const std::string&) {}, [] {}});
+            [](vermilion::ui::DocumentLoader::Outcome) {}, [] {},
+            [](vermilion::DocumentSaver::Outcome, const std::string&) {}, [] {}});
     }
 
     GtkTextBuffer* buffer() const { return GTK_TEXT_BUFFER(page_->buffer()); }
@@ -79,7 +79,7 @@ protected:
     std::unique_ptr<EditorPage> page_;
 };
 
-// A line that GtkSourceView moved stays selected, and the next key typed would replace it.
+// The view leaves a line that it moved selected, and the next key typed would replace it.
 TEST_F(EditorPageEditTest, TheCursorGoesWithItsLine) {
     EXPECT_EQ(moved("one\ntw|o\nthree\n", false), "tw|o\none\nthree\n");
     EXPECT_EQ(moved("one\ntw|o\nthree\n", true), "one\nthree\ntw|o\n");

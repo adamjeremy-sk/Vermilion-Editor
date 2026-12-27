@@ -11,8 +11,9 @@
 #include <ctime>
 #include <utility>
 
-#include "ui/gtkx/string.h"
+#include "gtkx/string.h"
 #include "ui/spell_regions.h"
+#include "ui/text_colours.h"
 
 namespace vermilion::ui {
 
@@ -21,8 +22,8 @@ namespace {
 // How far a piece that ends inside a long line looks for a blank to end at.
 constexpr int kBlankSearchChars = 4096;
 
-// How long one step works the frontier forward, in microseconds (a piece at a time, at least one).
-constexpr std::int64_t kFrontierStepUs = 8000;
+// How long one step reads the text for its classes, in microseconds.
+constexpr std::int64_t kReadStepUs = 8000;
 
 // The processor time the calling thread has used, in microseconds.
 std::int64_t thread_time_us() {
@@ -65,19 +66,11 @@ void SpellAdapter::step() {
         settled_ = true; // all checked, or no dictionary to check with
         return;
     }
-    if (has_context_classes(buffer_) && !work_frontier(start)) {
-        note_step(began);
-        schedule(0); // the frontier moved a piece forward; on with the next step
-        return;
-    }
     cut_piece(start, &end);
-    if (has_context_classes(buffer_)) {
-        gtk_source_buffer_ensure_highlight(buffer_, &start, &end);
-        GtkTextIter frontier;
-        gtk_text_buffer_get_iter_at_mark(GTK_TEXT_BUFFER(buffer_), &frontier, frontier_);
-        if (gtk_text_iter_compare(&frontier, &end) < 0) {
-            gtk_text_buffer_move_mark(GTK_TEXT_BUFFER(buffer_), frontier_, &end);
-        }
+    if (!TextColours::of(buffer_).read_to(gtk_text_iter_get_line(&end), kReadStepUs)) {
+        note_step(began);
+        schedule(0); // the reading came some way; on with the next step
+        return;
     }
     send(start, end);
     note_step(began);
@@ -85,7 +78,7 @@ void SpellAdapter::step() {
 
 // The first unchecked text in view, else after the view, else before it.
 bool SpellAdapter::next_piece(GtkTextIter* start) const {
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* text = buffer_;
     GtkTextIter first;
     GtkTextIter last;
     gtk_text_buffer_get_bounds(text, &first, &last);
@@ -119,32 +112,10 @@ void SpellAdapter::cut_piece(const GtkTextIter& start, GtkTextIter* end) const {
     }
 }
 
-// Whether the text from `start` is worked through; if not, works the frontier forward towards it,
-// a piece of GtkSourceView's work at a time for about kFrontierStepUs, and gives false.
-bool SpellAdapter::work_frontier(const GtkTextIter& start) {
-    GtkTextIter frontier;
-    gtk_text_buffer_get_iter_at_mark(GTK_TEXT_BUFFER(buffer_), &frontier, frontier_);
-    if (gtk_text_iter_compare(&start, &frontier) <= 0) {
-        return true;
-    }
-    const std::int64_t until = g_get_monotonic_time() + kFrontierStepUs;
-    do {
-        GtkTextIter ahead = frontier;
-        gtk_text_iter_forward_chars(&ahead, kPieceChars);
-        if (gtk_text_iter_compare(&ahead, &start) > 0) {
-            ahead = start;
-        }
-        gtk_source_buffer_ensure_highlight(buffer_, &frontier, &ahead);
-        frontier = ahead;
-    } while (gtk_text_iter_compare(&frontier, &start) < 0 && g_get_monotonic_time() < until);
-    gtk_text_buffer_move_mark(GTK_TEXT_BUFFER(buffer_), frontier_, &frontier);
-    return false;
-}
-
 // The main thread's half: the regions and the text, then the worker's half. The worker gets only
 // copies and shared values that are never changed (the words, the pool).
 void SpellAdapter::send(const GtkTextIter& start, const GtkTextIter& end) {
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* text = buffer_;
     Piece piece;
     piece.start = gtk_text_buffer_create_mark(text, nullptr, &start, TRUE);
     piece.end = gtk_text_buffer_create_mark(text, nullptr, &end, FALSE);
@@ -187,7 +158,7 @@ void SpellAdapter::receive(Found found) {
     }
     ++received_;
     const bool stale = piece_->touched || piece_->generation != generation_ || !on_;
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* text = buffer_;
     if (!stale) {
         GtkTextIter start;
         GtkTextIter end;
@@ -229,8 +200,8 @@ void SpellAdapter::end_piece() {
     if (!piece_.has_value()) {
         return;
     }
-    gtk_text_buffer_delete_mark(GTK_TEXT_BUFFER(buffer_), piece_->start);
-    gtk_text_buffer_delete_mark(GTK_TEXT_BUFFER(buffer_), piece_->end);
+    gtk_text_buffer_delete_mark(buffer_, piece_->start);
+    gtk_text_buffer_delete_mark(buffer_, piece_->end);
     piece_.reset();
 }
 

@@ -1,0 +1,9 @@
+# a comment
+[Desktop Entry]
+Type=Application
+Name=Sample
+Name[de]=Beispiel
+Exec=sample %F
+Terminal=false
+MimeType=text/plain;
+Categories=Utility;

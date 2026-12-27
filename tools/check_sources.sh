@@ -16,7 +16,8 @@ export LC_ALL=C
 
 if [ "$#" -eq 0 ]; then
   cd "$(dirname "$0")/.." || exit 2
-  list=$(find src tests tools -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.sh' \) | LC_ALL=C sort)
+  list=$(find src tests tools -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.sh' \) \
+    -not -path 'tests/highlight_samples/*' | LC_ALL=C sort)
 else
   list=$(printf '%s\n' "$@")
 fi

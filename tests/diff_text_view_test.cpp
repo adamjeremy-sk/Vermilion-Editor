@@ -3,11 +3,11 @@
 // Tests of the diff text view on a real display (the tests skip without one): the colours it
 // paints across its rows, read back from the pixels of the view rendered to an image.
 
+#include "ui/code_view.h"
 #include "ui/diff_text_view.h"
 
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -97,12 +97,7 @@ std::string numbered(int rows) {
 
 class DiffTextViewTest : public ::testing::Test {
 protected:
-    static void SetUpTestSuite() {
-        g_display = gtk_init_check();
-        if (g_display) {
-            gtk_source_init();
-        }
-    }
+    static void SetUpTestSuite() { g_display = gtk_init_check(); }
 
     void SetUp() override {
         if (!g_display) {
@@ -157,29 +152,6 @@ TEST_F(DiffTextViewTest, TheTextIsDrawnOverTheColour) {
     const std::vector<std::string> filler = diff_pixels::row_across(shown.text(), 1);
     EXPECT_EQ(std::count(filler.begin(), filler.end(), "#808080"),
               static_cast<long>(filler.size()));
-    diff_text_view_set_paint(shown.view(), nullptr);
-}
-
-TEST_F(DiffTextViewTest, GtkSourceViewStillPaintsItsOwnPartOfTheLayerOverTheColours) {
-    Shown shown(kRows);
-    // A mark with a background: GtkSourceView paints it in the layer below the text.
-    GtkSourceMarkAttributes* attributes = gtk_source_mark_attributes_new();
-    const GdkRGBA mark = rgba("#FFFF00");
-    gtk_source_mark_attributes_set_background(attributes, &mark);
-    gtk_source_view_set_mark_attributes(GTK_SOURCE_VIEW(shown.view()), "test", attributes, 1);
-    g_object_unref(attributes);
-    GtkSourceBuffer* buffer = GTK_SOURCE_BUFFER(shown.buffer());
-    GtkTextIter row;
-    gtk_text_buffer_get_iter_at_line(shown.buffer(), &row, 0);
-    gtk_source_buffer_create_source_mark(buffer, nullptr, "test", &row);
-    gtk_text_buffer_get_iter_at_line(shown.buffer(), &row, 2);
-    gtk_source_buffer_create_source_mark(buffer, nullptr, "test", &row);
-    const DiffPaint paint = paint_of(kRuns);
-    diff_text_view_set_paint(shown.view(), &paint);
-    diff_pixels::wait_drawn(shown.view());
-    EXPECT_EQ(shown.pixel(-3, 0), "#FFFF00");
-    EXPECT_EQ(shown.pixel(-3, 2), "#FFFF00");
-    EXPECT_EQ(shown.pixel(-3, 4), "#00FF00");
     diff_text_view_set_paint(shown.view(), nullptr);
 }
 
@@ -306,12 +278,12 @@ TEST_F(DiffTextViewTest, ARowScrolledSidewaysIsPaintedFromTheLeftEdge) {
     diff_text_view_set_paint(shown.view(), nullptr);
 }
 
-TEST_F(DiffTextViewTest, ADiffTextViewIsAGtkSourceViewAndNothingElseIsADiffTextView) {
+TEST_F(DiffTextViewTest, ADiffTextViewIsACodeViewAndNothingElseIsADiffTextView) {
     GtkWidget* view = g_object_ref_sink(diff_text_view_new());
     EXPECT_TRUE(is_diff_text_view(view));
-    EXPECT_TRUE(GTK_SOURCE_IS_VIEW(view));
+    EXPECT_TRUE(VERMILION_IS_CODE_VIEW(view));
     EXPECT_EQ(diff_text_view_paint(view), nullptr);
-    GtkWidget* plain = g_object_ref_sink(gtk_source_view_new());
+    GtkWidget* plain = g_object_ref_sink(gtk_text_view_new());
     EXPECT_FALSE(is_diff_text_view(plain));
     EXPECT_FALSE(is_diff_text_view(nullptr));
     g_object_unref(plain);

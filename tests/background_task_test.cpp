@@ -14,13 +14,13 @@
 #include <thread>
 #include <vector>
 
-#include "ui/background_task.h"
+#include "flow/background_task.h"
 
 namespace {
 
-using vermilion::ui::BackgroundPriority;
-using vermilion::ui::BackgroundScope;
-using vermilion::ui::CancelCheck;
+using vermilion::BackgroundPriority;
+using vermilion::BackgroundScope;
+using vermilion::CancelCheck;
 
 // Runs the main loop until `done` is true, for at most ten seconds.
 void pump_until(const std::function<bool()>& done) {

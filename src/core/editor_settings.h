@@ -37,6 +37,7 @@ struct EditorSettings {
     bool typewriter_click = settings::kTypewriterClickDefault;
     // The list of words that finish the one being typed opens by itself.
     bool suggest_words = settings::kSuggestWordsDefault;
+    bool personal_languages = settings::kPersonalLanguagesDefault;
     // Spell checking for new documents, its language (empty: the system's) and the two word lists
     // it reads (LB-34).
     bool check_spelling = settings::kCheckSpellingDefault;
@@ -65,7 +66,8 @@ inline bool operator==(const EditorSettings& a, const EditorSettings& b) {
            a.highlight_matching_brackets == b.highlight_matching_brackets &&
            a.typewriter_mode == b.typewriter_mode && a.typewriter_click == b.typewriter_click &&
            a.show_word_count == b.show_word_count && a.suggest_words == b.suggest_words &&
-           a.check_spelling == b.check_spelling && a.spelling_language == b.spelling_language &&
+           a.personal_languages == b.personal_languages && a.check_spelling == b.check_spelling &&
+           a.spelling_language == b.spelling_language &&
            a.spelling_vermilion_words == b.spelling_vermilion_words &&
            a.spelling_personal_words == b.spelling_personal_words &&
            a.confirm_large_reload == b.confirm_large_reload &&

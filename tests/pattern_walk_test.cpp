@@ -47,7 +47,7 @@ std::string walked(const SearchOptions& options, const std::string& text,
 
 std::string by_glib(const std::string& pattern, const std::string& text,
                     const std::string& replacement) {
-    // Optimized, as PatternWalk and GtkSourceView have it: without that, PCRE2 10.50 leaves out the
+    // Optimized, as PatternWalk has it: without that, PCRE2 10.50 leaves out the
     // second of two empty lines for `^` (seen on Arch, 25 December 2026).
     g_autoptr(GRegex) regex = g_regex_new(
         pattern.c_str(),

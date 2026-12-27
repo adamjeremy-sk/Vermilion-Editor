@@ -9,10 +9,10 @@
 #include <utility>
 
 #include "core/log.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/signal.h"
+#include "gtkx/string.h"
 #include "ui/font_css.h"
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/signal.h"
-#include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
 

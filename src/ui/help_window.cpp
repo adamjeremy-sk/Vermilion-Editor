@@ -14,7 +14,8 @@
 #include "core/manual_page.h"
 #include "core/manual_spans.h"
 #include "core/translate.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
+#include "ui/kept_by_gtk.h"
 #include "ui/window_title.h"
 
 namespace vermilion::ui {
@@ -60,6 +61,8 @@ GtkWidget* build_tabs(GtkWidget* contents, GtkWidget* search) {
     GtkWidget* tabs = gtk_notebook_new();
     gtk_notebook_append_page(GTK_NOTEBOOK(tabs), contents, gtk_label_new(tr("Contents")));
     gtk_notebook_append_page(GTK_NOTEBOOK(tabs), search, gtk_label_new(tr("Search")));
+    free_label_with(GTK_NOTEBOOK(tabs), 0);
+    free_label_with(GTK_NOTEBOOK(tabs), 1);
     return tabs;
 }
 

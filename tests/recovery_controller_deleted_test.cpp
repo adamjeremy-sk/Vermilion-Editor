@@ -17,17 +17,17 @@
 #include "core/document_list.h"
 #include "core/recovery_store.h"
 #include "core/text_format.h"
+#include "flow/recovery_controller.h"
 #include "recovery_test_clock.h"
-#include "ui/recovery_controller.h"
 
 namespace {
 
 using vermilion::DocumentId;
 using vermilion::DocumentList;
+using vermilion::RecoveryClock;
+using vermilion::RecoveryController;
 using vermilion::RecoveryStore;
 using vermilion::TextFormat;
-using vermilion::ui::RecoveryClock;
-using vermilion::ui::RecoveryController;
 
 // A temporary directory as the recovery root, removed with the object.
 struct Folder {

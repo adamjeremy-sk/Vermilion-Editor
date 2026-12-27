@@ -109,7 +109,7 @@ fi
 name="vermilion-${version//\~/-}"
 expect "tarball: name" "$(basename "$tarball")" "$name-linux-$(uname -m).tar.gz"
 expect "tarball: files" "$(tar -tzf "$tarball" | grep -v '/$' | LC_ALL=C sort)" \
-  "$(printf '%s\nLICENSE\nREADME.md\ninstall.sh\n' "$payload" | sed "s|^|$name/|" | LC_ALL=C sort)"
+  "$(printf '%s\nLGPL-2.0-or-later.txt\nLGPL-2.1-or-later.txt\nLICENSE\nREADME.md\ninstall.sh\n' "$payload" | sed "s|^|$name/|" | LC_ALL=C sort)"
 expect "tarball: owner" "$(tar -tvzf "$tarball" | awk '{ print $2 }' | sort -u)" "0/0"
 expect "tarball: modes" "$(tar -tvzf "$tarball" | cut -c 1-10 | LC_ALL=C sort -u | paste -sd ' ')" \
   "-rw-r--r-- -rwxr-xr-x drwxr-xr-x"
@@ -266,7 +266,7 @@ line "second uninstall: why" "$out" "Vermilion is not installed here: $list is m
 # 7. Programs that cannot run: a missing library (Enchant 2's too, LB-34), then a glibc that is
 # too old. Nothing is installed. Each stand-in prints the loader's line from a here-document.
 rm -f "$root/deb"
-for missing in libgtksourceview-5.so.0:libgtksourceview-5-0 libenchant-2.so.2:libenchant-2-2; do
+for missing in libpcre2-8.so.0:libpcre2-8-0 libenchant-2.so.2:libenchant-2-2; do
   library=${missing%%:*} package=${missing#*:}
   cp -a "$folder" "$root/$library" || exit 2
   loader="vermilion: error while loading shared libraries: $library: cannot open shared object"

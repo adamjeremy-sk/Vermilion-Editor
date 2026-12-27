@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of the spelling adapter's pass on a real buffer and view (they skip without a display): the
-// part in view first, the frontier through a long file, stale results never shown, typing pauses
+// part in view first, a long file read in pieces, stale results never shown, typing pauses
 // the pass, classes that change, and a long line cut at a blank.
 
 #include <gtest/gtest.h>
@@ -12,6 +12,8 @@
 #include <vector>
 
 #include "spell_test_util.h"
+#include "ui/languages.h"
+#include "ui/text_colours.h"
 
 namespace {
 
@@ -77,7 +79,7 @@ TEST_F(SpellPassTest, AStaleResultIsNeverShownEvenForAMoment) {
 TEST_F(SpellPassTest, AResultOfOldRulesIsNeverShownEvenForAMoment) {
     show("// gtk_widget_show coment\n", "c");
     ASSERT_TRUE(diff_pixels::spin_until([this] { return adapter_->sending(); }));
-    gtk_source_buffer_set_language(buffer_, nullptr);
+    vermilion::ui::TextColours::of(buffer_).set_language(nullptr);
     const std::set<Words> seen = states_until_settled();
     EXPECT_EQ(seen.count(Words{"coment"}), 0u);
     EXPECT_EQ(marked(), (Words{"gtk", "coment"}));
@@ -92,9 +94,9 @@ TEST_F(SpellPassTest, ThePartInViewIsCheckedFirst) {
     EXPECT_LE(adapter_->received(), 2u);
 }
 
-// The language is set once the view shows the end of the file, and the adapter made at once: so
-// GtkSourceView has not worked through the file yet when the adapter's first step looks at it.
-TEST_F(SpellPassTest, FarIntoALongFileTheFrontierIsWorkedForwardInPieces) {
+// The language is set once the view shows the end of the file, and the adapter made at once: so the
+// file has not been read yet when the adapter's first step looks at it.
+TEST_F(SpellPassTest, FarIntoALongFileTheTextIsReadInPieces) {
     std::string code;
     while (code.size() < 3u * 1024 * 1024) {
         code += "static int f(int a) { return printf(\"%d hello\\n\", a); } // more words\n";
@@ -103,13 +105,12 @@ TEST_F(SpellPassTest, FarIntoALongFileTheFrontierIsWorkedForwardInPieces) {
     show(code, nullptr, 600, 300, false);
     const int last = gtk_text_buffer_get_line_count(text()) - 2;
     scroll_to(last);
-    gtk_source_buffer_set_language(buffer_, gtk_source_language_manager_get_language(
-                                                gtk_source_language_manager_get_default(), "c"));
+    vermilion::ui::TextColours::of(buffer_).set_language(vermilion::ui::languages().find("c"));
     adapter_ = std::make_unique<vermilion::ui::SpellAdapter>(buffer_, view_, *checker_,
                                                              [] { return false; });
     GtkTextIter at;
     gtk_text_buffer_get_iter_at_line_offset(text(), &at, last, 5);
-    // Up to a minute: the frontier goes through 3 MB, and a test run of twelve programs at a time
+    // Up to a minute: 3 MB are read, and a test run of twelve programs at a time
     // slows that down.
     const gint64 end = g_get_monotonic_time() + 60 * G_USEC_PER_SEC;
     while (!gtk_text_iter_has_tag(&at, adapter_->misspelt_tag()) && g_get_monotonic_time() < end) {
@@ -119,31 +120,28 @@ TEST_F(SpellPassTest, FarIntoALongFileTheFrontierIsWorkedForwardInPieces) {
     EXPECT_LT(adapter_->longest_step_us(), 150 * 1000);
 }
 
-TEST_F(SpellPassTest, AnEditTakesTheFrontierBackToTheLineBeforeIt) {
-    std::string code;
-    for (int line = 0; line < 40; ++line) {
-        code += "int a" + std::to_string(line) + "; // a coment\n";
-    }
-    show(code, "c");
+TEST_F(SpellPassTest, ACommentThatOpensFurtherUpHasTheLinesBelowCheckedAgain) {
+    show("int one;\nint wrold;\nint txet; /* mroe */\n", "c");
     ASSERT_TRUE(settle());
-    EXPECT_EQ(adapter_->frontier(), gtk_text_buffer_get_char_count(text()));
+    EXPECT_EQ(marked(), Words{"mroe"});
     GtkTextIter at;
-    gtk_text_buffer_get_iter_at_line(text(), &at, 20);
-    gtk_text_buffer_insert(text(), &at, "x", -1);
-    gtk_text_buffer_get_iter_at_line(text(), &at, 19);
-    EXPECT_EQ(adapter_->frontier(), gtk_text_iter_get_offset(&at));
+    gtk_text_buffer_get_start_iter(text(), &at);
+    gtk_text_buffer_insert(text(), &at, "/* ", -1);
     ASSERT_TRUE(settle());
+    EXPECT_EQ(marked(), (Words{"wrold", "txet", "mroe"}));
+    gtk_text_buffer_undo(text());
+    ASSERT_TRUE(settle());
+    EXPECT_EQ(marked(), Words{"mroe"});
 }
 
 TEST_F(SpellPassTest, AChangeOfLanguageChecksEverythingAgain) {
     show("// gtk_widget_show CamelCase wrold\n", "c");
     ASSERT_TRUE(settle());
     EXPECT_EQ(marked(), Words{"wrold"});
-    gtk_source_buffer_set_language(buffer_, nullptr);
+    vermilion::ui::TextColours::of(buffer_).set_language(nullptr);
     ASSERT_TRUE(settle());
     EXPECT_EQ(marked(), (Words{"gtk", "CamelCase", "wrold"}));
-    gtk_source_buffer_set_language(buffer_, gtk_source_language_manager_get_language(
-                                                gtk_source_language_manager_get_default(), "c"));
+    vermilion::ui::TextColours::of(buffer_).set_language(vermilion::ui::languages().find("c"));
     ASSERT_TRUE(settle());
     EXPECT_EQ(marked(), Words{"wrold"});
 }

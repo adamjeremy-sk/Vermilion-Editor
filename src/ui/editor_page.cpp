@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Builds a document's editor, loads its file, and reports its edits and cursor (the saves:
-// editor_page_save.cpp).
+// flow/document_file.h).
 
 #include "ui/editor_page.h"
 
@@ -15,11 +15,14 @@
 #include <utility>
 
 #include "core/diff_source.h"
+#include "core/line_weight.h"
 #include "core/text_codec.h"
+#include "gtkx/string.h"
+#include "ui/code_view.h"
 #include "ui/editor_text_view.h"
-#include "ui/gtkx/string.h"
+#include "ui/languages.h"
 #include "ui/reader_name.h"
-#include "ui/source_language.h"
+#include "ui/text_colours.h"
 
 namespace vermilion::ui {
 
@@ -44,14 +47,13 @@ EditorPage::EditorPage(Callbacks callbacks)
     : callbacks_(std::move(callbacks)),
       root_(gtkx::ObjectPtr<GtkWidget>::adopt_floating(gtk_box_new(GTK_ORIENTATION_VERTICAL, 0))),
       scrolled_(gtkx::ObjectPtr<GtkWidget>::adopt_floating(gtk_scrolled_window_new())) {
-    auto buffer = gtkx::ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
-    gtk_source_buffer_set_implicit_trailing_newline(buffer.get(), FALSE);
+    auto buffer = gtkx::ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
     GtkWidget* view = editor_text_view_new(buffer.get()); // underlines misspelt words (LB-34)
-    gtk_source_view_set_show_line_numbers(GTK_SOURCE_VIEW(view), TRUE);
+    CodeView::of(view).set_line_numbers(true);
     gtk_text_view_set_monospace(GTK_TEXT_VIEW(view), TRUE);
     gtk_widget_add_css_class(scrolled_.get(), "vm-editor-well");
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolled_.get()), view);
-    view_ = GTK_SOURCE_VIEW(view);
+    view_ = GTK_TEXT_VIEW(view);
     typewriter_ = std::make_unique<TypewriterScroll>(GTK_TEXT_VIEW(view));
     view_place_ =
         std::make_unique<ViewPlace>(GTK_TEXT_VIEW(view), GTK_SCROLLED_WINDOW(scrolled_.get()));
@@ -85,8 +87,13 @@ EditorPage::EditorPage(Callbacks callbacks)
     gtk_box_append(GTK_BOX(root_.get()), banner_->widget());
     gtk_box_append(GTK_BOX(root_.get()), scrolled_.get());
     buffer_ = buffer.get();
-    places_ = std::make_unique<MergePlaces>(GTK_TEXT_BUFFER(buffer_));
-    file_text_ = text_mark(); // a new document's: none
+    brackets_ = std::make_unique<BracketShade>(buffer_);
+    places_ = std::make_unique<MergePlaces>(buffer_);
+    file_ = std::make_unique<DocumentFile>(
+        buffer_text_,
+        DocumentFile::Callbacks{callbacks_.save_begun, callbacks_.saved, callbacks_.modified,
+                                callbacks_.edited, callbacks_.read_back_late,
+                                callbacks_.undone_after_merge, callbacks_.at_risk});
     label_ = std::make_unique<TabLabel>(TabLabel::Callbacks{
         [this] { callbacks_.close(); }, [this](int step) { callbacks_.scroll_tabs(step); }});
     modified_changed_ = gtkx::connect<void(GtkTextBuffer*)>(
@@ -95,10 +102,8 @@ EditorPage::EditorPage(Callbacks callbacks)
                 return; // end_history() settles the flag and tells of it
             }
             const bool modified = gtk_text_buffer_get_modified(text) != FALSE;
-            if (saving() && modified && !modified_before_save_) {
-                // Typed while the file is written or read back: the tab and a quit know at once.
-                modified_before_save_ = true;
-                callbacks_.modified(true);
+            if (file_->typed_while_saving(modified)) {
+                callbacks_.modified(true); // the tab and a quit know at once
                 return;
             }
             if (loading() || saving()) {
@@ -107,7 +112,7 @@ EditorPage::EditorPage(Callbacks callbacks)
             callbacks_.modified(modified);
         });
     text_changed_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "changed", [this](GtkTextBuffer*) {
-        edited_while_writing_ = edited_while_writing_ || writing();
+        file_->text_changed();
         ++edits_;
         if (!loading() && !clearing_) {
             view_place_->let_go();
@@ -148,9 +153,7 @@ EditorPage::EditorPage(Callbacks callbacks)
     undoing_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "undo",
                                                    [this](GtkTextBuffer*) { begin_history(); });
     undone_ = gtkx::connect_after<void(GtkTextBuffer*)>(buffer_, "undo", [this](GtkTextBuffer*) {
-        undone_since_written_ = true;
-        undone_while_saving_ = undone_while_saving_ || saving();
-        look_behind_merge();
+        file_->undone();
         end_history();
     });
     redoing_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "redo",
@@ -228,25 +231,23 @@ bool EditorPage::contains_close_button(GtkWidget* widget) const {
 // The language from the file's name, as the diff panes guess it (amendment A16); null (no match)
 // means plain text.
 void EditorPage::guess_language(const std::string& path) {
-    gtk_source_buffer_set_language(buffer_, guess_source_language(path));
+    TextColours::of(buffer_).set_language(language_of_file(path));
     look_at_indent();
 }
 
 void EditorPage::mark_modified() {
-    file_text_.reset(); // the text may be the file's, but the next save has something to write
-    other_format_ = true;
-    format_during_save_ = true;
-    gtk_text_buffer_set_modified(GTK_TEXT_BUFFER(buffer_), TRUE);
+    file_->format_changed();
     if (!loading()) {
         callbacks_.edited();
     }
 }
 
-// One insert: GtkSourceView's undo history stays empty, so Undo cannot take the text away. The
+// One insert: the undo history stays empty, so Undo cannot take the text away. The
 // insert is not an edit (clearing_), but the buffer's modified flag is set whatever the text.
 void EditorPage::restore_text(const std::string& copied) {
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* buffer = buffer_;
     const std::string text = lf_endings(copied);
+    CodeView::of(GTK_WIDGET(view_)).arrival().forget();
     clearing_ = true;
     gtk_text_buffer_begin_irreversible_action(buffer);
     gtk_text_buffer_set_text(buffer, text.c_str(), static_cast<int>(text.size()));
@@ -255,23 +256,36 @@ void EditorPage::restore_text(const std::string& copied) {
     GtkTextIter start;
     gtk_text_buffer_get_start_iter(buffer, &start);
     gtk_text_buffer_place_cursor(buffer, &start);
-    file_text_.reset();
-    gtk_text_buffer_set_modified(buffer, TRUE);
+    file_->restored();
+}
+
+void EditorPage::save(const std::string& path, const TextFormat& format, bool overwrite_changes,
+                      bool anywhere) {
+    file_->save(path, format, overwrite_changes, anywhere);
 }
 
 void EditorPage::note_file_mode(unsigned mode) {
-    if (mode != 0) {
-        place_.mode = static_cast<mode_t>(mode);
-    }
+    file_->note_mode(mode);
 }
 
 void EditorPage::expect_file_time(const std::string& path, std::int64_t mtime_us) {
-    FileStamp stamp;
-    stamp.mtime_us = mtime_us;
-    stamp.time_only = true;
-    baseline_ = Baseline{path, stamp};
-    set_merge_base(FileText{}); // the text the document was made from is not known
-    before_merge_.reset();
+    file_->expect_time(path, mtime_us);
+}
+
+void EditorPage::set_baseline_stamp(const FileStamp& stamp) {
+    file_->set_baseline_stamp(stamp);
+}
+
+int EditorPage::BufferText::characters() const {
+    return gtk_text_buffer_get_char_count(page_.buffer_);
+}
+
+bool EditorPage::BufferText::modified() const {
+    return gtk_text_buffer_get_modified(page_.buffer_) != FALSE;
+}
+
+void EditorPage::BufferText::set_modified(bool modified) {
+    gtk_text_buffer_set_modified(page_.buffer_, modified ? TRUE : FALSE);
 }
 
 // The lock reuses the view's own editable flag, as save() does. The job edits the buffer through
@@ -281,7 +295,7 @@ void EditorPage::set_locked(bool locked) {
     if (locked == held_.holding()) {
         return;
     }
-    GtkTextView* text_view = GTK_TEXT_VIEW(view_);
+    GtkTextView* text_view = view_;
     if (locked) {
         if (busy()) {
             return;
@@ -299,17 +313,6 @@ void EditorPage::set_locked(bool locked) {
     }
     if (pending.cursor && !loading()) {
         callbacks_.cursor();
-    }
-}
-
-void EditorPage::set_baseline_stamp(const FileStamp& stamp) {
-    if (baseline_) {
-        if (stamp.hash != baseline_->stamp.hash) {
-            read_back_ = ReadBack::None; // it was about other bytes
-            file_text_.reset();          // and so was the text
-            merge_base_ = FileText{};
-        }
-        baseline_->stamp = stamp;
     }
 }
 
@@ -332,32 +335,51 @@ void EditorPage::restore_view_position(const ViewPosition& position) {
 }
 
 void EditorPage::set_wrap(bool wrap) {
-    gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(view_), wrap ? GTK_WRAP_WORD_CHAR : GTK_WRAP_NONE);
+    gtk_text_view_set_wrap_mode(view_, wrap ? GTK_WRAP_WORD_CHAR : GTK_WRAP_NONE);
+}
+
+LineWeight EditorPage::line_weight() const {
+    LineWeight heaviest;
+    GtkTextIter line;
+    gtk_text_buffer_get_start_iter(buffer_, &line);
+    do {
+        if (static_cast<std::uint64_t>(gtk_text_iter_get_chars_in_line(&line)) < kLightLine) {
+            continue;
+        }
+        GtkTextIter end = line;
+        gtk_text_iter_forward_to_line_end(&end);
+        const LineWeight weight =
+            heaviest_line(gtkx::take_string(gtk_text_buffer_get_text(buffer_, &line, &end, TRUE)));
+        heaviest.shown = std::max(heaviest.shown, weight.shown);
+        heaviest.wrapped = std::max(heaviest.wrapped, weight.wrapped);
+    } while (gtk_text_iter_forward_line(&line) != FALSE);
+    return heaviest;
 }
 
 bool EditorPage::wraps() const {
-    return gtk_text_view_get_wrap_mode(GTK_TEXT_VIEW(view_)) != GTK_WRAP_NONE;
+    return gtk_text_view_get_wrap_mode(view_) != GTK_WRAP_NONE;
 }
 
 CursorStatus EditorPage::status() const {
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* text = buffer_;
     GtkTextIter iter;
     gtk_text_buffer_get_iter_at_mark(text, &iter, gtk_text_buffer_get_insert(text));
     CursorStatus status;
     status.line = gtk_text_iter_get_line(&iter) + 1;
-    status.column = static_cast<int>(gtk_source_view_get_visual_column(view_, &iter)) + 1;
-    status.overwrite = gtk_text_view_get_overwrite(GTK_TEXT_VIEW(view_)) != FALSE;
-    status.tab_width = gtk_source_view_get_tab_width(view_);
-    status.tabs = gtk_source_view_get_insert_spaces_instead_of_tabs(view_) == FALSE;
-    GtkSourceLanguage* language = gtk_source_buffer_get_language(buffer_); // borrowed
+    const CodeView& code = CodeView::of(GTK_WIDGET(view_));
+    status.column = code.column_of(iter) + 1;
+    status.overwrite = gtk_text_view_get_overwrite(view_) != FALSE;
+    status.tab_width = static_cast<unsigned>(code.tab_width());
+    status.tabs = !code.types_spaces();
+    const LanguageInfo* language = TextColours::of(buffer_).language();
     if (language != nullptr) {
-        status.language = gtkx::from_utf8(gtk_source_language_get_name(language));
+        status.language = language->name;
     }
     return status;
 }
 
 std::string EditorPage::text() const {
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* buffer = buffer_;
     GtkTextIter start;
     GtkTextIter end;
     gtk_text_buffer_get_bounds(buffer, &start, &end);
@@ -366,7 +388,7 @@ std::string EditorPage::text() const {
 
 // GtkTextBuffer counts characters in an int, so the count is never negative.
 std::uint64_t EditorPage::char_count() const {
-    int count = gtk_text_buffer_get_char_count(GTK_TEXT_BUFFER(buffer_));
+    int count = gtk_text_buffer_get_char_count(buffer_);
     return count > 0 ? static_cast<std::uint64_t>(count) : 0;
 }
 

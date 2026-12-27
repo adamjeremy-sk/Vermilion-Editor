@@ -23,3 +23,21 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 path = "website/**"
 SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The highlighter's language files and the two colour schemes under our own, unchanged from
+# GtkSourceView 5.12; each file names its authors.
+[[annotations]]
+path = ["res/languages/**", "res/schemes/classic.xml", "res/schemes/classic-dark.xml"]
+SPDX-FileCopyrightText = "2003-2024 The GtkSourceView authors, named in each file"
+SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+[[annotations]]
+path = ["res/languages/fcl.lang", "res/languages/gdscript.lang", "res/languages/logtalk.lang", "res/languages/powershell.lang", "res/languages/protobuf.lang", "res/languages/spice.lang"]
+SPDX-FileCopyrightText = "2007-2018 The GtkSourceView authors, named in each file"
+SPDX-License-Identifier = "LGPL-2.0-or-later"
+
+# Texts for the tests of the highlighter, and the styles they are to have.
+[[annotations]]
+path = "tests/highlight_samples/**"
+SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
+SPDX-License-Identifier = "GPL-3.0-or-later"

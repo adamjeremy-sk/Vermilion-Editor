@@ -10,8 +10,8 @@ pkgrel=1
 pkgdesc='Light, fast text and code editor'
 arch=(x86_64)
 url='https://www.vermilioneditor.org/'
-license=(GPL-3.0-or-later FSFAP)
-depends=(enchant gcc-libs glib2 glibc gtk4 gtksourceview5 hicolor-icon-theme pango pcre2)
+license=(GPL-3.0-or-later LGPL-2.1-or-later LGPL-2.0-or-later FSFAP)
+depends=(enchant gcc-libs glib2 glibc gtk4 hicolor-icon-theme pango pcre2)
 makedepends=(cmake gettext gtest librsvg)
 checkdepends=(appstream desktop-file-utils hunspell hunspell-en_us)
 optdepends=('hunspell: spell checking'
@@ -31,5 +31,7 @@ check() {
 
 package() {
   DESTDIR="$pkgdir" cmake --install build
-  install -Dm644 "$_name/LICENSES/FSFAP.txt" "$pkgdir/usr/share/licenses/$pkgname/FSFAP.txt"
+  for license in FSFAP LGPL-2.1-or-later LGPL-2.0-or-later; do
+    install -Dm644 "$_name/LICENSES/$license.txt" "$pkgdir/usr/share/licenses/$pkgname/$license.txt"
+  done
 }

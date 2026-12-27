@@ -22,11 +22,11 @@ using vermilion::ColourMode;
 using vermilion::default_settings;
 using vermilion::EditorSettings;
 using vermilion::kLanguages;
-using vermilion::Language;
 using vermilion::load_settings;
 using vermilion::normalise_settings;
 using vermilion::SettingsFile;
 using vermilion::store_settings;
+using vermilion::TextLanguage;
 
 class EditorSettingsFileTest : public SettingsDir {
 protected:
@@ -282,7 +282,7 @@ TEST_F(EditorSettingsFileTest, WhatToIndentWithIsAWord) {
 }
 
 TEST_F(EditorSettingsFileTest, EveryLanguageIsReadAndWritten) {
-    for (const Language& language : kLanguages) {
+    for (const TextLanguage& language : kLanguages) {
         SettingsFile file(path_);
         file.load();
         EditorSettings settings = read_back();

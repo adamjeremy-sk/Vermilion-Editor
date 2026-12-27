@@ -1,0 +1,9 @@
+1: 0-11=def:comment | 0-11=comment
+2: 0-15=desktop:group
+3: 0-4=desktop:key
+4: 0-4=desktop:key
+5: 0-4=desktop:key 4-8=desktop:language
+6: 0-4=desktop:key 12-14=desktop:exec-parameter
+7: 0-8=desktop:key 9-14=desktop:boolean
+8: 0-8=desktop:key
+9: 0-10=desktop:key 11-18=desktop:category-main

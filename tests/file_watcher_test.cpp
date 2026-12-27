@@ -15,17 +15,17 @@
 #include <memory>
 #include <string>
 
-#include "ui/debounce_timer.h"
-#include "ui/file_watcher.h"
-#include "ui/glib_timer.h"
+#include "flow/debounce_timer.h"
+#include "flow/file_watcher.h"
+#include "flow/glib_timer.h"
 
 namespace {
 
 namespace fs = std::filesystem;
 
-using vermilion::ui::DebounceTimer;
-using vermilion::ui::FileWatcher;
-using vermilion::ui::GlibTimer;
+using vermilion::DebounceTimer;
+using vermilion::FileWatcher;
+using vermilion::GlibTimer;
 
 // Runs the default main context for `ms` milliseconds.
 void pump(int ms) {

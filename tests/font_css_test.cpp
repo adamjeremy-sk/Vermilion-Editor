@@ -191,3 +191,15 @@ TEST(FontCss, ADescriptionWithoutAFamilyAddsNoGenericOne) {
 }
 
 } // namespace
+
+TEST(FontCss, OnlyTheFirstHundredNamesOfAListAreWritten) {
+    // GTK 4 ends the program at a list of more than 128 names.
+    std::string list;
+    for (int i = 1; i <= 140; ++i) {
+        list += "Font" + std::to_string(i) + ",";
+    }
+    const std::string css = font_css(list + " 11");
+    EXPECT_NE(css.find("\"Font100\""), std::string::npos);
+    EXPECT_EQ(css.find("\"Font101\""), std::string::npos);
+    EXPECT_NE(css.find("monospace"), std::string::npos) << css;
+}

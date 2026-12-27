@@ -7,11 +7,11 @@
 
 #include <functional>
 
-#include "ui/glib_timer.h"
+#include "flow/glib_timer.h"
 
 namespace {
 
-using vermilion::ui::GlibTimer;
+using vermilion::GlibTimer;
 
 // Runs the main loop for `milliseconds`.
 void pump_for(int milliseconds) {

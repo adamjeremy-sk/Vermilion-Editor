@@ -26,6 +26,8 @@ struct RecoveryEffects {
     // note_edit(): the document has just gone over the size ceiling; show "Too large for recovery
     // copies" once.
     bool announce_too_large = false;
+    // With it: the document has a copy of before, which stays until it is saved or closed.
+    bool last_copy_stays = false;
     // end_copy(): a copy could not be written, and no document lacked one before; show one status
     // message.
     bool announce_failure = false;
@@ -68,11 +70,11 @@ public:
     // The document's text changed (any edit, also one that only sets the byte-order mark), or its
     // format changed, or its modified flag turned on. chars is the length of its text in
     // characters. An unknown or read-only document needs no copy. A document over the size
-    // ceiling (recovery_size_allowed) gets none either: its copy is deleted (delete_id) and
-    // announce_too_large is set the first time, until the document is clean again or comes back
-    // under the ceiling. Otherwise the document is noted as changed at now. The record's modified
-    // flag may not have caught up yet when this is called, so it is checked only when the copy
-    // begins.
+    // ceiling (recovery_size_allowed) gets no new one: the last one stays, also one that is being
+    // written now, and announce_too_large is set the first time, until the document is clean again
+    // or comes back under the ceiling. Otherwise the document is noted as changed at now. The
+    // record's modified flag may not have caught up yet when this is called, so it is checked only
+    // when the copy begins.
     RecoveryEffects note_edit(DocumentId id, std::uint64_t chars, Millis now);
 
     // The document has no unsaved changes any more (saved, or undone back to the saved text), or

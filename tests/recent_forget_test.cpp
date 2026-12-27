@@ -21,8 +21,8 @@
 #include "core/encrypted_place.h"
 #include "core/open_arguments.h"
 #include "core/text_scan.h"
-#include "ui/file_opener.h"
-#include "ui/gtkx/string.h"
+#include "flow/file_opener.h"
+#include "gtkx/string.h"
 #include "ui/recent_forget.h"
 
 namespace {
@@ -133,18 +133,20 @@ TEST_F(RecentForgetTest, NothingAboutAFileInAnEncryptedProjectIsWritten) {
     int idle = 0;
     int opened = 0;
     std::vector<std::string> refused;
-    vermilion::ui::FileOpener opener(
-        nullptr, vermilion::ui::FileOpener::Callbacks{
-                     [](const std::string&) {}, [](const std::string&, const std::string&) {},
-                     [](const std::string&) { return false; },
-                     [&opened](const std::string&, const std::string&, const vermilion::ScanResult&,
-                               bool) { ++opened; },
-                     [&idle] { ++idle; },
-                     [&refused](const std::string& path, const std::string& title,
-                                const EncryptedPlace& place) {
-                         vermilion::ui::forget_recent_file(path);
-                         refused.push_back(vermilion::encrypted_open_refusal(title, place).detail);
-                     }});
+    vermilion::FileOpener opener(
+        vermilion::FileOpener::Callbacks{
+            [](const std::string&) {}, [](const std::string&, const std::string&) {},
+            [](const std::string&) { return false; },
+            [&opened](const std::string&, const std::string&, const vermilion::ScanResult&, bool) {
+                ++opened;
+            },
+            [&idle] { ++idle; },
+            [&refused](const std::string& path, const std::string& title,
+                       const EncryptedPlace& place) {
+                vermilion::ui::forget_recent_file(path);
+                refused.push_back(vermilion::encrypted_open_refusal(title, place).detail);
+            }},
+        vermilion::FileOpener::Asker());
     const std::string project = (dir_ / "project").string() + "/";
     opener.set_looker([project](const std::string& path) {
         vermilion::PathLook look = vermilion::look_at_path(path);

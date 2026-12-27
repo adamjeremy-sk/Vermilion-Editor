@@ -10,7 +10,6 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <functional>
 #include <memory>
@@ -20,10 +19,10 @@
 #include "core/diff_job.h"
 #include "diff_pane_harness.h"
 #include "diff_pixels.h"
-#include "ui/debounce_timer.h"
+#include "flow/debounce_timer.h"
+#include "gtkx/object_ptr.h"
 #include "ui/diff_view.h"
 #include "ui/find_window.h"
-#include "ui/gtkx/object_ptr.h"
 #include "ui/search_controller.h"
 #include "ui/search_session.h"
 
@@ -40,7 +39,7 @@ using vermilion::ui::SearchController;
 bool g_display = false;
 
 // A timer that never fires: the tests apply the typed text themselves.
-class NeverTimer : public vermilion::ui::DebounceTimer {
+class NeverTimer : public vermilion::DebounceTimer {
 public:
     void start(unsigned, std::function<void()>) override {}
     void stop() override {}
@@ -85,12 +84,7 @@ vermilion::DiffReport folded_needles() {
 
 class DiffFindTest : public ::testing::Test {
 protected:
-    static void SetUpTestSuite() {
-        g_display = gtk_init_check();
-        if (g_display) {
-            gtk_source_init();
-        }
-    }
+    static void SetUpTestSuite() { g_display = gtk_init_check(); }
 
     void SetUp() override {
         if (!g_display) {
@@ -132,8 +126,8 @@ protected:
 
     GtkTextView* left() { return GTK_TEXT_VIEW(view_->left().view()); }
     GtkTextView* right() { return GTK_TEXT_VIEW(view_->right().view()); }
-    GtkSourceBuffer* buffer_of(GtkTextView* view) {
-        return GTK_SOURCE_BUFFER(gtk_text_view_get_buffer(view));
+    GtkTextBuffer* buffer_of(GtkTextView* view) {
+        return GTK_TEXT_BUFFER(gtk_text_view_get_buffer(view));
     }
     SearchController& search() { return find_->controller(); }
 
@@ -254,7 +248,7 @@ TEST_F(DiffFindTest, ANewReportMovesTheSearchToTheNewText) {
     search_for("needle");
     EXPECT_EQ(count(), 4);
     // Held, so the new buffer cannot be made at the same address.
-    auto before = ObjectPtr<GtkSourceBuffer>::ref(buffer_of(right()));
+    auto before = ObjectPtr<GtkTextBuffer>::ref(buffer_of(right()));
     show(needles()); // Refresh
     EXPECT_NE(buffer_of(right()), before.get());
     EXPECT_EQ(search().buffer(), buffer_of(right()));
@@ -265,7 +259,7 @@ TEST_F(DiffFindTest, OnlyTheSearchedPaneMovesTheSearchToANewBuffer) {
     show(needles());
     find_->open();
     search_for("needle");
-    auto other = ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
+    auto other = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
     gtk_text_view_set_buffer(left(), GTK_TEXT_BUFFER(other.get()));
     EXPECT_EQ(search().buffer(), buffer_of(right())); // the left pane is not searched
     gtk_text_view_set_buffer(right(), GTK_TEXT_BUFFER(other.get()));
@@ -352,7 +346,7 @@ TEST_F(DiffFindTest, ANewReportWhileFindIsOpenShowsAllFolds) {
     search_for("needle");
     EXPECT_EQ(count(), 4);
     // Held, so the new buffer cannot be made at the same address.
-    auto before = ObjectPtr<GtkSourceBuffer>::ref(buffer_of(right()));
+    auto before = ObjectPtr<GtkTextBuffer>::ref(buffer_of(right()));
     show(folded_needles()); // Refresh
     EXPECT_NE(buffer_of(right()), before.get());
     EXPECT_EQ(view_->fold_count(), 3U);

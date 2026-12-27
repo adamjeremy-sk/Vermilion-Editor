@@ -250,6 +250,9 @@ OpenWarning open_warning(const ScanResult& result, std::uint64_t long_line_limit
     if (result.longest_line > long_line_limit) {
         return OpenWarning::LongLine;
     }
+    if (result.weight.shown > long_line_limit) {
+        return OpenWarning::HeavyLine;
+    }
     if (large_file_mb && needs_much_memory(result, *large_file_mb)) {
         return OpenWarning::ManyLines;
     }
@@ -257,8 +260,12 @@ OpenWarning open_warning(const ScanResult& result, std::uint64_t long_line_limit
 }
 
 OpenWarning reload_warning(const ScanResult& result, std::uint64_t long_line_limit,
-                           bool encoding_chosen, std::optional<std::uint64_t> large_file_mb) {
+                           bool encoding_chosen, std::optional<std::uint64_t> large_file_mb,
+                           bool wrapped) {
     ScanResult seen = result;
+    if (wrapped) {
+        seen.weight.shown = std::max(seen.weight.shown, seen.weight.wrapped);
+    }
     seen.binary = result.binary && !encoding_chosen;
     return open_warning(seen, long_line_limit, large_file_mb);
 }

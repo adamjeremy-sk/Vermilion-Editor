@@ -23,7 +23,7 @@ namespace {
 using vermilion::ColourMode;
 using vermilion::EditorSettings;
 using vermilion::kLanguages;
-using vermilion::Language;
+using vermilion::TextLanguage;
 using vermilion::ui::AppearancePage;
 
 bool g_display = false;
@@ -236,7 +236,7 @@ TEST_F(AppearancePageTest, TheLanguageIsShownAndStored) {
     EXPECT_EQ(gtk_drop_down_get_selected(dropdown), 0u);
     EXPECT_EQ(stored().language, "");
     unsigned index = 1;
-    for (const Language& language : kLanguages) {
+    for (const TextLanguage& language : kLanguages) {
         settings.language = language.id;
         load(settings);
         EXPECT_EQ(gtk_drop_down_get_selected(dropdown), index) << language.id;

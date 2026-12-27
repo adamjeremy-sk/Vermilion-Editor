@@ -8,7 +8,6 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 #include <sys/inotify.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -29,10 +28,10 @@
 #include "core/open_timing.h"
 #include "core/text_format.h"
 #include "core/text_scan.h"
+#include "flow/document_observer.h"
+#include "flow/file_probe.h"
 #include "test_resource.h"
-#include "ui/document_observer.h"
 #include "ui/document_tabs.h"
-#include "ui/file_probe.h"
 
 namespace {
 
@@ -81,11 +80,10 @@ std::string write_file(const std::string& name, const std::string& bytes) {
 // scan with its bytes and the file's time.
 ScanResult probe(const std::string& path) {
     std::optional<ScanResult> found;
-    vermilion::ui::FileProbe reading(
-        path,
-        vermilion::ui::FileProbe::Callbacks{
-            [](int) {},
-            [&found](const vermilion::ui::FileProbe::Result& result) { found = result.scan; }});
+    vermilion::FileProbe reading(
+        path, vermilion::FileProbe::Callbacks{
+                  [](int) {},
+                  [&found](const vermilion::FileProbe::Result& result) { found = result.scan; }});
     EXPECT_TRUE(pump_until([&found] { return found.has_value(); }));
     return found.value_or(ScanResult{});
 }
@@ -97,7 +95,7 @@ void set_time(const std::string& path, time_t seconds) {
 }
 
 // Notes the file times the tabs report.
-class TimeObserver : public vermilion::ui::DocumentObserver {
+class TimeObserver : public vermilion::DocumentObserver {
 public:
     void document_edited(DocumentId /*id*/, std::uint64_t /*chars*/) override {}
     void document_modified(DocumentId /*id*/, bool /*modified*/) override {}
@@ -123,7 +121,6 @@ protected:
         }
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }
@@ -147,7 +144,7 @@ protected:
             [](DocumentId) {},
             [this](const std::string& line) { events.push_back("message:" + line); },
             [this](const std::string&, const std::string&) { ++failed; },
-            [](DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+            [](DocumentId, vermilion::DocumentSaver::Outcome, const std::string&) {},
             [this](DocumentId) { ++settled; },
             {}};
         if (with_opened) {

@@ -12,9 +12,9 @@
 #include <sstream>
 #include <string>
 
+#include "gtkx/string.h"
 #include "open_test_dir.h"
 #include "print_test_util.h"
-#include "ui/gtkx/string.h"
 #include "ui/print_job.h"
 #include "ui/print_setup.h"
 

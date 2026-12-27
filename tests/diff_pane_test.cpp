@@ -3,12 +3,12 @@
 // Tests of the diff pane on a real display (the tests skip without one): its view and buffers,
 // the fill of its text in slices, stopping a fill, and the runs of its rows.
 
+#include "ui/code_view.h"
 #include "ui/diff_pane.h"
 
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <cstddef>
 #include <cstdio>
@@ -21,10 +21,10 @@
 #include "core/diff_rows.h"
 #include "diff_pane_harness.h"
 #include "diff_pixels.h"
+#include "gtkx/object_ptr.h"
 #include "ui/diff_colours.h"
 #include "ui/diff_text_view.h"
 #include "ui/font_css.h"
-#include "ui/gtkx/object_ptr.h"
 
 namespace {
 
@@ -49,12 +49,7 @@ bool g_display = false;
 
 class DiffPaneTest : public ::testing::Test {
 protected:
-    static void SetUpTestSuite() {
-        g_display = gtk_init_check();
-        if (g_display) {
-            gtk_source_init();
-        }
-    }
+    static void SetUpTestSuite() { g_display = gtk_init_check(); }
 
     void SetUp() override {
         if (!g_display) {
@@ -94,8 +89,8 @@ TEST_F(DiffPaneTest, ANewPaneIsAReadOnlyViewInAScrolledWindow) {
     EXPECT_FALSE(gtk_text_view_get_cursor_visible(text));
     EXPECT_TRUE(gtk_text_view_get_monospace(text));
     EXPECT_EQ(gtk_text_view_get_wrap_mode(text), GTK_WRAP_NONE);
-    EXPECT_FALSE(gtk_source_view_get_show_line_numbers(GTK_SOURCE_VIEW(pane.view())));
-    EXPECT_FALSE(gtk_source_view_get_highlight_current_line(GTK_SOURCE_VIEW(pane.view())));
+    EXPECT_FALSE(vermilion::ui::CodeView::of(pane.view()).line_numbers());
+    EXPECT_FALSE(vermilion::ui::CodeView::of(pane.view()).current_line());
     EXPECT_TRUE(gtk_widget_has_css_class(pane.view(), vermilion::ui::kEditorFontClass));
     EXPECT_TRUE(gtk_widget_get_hexpand(pane.widget()));
     EXPECT_TRUE(gtk_widget_get_vexpand(pane.widget()));
@@ -113,11 +108,9 @@ TEST_F(DiffPaneTest, ANewPaneIsAReadOnlyViewInAScrolledWindow) {
               colours_of(vermilion::ui::diff_shade_colours(nullptr, false)));
 }
 
-TEST_F(DiffPaneTest, EveryBufferIsASourceBufferWithoutBracketsAndWithoutUndo) {
+TEST_F(DiffPaneTest, EveryBufferIsWithoutUndo) {
     DiffPane pane(PaneSide::Left);
     const auto check = [](GtkTextBuffer* buffer) {
-        ASSERT_TRUE(GTK_SOURCE_IS_BUFFER(buffer));
-        EXPECT_FALSE(gtk_source_buffer_get_highlight_matching_brackets(GTK_SOURCE_BUFFER(buffer)));
         EXPECT_FALSE(gtk_text_buffer_get_enable_undo(buffer));
     };
     GtkTextBuffer* empty = buffer_of(pane);
@@ -271,7 +264,7 @@ TEST_F(DiffPaneTest, ClearStopsTheFillAndEmptiesThePane) {
     EXPECT_TRUE(diff_text_view_paint(pane.view())->runs.empty());
 }
 
-// GtkSourceView keeps every buffer that a view showed (STABILITY-1), so what it keeps is empty.
+// Something may keep a buffer that a view showed (STABILITY-1): what it keeps is empty.
 TEST_F(DiffPaneTest, ATextThatIsNoLongerShownIsEmptied) {
     auto pane = std::make_unique<DiffPane>(PaneSide::Left);
     const auto fill = [&pane](const char* text) {

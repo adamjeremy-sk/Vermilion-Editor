@@ -3,12 +3,12 @@
 // Tests of the look of the diff pane on a real display (the tests skip without one): the scheme
 // on its buffers, its tab width, and the scheme's colours painted across its rows.
 
+#include "ui/code_view.h"
 #include "ui/diff_pane.h"
 
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <cstddef>
 #include <filesystem>
@@ -28,9 +28,11 @@
 #include "ui/diff_colours.h"
 #include "ui/diff_text_view.h"
 #include "ui/editor_scheme.h"
+#include "ui/text_colours.h"
 
 namespace {
 
+using vermilion::StyleScheme;
 namespace fs = std::filesystem;
 using diff_pane_harness::buffer_of;
 using diff_pane_harness::colours_of;
@@ -71,7 +73,6 @@ protected:
         }
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }
@@ -89,8 +90,8 @@ protected:
 };
 
 std::string scheme_of(GtkTextBuffer* buffer) {
-    GtkSourceStyleScheme* scheme = gtk_source_buffer_get_style_scheme(GTK_SOURCE_BUFFER(buffer));
-    return scheme != nullptr ? gtk_source_style_scheme_get_id(scheme) : "(none)";
+    const StyleScheme* scheme = vermilion::ui::TextColours::of(buffer).scheme();
+    return scheme != nullptr ? scheme->id() : "(none)";
 }
 
 EditorLook look_of(bool dark, int tab_width = 4) {
@@ -127,26 +128,18 @@ TEST_F(DiffPaneLookTest, TheLookGivesTheTabWidthButNeverTheCurrentLineBand) {
     EditorLook look = look_of(false, 8);
     look.highlight_current_line = true;
     pane.apply_look(look);
-    EXPECT_EQ(gtk_source_view_get_tab_width(GTK_SOURCE_VIEW(pane.view())), 8U);
-    EXPECT_FALSE(gtk_source_view_get_highlight_current_line(GTK_SOURCE_VIEW(pane.view())));
+    EXPECT_EQ(vermilion::ui::CodeView::of(pane.view()).tab_width(), 8);
+    EXPECT_FALSE(vermilion::ui::CodeView::of(pane.view()).current_line());
     pane.apply_look(look_of(false, 4));
-    EXPECT_EQ(gtk_source_view_get_tab_width(GTK_SOURCE_VIEW(pane.view())), 4U);
+    EXPECT_EQ(vermilion::ui::CodeView::of(pane.view()).tab_width(), 4);
 }
 
-TEST_F(DiffPaneLookTest, TheLookNeverGivesAutoIndentOrBracketShading) {
+TEST_F(DiffPaneLookTest, TheLookNeverGivesAutoIndent) {
     DiffPane pane(PaneSide::Left);
     EditorLook look = look_of(false);
     look.auto_indent = true;
-    look.highlight_matching_brackets = true;
     pane.apply_look(look);
-    EXPECT_FALSE(gtk_source_view_get_auto_indent(GTK_SOURCE_VIEW(pane.view())));
-    EXPECT_FALSE(
-        gtk_source_buffer_get_highlight_matching_brackets(GTK_SOURCE_BUFFER(buffer_of(pane))));
-    bool done = false;
-    pane.show("f(x) {\n  [y];\n}", DiffLayout{}, [&done] { done = true; });
-    run_until(done);
-    EXPECT_FALSE(
-        gtk_source_buffer_get_highlight_matching_brackets(GTK_SOURCE_BUFFER(buffer_of(pane))));
+    EXPECT_FALSE(vermilion::ui::CodeView::of(pane.view()).auto_indent());
 }
 
 TEST_F(DiffPaneLookTest, ThePaintHasTheColoursOfTheLook) {
@@ -155,38 +148,12 @@ TEST_F(DiffPaneLookTest, ThePaintHasTheColoursOfTheLook) {
     ASSERT_NE(paint, nullptr);
     pane.apply_look(look_of(true));
     EXPECT_EQ(colours_of(paint->colours),
-              colours_of(diff_shade_colours(editor_scheme(true), true)));
+              colours_of(diff_shade_colours(editor_scheme(true).get(), true)));
     EXPECT_EQ(hex(paint->colours[static_cast<std::size_t>(RowShade::Removed)]), "#662B2BFF");
     pane.apply_look(look_of(false));
     EXPECT_EQ(colours_of(paint->colours),
-              colours_of(diff_shade_colours(editor_scheme(false), false)));
+              colours_of(diff_shade_colours(editor_scheme(false).get(), false)));
     EXPECT_EQ(hex(paint->colours[static_cast<std::size_t>(RowShade::Removed)]), "#FFC8C8FF");
-}
-
-TEST_F(DiffPaneLookTest, TheColoursComeFromTheSchemeInUseNotFromTheBuiltInCopy) {
-    ASSERT_NE(editor_scheme(false), nullptr); // writes the scheme files
-    const std::string file = vermilion::ui::scheme_folder() + "/vermilion-classic.xml";
-    std::string text;
-    {
-        std::ifstream in(file, std::ios::binary);
-        text.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-    }
-    const std::size_t removed = text.find("#FFC8C8");
-    ASSERT_NE(removed, std::string::npos);
-    text.replace(removed, 7, "#123456");
-    std::ofstream(file, std::ios::binary | std::ios::trunc) << text;
-    GtkSourceStyleSchemeManager* manager = gtk_source_style_scheme_manager_get_default();
-    gtk_source_style_scheme_manager_force_rescan(manager);
-    {
-        DiffPane pane(PaneSide::Left);
-        pane.apply_look(look_of(false));
-        EXPECT_EQ(hex(diff_text_view_paint(pane.view())
-                          ->colours[static_cast<std::size_t>(RowShade::Removed)]),
-                  "#123456FF");
-    }
-    // The scheme file as the program writes it, for the tests after this one.
-    ASSERT_TRUE(vermilion::ui::write_scheme_files(vermilion::ui::scheme_folder()));
-    gtk_source_style_scheme_manager_force_rescan(manager);
 }
 
 // The colour in the middle of each of the 18 rows of the report's pane on `side`, at 3 pixels

@@ -9,7 +9,7 @@
 #include <memory>
 #include <string>
 
-#include "ui/gtkx/bytes.h"
+#include "gtkx/bytes.h"
 
 namespace {
 

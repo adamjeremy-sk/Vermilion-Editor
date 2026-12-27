@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -23,11 +24,17 @@ struct OpenQuestion {
 // anyway, it opens read-only."
 // LongLine: "\u201cT\u201d has a line of N characters." / "Lines this long can make the editor
 // slow or stop responding."
+// HeavyLine: "\u201cT\u201d has a line that takes long to display." / "Many tabs, piled accents or
+// mixed scripts on one line can make the editor slow or stop responding."
 OpenQuestion open_question(const std::string& title, OpenWarning warning,
                            std::uint64_t longest_line);
 // The same for any warning of a scan. ManyLines: "<title> has <n> lines." and how much memory they
 // take.
 OpenQuestion open_question(const std::string& title, OpenWarning warning, const ScanResult& scan);
+
+// The question before Word Wrap in a text whose heaviest line weighs more than the limit
+// (LineWeight::wrapped): "\u201cT\u201d has a line that takes long to wrap." / as HeavyLine.
+OpenQuestion wrap_question(const std::string& title);
 
 // The question before opening a file over the large-file limit (over_large_file_limit in
 // core/text_scan.h): "\u201cT\u201d is S." / "Files this large can use several times their size in
@@ -37,6 +44,11 @@ OpenQuestion large_file_question(const std::string& title, std::uint64_t size);
 
 // "Checking \u201cT\u201d\u2026 P%" while the file is read before opening.
 std::string checking_message(const std::string& title, int percent);
+
+// "Opening files: D of N" while a long row of files opens.
+std::string opening_message(std::size_t done, std::size_t total);
+// "Files opened: N" at its end.
+std::string files_opened_message(std::size_t count);
 
 // The line for files whose disk or network share has been silent for 5 seconds (LB-31), named by
 // their last part: "Waiting for \u201cT\u201d: its disk or network share does not answer yet." or,

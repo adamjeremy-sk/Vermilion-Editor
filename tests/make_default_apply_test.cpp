@@ -200,3 +200,94 @@ TEST(DefaultsAfterMakeDefault, EachTypeIsDecidedOnItsOwn) {
         32);
     EXPECT_EQ(installed.asked, 2);
 }
+
+namespace {
+
+// The text after --make-default and then --revert-default, through the two records.
+std::string after_both(const std::string& text) {
+    const auto choices =
+        vermilion::record_before_make_default({}, vermilion::read_default_choices(text), kOwn);
+    const auto associations =
+        vermilion::parse_previous_associations(vermilion::format_previous_associations(
+            vermilion::associations_before_make_default(text, kOwn)));
+    const std::string made = vermilion::apply_make_default(text, kOwn).value_or("not a key file");
+    EXPECT_NE(made, text);
+    const auto steps = vermilion::plan_revert(choices, vermilion::read_default_choices(made), kOwn,
+                                              [](const std::string&) { return true; });
+    const std::string back = vermilion::apply_revert(made, steps, kOwn).value_or(made);
+    return vermilion::restore_associations(back, associations, choices, kOwn).value_or(back);
+}
+
+} // namespace
+
+TEST(RoundTrip, WhatTheUserHadSaidAboutTheEditorComesBack) {
+    const std::string own(kOwn);
+    const std::string back = after_both(
+        "[Default Applications]\ntext/plain=" + own +
+        ";gedit.desktop;\n\n[Added Associations]\ntext/x-csrc=" + own +
+        ";kate.desktop;\n\n[Removed Associations]\ntext/css=" + own + ";\ntext/html=a.desktop;\n");
+    EXPECT_EQ(list_of(back, kDefaultApplicationsGroup, "text/plain"),
+              (Strings{own, "gedit.desktop"}));
+    EXPECT_EQ(list_of(back, kAddedAssociationsGroup, "text/x-csrc"),
+              (Strings{own, "kate.desktop"}));
+    EXPECT_EQ(list_of(back, kAddedAssociationsGroup, "text/plain"), Strings{});
+    EXPECT_EQ(list_of(back, kRemovedAssociationsGroup, "text/css"), Strings{own});
+    EXPECT_EQ(list_of(back, kRemovedAssociationsGroup, "text/html"), Strings{"a.desktop"});
+}
+
+TEST(RoundTrip, AListThatChangedSinceOnlyGetsTheEditorAgain) {
+    const std::string own(kOwn);
+    const std::vector<vermilion::PreviousAssociation> record = {
+        {"text/css", true, own + ";a.desktop"}};
+    const vermilion::PreviousDefaults defaults = {{"text/css", ""}};
+    const auto back = vermilion::restore_associations(
+        "[Removed Associations]\ntext/css=b.desktop;\n", record, defaults, kOwn);
+    ASSERT_TRUE(back.has_value());
+    EXPECT_EQ(list_of(*back, kRemovedAssociationsGroup, "text/css"), (Strings{"b.desktop", own}));
+}
+
+TEST(PreviousAssociations, LinesThatSayNothingAreDropped) {
+    const auto record = vermilion::parse_previous_associations(
+        "added text/css a.desktop;b.desktop\nmoved text/css a\nremoved\n\nremoved text/html c");
+    ASSERT_EQ(record.size(), 2U);
+    EXPECT_FALSE(record[0].removed);
+    EXPECT_EQ(record[0].desktop_ids, "a.desktop;b.desktop");
+    EXPECT_TRUE(record[1].removed);
+    EXPECT_EQ(record[1].type, "text/html");
+}
+
+// The person refuses the editor between two runs: that stands after the revert.
+TEST(RoundTrip, ARefusalBetweenTwoRunsComesBack) {
+    const std::string first = vermilion::apply_make_default("", kOwn).value_or("");
+    const auto defaults = vermilion::record_before_make_default({}, {}, kOwn);
+    std::string text =
+        vermilion::with_list(first, kRemovedAssociationsGroup, "text/css", {kOwn}).value_or("");
+    text = vermilion::with_list(text, kAddedAssociationsGroup, "text/css", {}).value_or("");
+    const auto record = vermilion::associations_before_make_default(text, kOwn, defaults, {});
+    ASSERT_EQ(record.size(), 1U) << "what the first run added is not the person's";
+    EXPECT_TRUE(record[0].removed);
+    const std::string second = vermilion::apply_make_default(text, kOwn).value_or("");
+    EXPECT_EQ(list_of(second, kRemovedAssociationsGroup, "text/css"), Strings{});
+    const std::string back =
+        vermilion::restore_associations(second, record, defaults, kOwn).value_or("");
+    EXPECT_EQ(list_of(back, kRemovedAssociationsGroup, "text/css"), Strings{kOwn});
+}
+
+// Another program has been chosen for the type since, so its default is no matter of the revert.
+TEST(RoundTrip, ARefusalComesBackAlsoWhereAnotherProgramWasChosen) {
+    const std::string own(kOwn);
+    const std::string before = "[Removed Associations]\ntext/css=" + own + ";\n";
+    const auto record = vermilion::associations_before_make_default(before, kOwn);
+    const auto defaults =
+        vermilion::record_before_make_default({}, vermilion::read_default_choices(before), kOwn);
+    std::string text = vermilion::apply_make_default(before, kOwn).value_or("");
+    text = vermilion::with_list(text, kDefaultApplicationsGroup, "text/css", {"kate.desktop"})
+               .value_or("");
+    const auto steps = vermilion::plan_revert(defaults, vermilion::read_default_choices(text), kOwn,
+                                              [](const std::string&) { return true; });
+    text = vermilion::apply_revert(text, steps, kOwn).value_or("");
+    text = vermilion::restore_associations(text, record, defaults, kOwn).value_or("");
+    EXPECT_EQ(list_of(text, kDefaultApplicationsGroup, "text/css"), Strings{"kate.desktop"});
+    EXPECT_EQ(list_of(text, kRemovedAssociationsGroup, "text/css"), Strings{own});
+    EXPECT_EQ(list_of(text, kAddedAssociationsGroup, "text/css"), Strings{});
+}

@@ -19,8 +19,8 @@ struct LoadTimes {
     // From the start of the load to its end, when the file's text is in the buffer; 0 while the
     // load runs.
     std::int64_t read_us = 0;
-    // Choosing the language from the file's name and setting it (GtkSourceView reads a language's
-    // definition the first time it is used); 0 until the language is set.
+    // Choosing the language from the file's name and setting it (a language's file is read
+    // the first time it is used); 0 until the language is set.
     std::int64_t language_us = 0;
 };
 

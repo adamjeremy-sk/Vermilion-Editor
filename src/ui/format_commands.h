@@ -52,6 +52,17 @@ public:
     // For the tests: every question goes to `asker` instead of a dialog.
     void set_asker(Asker asker) { asker_ = std::move(asker); }
 
+    // The file has been read for Reopen as: a line that is too long or too heavy in the new
+    // encoding is asked about now, as opening it does; `go_on` gets the answer.
+    void may_reopen(DocumentId id, const ScanResult& scan, std::function<void(bool)> go_on);
+
+    // View > Word Wrap for a document: switched on, a text with a line that takes long to wrap asks
+    // first, Wrap Anyway or Cancel.
+    void set_wrap(DocumentId id, bool wrap);
+
+    // The longest and heaviest line that needs no question (open_warning in core/text_scan.h).
+    void set_long_line_limit(std::uint64_t limit) { long_line_limit_ = limit; }
+
     // Encoding > Save as: the next save writes that encoding (and byte-order mark).
     void save_with_encoding(DocumentId id, const std::string& encoding_id);
 
@@ -68,6 +79,7 @@ private:
     DocumentTabs& tabs_;
     Callbacks callbacks_;
     std::uint64_t large_file_limit_ = static_cast<std::uint64_t>(settings::kLargeFileLimitDefault);
+    std::uint64_t long_line_limit_ = kDefaultLongLineLimit;
     Asker asker_; // set_asker(); empty: a dialog
 };
 

@@ -5,6 +5,8 @@
 
 #include "core/invalid_text.h"
 
+#include <glib.h>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -122,6 +124,39 @@ std::optional<std::string> from_utf16(std::string_view bytes, bool big_endian) {
 }
 
 } // namespace
+
+TextPart text_part_at(std::string_view text, std::size_t from) {
+    const auto valid_end = [&](std::size_t at) {
+        const char* end = nullptr;
+        g_utf8_validate(text.data() + at, static_cast<gssize>(text.size() - at), &end);
+        return static_cast<std::size_t>(end - text.data());
+    };
+    const std::size_t end = valid_end(from);
+    if (end > from) {
+        return TextPart{from, end, true};
+    }
+    std::size_t bad = from + 1;
+    while (bad < text.size() &&
+           g_utf8_get_char_validated(text.data() + bad, static_cast<gssize>(text.size() - bad)) >=
+               static_cast<gunichar>(-2)) {
+        ++bad;
+    }
+    return TextPart{from, bad, false};
+}
+
+std::string escapes_of(std::string_view bytes) {
+    constexpr char kDigits[] = "0123456789ABCDEF";
+    std::string text;
+    text.reserve(bytes.size() * 3 + bytes.size() / kEscapesInLine);
+    for (std::size_t i = 0; i < bytes.size(); ++i) {
+        const auto byte = static_cast<unsigned char>(bytes[i]);
+        text += {'\\', kDigits[byte >> 4], kDigits[byte & 0xF]};
+        if ((i + 1) % kEscapesInLine == 0) {
+            text += '\n';
+        }
+    }
+    return text;
+}
 
 std::optional<std::string> text_with_invalid_parts(std::string_view bytes, TextEncoding encoding) {
     switch (encoding) {

@@ -14,8 +14,8 @@
 #include "core/file_stamp.h"
 #include "core/settings_file.h"
 #include "core/text_scan.h"
+#include "flow/external_change_controller.h"
 #include "ui/document_tabs.h"
-#include "ui/external_change_controller.h"
 
 namespace vermilion::ui {
 

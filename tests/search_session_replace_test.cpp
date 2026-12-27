@@ -4,7 +4,7 @@
 
 #include <glib.h>
 #include <gtest/gtest.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -14,8 +14,8 @@
 #include <vector>
 
 #include "core/search_options.h"
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/string.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/string.h"
 #include "ui/search_session.h"
 
 namespace {
@@ -52,10 +52,8 @@ void wait_for_count(const SearchSession& session, int expected) {
 
 class SearchSessionReplaceTest : public ::testing::Test {
 protected:
-    static void SetUpTestSuite() { gtk_source_init(); }
-
     void SetUp() override {
-        buffer_ = ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
+        buffer_ = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
     }
 
     GtkTextBuffer* text_buffer() const { return GTK_TEXT_BUFFER(buffer_.get()); }
@@ -119,7 +117,7 @@ protected:
                              gtk_text_buffer_get_char_count(text_buffer()));
     }
 
-    ObjectPtr<GtkSourceBuffer> buffer_;
+    ObjectPtr<GtkTextBuffer> buffer_;
 };
 
 // No wait for the scan in the first tests: Replace has to work before the count is known.
@@ -510,6 +508,30 @@ TEST_F(SearchSessionReplaceTest, AnEditBetweenTwoPressesEndsThePlan) {
     gtk_text_buffer_insert(text_buffer(), &at, "x", 1);
     EXPECT_FALSE(session.replace(";").replaced); // the pairs of this text begin at the first one
     EXPECT_EQ(text(), "xab;;;cd");
+}
+
+// LB-82: on a busy machine the time for the next match runs out. Each Replace still replaces, and
+// the next match is selected when it is found; nothing is skipped.
+TEST_F(SearchSessionReplaceTest, EveryReplaceReplacesHoweverLittleTimeThereIs) {
+    for (const bool regex : {false, true}) {
+        for (const int size : {0, 300000}) {
+            SCOPED_TRACE((regex ? "regex, " : "plain, ") + std::to_string(size));
+            const std::string far(static_cast<std::size_t>(size), 'x');
+            set_text(("one " + far + " one one\n" + far + "one two").c_str());
+            SearchSession session(text_buffer());
+            session.set_options(regex ? regex_of("o[n]e") : plain("one"));
+            wait_for_count(session, 4);
+            ASSERT_TRUE(session.find_next().found);
+            session.set_moment_us(-1);
+            for (int left = 3; left >= 0; --left) {
+                const ReplaceResult result = session.replace(";;;");
+                EXPECT_TRUE(result.replaced) << left << " left";
+                wait_for_count(session, left);
+                EXPECT_EQ(selection_end() - selection_start(), left > 0 ? 3 : 0) << left << " left";
+            }
+            EXPECT_EQ(text(), ";;; " + far + " ;;; ;;;\n" + far + ";;; two");
+        }
+    }
 }
 
 } // namespace

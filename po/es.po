@@ -201,6 +201,11 @@ msgstr "Una línea es demasiado larga para comparar: {name} tiene una línea de 
 
 #: src/core/diff_messages.cpp
 #, python-brace-format
+msgid "Cannot compare: {name} has a line that takes long to display, with many tabs, piled accents or mixed scripts."
+msgstr "No se puede comparar: {name} tiene una línea que tarda mucho en mostrarse, con muchos tabuladores, acentos apilados o escrituras mezcladas."
+
+#: src/core/diff_messages.cpp
+#, python-brace-format
 msgid "Cannot compare: {name} is not valid {encoding}."
 msgstr "No se puede comparar: {name} no es {encoding} válido."
 
@@ -313,7 +318,8 @@ msgstr "{program} no tiene {option}."
 msgid "A native Linux text and code editor."
 msgstr "Un editor de texto y código nativo para Linux."
 
-#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/core/encrypted_messages.cpp src/flow/file_opener.cpp
+#: src/ui/file_drop.cpp src/ui/open_dialog.cpp
 #, python-brace-format
 msgid "Could not open “{title}”"
 msgstr "No se pudo abrir «{title}»"
@@ -417,7 +423,8 @@ msgstr "Ignorar"
 msgid "Save Again"
 msgstr "Guardar otra vez"
 
-#: src/core/external_messages.cpp src/ui/save_controller.cpp
+#: src/core/external_messages.cpp src/flow/save_controller.cpp
+#: src/ui/tabs_save_host.cpp
 msgid "Save As"
 msgstr "Guardar como"
 
@@ -650,6 +657,36 @@ msgstr "1 a {last}"
 msgid "Line {line} does not exist; went to the last line, {last}."
 msgstr "La línea {line} no existe; se fue a la última línea, {last}."
 
+#: src/core/language_folder.cpp
+msgid "It is too large"
+msgstr "Es demasiado grande"
+
+#: src/core/language_folder.cpp
+msgid "There are too many files"
+msgstr "Hay demasiados archivos"
+
+#: src/core/language_list.cpp
+msgid "It is not a language file"
+msgstr "No es un archivo de lenguaje"
+
+#: src/core/language_list.cpp
+msgid "It is not a text in UTF-8"
+msgstr "No es un texto en UTF-8"
+
+#: src/core/language_list.cpp
+#, python-brace-format
+msgid "{file} describes the same language"
+msgstr "{file} describe el mismo lenguaje"
+
+#: src/core/language_list.cpp
+msgid "Reading the files takes too long"
+msgstr "La lectura de los archivos tarda demasiado"
+
+#: src/core/language_list.cpp
+#, python-brace-format
+msgid "It has a mistake: {what}"
+msgstr "Tiene un error: {what}"
+
 #: src/core/open_arguments.cpp
 msgctxt "typed answer"
 msgid "y"
@@ -722,6 +759,15 @@ msgstr "Líneas tan largas pueden volver lento el editor o hacer que deje de res
 
 #: src/core/open_messages.cpp
 #, python-brace-format
+msgid "“{title}” has a line that takes long to display."
+msgstr "«{title}» tiene una línea que tarda mucho en mostrarse."
+
+#: src/core/open_messages.cpp
+msgid "Many tabs, piled accents or mixed scripts on one line can make the editor slow or stop responding."
+msgstr "Muchos tabuladores, acentos apilados o escrituras mezcladas en una línea pueden hacer que el editor vaya lento o deje de responder."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
 msgid "“{title}” has {count} line."
 msgid_plural "“{title}” has {count} lines."
 msgstr[0] "«{title}» tiene {count} línea."
@@ -731,6 +777,11 @@ msgstr[1] "«{title}» tiene {count} líneas."
 #, python-brace-format
 msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
 msgstr "Tantas líneas ocupan unos {size} de memoria, por cortas que sean, y pueden volver lento el editor."
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "“{title}” has a line that takes long to wrap."
+msgstr "«{title}» tiene una línea que tarda mucho en ajustarse."
 
 #: src/core/open_messages.cpp
 #, python-brace-format
@@ -745,6 +796,16 @@ msgstr "Archivos tan grandes pueden usar varias veces su tamaño en memoria y vo
 #, python-brace-format
 msgid "Checking “{title}”… {percent}%"
 msgstr "Comprobando «{title}»… {percent} %"
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Opening files: {done} of {total}"
+msgstr "Abriendo archivos: {done} de {total}"
+
+#: src/core/open_messages.cpp
+#, python-brace-format
+msgid "Files opened: {count}"
+msgstr "Archivos abiertos: {count}"
 
 #: src/core/open_messages.cpp
 #, python-brace-format
@@ -1466,7 +1527,106 @@ msgstr "La línea {line} tiene el carácter «{character}», que no existe en {e
 msgid "The text cannot be written as {encoding}. The file was not changed."
 msgstr "El texto no se puede escribir en {encoding}. El archivo no se modificó."
 
-#: src/ui/ask_missing.cpp src/ui/document_loader.cpp src/ui/print_job.cpp
+#: src/flow/document_events.cpp
+#, python-brace-format
+msgid "Could not reopen “{title}”."
+msgstr "No se pudo volver a abrir «{title}»."
+
+#: src/flow/document_events.cpp
+#, python-brace-format
+msgid "Could not reopen “{title}”"
+msgstr "No se pudo volver a abrir «{title}»"
+
+#: src/flow/external_change_merge.cpp
+msgid "The file is over 10 MB now."
+msgstr "El archivo supera ahora los 10 MB."
+
+#: src/flow/external_change_merge.cpp
+msgid "The file cannot be read."
+msgstr "El archivo no se puede leer."
+
+#: src/flow/external_change_merge.cpp
+msgid "The file is being written. Try again in a moment."
+msgstr "Se está escribiendo en el archivo. Inténtelo de nuevo en un momento."
+
+#: src/flow/external_change_merge.cpp
+msgid "The document was saved or loaded meanwhile."
+msgstr "Mientras tanto, el documento se guardó o se cargó."
+
+#: src/flow/external_change_merge.cpp
+msgid "Try again in a moment."
+msgstr "Inténtelo de nuevo en un momento."
+
+#: src/flow/external_change_merge.cpp
+#, python-brace-format
+msgid "The file's encoding changed to {encoding}."
+msgstr "La codificación del archivo cambió a {encoding}."
+
+#: src/flow/external_change_merge.cpp
+msgid "The text was changed meanwhile. Try again."
+msgstr "Mientras tanto, el texto cambió. Inténtelo de nuevo."
+
+#: src/flow/file_opener.cpp
+#, python-brace-format
+msgid "Could not open “{title}”."
+msgstr "No se pudo abrir «{title}»."
+
+#: src/flow/file_opener.cpp
+msgid "Open Anyway"
+msgstr "Abrir de todos modos"
+
+#: src/flow/file_opener.cpp src/flow/recovery_prompt.cpp
+#: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
+#: src/flow/save_controller_undecided.cpp src/ui/check_question.cpp
+#: src/ui/close_dialog.cpp src/ui/format_commands.cpp
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/flow/recovery_controller.cpp
+msgid "Too large for recovery copies"
+msgstr "Demasiado grande para copias de recuperación"
+
+#: src/flow/recovery_controller.cpp
+msgid "Too large for recovery copies: the last one stays, without what is typed from now on"
+msgstr "Demasiado grande para copias de recuperación: la última se conserva, sin lo que se escriba a partir de ahora"
+
+#: src/flow/recovery_controller.cpp
+msgid "Could not write a recovery copy."
+msgstr "No se pudo escribir una copia de recuperación."
+
+#: src/flow/recovery_controller.cpp
+msgid "Recovery copies are working again."
+msgstr "Las copias de recuperación vuelven a funcionar."
+
+#: src/flow/recovery_prompt.cpp
+msgid "Delete"
+msgstr "Eliminar"
+
+#: src/flow/recovery_prompt.cpp
+msgid "That recovery copy is gone: another window has recovered or deleted it."
+msgstr "Esa copia de recuperación ya no está: otra ventana la recuperó o la eliminó."
+
+#: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
+msgid "Save"
+msgstr "Guardar"
+
+#: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
+msgid "Close Without Saving"
+msgstr "Cerrar sin guardar"
+
+#: src/flow/save_controller.cpp src/flow/save_controller_undecided.cpp
+msgid "Save Anyway"
+msgstr "Guardar de todos modos"
+
+#: src/flow/save_controller_quit.cpp
+msgid "Wait"
+msgstr "Esperar"
+
+#: src/flow/save_controller_undecided.cpp
+msgid "Show Diff"
+msgstr "Ver diferencias"
+
+#: src/ui/ask_missing.cpp src/ui/print_job.cpp
 msgid "unknown error"
 msgstr "error desconocido"
 
@@ -1474,10 +1634,6 @@ msgstr "error desconocido"
 #, python-brace-format
 msgid "{program} cannot open a window: no display answers."
 msgstr "{program} no puede abrir una ventana: ninguna pantalla responde."
-
-#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp src/ui/recovery_prompt.cpp src/ui/save_controller.cpp src/ui/save_controller_quit.cpp src/ui/save_controller_undecided.cpp
-msgid "Cancel"
-msgstr "Cancelar"
 
 #: src/ui/diff_launcher.h
 msgid "Comparing..."
@@ -1595,54 +1751,10 @@ msgstr "Mezclados"
 msgid "Last tab: Rearview Diff compares with this one"
 msgstr "Última pestaña: la comparación retrovisor compara con esta"
 
-#: src/ui/document_tabs_events.cpp src/ui/file_opener.cpp
-#, python-brace-format
-msgid "Could not open “{title}”."
-msgstr "No se pudo abrir «{title}»."
-
-#: src/ui/document_tabs_reopen.cpp
-#, python-brace-format
-msgid "Could not reopen “{title}”."
-msgstr "No se pudo volver a abrir «{title}»."
-
-#: src/ui/document_tabs_reopen.cpp
-#, python-brace-format
-msgid "Could not reopen “{title}”"
-msgstr "No se pudo volver a abrir «{title}»"
-
 #: src/ui/early_answer.cpp
 #, python-brace-format
 msgid "Could not write to standard output: {reason}"
 msgstr "No se pudo escribir en la salida estándar: {reason}"
-
-#: src/ui/external_change_merge.cpp
-msgid "The file is over 10 MB now."
-msgstr "El archivo supera ahora los 10 MB."
-
-#: src/ui/external_change_merge.cpp
-msgid "The file cannot be read."
-msgstr "El archivo no se puede leer."
-
-#: src/ui/external_change_merge.cpp
-msgid "The file is being written. Try again in a moment."
-msgstr "Se está escribiendo en el archivo. Inténtelo de nuevo en un momento."
-
-#: src/ui/external_change_merge.cpp
-msgid "The document was saved or loaded meanwhile."
-msgstr "Mientras tanto, el documento se guardó o se cargó."
-
-#: src/ui/external_change_merge.cpp
-msgid "Try again in a moment."
-msgstr "Inténtelo de nuevo en un momento."
-
-#: src/ui/external_change_merge.cpp
-#, python-brace-format
-msgid "The file's encoding changed to {encoding}."
-msgstr "La codificación del archivo cambió a {encoding}."
-
-#: src/ui/external_change_merge.cpp
-msgid "The text was changed meanwhile. Try again."
-msgstr "Mientras tanto, el texto cambió. Inténtelo de nuevo."
 
 #: src/ui/file_drop.cpp
 #, python-brace-format
@@ -1651,17 +1763,9 @@ msgid_plural "Could not open “{title}” and {count} more"
 msgstr[0] "No se pudieron abrir «{title}» y {count} más"
 msgstr[1] "No se pudieron abrir «{title}» y {count} más"
 
-#: src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/ui/file_drop.cpp src/ui/open_dialog.cpp
 msgid "Only files on this computer can be opened."
 msgstr "Solo se pueden abrir archivos de este equipo."
-
-#: src/ui/file_opener.cpp
-msgid "Open"
-msgstr "Abrir"
-
-#: src/ui/file_opener.cpp
-msgid "Open Anyway"
-msgstr "Abrir de todos modos"
 
 #: src/ui/find_window.cpp src/ui/replace_window.cpp
 msgid "_Find what:"
@@ -1702,6 +1806,10 @@ msgstr "Guardar y volver a abrir"
 #: src/ui/format_commands.cpp
 msgid "Discard Changes and Reopen"
 msgstr "Descartar los cambios y volver a abrir"
+
+#: src/ui/format_commands.cpp
+msgid "Wrap Anyway"
+msgstr "Ajustar de todos modos"
 
 #: src/ui/goto_line_window.cpp
 msgid "Go to Line"
@@ -1829,6 +1937,32 @@ msgstr "El manual todavía se está cargando."
 msgid "Type a line number, or line:column, for example 120:8."
 msgstr "Escriba un número de línea, o línea:columna, por ejemplo 120:8."
 
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "The language file “{file}” is not used. {reason}."
+msgstr "El archivo de lenguaje «{file}» no se usa. {reason}."
+
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "{count} more is not used either."
+msgid_plural "{count} more are not used either."
+msgstr[0] "{count} más tampoco se usa."
+msgstr[1] "{count} más tampoco se usan."
+
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "The colours of {language} are off: its patterns take too long."
+msgstr "Los colores de {language} están desactivados: sus patrones tardan demasiado."
+
+#: src/ui/main_window_languages.cpp
+#, python-brace-format
+msgid "There are no language files in {folder}."
+msgstr "No hay archivos de lenguaje en {folder}."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "The program that holds the clipboard does not answer."
+msgstr "El programa que tiene el portapapeles no responde."
+
 #: src/ui/main_window_settings.cpp
 #, python-brace-format
 msgid "The language changes when {program} starts again."
@@ -1850,6 +1984,10 @@ msgstr "Archivos"
 #, python-brace-format
 msgid "Zoom: {percent}%"
 msgstr "Ampliación: {percent} %"
+
+#: src/ui/open_dialog.cpp
+msgid "Open"
+msgstr "Abrir"
 
 #: src/ui/print_job.cpp
 msgid "Text"
@@ -1951,26 +2089,6 @@ msgstr "Cerrar la vista previa (Esc)"
 msgid "No recent files"
 msgstr "No hay archivos recientes"
 
-#: src/ui/recovery_controller.cpp
-msgid "Too large for recovery copies"
-msgstr "Demasiado grande para copias de recuperación"
-
-#: src/ui/recovery_controller.cpp
-msgid "Could not write a recovery copy."
-msgstr "No se pudo escribir una copia de recuperación."
-
-#: src/ui/recovery_controller.cpp
-msgid "Recovery copies are working again."
-msgstr "Las copias de recuperación vuelven a funcionar."
-
-#: src/ui/recovery_prompt.cpp
-msgid "Delete"
-msgstr "Eliminar"
-
-#: src/ui/recovery_prompt.cpp
-msgid "That recovery copy is gone: another window has recovered or deleted it."
-msgstr "Esa copia de recuperación ya no está: otra ventana la recuperó o la eliminó."
-
 #: src/ui/replace_window.cpp
 msgid "Re_place with:"
 msgstr "Reemplazar _por:"
@@ -2006,26 +2124,6 @@ msgstr "Solo la se_lección"
 #: src/ui/replace_window.cpp
 msgid "C_ancel"
 msgstr "_Cancelar"
-
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-msgid "Save"
-msgstr "Guardar"
-
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-msgid "Close Without Saving"
-msgstr "Cerrar sin guardar"
-
-#: src/ui/save_controller.cpp src/ui/save_controller_undecided.cpp
-msgid "Save Anyway"
-msgstr "Guardar de todos modos"
-
-#: src/ui/save_controller_quit.cpp
-msgid "Wait"
-msgstr "Esperar"
-
-#: src/ui/save_controller_undecided.cpp
-msgid "Show Diff"
-msgstr "Ver diferencias"
 
 #: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
 msgid "System"
@@ -2130,6 +2228,10 @@ msgstr "_Resaltar paréntesis emparejados"
 #: src/ui/settings_page_editor.cpp
 msgid "S_uggest words while typing"
 msgstr "S_ugerir palabras al escribir"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Personal language _files"
+msgstr "Archivos de le_nguaje propios"
 
 #: src/ui/settings_page_editor.cpp
 msgid "T_ypewriter mode"

@@ -102,8 +102,8 @@ void store_previous_defaults(const PreviousDefaults& record, SettingsFile& file,
 // The record --make-default keeps, from the record of an earlier run (`earlier`) and the user's
 // choices `now`, read before anything changes: one entry per type of kDefaultTypes, in that order.
 // Where the user's first choice is a program other than `own_id`, their whole list. Where it is
-// `own_id` already (an earlier run, or the user's own doing), the programs `earlier` names for the
-// type, so that a second run never records the editor itself, or else the others in their list.
+// `own_id` already, what `earlier` has for the type, so that a second run does not take the first
+// one's doing for the user's; without such an entry it is the user's own doing, and their list.
 // Where the user has no choice, none.
 PreviousDefaults record_before_make_default(const PreviousDefaults& earlier,
                                             const DefaultChoices& now, const std::string& own_id);
@@ -126,9 +126,9 @@ inline bool operator==(const RevertStep& a, const RevertStep& b) {
 
 // What --revert-default does, from the record and the user's choices `now`, in the order of
 // kDefaultTypes. Nothing for a type whose first choice is not `own_id` (the user has chosen
-// another program since, or none). PutBack for a type whose record names a program other than
-// `own_id` that `installed` says is still there; Remove for the rest. `installed` is asked only
-// about such recorded programs, up to the first one that is there.
+// another program since, or none). PutBack for a type whose record names `own_id`, or a program
+// that `installed` says is still there; Remove for the rest. `installed` is asked only about such
+// recorded programs, up to the first one that is there.
 std::vector<RevertStep> plan_revert(const PreviousDefaults& record, const DefaultChoices& now,
                                     const std::string& own_id,
                                     const std::function<bool(const std::string&)>& installed);
@@ -142,6 +142,40 @@ std::vector<RevertStep> plan_revert(const PreviousDefaults& record, const Defaul
 std::optional<std::string> apply_revert(const std::string& mimeapps_text,
                                         const std::vector<RevertStep>& steps,
                                         const std::string& own_id);
+
+// What the user had said about `own_id` itself, apart from the defaults: where it stood in the list
+// of a type's added or removed associations.
+struct PreviousAssociation {
+    std::string type;
+    bool removed = false; // the list of kRemovedAssociationsGroup, not of kAddedAssociationsGroup
+    std::string desktop_ids; // the whole list, as in PreviousDefault
+};
+
+// The name in state.ini, beside kStatePreviousDefaults; since 0.9.3.
+inline constexpr const char* kStatePreviousAssociations = "previous_associations";
+
+// One line for each: "added" or "removed", a space, the type, a space, the list. Any other line is
+// dropped.
+std::string format_previous_associations(const std::vector<PreviousAssociation>& record);
+std::vector<PreviousAssociation> parse_previous_associations(const std::string& text);
+
+// Those of `mimeapps_text` that hold `own_id`, for the types of kDefaultTypes. A type of
+// `earlier`, the record of the defaults before this run, has been through --make-default already,
+// which adds `own_id` and takes a refusal away: where it is added now, what `known` has for the
+// type stays; where it is refused, or in neither list, the person has said so since.
+std::vector<PreviousAssociation>
+associations_before_make_default(const std::string& mimeapps_text, const std::string& own_id,
+                                 const PreviousDefaults& earlier = {},
+                                 const std::vector<PreviousAssociation>& known = {});
+
+// The text after apply_revert() with these lists as they were, for every type of `defaults`, the
+// record of the same run: also where the person has chosen another program since, for which
+// apply_revert() does nothing. A list that has changed otherwise since only gets `own_id` again, at
+// its end; a refusal that is newer than the run stays. nullopt when the text is not a key file.
+std::optional<std::string> restore_associations(const std::string& mimeapps_text,
+                                                const std::vector<PreviousAssociation>& record,
+                                                const PreviousDefaults& defaults,
+                                                const std::string& own_id);
 
 // The text of the user's mimeapps.list once --make-default has made `own_id` the default of each
 // type of kDefaultTypes, in that order, as GIO did (LB-8): `own_id` alone as the type's default

@@ -4,15 +4,14 @@
 
 #include "ui/print_text.h"
 
-#include <gtksourceview/gtksource.h>
-
 #include <algorithm>
 #include <cstddef>
 #include <memory>
 #include <string>
 
+#include "gtkx/string.h"
 #include "ui/editor_scheme.h"
-#include "ui/gtkx/string.h"
+#include "ui/text_colours.h"
 
 namespace vermilion::ui {
 
@@ -43,30 +42,30 @@ void forward_to_toggle(GtkTextIter* at, const GtkTextIter& stop) {
 
 } // namespace
 
-PrintText::PrintText(GtkSourceBuffer* document)
-    : copy_(gtkx::ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr))) {
+PrintText::PrintText(GtkTextBuffer* document)
+    : copy_(gtkx::ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr))) {
     GtkTextIter begin;
     GtkTextIter end;
-    gtk_text_buffer_get_bounds(GTK_TEXT_BUFFER(document), &begin, &end);
+    gtk_text_buffer_get_bounds(document, &begin, &end);
     const std::string text =
-        gtkx::take_string(gtk_text_buffer_get_text(GTK_TEXT_BUFFER(document), &begin, &end, TRUE));
-    GtkTextBuffer* copy = GTK_TEXT_BUFFER(copy_.get());
+        gtkx::take_string(gtk_text_buffer_get_text(document, &begin, &end, TRUE));
+    GtkTextBuffer* copy = copy_.get();
     gtk_text_buffer_set_enable_undo(copy, FALSE);
     gtk_text_buffer_set_text(copy, text.c_str(), static_cast<int>(text.size()));
-    gtk_source_buffer_set_language(copy_.get(), gtk_source_buffer_get_language(document));
-    gtk_source_buffer_set_style_scheme(copy_.get(), editor_scheme(false));
-    if (gtk_text_buffer_get_selection_bounds(GTK_TEXT_BUFFER(document), &begin, &end) != FALSE) {
+    TextColours::of(copy).set_language(TextColours::of(document).language());
+    TextColours::of(copy).set_scheme(editor_scheme(false));
+    if (gtk_text_buffer_get_selection_bounds(document, &begin, &end) != FALSE) {
         selection_begin_ = gtk_text_iter_get_offset(&begin);
         selection_end_ = gtk_text_iter_get_offset(&end);
     }
 }
 
 PrintPart PrintText::all() const {
-    return part(0, gtk_text_buffer_get_char_count(GTK_TEXT_BUFFER(copy_.get())));
+    return part(0, gtk_text_buffer_get_char_count(copy_.get()));
 }
 
 PrintPart PrintText::part(int begin, int end) const {
-    GtkTextBuffer* copy = GTK_TEXT_BUFFER(copy_.get());
+    GtkTextBuffer* copy = copy_.get();
     PrintPart part;
     part.begin = begin;
     part.end = end;
@@ -83,7 +82,7 @@ PrintPart PrintText::part(int begin, int end) const {
 
 void PrintText::line_bounds(const PrintPart& part, std::size_t index, GtkTextIter* begin,
                             GtkTextIter* end) const {
-    GtkTextBuffer* copy = GTK_TEXT_BUFFER(copy_.get());
+    GtkTextBuffer* copy = copy_.get();
     gtk_text_buffer_get_iter_at_line(copy, begin, part.first_line + static_cast<int>(index));
     *end = *begin;
     if (gtk_text_iter_ends_line(end) == FALSE) {
@@ -105,12 +104,10 @@ std::string PrintText::line(const PrintPart& part, std::size_t index) const {
 }
 
 void PrintText::colour_lines(const PrintPart& part, std::size_t index, std::size_t count) {
-    GtkTextIter begin;
-    GtkTextIter end;
-    GtkTextIter unused;
-    line_bounds(part, index, &begin, &unused);
-    line_bounds(part, std::min(index + count, part.lines()) - 1, &unused, &end);
-    gtk_source_buffer_ensure_highlight(copy_.get(), &begin, &end);
+    const std::size_t last = std::min(index + count, part.lines()) - 1;
+    TextColours::of(copy_.get())
+        .finish(part.first_line + static_cast<int>(index),
+                part.first_line + static_cast<int>(last));
 }
 
 const PrintText::Look& PrintText::look_of(GtkTextTag* tag) {
@@ -178,7 +175,7 @@ void PrintText::add_run(PangoAttrList* list, const GtkTextIter& at, std::size_t 
 AttrListPtr PrintText::attributes(const PrintPart& part, std::size_t index, std::size_t begin,
                                   std::size_t end) {
     AttrListPtr list(pango_attr_list_new(), &pango_attr_list_unref);
-    if (gtk_source_buffer_get_language(copy_.get()) == nullptr) {
+    if (TextColours::of(copy_.get()).language() == nullptr) {
         return list;
     }
     GtkTextIter at;

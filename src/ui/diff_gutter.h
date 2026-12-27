@@ -5,18 +5,20 @@
 #pragma once
 
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <vector>
 
 #include "core/diff_choice.h"
 #include "core/diff_fill.h"
 #include "core/diff_rows.h"
-#include "ui/gtkx/signal.h"
+#include "ui/diff_choice_column.h"
+#include "ui/line_numbers.h"
+#include "ui/text_gutter.h"
 
 namespace vermilion::ui {
 
@@ -28,8 +30,9 @@ using ChoiceRows = std::array<std::vector<std::size_t>, 3>;
 // column stands for a choice, and Keep Mine's only while a place is open. Main loop only.
 class DiffGutter {
 public:
-    // Into the left gutter of `view` (borrowed: it must outlive this object).
-    explicit DiffGutter(GtkSourceView* view);
+    // Into the gutter of `view`, a code view (borrowed: it must outlive this object).
+    explicit DiffGutter(GtkWidget* view);
+    ~DiffGutter();
 
     DiffGutter(const DiffGutter&) = delete;
     DiffGutter& operator=(const DiffGutter&) = delete;
@@ -44,31 +47,46 @@ public:
     // `chosen` is called with the row and the choice of a button that is clicked.
     void set_listener(std::function<void(std::size_t, DiffChoice)> chosen);
 
+    // The look of the numbers in a scheme.
+    void set_look(const StyleScheme& scheme) { number_column_.set_look(scheme); }
+
     // Makes room for the numbers and the buttons in the view's font as it is now.
     void measure();
 
     // How wide the gutter would be for a text of `lines` lines, with `columns` columns of buttons.
     int width_for(std::size_t lines, int columns) const;
 
-    // The renderers (borrowed), for the tests: a choice's column, and the numbers.
-    GtkWidget* column(DiffChoice choice) const {
-        return columns_[static_cast<std::size_t>(choice)];
+    // For the tests: a choice's column.
+    const DiffChoiceColumn& column(DiffChoice choice) const {
+        return *columns_[static_cast<std::size_t>(choice)];
     }
-    GtkWidget* numbers() const { return numbers_view_; }
     // The number shown at `row`, 0 for none.
     std::uint32_t number_at(std::size_t row) const {
         return row < numbers_.size() ? numbers_[row] : 0;
     }
+    // The number drawn beside it: GTK leaves an empty row for the text's last line when that is
+    // folded away with the ones above it, and that row has none.
+    std::uint32_t shown_number_at(int row) const;
 
 private:
-    GtkSourceView* view_;               // borrowed
-    GtkWidget* numbers_view_ = nullptr; // borrowed: the gutter owns the renderers
-    std::array<GtkWidget*, 3> columns_{};
+    class Numbers : public NumberColumn {
+    public:
+        Numbers(const DiffGutter& owner, GtkTextView* view);
+        void make_room_for(const std::string& number) { make_room(number); }
+
+    protected:
+        std::uint32_t number_of(int line) const override { return owner_.shown_number_at(line); }
+
+    private:
+        const DiffGutter& owner_;
+    };
+
+    GtkWidget* view_; // borrowed
+    std::array<std::unique_ptr<DiffChoiceColumn>, 3> columns_;
+    Numbers number_column_;
     std::vector<std::uint32_t> numbers_;
     std::uint32_t highest_ = 0;
     std::function<void(std::size_t, DiffChoice)> chosen_;
-    gtkx::SignalConnection query_;
-    std::array<gtkx::SignalConnection, 3> clicked_;
 };
 
 } // namespace vermilion::ui

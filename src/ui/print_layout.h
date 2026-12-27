@@ -6,7 +6,7 @@
 #pragma once
 
 #include <cairo.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <cstddef>
 #include <functional>
@@ -16,7 +16,7 @@
 
 #include "core/print_options.h"
 #include "core/print_pages.h"
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 #include "ui/print_text.h"
 
 namespace vermilion::ui {

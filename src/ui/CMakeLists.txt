@@ -1,5 +1,3 @@
-add_subdirectory(gtkx)
-
 # The application icon: every build renders the two SVG masters in res/vedt to PNG with
 # rsvg-convert (a build tool only; the program reads PNG with GTK's own loader). The small badge
 # serves 16 and 24 px, the page 32 px and up. The PNGs are written into the build folder in the
@@ -60,8 +58,6 @@ add_custom_command(
             ${VERMILION_RESOURCE_DIR}/standard_dark.css
             ${VERMILION_RESOURCE_DIR}/standard_structure.css
             ${VERMILION_RESOURCE_DIR}/menus.ui
-            ${VERMILION_RESOURCE_DIR}/styles/vermilion-classic.xml
-            ${VERMILION_RESOURCE_DIR}/styles/vermilion-classic-dark.xml
             ${VERMILION_ICON_PNGS}
     VERBATIM)
 # The user manual (Adam, 2026-11-11): every docs/manual/*.md is compiled into the program as a
@@ -94,8 +90,39 @@ add_custom_command(
             --target=${VERMILION_MANUAL_H} ${VERMILION_MANUAL_XML}
     DEPENDS ${VERMILION_MANUAL_XML} ${VERMILION_MANUAL_FILES}
     VERBATIM)
+# What colours the text is a third resource, made in the same way: the language files
+# (res/languages) and the colour schemes (res/schemes). One file more there is one language more.
+# ui/languages.cpp registers it when it is first needed.
+file(GLOB VERMILION_COLOUR_FILES CONFIGURE_DEPENDS RELATIVE ${PROJECT_SOURCE_DIR}/res
+    ${PROJECT_SOURCE_DIR}/res/languages/*.lang ${PROJECT_SOURCE_DIR}/res/schemes/*.xml)
+list(SORT VERMILION_COLOUR_FILES)
+set(VERMILION_COLOUR_ENTRIES "")
+foreach(file IN LISTS VERMILION_COLOUR_FILES)
+    string(APPEND VERMILION_COLOUR_ENTRIES "    <file>${file}</file>\n")
+endforeach()
+set(VERMILION_COLOURS_XML ${CMAKE_CURRENT_BINARY_DIR}/colours.gresource.xml)
+file(CONFIGURE OUTPUT ${VERMILION_COLOURS_XML} CONTENT [=[<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/io/github/adamjeremy_sk/Vermilion">
+@VERMILION_COLOUR_ENTRIES@  </gresource>
+</gresources>
+]=] @ONLY)
+set(VERMILION_COLOURS_CPP ${CMAKE_CURRENT_BINARY_DIR}/vermilion_colours.cpp)
+set(VERMILION_COLOURS_H ${CMAKE_CURRENT_BINARY_DIR}/vermilion_colours.h)
+list(TRANSFORM VERMILION_COLOUR_FILES PREPEND ${PROJECT_SOURCE_DIR}/res/)
+add_custom_command(
+    OUTPUT ${VERMILION_COLOURS_CPP} ${VERMILION_COLOURS_H}
+    COMMAND ${GLIB_COMPILE_RESOURCES} --sourcedir=${PROJECT_SOURCE_DIR}/res
+            --c-name=vermilion_colours --manual-register --generate-source
+            --target=${VERMILION_COLOURS_CPP} ${VERMILION_COLOURS_XML}
+    COMMAND ${GLIB_COMPILE_RESOURCES} --sourcedir=${PROJECT_SOURCE_DIR}/res
+            --c-name=vermilion_colours --manual-register --generate-header
+            --target=${VERMILION_COLOURS_H} ${VERMILION_COLOURS_XML}
+    DEPENDS ${VERMILION_COLOURS_XML} ${VERMILION_COLOUR_FILES}
+    VERBATIM)
 add_library(vermilion_resources STATIC ${VERMILION_RESOURCE_CPP} ${VERMILION_RESOURCE_H}
-                                      ${VERMILION_MANUAL_CPP} ${VERMILION_MANUAL_H})
+                                      ${VERMILION_MANUAL_CPP} ${VERMILION_MANUAL_H}
+                                      ${VERMILION_COLOURS_CPP} ${VERMILION_COLOURS_H})
 target_include_directories(vermilion_resources PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(vermilion_resources
     PUBLIC PkgConfig::GTK4
@@ -103,13 +130,13 @@ target_link_libraries(vermilion_resources
 
 # The editor base: every source of the editor, compiled once into a static
 # library that each program links; a program adds only its own main() (src/apps/<program>/).
-add_library(vermilion_editor STATIC main_window.cpp document_tabs.cpp document_tabs_events.cpp
-    document_tabs_select.cpp main_window_commands.cpp menus.cpp tab_label.cpp status_bar.cpp style.cpp close_dialog.cpp check_question.cpp file_probe.cpp document_loader.cpp editor_page.cpp view_place.cpp kept_by_gtk.cpp text_counts.cpp statistics_window.cpp word_completion.cpp main_window_words.cpp view_rows.cpp search_marks.cpp editor_page_load.cpp editor_page_save.cpp editor_page_history.cpp editor_page_merge.cpp editor_page_choice.cpp merge_places.cpp file_opener.cpp recent_forget.cpp document_saver.cpp save_controller.cpp save_controller_place.cpp save_controller_quit.cpp save_controller_undecided.cpp format_commands.cpp window_actions.cpp help_window.cpp help_window_actions.cpp help_window_search.cpp recovery_clock.cpp recovery_controller.cpp recovery_io.cpp recovery_prompt.cpp recovery_encrypted.cpp main_window_recovery.cpp find_window.cpp search_controller.cpp search_session.cpp hidden_text.cpp replace_run.cpp ask_missing.cpp glib_timer.cpp main_window_search.cpp replace_controller.cpp replace_controller_job.cpp replace_window.cpp line_jump.cpp goto_line_window.cpp editor_scheme.cpp file_inspector.cpp file_watcher.cpp change_banner.cpp document_tabs_reload.cpp document_tabs_reopen.cpp tabs_external_host.cpp external_change_controller.cpp external_change_look.cpp external_change_reload.cpp external_change_merge.cpp command_line.cpp argument_looks.cpp main_window_command_line.cpp appearance_controller.cpp font_css.cpp font_style.cpp editor_page_look.cpp editor_page_edit.cpp document_tabs_look.cpp appearance_host.cpp main_window_appearance.cpp system_theme.cpp settings_window.cpp settings_page_appearance.cpp settings_page_editor.cpp settings_page_files.cpp window_shortcuts.cpp main_window_settings.cpp help_page_view.cpp help_page_view_zoom.cpp help_page_view_layout.cpp help_page_view_colours.cpp help_page_view_search.cpp background_task.cpp manual_library.cpp help_contents.cpp help_search.cpp diff_text_view.cpp diff_colours.cpp diff_folds.cpp diff_choice_renderer.cpp diff_gutter.cpp diff_pane.cpp diff_pane_folds.cpp diff_scroll.cpp diff_view.cpp diff_view_folds.cpp diff_window.cpp diff_find.cpp diff_launcher.cpp compare_target.cpp main_window_diff.cpp main_window_quick_compare.cpp text_passage.cpp diff_appearance.cpp source_language.cpp start_size.cpp start_language.cpp main_window_start.cpp recent_menu.cpp menu_focus.cpp main_window_recent.cpp program.cpp early_answer.cpp window_title.cpp start_report.cpp open_report.cpp look_limit.cpp spell_dictionary.cpp spell_pool.cpp spell_checker.cpp editor_text_view.cpp spell_regions.cpp spell_adapter.cpp spell_adapter_pass.cpp spell_adapter_marks.cpp spell_menu.cpp document_tabs_spelling.cpp main_window_spelling.cpp spell_commands.cpp typewriter_scroll.cpp file_drop.cpp print_text.cpp print_layout.cpp print_setup.cpp print_job.cpp print_preview_window.cpp print_preview_pages.cpp print_controller.cpp main_window_print.cpp main_window_zoom.cpp)
+add_library(vermilion_editor STATIC main_window.cpp document_tabs.cpp document_tabs_pages.cpp
+    document_tabs_select.cpp main_window_commands.cpp menus.cpp tab_label.cpp status_bar.cpp style.cpp close_dialog.cpp check_question.cpp document_loader.cpp editor_page.cpp view_place.cpp cursor_arrival.cpp kept_by_gtk.cpp clipboard_reader.cpp text_counts.cpp statistics_window.cpp word_completion.cpp word_list.cpp main_window_words.cpp main_window_languages.cpp view_rows.cpp search_marks.cpp editor_page_load.cpp editor_page_history.cpp editor_page_merge.cpp editor_page_choice.cpp merge_places.cpp open_dialog.cpp recent_forget.cpp tabs_save_host.cpp format_commands.cpp window_actions.cpp help_window.cpp help_window_actions.cpp help_window_search.cpp main_window_recovery.cpp find_window.cpp search_controller.cpp search_session.cpp hidden_text.cpp replace_run.cpp ask_missing.cpp main_window_search.cpp replace_controller.cpp replace_controller_job.cpp replace_window.cpp line_jump.cpp goto_line_window.cpp editor_scheme.cpp change_banner.cpp tabs_external_host.cpp command_line.cpp appearance_controller.cpp font_css.cpp font_style.cpp editor_page_look.cpp editor_page_edit.cpp document_tabs_look.cpp appearance_host.cpp main_window_appearance.cpp system_theme.cpp settings_window.cpp settings_page_appearance.cpp settings_page_editor.cpp settings_page_files.cpp window_shortcuts.cpp main_window_settings.cpp help_page_view.cpp help_page_view_zoom.cpp help_page_view_layout.cpp help_page_view_colours.cpp help_page_view_search.cpp manual_library.cpp help_contents.cpp help_search.cpp diff_text_view.cpp diff_colours.cpp diff_folds.cpp diff_choice_column.cpp diff_gutter.cpp diff_pane.cpp diff_pane_folds.cpp diff_scroll.cpp diff_view.cpp diff_view_folds.cpp diff_window.cpp diff_find.cpp diff_launcher.cpp compare_target.cpp main_window_diff.cpp main_window_quick_compare.cpp text_passage.cpp diff_appearance.cpp languages.cpp text_colours.cpp bracket_match.cpp word_moves.cpp code_edit.cpp code_edit_lines.cpp code_view.cpp code_view_keys.cpp code_view_scroll.cpp code_view_drop.cpp text_gutter.cpp line_numbers.cpp start_size.cpp start_language.cpp recent_menu.cpp menu_focus.cpp main_window_recent.cpp program.cpp window_addresses.cpp early_answer.cpp window_title.cpp start_report.cpp open_report.cpp spell_dictionary.cpp spell_pool.cpp spell_checker.cpp editor_text_view.cpp spell_regions.cpp spell_adapter.cpp spell_adapter_pass.cpp spell_adapter_marks.cpp spell_menu.cpp document_tabs_spelling.cpp main_window_spelling.cpp spell_commands.cpp typewriter_scroll.cpp file_drop.cpp print_text.cpp print_layout.cpp print_setup.cpp print_job.cpp print_preview_window.cpp print_preview_pages.cpp print_controller.cpp main_window_print.cpp main_window_zoom.cpp)
 target_include_directories(vermilion_editor PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(vermilion_editor
     PUBLIC PkgConfig::GTK4
-           PkgConfig::GTKSOURCEVIEW5
            vermilion_core
+           vermilion_flow
            vermilion_gtkx
            vermilion_resources
     PRIVATE vermilion_warnings vermilion_noexc PkgConfig::ENCHANT)

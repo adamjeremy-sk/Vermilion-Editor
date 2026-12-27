@@ -11,6 +11,8 @@ Besides the unit and display tests, `ctest` runs the repository checks, each a s
 | `Format.Check` | The layout of every C++ file, with clang-format 18 |
 | `Translations.Check` | That every text can be translated, that `po/vermilion.pot` is up to date, and that the languages offered in Settings are those in `po/` |
 | `LinkCheck.Vermilion` | That `vermilion` links no VTE, libsoup, libsecret or expat, none of which an editor needs |
+| `LinkCheck.Flow` | That the code in `src/flow` needs no library of GTK |
+| `LayerCheck.Repo`, `LayerCheck.Rules` | That no layer of the source includes one above it, or GTK below `src/ui`, and that check itself |
 | `LinkCheck.Rules` | The link check itself, on small libraries built with and without link-time optimisation |
 | `InstallCheck.Vermilion` | That an install holds exactly the program, its translations, desktop entry, icons, manual page and AppStream file |
 | `DesktopEntry.Valid`, `AppStream.Valid` | The desktop entry and the AppStream file, through their validators |

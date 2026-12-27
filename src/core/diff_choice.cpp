@@ -36,11 +36,7 @@ MergeEdit choice_edit(std::string_view left, std::string_view right, const DiffC
     }
     if (passage && change.b_end == right_lines) {
         const bool ends = right.empty() || right.back() == '\n';
-        if (!ends && !edit.text.empty() && edit.text.back() == '\n') {
-            edit.text.pop_back();
-        } else if (ends && !edit.text.empty() && edit.text.back() != '\n') {
-            edit.text.push_back('\n');
-        } else if (!ends && edit.text.empty() && edit.begin > 0 && edit.begin < edit.end) {
+        if (!ends && edit.text.empty() && edit.begin > 0 && edit.begin < edit.end) {
             // The last lines go: the one before them gives its end to what follows the passage.
             --edit.begin;
             edit.text =

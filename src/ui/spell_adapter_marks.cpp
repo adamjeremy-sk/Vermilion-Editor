@@ -7,7 +7,7 @@
 #include <string>
 
 #include "core/spell_word_list.h"
-#include "ui/gtkx/string.h"
+#include "gtkx/string.h"
 
 namespace vermilion::ui {
 
@@ -20,7 +20,7 @@ void SpellAdapter::forget_word(const std::string& word) {
     ++generation_;
     WordList one;
     one.add(word);
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* text = buffer_;
     GtkTextIter at;
     gtk_text_buffer_get_start_iter(text, &at);
     if (!gtk_text_iter_starts_tag(&at, misspelt_) &&
@@ -58,7 +58,7 @@ bool SpellAdapter::misspelt_at(const GtkTextIter& at, GtkTextIter* start, GtkTex
 
 bool SpellAdapter::next_misspelt(const GtkTextIter& from, bool forward, GtkTextIter* start,
                                  GtkTextIter* end) const {
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* text = buffer_;
     GtkTextIter at = from;
     GtkTextIter word_start;
     GtkTextIter word_end;

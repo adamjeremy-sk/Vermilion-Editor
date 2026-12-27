@@ -288,8 +288,8 @@ TEST_F(DiffFoldsTest, AMarkerOpenedAfterShowAllAndFoldingAgainHasNoHeight) {
 TEST_F(DiffFoldsTest, AMarkerRowShowsItsOwnColoursOverTheLookOfSyntaxTags) {
     const FoldTags tags = add_fold_tags(buffer_, rgba(kText), rgba(kRow));
     tag_folds(buffer_, tags, kFolds, 0, kFolds.size());
-    // A syntax tag below every other, as GtkSourceView makes them: red text on red, bold, italic,
-    // underlined and struck through, over rows 9 to 12 (the marker row 12 included).
+    // A syntax tag below every other, as ui/text_colours.h makes them: red text on red, bold,
+    // italic, underlined and struck through, over rows 9 to 12 (the marker row 12 included).
     GtkTextTag* syntax = gtk_text_buffer_create_tag(
         buffer_, nullptr, "foreground", "#FF0000", "background", "#FF0000", "weight",
         PANGO_WEIGHT_BOLD, "style", PANGO_STYLE_ITALIC, "underline", PANGO_UNDERLINE_SINGLE,

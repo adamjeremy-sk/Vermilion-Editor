@@ -10,8 +10,8 @@
 #include <memory>
 #include <string>
 
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/signal.h"
 
 using vermilion::gtkx::connect;
 using vermilion::gtkx::ObjectPtr;
@@ -308,4 +308,41 @@ TEST(GtkxSignal, DisconnectInsideOwnHandler) {
 
     g_action_activate(G_ACTION(raw), nullptr);
     EXPECT_EQ(count, 1);
+}
+
+namespace {
+
+// An object that says "dying" while it is taken down, as a widget says "destroy".
+using Dying = GObject;
+using DyingClass = GObjectClass;
+
+G_DEFINE_TYPE(Dying, dying, G_TYPE_OBJECT)
+
+void dying_init(Dying* /*self*/) {}
+
+void dying_class_init(DyingClass* klass) {
+    klass->dispose = [](GObject* self) {
+        g_signal_emit_by_name(self, "dying");
+        G_OBJECT_CLASS(dying_parent_class)->dispose(self);
+    };
+    g_signal_new("dying", dying_get_type(), G_SIGNAL_RUN_LAST, 0, nullptr, nullptr, nullptr,
+                 G_TYPE_NONE, 0);
+}
+
+} // namespace
+
+// The first handler ends the owner of the second one, which must not run any more: it would find
+// its owner gone. A window that closed while a scroll was held ended the program so.
+TEST(GtkxSignal, ADyingInstanceCanStillBeDisconnected) {
+    int called = 0;
+    {
+        vermilion::gtkx::SignalConnection second;
+        GObject* object = G_OBJECT(g_object_new(dying_get_type(), nullptr));
+        const auto first = vermilion::gtkx::connect<void(GObject*)>(
+            object, "dying", [&second](GObject*) { second.disconnect(); });
+        second = vermilion::gtkx::connect<void(GObject*)>(object, "dying",
+                                                          [&called](GObject*) { ++called; });
+        g_object_unref(object);
+    }
+    EXPECT_EQ(called, 0);
 }

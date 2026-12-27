@@ -1,0 +1,12 @@
+1: 0-11=toml:comment | 0-11=comment 11-12=no-spell-check
+2: 0-5=toml:variable 8-14=toml:string 14-16=toml:string>def:special-char 16-17=toml:string | 0-8=no-spell-check 8-17=string 17-18=no-spell-check
+3: 0-13=toml:keyword | 0-14=no-spell-check
+4: 0-6=toml:variable 9-14=toml:decimal | 0-15=no-spell-check
+5: 0-5=toml:variable 8-12=toml:floating-point | 0-13=no-spell-check
+6: 0-4=toml:variable 7-27=toml:datetime-value | 0-28=no-spell-check
+7: 0-4=toml:variable 9-12=toml:string 14-17=toml:string 19-23=toml:boolean-value | 0-9=no-spell-check 9-12=string 12-26=no-spell-check
+8: 0-4=toml:variable 7-11=toml:string | 0-7=no-spell-check 7-11=string
+9: 0-8=toml:string | 0-8=string
+10: 0-8=toml:string | 0-8=string 8-9=no-spell-check
+11: 0-9=toml:keyword | 0-10=no-spell-check
+12: 0-9=toml:variable 12-17=toml:boolean-value | 0-18=no-spell-check

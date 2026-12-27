@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
+#include <cstdint>
 #include <string>
 
 #include "core/result.h"
@@ -40,5 +41,46 @@ bool link_is_planted(const struct stat& link, const struct stat& folder, uid_t u
 // the file is anything but a regular file (a folder, a FIFO: nothing is written to it), or when
 // the write or the mode fails; a failed write leaves the old file as it was.
 Status rewrite_file(const std::string& path, const std::string& contents);
+
+// What the file at a path held at one moment (a link followed), by its length and hash. Not by its
+// number and its times: a file that takes the place of another may have the same number, and the
+// clock of a file system stands still for some milliseconds.
+class FileMark {
+public:
+    // Taken before the file is read, so that a change during the reading counts as one after it.
+    static FileMark of(const std::string& path);
+
+    bool operator==(const FileMark& other) const;
+
+private:
+    enum class State { Missing, Unreadable, Read };
+    State state_ = State::Missing;
+    std::uint64_t size_ = 0;
+    std::uint64_t hash_ = 0;
+};
+
+// One Vermilion at a time reads, changes and writes a file that several of them share: as long as
+// this lives, the others wait for their own, two seconds at most. Other programs know nothing of
+// it (for them there is rewrite_file_as_seen()), and a file system without locks goes on without.
+// Makes the file's folder when there is none. One at a time in a program.
+class FileTurn {
+public:
+    explicit FileTurn(const std::string& path);
+    ~FileTurn();
+    FileTurn(const FileTurn&) = delete;
+    FileTurn& operator=(const FileTurn&) = delete;
+
+private:
+    int folder_ = -1;
+};
+
+// The most times that a file which others write too is read, changed and written anew.
+inline constexpr int kMostRewrites = 20;
+
+// For a file that other programs write too, read before and changed here: rewrite_file(), but only
+// when the file still stands as `seen` in the moment before the new text takes its place. False:
+// another program has written it, nothing is changed here, and it is to be read again.
+Result<bool> rewrite_file_as_seen(const std::string& path, const std::string& contents,
+                                  const FileMark& seen);
 
 } // namespace vermilion

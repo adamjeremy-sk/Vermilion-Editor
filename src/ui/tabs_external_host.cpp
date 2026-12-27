@@ -10,7 +10,7 @@
 #include "core/result.h"
 #include "core/settings_keys.h"
 #include "core/translate.h"
-#include "ui/banner_offer.h"
+#include "flow/banner_offer.h"
 #include "ui/check_question.h"
 #include "ui/close_dialog.h"
 
@@ -31,6 +31,8 @@ std::optional<ExternalChangeHost::PageState> TabsExternalHost::page_state(Docume
         return std::nullopt;
     }
     ExternalChangeHost::PageState state;
+    state.wrapped = page->wraps();
+    state.edits = page->edits();
     state.quiet = page->quiet();
     state.baseline = page->baseline();
     state.not_as_saved = page->read_back() == EditorPage::ReadBack::Differs;

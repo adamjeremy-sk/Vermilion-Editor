@@ -8,7 +8,8 @@
 # 1, which never replaces an installed package); it is written whenever the package's source or
 # one of the user's own (add-apt-repository's, say) lists the PPA, whatever the answer, and never
 # over a file of that name that the package did not write. Entries that a person added to either
-# file stay, under the mark (LB-10).
+# file stay, under the mark (LB-10). An upgrade of the package leaves both files as they are,
+# whatever was changed in them or removed since; only an answer to the question starts afresh.
 set -e
 
 if [ "$1" = configure ]; then
@@ -29,15 +30,6 @@ if [ "$1" = configure ]; then
     # added above it or Windows line endings do not hide it.
     ours() {
         [ -f "$1" ] && head -n 5 "$1" | tr -d '\r' | grep -Fqx "$mark"
-    }
-
-    # Whether the file has an entry of the PPA that apt reads: one with an address and a type outside
-    # of comments.
-    has_entry() {
-        tr -d '\r' <"$1" | grep -v '^#' | awk -v RS= '
-            /(^|\n)URIs:[^\n]*(\n[ \t][^\n]*)*net\/adamjeremy-sk\/vermilion([^-A-Za-z0-9]|$)/ &&
-                tolower($0) ~ /(^|\n)types:[ \t]*[^ \t\n]/ { found = 1 }
-            END { exit !found }'
     }
 
     # What a file holds besides the package's own entries: each paragraph that does not name the
@@ -77,11 +69,9 @@ if [ "$1" = configure ]; then
         return 1
     }
 
-    # The package's entries in every file it added, for any release (a system upgraded since keeps
-    # the old one), and the file with them when it holds nothing else: the sources first, then the
-    # pin, so that no source is ever left without its pin.
+    # The package's entries in the files $@, and each file with them when it holds nothing else.
     remove_ours() {
-        for file in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources "$pin"; do
+        for file in "$@"; do
             if ! ours "$file"; then
                 continue
             fi
@@ -93,22 +83,62 @@ if [ "$1" = configure ]; then
         done
     }
 
+    # In every file it added, for any release: a system upgraded since keeps the old one.
+    remove_sources() {
+        remove_ours /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources
+    }
+
+    # The pin's entries. The PPA's Release file names its origin.
+    pin_text() {
+        printf 'Package: *\n'
+        printf 'Pin: release o=LP-PPA-adamjeremy-sk-vermilion\n'
+        printf 'Pin-Priority: 1\n'
+        printf '\n'
+        printf 'Package: vermilion\n'
+        printf 'Pin: release o=LP-PPA-adamjeremy-sk-vermilion\n'
+        printf 'Pin-Priority: 500\n'
+    }
+
+    # Whether a person has removed the pin that the package wrote. The versions before 0.9.3 did not
+    # note that they had written it, but since 0.1.5 each did so beside its source, for whichever
+    # release that is. Beside a source of the person's own it cannot be told from a pin that was
+    # never there: then it is written, once.
+    pin_removed() {
+        if [ -e "$pin" ]; then
+            return 1
+        fi
+        if db_fget vermilion/add-ppa pinned && [ "$RET" = true ]; then
+            return 0
+        fi
+        for old in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources; do
+            if ours "$old"; then
+                dpkg --compare-versions "$before" ge 0.1.5
+                return
+            fi
+        done
+        return 1
+    }
+
     # The pin, unless a file of that name that the package did not write is there: then it is left
-    # alone and a line says so. The PPA's Release file names its origin.
+    # alone and a line says so. In an upgrade one that is there or was removed stays so.
     write_pin() {
         if [ -e "$pin" ] && ! ours "$pin"; then
             printf 'vermilion: %s was not written by this package; it is left as it is.\n' "$pin" >&2
             return 0
         fi
-        {
-            printf 'Package: *\n'
-            printf 'Pin: release o=LP-PPA-adamjeremy-sk-vermilion\n'
-            printf 'Pin-Priority: 1\n'
-            printf '\n'
-            printf 'Package: vermilion\n'
-            printf 'Pin: release o=LP-PPA-adamjeremy-sk-vermilion\n'
-            printf 'Pin-Priority: 500\n'
-        } | put_ours "$pin"
+        if [ -n "$before" ] && { [ -e "$pin" ] || pin_removed; }; then
+            return 0
+        fi
+        pin_text | put_ours "$pin"
+        db_fset vermilion/add-ppa pinned true || true
+    }
+
+    # The pin of a PPA that no source lists any more; in an upgrade only as the package wrote it.
+    remove_pin() {
+        if [ -z "$before" ] || [ "$({ printf '%s\n' "$mark" && pin_text; })" = "$(cat "$pin" 2>/dev/null)" ]; then
+            remove_ours "$pin"
+            db_fset vermilion/add-ppa pinned false || true
+        fi
     }
 
     db_get vermilion/add-ppa
@@ -120,58 +150,53 @@ if [ "$1" = configure ]; then
     fi
     codename=$(release)
     source=/etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-$codename.sources
-    # What was done to the source by hand since stays through an upgrade of the package ($2 is the
-    # version before it): "Enabled: no" in it, and its removal. An answer that was given just now
-    # (debian/config, dpkg-reconfigure) starts afresh, and so does an upgrade of the system: that
-    # turns every PPA off, and this one is then written for the new release.
-    # Commented out, whole or in part, or taken out of a file that holds other entries is off too:
-    # then nothing in the file is touched.
-    enabled=
-    gone=
-    off=
-    if [ -n "$2" ] && [ -z "${DEBCONF_RECONFIGURE:-}" ] && [ "$answered" != true ]; then
-        if ours "$source" && ! has_entry "$source"; then
-            off=yes
-        elif ours "$source"; then
-            enabled=$(awk -v RS= '/net\/adamjeremy-sk\/vermilion([^-A-Za-z0-9]|$)/' "$source" |
-                tr -d '\r' | grep -i '^Enabled:' | head -n 1) || true
-        else
-            gone=yes
+    # The version before an upgrade of the package, which leaves what was done by hand since: every
+    # change in the two files, and that one was removed. Empty for an answer that was given just now
+    # (debian/config, dpkg-reconfigure): that starts afresh.
+    # A new address or key of the PPA would therefore need a step of its own here.
+    before=
+    if [ -z "${DEBCONF_RECONFIGURE:-}" ] && [ "$answered" != true ]; then
+        before=$2
+    fi
+    # An upgrade of the system turns every PPA off, and the source is then written for the new
+    # release. Without a source of any release, a person has removed it.
+    write=yes
+    if [ -n "$before" ]; then
+        write=
+        if ! ours "$source"; then
             for old in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources; do
                 if ours "$old"; then
-                    gone=
+                    write=yes
                 fi
             done
         fi
     fi
-    umask 022
-    if [ "$answer" != true ] || [ -z "$off" ]; then
-        off=
-        remove_ours
-    fi
+    builds=
     case "$codename" in
-    noble | resolute | stonking)
-        if listed_elsewhere; then
-            write_pin
-        elif [ -n "$off" ]; then
-            : # as the person left it
-        elif [ "$answer" = true ] && [ -z "$gone" ]; then
-            # The pin first, so that no source is ever left without its pin.
-            write_pin
-            {
-                if [ -n "$enabled" ]; then
-                    printf '%s\n' "$enabled"
-                fi
-                printf 'Types: deb\n'
-                printf 'URIs: https://ppa.launchpadcontent.net/adamjeremy-sk/vermilion/ubuntu/\n'
-                printf 'Suites: %s\n' "$codename"
-                printf 'Components: main\n'
-                printf 'Signed-By:\n'
-                sed -e 's/^$/./' -e 's/^/ /' "$key"
-            } | put_ours "$source"
-        fi
-        ;;
+    noble | resolute | stonking) builds=yes ;;
     esac
+    umask 022
+    # The pin is there before a source, and goes after it, so that no source is ever without it.
+    if [ -n "$builds" ] && listed_elsewhere; then
+        write_pin
+        remove_sources
+    elif [ -z "$builds" ] || [ "$answer" != true ]; then
+        remove_sources
+        remove_pin
+    elif [ -n "$write" ]; then
+        write_pin
+        remove_sources
+        {
+            printf 'Types: deb\n'
+            printf 'URIs: https://ppa.launchpadcontent.net/adamjeremy-sk/vermilion/ubuntu/\n'
+            printf 'Suites: %s\n' "$codename"
+            printf 'Components: main\n'
+            printf 'Signed-By:\n'
+            sed -e 's/^$/./' -e 's/^/ /' "$key"
+        } | put_ours "$source"
+    elif ! ours "$source"; then
+        remove_pin
+    fi
 fi
 
 #DEBHELPER#

@@ -27,8 +27,8 @@
 #include "core/file_hash.h"
 #include "core/open_messages.h"
 #include "core/text_format.h"
-#include "ui/external_change_controller.h"
-#include "ui/glib_timer.h"
+#include "flow/external_change_controller.h"
+#include "flow/glib_timer.h"
 
 namespace {
 
@@ -37,14 +37,14 @@ namespace fs = std::filesystem;
 using vermilion::Baseline;
 using vermilion::DocumentId;
 using vermilion::DocumentList;
+using vermilion::ExternalChangeController;
+using vermilion::ExternalChangeHost;
 using vermilion::FileStamp;
+using vermilion::GlibTimer;
 using vermilion::OpenWarning;
 using vermilion::ReloadAsk;
 using vermilion::ScanResult;
 using vermilion::TextFormat;
-using vermilion::ui::ExternalChangeController;
-using vermilion::ui::ExternalChangeHost;
-using vermilion::ui::GlibTimer;
 
 bool pump_until(const std::function<bool()>& done) {
     gint64 end = g_get_monotonic_time() + 5 * G_USEC_PER_SEC;
@@ -149,7 +149,7 @@ public:
         return found->second;
     }
     void set_baseline(DocumentId, const FileStamp&) override { ++other_calls; }
-    void show_banner(DocumentId, vermilion::ui::BannerOffer) override { ++other_calls; }
+    void show_banner(DocumentId, vermilion::BannerOffer) override { ++other_calls; }
     void hide_banner(DocumentId) override {}
     bool reload(DocumentId id, const ScanResult& scan, const std::string& text) override {
         reloads.push_back({id, text, scan});
@@ -370,6 +370,43 @@ TEST_F(ExternalChangeReloadTest, ASecondRequestWhileOneIsUnderWaySaysSo) {
     EXPECT_EQ(host_.messages[0], vermilion::reload_busy_message("a.txt"));
 }
 
+// Another program keeps writing to the file, so that a look at it is under way when the person
+// answers (LB-81).
+TEST_F(ExternalChangeReloadTest, AnAnswerDuringALookIsNotLost) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_modified(id, true);
+    reload_by_hand(id);
+    ASSERT_EQ(host_.questions.size(), 1u);
+    write_file(path_of(id), "one\ntwo\n");
+    controller_->check(id);
+    ASSERT_TRUE(controller_->busy());
+    host_.questions[0].go(false);
+    controller_->check(id); // asked for once more: it stands back
+    EXPECT_TRUE(host_.reloads.empty());
+    ASSERT_TRUE(pump_until([this] { return !host_.reloads.empty(); }));
+    ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+    pump_for(50);
+    EXPECT_EQ(host_.reloads.size(), 1u);
+    EXPECT_EQ(host_.reloads[0].message, vermilion::reloaded_by_hand_message("a.txt"));
+    EXPECT_TRUE(host_.messages.empty()); // nothing about "busy"
+}
+
+// The person has gone on since, and may have typed.
+TEST_F(ExternalChangeReloadTest, AnAnswerThatWaitedTooLongIsGivenUp) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_modified(id, true);
+    controller_->set_answer_limit(0);
+    reload_by_hand(id);
+    ASSERT_EQ(host_.questions.size(), 1u);
+    controller_->check(id);
+    host_.questions[0].go(false);
+    ASSERT_TRUE(pump_until([this] { return !host_.messages.empty(); }));
+    pump_for(50);
+    EXPECT_EQ(host_.messages[0], vermilion::reload_busy_message("a.txt"));
+    EXPECT_TRUE(host_.reloads.empty());
+    EXPECT_FALSE(controller_->busy());
+}
+
 TEST_F(ExternalChangeReloadTest, AFileWithANulAsksTheOpenQuestionAgainThenReloads) {
     DocumentId id = open("a.txt", "one\n");
     write_file(path_of(id), std::string("a\0b\n", 4));
@@ -467,6 +504,63 @@ TEST_F(ExternalChangeReloadTest, APathThroughAFileIsNoFile) {
     EXPECT_EQ(host_.messages[0], vermilion::reload_missing_message("a.txt"));
     EXPECT_TRUE(host_.reloads.empty());
     EXPECT_TRUE(host_.questions.empty());
+}
+
+// What is typed after the answer was not part of it: a reload that comes later asks about it, also
+// while the file is still read.
+TEST_F(ExternalChangeReloadTest, WhatIsTypedAfterTheAnswerIsAskedAbout) {
+    DocumentId id = open("a.bin", std::string("a\0b", 3));
+    reload_by_hand(id);
+    ASSERT_EQ(host_.open_asks.size(), 1U);
+    controller_->check(id); // a look is under way when the answer comes
+    host_.open_asks[0].go();
+    host_.pages[id].edits += 1;
+    list_.set_modified(id, true);
+    ASSERT_TRUE(pump_until([this] { return !host_.questions.empty(); }));
+    EXPECT_TRUE(host_.reloads.empty());
+    EXPECT_EQ(host_.questions[0].message,
+              vermilion::reload_question("a.bin", vermilion::ReloadAsk::DiscardChanges, 3).message);
+}
+
+TEST_F(ExternalChangeReloadTest, WhatIsTypedWhileTheFileIsReadIsAskedAbout) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_modified(id, true);
+    reload_by_hand(id);
+    ASSERT_EQ(host_.questions.size(), 1U);
+    host_.questions[0].go(false); // the reading begins
+    host_.pages[id].edits += 1;
+    ASSERT_TRUE(pump_until([this] { return host_.questions.size() == 2U; }));
+    EXPECT_TRUE(host_.reloads.empty());
+    answer(false);
+    EXPECT_EQ(host_.reloads.size(), 1U);
+}
+
+// A document that was opened as UTF-16 by choice: its lines are weighed as they are in that. With
+// Word Wrap on, the weight that they have then counts.
+TEST_F(ExternalChangeReloadTest, TheLinesAreWeighedAsTheDocumentShowsThem) {
+    std::string wide;
+    for (int i = 0; i < 40000; ++i) {
+        wide += std::string("\t\0", 2);
+    }
+    DocumentId id = open("tabs.txt", wide);
+    vermilion::TextFormat format;
+    format.encoding = vermilion::TextEncoding::Utf16Le;
+    list_.set_format(id, format, false);
+    list_.set_encoding_chosen(id, true);
+    reload_by_hand(id);
+    ASSERT_EQ(host_.open_asks.size(), 1U);
+    EXPECT_NE(host_.open_asks[0].message.find("takes long to display"), std::string::npos);
+    std::string accents;
+    for (int i = 0; i < 90000; ++i) {
+        accents += "e\u0301";
+    }
+    DocumentId wrapped = open("accents.txt", accents);
+    reload_by_hand(wrapped);
+    EXPECT_EQ(host_.reloads.size(), 1U);
+    host_.pages[wrapped].wrapped = true;
+    reload_by_hand(wrapped);
+    EXPECT_EQ(host_.reloads.size(), 1U);
+    EXPECT_EQ(host_.open_asks.size(), 2U);
 }
 
 } // namespace

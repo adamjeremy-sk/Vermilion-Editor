@@ -25,7 +25,7 @@ void MainWindow::new_file() {
 }
 
 void MainWindow::open_file() {
-    opener_.choose();
+    open_dialog_.show();
 }
 
 void MainWindow::save() {
@@ -112,9 +112,8 @@ void MainWindow::previous_tab() {
 }
 
 void MainWindow::set_word_wrap(bool wrap) {
-    EditorPage* editor = tabs_.active_editor(); // borrowed
-    if (editor != nullptr) {
-        editor->set_wrap(wrap);
+    if (const std::optional<DocumentId> active = list_.active()) {
+        formats_.set_wrap(*active, wrap);
     }
 }
 

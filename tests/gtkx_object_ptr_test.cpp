@@ -6,7 +6,7 @@
 
 #include <glib-object.h>
 
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 
 using vermilion::gtkx::ObjectPtr;
 

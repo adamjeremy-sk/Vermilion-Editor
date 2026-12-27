@@ -24,8 +24,8 @@ bool can_choose(const DiffChange& change, DiffChoice choice);
 
 // The edit of the right text that makes `choice` for `change`, for UseLeft and UseBoth. Both texts
 // have LF line endings, as in DiffSide::text. With `passage` the right text is a selected part of a
-// document that goes on after it: whether its last line has an end then stays as it is, whatever
-// the left text ends with, so that no two lines of the document join and no empty one is added.
+// document that goes on after it, and the left text ends as the part did when it was
+// selected (clipboard_request in core/quick_compare.h).
 MergeEdit choice_edit(std::string_view left, std::string_view right, const DiffChange& change,
                       DiffChoice choice, bool passage = false);
 

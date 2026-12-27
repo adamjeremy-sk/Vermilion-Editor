@@ -354,8 +354,8 @@ TEST_F(ReadBackTest, AFileThatCouldNotBeReadIsAskedAboutOnce) {
     callbacks.look = [](DocumentId, const std::function<void(FileLook)>& done) {
         done(FileLook::Unreadable);
     };
-    saves_ = std::make_unique<SaveController>(parent_, list_, *tabs_, std::move(callbacks),
-                                              kShortLimitMs);
+    saves_ =
+        std::make_unique<SaveController>(*save_host_, list_, std::move(callbacks), kShortLimitMs);
     bool quit = false;
     saves_->ask_before_quit([&quit] { quit = true; });
     press("Save");

@@ -1,0 +1,18 @@
+1: 0-11=def:comment | 0-11=comment 11-12=no-spell-check
+2: 0-7=ruby:comment | 0-7=comment
+3: 0-17=ruby:comment | 0-17=comment
+4: 0-4=ruby:comment | 0-4=comment 4-5=no-spell-check
+5: 0-7=ruby:module-handler 8-14=ruby:string | 0-8=no-spell-check 8-14=string 14-15=no-spell-check
+6: 0-6=ruby:keyword 7-13=ruby:constant | 0-14=no-spell-check
+7: 2-7=ruby:keyword 8-13=ruby:constant 16-22=ruby:builtin 27-31=ruby:symbol 33-37=ruby:symbol | 0-39=no-spell-check
+8: 4-15=ruby:attribute-definition 16-21=ruby:symbol | 0-22=no-spell-check
+9: 4-9=ruby:constant 12-17=ruby:decimal | 0-18=no-spell-check
+10: 4-7=ruby:keyword 26-34=ruby:string 34-35=ruby:string>ruby:decimal 35-38=ruby:string 38-39=ruby:string>ruby:decimal 39-40=ruby:string 40-42=ruby:string>ruby:escape 42-43=ruby:string | 0-26=no-spell-check 26-43=string 43-52=no-spell-check
+11: 6-11=ruby:variable 13-20=ruby:variable 22-29=ruby:variable 38-42=ruby:base-n-integer 45-55=ruby:string | 0-45=no-spell-check 45-55=string 55-56=no-spell-check
+12: 32-34=ruby:regex 34-37=ruby:regex>ruby:escape 37-39=ruby:regex 39-41=ruby:regex>ruby:escape 41-42=ruby:regex 42-44=ruby:regex>ruby:escape 44-47=ruby:regex 50-53=ruby:literal 53-56=ruby:string 56-57=ruby:literal 60-63=ruby:nil-value | 0-66=no-spell-check
+13: 19-20=ruby:here-doc | 0-20=no-spell-check
+14: 0-21=ruby:here-doc | 0-21=no-spell-check
+15: | 0-11=no-spell-check
+16: 4-7=ruby:keyword | 0-8=no-spell-check
+17: 2-5=ruby:keyword | 0-6=no-spell-check
+18: 0-3=ruby:keyword | 0-4=no-spell-check

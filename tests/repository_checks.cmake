@@ -8,6 +8,10 @@ add_test(NAME SourceCheck.Repo COMMAND ${PROJECT_SOURCE_DIR}/tools/check_sources
 add_test(NAME SourceCheck.Rules
     COMMAND ${PROJECT_SOURCE_DIR}/tools/check_sources_test.sh
     ${PROJECT_SOURCE_DIR}/tools/check_sources.sh)
+# What decides stays apart from what draws: no layer below src/ui includes GTK, or a layer above it.
+add_test(NAME LayerCheck.Repo COMMAND ${PROJECT_SOURCE_DIR}/tools/check_layers.sh)
+add_test(NAME LayerCheck.Rules
+    COMMAND ${PROJECT_SOURCE_DIR}/tools/check_layers_test.sh ${PROJECT_SOURCE_DIR}/tools/check_layers.sh)
 # Every action of the workflows is pinned to a full commit hash with its version in a comment
 # (LB-15). grep finds none that is not and ends with 1, which is the pass here.
 add_test(NAME Workflows.PinnedActions
@@ -32,6 +36,11 @@ set_tests_properties(Format.Check PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME LinkCheck.Vermilion
     COMMAND ${PROJECT_SOURCE_DIR}/tools/check_links.sh $<TARGET_FILE:vermilion>)
 set_tests_properties(LinkCheck.Vermilion PROPERTIES SKIP_RETURN_CODE 77)
+# The flow (src/flow) needs no library of a toolkit: a test program over it links none.
+add_test(NAME LinkCheck.Flow
+    COMMAND ${PROJECT_SOURCE_DIR}/tools/check_links.sh --no-gui
+    $<TARGET_FILE:vermilion_external_change_controller_tests>)
+set_tests_properties(LinkCheck.Flow PROPERTIES SKIP_RETURN_CODE 77)
 # The script itself, on small programs built with and without link-time optimisation (LB-29).
 add_test(NAME LinkCheck.Rules
     COMMAND ${PROJECT_SOURCE_DIR}/tools/check_links_test.sh ${PROJECT_SOURCE_DIR}/tools/check_links.sh

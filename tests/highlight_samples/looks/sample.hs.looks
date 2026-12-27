@@ -1,0 +1,10 @@
+1: 0-34=haskell:preprocessor | 0-35=no-spell-check
+2: 0-2=haskell:comment 2-15=haskell:comment>haddock:markup | 0-15=comment
+3: 0-32=haskell:comment | 0-32=comment 32-33=no-spell-check
+4: 0-6=haskell:keyword 7-11=haskell:type 13-17=haskell:variable 19-24=haskell:keyword | 0-25=no-spell-check
+5: 0-6=haskell:keyword 7-16=haskell:keyword 17-25=haskell:type 26-28=haskell:variable 29-30=haskell:type | 0-31=no-spell-check
+6: 0-4=haskell:keyword 5-9=haskell:type 10-11=haskell:variable 12-13=haskell:keyword 14-18=haskell:type 19-20=haskell:keyword 21-25=haskell:type 27-31=haskell:type 32-33=haskell:variable 35-36=haskell:variable 37-45=haskell:keyword 47-51=haskell:type 53-55=haskell:type | 0-57=no-spell-check
+7: 0-4=haskell:variable 5-7=haskell:keyword 8-10=haskell:type | 0-14=no-spell-check
+8: 0-4=haskell:variable 5-6=haskell:keyword 7-9=haskell:keyword | 0-10=no-spell-check
+9: 2-5=haskell:keyword 6-7=haskell:variable 8-9=haskell:keyword 10-14=haskell:hexadecimal 15-16=haskell:variable 17-20=haskell:float 21-23=haskell:keyword 24-30=haskell:type | 0-31=no-spell-check
+10: 2-10=haskell:variable 11-12=haskell:variable 13-18=haskell:string 18-20=haskell:string>haskell:char-escape 20-21=haskell:string 22-24=haskell:variable 25-29=haskell:variable 30-33=haskell:character 34-36=haskell:variable 38-40=haskell:keyword 41-42=haskell:variable 43-44=haskell:variable 45-46=haskell:decimal 47-51=haskell:keyword 52-55=haskell:string 56-60=haskell:keyword 61-64=haskell:string | 0-13=no-spell-check 13-21=string 21-52=no-spell-check 52-55=string 55-61=no-spell-check 61-64=string 64-66=no-spell-check

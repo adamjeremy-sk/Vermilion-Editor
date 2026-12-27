@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // The commands of the Edit menu that EditorPage carries out itself.
 
+#include "ui/code_view.h"
 #include "ui/editor_page.h"
+#include "ui/kept_by_gtk.h"
 
 #include <cstdint>
 #include <string>
@@ -36,7 +38,7 @@ void EditorPage::insert(const std::string& text) {
     if (!editable()) {
         return;
     }
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* buffer = buffer_;
     GtkTextIter start;
     GtkTextIter end;
     gtk_text_buffer_get_selection_bounds(buffer, &start, &end); // both the cursor without one
@@ -44,20 +46,21 @@ void EditorPage::insert(const std::string& text) {
     gtk_text_buffer_insert(buffer, &start, text.c_str(), static_cast<int>(text.size()));
     gtk_text_buffer_end_user_action(buffer);
     gtk_text_buffer_place_cursor(buffer, &start);
-    show_cursor(GTK_TEXT_VIEW(view_));
+    show_cursor(view_);
 }
 
-// GtkSourceView's own command does the moving. It leaves the moved lines selected, where the next
-// key typed would replace them, so the cursor and the selection are put back.
+// The view's own command leaves the moved lines selected, where the next key typed would replace
+// them, so the cursor and the selection are put back.
 void EditorPage::move_lines(bool down) {
     if (!editable()) {
         return;
     }
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* buffer = buffer_;
     Place cursor = place_of(buffer, gtk_text_buffer_get_insert(buffer));
     Place other = place_of(buffer, gtk_text_buffer_get_selection_bound(buffer));
     const std::uint64_t before = edits_;
-    g_signal_emit_by_name(view_, "move-lines", down ? TRUE : FALSE);
+    const QuietSelection quiet(buffer);
+    CodeView::of(GTK_WIDGET(view_)).move_lines(down);
     if (edits_ != before) {
         cursor.line += down ? 1 : -1;
         other.line += down ? 1 : -1;
@@ -65,7 +68,7 @@ void EditorPage::move_lines(bool down) {
     const GtkTextIter cursor_at = iter_at(buffer, cursor);
     const GtkTextIter other_at = iter_at(buffer, other);
     gtk_text_buffer_select_range(buffer, &cursor_at, &other_at);
-    show_cursor(GTK_TEXT_VIEW(view_));
+    show_cursor(view_);
 }
 
 } // namespace vermilion::ui

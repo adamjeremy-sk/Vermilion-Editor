@@ -6,25 +6,26 @@
 
 #include "ui/editor_page.h"
 
+#include "gtkx/string.h"
+#include "ui/code_view.h"
 #include "ui/editor_scheme.h"
 #include "ui/editor_text_view.h"
 #include "ui/font_css.h"
-#include "ui/gtkx/string.h"
+#include "ui/text_colours.h"
 
 namespace vermilion::ui {
 
 void EditorPage::apply_look(const EditorLook& look) {
-    GtkSourceStyleScheme* scheme = editor_scheme(look.dark); // borrowed; may be null
-    if (scheme != nullptr) {
-        gtk_source_buffer_set_style_scheme(buffer_, scheme);
-    }
-    gtk_source_view_set_highlight_current_line(view_, look.highlight_current_line ? TRUE : FALSE);
-    gtk_source_view_set_tab_width(view_, static_cast<guint>(look.tab_width));
+    CodeView& code = CodeView::of(GTK_WIDGET(view_));
+    code.set_scheme(editor_scheme(look.dark));
+    TextColours::of(buffer_).set_scheme(editor_scheme(look.dark));
+    brackets_->restyle();
+    code.set_current_line(look.highlight_current_line);
+    code.set_tab_width(look.tab_width);
     indent_with_ = look.indent_with;
     set_tab_key();
-    gtk_source_view_set_auto_indent(view_, look.auto_indent ? TRUE : FALSE);
-    gtk_source_buffer_set_highlight_matching_brackets(
-        buffer_, look.highlight_matching_brackets ? TRUE : FALSE);
+    code.set_auto_indent(look.auto_indent);
+    brackets_->set_on(look.highlight_matching_brackets);
     typewriter_->set(look.typewriter_mode, look.typewriter_click);
     gtk_widget_add_css_class(GTK_WIDGET(view_), kEditorFontClass);
     GdkRGBA misspelt{};
@@ -34,7 +35,7 @@ void EditorPage::apply_look(const EditorLook& look) {
 
 // The first part of the text, as many characters as core/indent_style.h looks at in bytes.
 void EditorPage::look_at_indent() {
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* text = buffer_;
     GtkTextIter start;
     GtkTextIter end;
     gtk_text_buffer_get_start_iter(text, &start);
@@ -45,10 +46,10 @@ void EditorPage::look_at_indent() {
 }
 
 void EditorPage::set_tab_key() {
-    GtkSourceLanguage* language = gtk_source_buffer_get_language(buffer_); // borrowed
-    const std::string id = language != nullptr ? gtk_source_language_get_id(language) : "";
+    const LanguageInfo* language = TextColours::of(buffer_).language();
+    const std::string id = language != nullptr ? language->id : "";
     const IndentStyle style = indent_style_for(id, indented_with_, indent_with_);
-    gtk_source_view_set_insert_spaces_instead_of_tabs(view_, style == IndentStyle::Spaces);
+    CodeView::of(GTK_WIDGET(view_)).set_types_spaces(style == IndentStyle::Spaces);
 }
 
 } // namespace vermilion::ui

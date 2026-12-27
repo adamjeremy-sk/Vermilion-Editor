@@ -6,7 +6,6 @@
 
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <functional>
 #include <memory>
@@ -21,7 +20,8 @@
 #include "diff_pixels.h"
 #include "test_app.h"
 #include "test_resource.h"
-#include "ui/diff_choice_renderer.h"
+#include "ui/code_view.h"
+#include "ui/diff_choice_column.h"
 #include "ui/diff_launcher.h"
 
 namespace {
@@ -32,9 +32,9 @@ using diff_pixels::spin_until;
 using vermilion::DiffChoice;
 using vermilion::DiffPlace;
 using vermilion::DiffRequest;
-using vermilion::ui::diff_choice_renderer_has;
-using vermilion::ui::diff_choice_renderer_on;
+using vermilion::ui::CodeView;
 using vermilion::ui::DiffLauncher;
+using vermilion::ui::text_gutter_columns;
 
 bool g_display = false;
 
@@ -43,7 +43,6 @@ protected:
     static void SetUpTestSuite() {
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }
@@ -156,19 +155,17 @@ protected:
         return labels;
     }
 
-    GtkWidget* column(DiffChoice choice) { return view().right().gutter().column(choice); }
+    const vermilion::ui::DiffChoiceColumn& column(DiffChoice choice) {
+        return view().right().gutter().column(choice);
+    }
 
     // A click on the gutter's button at `row`.
     void click(DiffChoice choice, int row) {
+        ASSERT_TRUE(column(choice).takes_click(row));
         GtkTextIter at;
         gtk_text_buffer_get_iter_at_line(buffer_of(view().right()), &at, row);
-        GdkRectangle area{};
-        gboolean takes = FALSE;
-        takes = gtk_source_gutter_renderer_query_activatable(
-            GTK_SOURCE_GUTTER_RENDERER(column(choice)), &at, &area);
-        ASSERT_TRUE(takes);
-        gtk_source_gutter_renderer_activate(GTK_SOURCE_GUTTER_RENDERER(column(choice)), &at, &area,
-                                            1, static_cast<GdkModifierType>(0), 1);
+        const auto& columns = text_gutter_columns(CodeView::of(view().right().view()).gutter());
+        columns[static_cast<std::size_t>(choice)]->clicked(at, 1, GDK_NO_MODIFIER_MASK);
         ASSERT_TRUE(settle());
     }
 
@@ -195,20 +192,20 @@ TEST_F(DiffChoiceWindowTest, WithoutADocumentThereAreNone) {
     open(false);
     EXPECT_EQ(bar(), "Previous Change, Next Change, Refresh, Show All, Find");
     EXPECT_FALSE(enabled("use-left"));
-    EXPECT_FALSE(gtk_widget_get_visible(column(DiffChoice::UseLeft)));
+    EXPECT_FALSE(column(DiffChoice::UseLeft).shown());
 }
 
 TEST_F(DiffChoiceWindowTest, KeepMineIsThereWhileAPlaceIsOpen) {
     open();
     EXPECT_EQ(bar(), "Previous Change, Next Change, Use _Left, Use _Both, Refresh, Show All, Find");
-    EXPECT_FALSE(gtk_widget_get_visible(column(DiffChoice::KeepMine)));
+    EXPECT_FALSE(column(DiffChoice::KeepMine).shown());
     places_ = {{1, 2, 1, 2}};
     press("win.refresh");
     EXPECT_EQ(bar(), "Previous Change, Next Change, Use _Left, Use _Both, _Keep Mine, Refresh, "
                      "Show All, Find");
-    EXPECT_TRUE(gtk_widget_get_visible(column(DiffChoice::KeepMine)));
-    EXPECT_TRUE(diff_choice_renderer_has(column(DiffChoice::KeepMine), 1));
-    EXPECT_FALSE(diff_choice_renderer_has(column(DiffChoice::KeepMine), 4));
+    EXPECT_TRUE(column(DiffChoice::KeepMine).shown());
+    EXPECT_TRUE(column(DiffChoice::KeepMine).has(1));
+    EXPECT_FALSE(column(DiffChoice::KeepMine).has(4));
 }
 
 // Use Both needs lines on both sides: it is greyed where one has none.
@@ -221,8 +218,8 @@ TEST_F(DiffChoiceWindowTest, TheButtonsFollowTheCurrentChange) {
     EXPECT_EQ(view().current_change(), 2u);
     EXPECT_TRUE(enabled("use-left"));
     EXPECT_FALSE(enabled("use-both"));
-    EXPECT_TRUE(diff_choice_renderer_has(column(DiffChoice::UseLeft), 6));
-    EXPECT_FALSE(diff_choice_renderer_has(column(DiffChoice::UseBoth), 6));
+    EXPECT_TRUE(column(DiffChoice::UseLeft).has(6));
+    EXPECT_FALSE(column(DiffChoice::UseBoth).has(6));
 }
 
 TEST_F(DiffChoiceWindowTest, AChoiceGoesIntoTheTextAndOnToTheNextChange) {
@@ -250,7 +247,7 @@ TEST_F(DiffChoiceWindowTest, TheGutterButtonOfAnyChangeWorks) {
     click(DiffChoice::UseLeft, 4);
     EXPECT_EQ(text_, "1\nmine\n3\n4\ntheirs too\n6\n");
     EXPECT_EQ(view().current_change(), 1u); // the one after it
-    EXPECT_FALSE(diff_choice_renderer_has(column(DiffChoice::UseLeft), 4));
+    EXPECT_FALSE(column(DiffChoice::UseLeft).has(4));
 }
 
 TEST_F(DiffChoiceWindowTest, NextAndPreviousGoToTheOpenPlacesFirst) {
@@ -325,7 +322,7 @@ TEST_F(DiffChoiceWindowTest, ATextThatCannotChangeHasItsButtonsGreyed) {
     open();
     EXPECT_NE(bar().find("Use _Left"), std::string::npos);
     EXPECT_FALSE(enabled("use-left"));
-    EXPECT_FALSE(diff_choice_renderer_on(column(DiffChoice::UseLeft)));
+    EXPECT_FALSE(column(DiffChoice::UseLeft).on());
     view().choose(DiffChoice::UseLeft);
     EXPECT_TRUE(before_.empty());
 }
