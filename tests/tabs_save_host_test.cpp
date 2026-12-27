@@ -80,6 +80,7 @@ class SaveHostTest : public ::testing::Test {
 protected:
     static void SetUpTestSuite() {
         test_environment::cache_folder();
+        test_environment::use_gtk_dialogs();
         g_display = gtk_init_check();
         if (g_display) {
             test_resource::register_once();

@@ -21,6 +21,13 @@ inline void set_before_gtk(const char* name, const std::string& value) {
     g_setenv(name, value.c_str(), TRUE);
 }
 
+// Has GTK show its own dialogs for files and printing. Where a desktop portal runs, as on most
+// desktops, GTK leaves them to it (files always, printing since 4.18): that dialog belongs to
+// another program, so no test can see it or press its buttons. Called before GTK starts.
+inline void use_gtk_dialogs() {
+    set_before_gtk("GDK_DEBUG", "no-portals");
+}
+
 // The process's own cache folder, which XDG_CACHE_HOME names: GTK and the GL driver write there,
 // never into the person's ~/.cache. Called before GTK starts; the suite that called it removes it
 // at its end, and a later suite of the same process gets it again, empty.

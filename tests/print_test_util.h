@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "gtkx/object_ptr.h"
+#include "test_environment.h"
 #include "ui/languages.h"
 #include "ui/print_layout.h"
 #include "ui/print_text.h"
@@ -24,11 +25,10 @@ namespace print_test {
 
 using vermilion::gtkx::ObjectPtr;
 
-// Starts GTK, with GTK's own print dialog: since 4.18 GTK takes the desktop portal's where one
-// runs, and that dialog belongs to another program, whose buttons no test can press.
+// Starts GTK, with GTK's own print dialog.
 inline bool display() {
     static const bool ready = [] {
-        g_setenv("GDK_DEBUG", "no-portals", TRUE);
+        test_environment::use_gtk_dialogs();
         return gtk_init_check() != FALSE;
     }();
     return ready;
