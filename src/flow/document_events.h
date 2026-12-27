@@ -116,10 +116,10 @@ public:
 
     // Reloads the document from its file because the file changed on disk. scan is the scan of the
     // new content (by FileProbe, with its bytes): the text becomes exactly those bytes and their
-    // stamp the baseline, as in add_file(). The text is replaced (the undo history is cleared by
-    // the load), the cursor and the scroll position are kept, and message replaces the usual
-    // "loaded" line on the status bar when the load has ended. The encoding stays as it is when
-    // the user chose it with Reopen as (core/reload_format.h). The document stops counting as
+    // stamp the baseline, as in DocumentTabs::add_file(). The text is replaced (the undo history is
+    // cleared by the load), the cursor and the scroll position are kept, and message replaces the
+    // usual "loaded" line on the status bar when the load has ended. The encoding stays as it is
+    // when the user chose it with Reopen as (core/reload_format.h). The document stops counting as
     // deleted on disk. False, and nothing changes, for an unknown document, an untitled one or a
     // page that loads, saves or is locked.
     bool reload(DocumentId id, const ScanResult& scan, const std::string& message);

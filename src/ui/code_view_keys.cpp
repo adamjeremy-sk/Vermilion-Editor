@@ -12,6 +12,7 @@
 #include "ui/bracket_match.h"
 #include "ui/code_edit.h"
 #include "ui/code_view.h"
+#include "ui/cursor_arrival.h"
 #include "ui/view_rows.h"
 #include "ui/word_moves.h"
 
@@ -29,8 +30,7 @@ GtkTextIter cursor_of(GtkTextBuffer* buffer) {
 }
 
 void show_cursor_of(GtkTextView* view) {
-    gtk_text_view_scroll_mark_onscreen(view,
-                                       gtk_text_buffer_get_insert(gtk_text_view_get_buffer(view)));
+    bring_into_view(view, cursor_of(gtk_text_view_get_buffer(view)), {});
 }
 
 // Whether the first letter that has a direction runs from right to left.

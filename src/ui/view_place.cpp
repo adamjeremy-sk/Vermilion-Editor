@@ -3,6 +3,8 @@
 // ViewPlace: the position read from the view, and GTK sent back to it.
 
 #include "ui/view_place.h"
+#include "ui/code_view.h"
+#include "ui/cursor_arrival.h"
 
 #include <algorithm>
 
@@ -95,6 +97,9 @@ void ViewPlace::put_back(const ViewPosition& position, bool scroll) {
     wanted_ = position;
     holding_ = scroll;
     if (scroll) {
+        if (VERMILION_IS_CODE_VIEW(view_)) {
+            CodeView::of(GTK_WIDGET(view_)).arrival().forget();
+        }
         go(kTries);
     }
 }
@@ -198,7 +203,9 @@ void ViewPlace::hold() {
 
 void show_cursor(GtkTextView* view) {
     GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-    gtk_text_view_scroll_to_mark(view, gtk_text_buffer_get_insert(buffer), 0.1, FALSE, 0.0, 0.0);
+    GtkTextIter cursor;
+    gtk_text_buffer_get_iter_at_mark(buffer, &cursor, gtk_text_buffer_get_insert(buffer));
+    bring_into_view(view, cursor, {0.1});
 }
 
 } // namespace vermilion::ui

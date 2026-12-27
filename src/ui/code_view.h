@@ -14,6 +14,7 @@
 
 #include "core/style_scheme.h"
 #include "gtkx/signal.h"
+#include "ui/cursor_arrival.h"
 #include "ui/line_numbers.h"
 #include "ui/text_gutter.h"
 
@@ -82,6 +83,9 @@ public:
     // What Ctrl+Space does.
     void set_completion(std::function<void()> open) { open_completion_ = std::move(open); }
 
+    // Sees to it that a scroll to a place comes there (bring_into_view in ui/cursor_arrival.h).
+    CursorArrival& arrival() { return arrival_; }
+
     // `run` is called when the view goes, before GTK takes its children from it: a popover on the
     // view has to be gone by then. One at a time.
     void set_going(std::function<void()> run) { going_ = std::move(run); }
@@ -114,6 +118,7 @@ private:
     void show_cursor();
 
     GtkTextView* view_; // borrowed: this object goes with it
+    CursorArrival arrival_{view_};
     std::shared_ptr<const StyleScheme> scheme_;
     int tab_width_ = 8;
     int row_height_ = 1; // in the view's font

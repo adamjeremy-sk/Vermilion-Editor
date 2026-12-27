@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "ui/code_view.h"
 #include "ui/diff_pane.h"
 
 namespace vermilion::ui {
@@ -20,6 +21,7 @@ void DiffPane::open_fold(std::size_t index) {
     if (index >= shown_folds_.size() || fold_open(index)) {
         return;
     }
+    CodeView::of(view_).arrival().forget(); // the row at the top stays there
     vermilion::ui::open_fold(GTK_TEXT_BUFFER(shown_.get()), shown_tags_, shown_folds_[index]);
     opened_.push_back(index);
 }
@@ -28,6 +30,7 @@ void DiffPane::show_all_folds(bool all) {
     if (shown_folds_.empty()) {
         return;
     }
+    CodeView::of(view_).arrival().forget(); // the row at the top stays there
     vermilion::ui::show_all_folds(shown_tags_, all);
     if (!all) {
         for (std::size_t index : opened_) {

@@ -8,6 +8,8 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <atomic>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -21,6 +23,7 @@
 #include "core/document_list.h"
 #include "core/editor_program.h"
 #include "core/last_tabs.h"
+#include "core/open_arguments.h"
 #include "core/settings_file.h"
 #include "flow/file_opener.h"
 
@@ -48,11 +51,13 @@ protected:
                 [](const std::string&) {}, [](const std::string&, const std::string&) {},
                 [this](const std::string& path) { return list_.find_by_path(path) != nullptr; },
                 [this](const std::string& path, const std::string& title, const ScanResult& scan,
-                       bool) {
+                       bool remember) {
+                    remembered_ += remember ? 1 : 0;
                     session_->before_file_opens();
                     const std::optional<DocumentId> front = list_.active();
-                    const bool behind = opener_->long_row() && front;
-                    if (behind) {
+                    const bool row = opener_->long_row();
+                    const bool behind = (row || opener_->late() != nullptr) && front;
+                    if (behind && row) {
                         session_->opens_behind();
                     }
                     const DocumentId id = list_.add_file(path, title, scan.format, false);
@@ -168,6 +173,7 @@ protected:
     Did did_;
     int idle_ = 0;
     bool loading_ = false;
+    int remembered_ = 0; // files for the recent list
     std::function<void(const std::string&)> opened = [](const std::string&) {};
     std::unique_ptr<FileOpener> opener_;
     std::unique_ptr<WindowSession> session_; // after opener_, which it uses
@@ -294,6 +300,114 @@ TEST_F(WindowSessionTest, ALongRowLeavesATabThatThePersonHasChosen) {
     ASSERT_TRUE(wait_idle(1));
     EXPECT_EQ(did_.back(), "open d.txt");
     EXPECT_EQ(list_.find(*list_.active())->title, "Untitled 1");
+}
+
+// A file whose share does not answer yet: the opener goes past it after a moment.
+class SlowSessionTest : public WindowSessionTest {
+protected:
+    void SetUp() override {
+        WindowSessionTest::SetUp();
+        opener_->set_waits(20, 60000);
+        opener_->set_looker([go = go_](const std::string& path) {
+            while (path.find("slow") != std::string::npos && !*go) {
+                g_usleep(500);
+            }
+            return vermilion::look_at_path(path);
+        });
+    }
+    void TearDown() override {
+        *go_ = true;
+        WindowSessionTest::TearDown();
+    }
+    void reopen(std::size_t active) {
+        keep({file("a.txt"), file("slow.txt"), file("c.txt")}, active);
+        session_->start(true, StartChoice::ReopenTabs);
+        session_->recovery_ended();
+        ASSERT_TRUE(wait_idle(1));
+    }
+    std::shared_ptr<std::atomic<bool>> go_ = std::make_shared<std::atomic<bool>>(false);
+};
+
+TEST_F(SlowSessionTest, ATabThatHasNotComeIsKeptAtAQuit) {
+    reopen(1);
+    session_->remember_tabs(session_->tabs_at_quit());
+    EXPECT_EQ(kept(), (std::vector<std::string>{"a.txt", "slow.txt active", "c.txt"}));
+}
+
+TEST_F(SlowSessionTest, ATabThatComesWhileTheQuitAsksIsKept) {
+    reopen(0);
+    const WindowSession::QuitTabs quit = session_->tabs_at_quit();
+    *go_ = true;
+    ASSERT_TRUE(wait_idle(2));
+    session_->remember_tabs(quit);
+    std::vector<std::string> names = kept();
+    EXPECT_EQ(names.size(), 3U);
+    EXPECT_NE(std::find(names.begin(), names.end(), "slow.txt"), names.end());
+}
+
+TEST_F(SlowSessionTest, TheActiveTabComesToTheFrontAlsoWhenItIsLate) {
+    reopen(1);
+    ASSERT_FALSE(did_.empty());
+    EXPECT_EQ(did_.back(), "show a.txt");
+    *go_ = true;
+    ASSERT_TRUE(wait_idle(2));
+    EXPECT_EQ(did_.back(), "show slow.txt");
+}
+
+TEST_F(SlowSessionTest, WhatWasSaidIsNotSaidAgainForALateTab) {
+    keep({file("a.txt"), file("slow.txt"), root_ + "/gone.txt"}, 0);
+    session_->start(true, StartChoice::ReopenTabs);
+    session_->recovery_ended();
+    ASSERT_TRUE(wait_idle(1));
+    const Did before = did_;
+    EXPECT_NE(before.back().find("gone.txt"), std::string::npos);
+    *go_ = true;
+    ASSERT_TRUE(wait_idle(2));
+    ASSERT_EQ(did_.size(), before.size() + 1);
+    EXPECT_EQ(did_.back(), "open slow.txt");
+}
+
+TEST_F(SlowSessionTest, TheBlankPageWaitsForAFileThatIsLate) {
+    const std::string title = list_.find(blank())->title;
+    session_->open_command_line({file("slow.txt"), root_ + "/gone.txt"}, {}, true);
+    ASSERT_TRUE(wait_idle(1));
+    EXPECT_TRUE(did_.empty());
+    *go_ = true;
+    ASSERT_TRUE(wait_idle(2));
+    EXPECT_EQ(did_, (Did{"close " + title, "open slow.txt"}));
+}
+
+TEST_F(WindowSessionTest, ABlankPageOfThePersonStaysForAFileOpenedLater) {
+    session_->open_command_line({root_ + "/gone.txt"}, {}, true);
+    ASSERT_TRUE(wait_idle(1));
+    blank();
+    opener_->open_path(file("a.txt")); // File > Open, long after the start
+    ASSERT_TRUE(wait_idle(2));
+    EXPECT_EQ(did_, Did{"open a.txt"});
+}
+
+TEST_F(WindowSessionTest, OnlyFilesOpenedNowAreRemembered) {
+    keep({file("a.txt")}, 0);
+    session_->start(true, StartChoice::ReopenTabs);
+    session_->recovery_ended();
+    ASSERT_TRUE(wait_idle(1));
+    session_->open_command_line({file("b.txt")}, {}, false);
+    ASSERT_TRUE(wait_idle(2));
+    EXPECT_EQ(remembered_, 0);
+    session_->open_command_line({file("c.txt")}, {}, true);
+    ASSERT_TRUE(wait_idle(3));
+    EXPECT_EQ(remembered_, 1);
+}
+
+TEST_F(WindowSessionTest, AProgramWithoutTabsWritesNone) {
+    keep({file("a.txt")}, 0);
+    vermilion::EditorProgram other = vermilion::program();
+    const vermilion::EditorProgram before = other;
+    other.keeps_tabs = false;
+    vermilion::set_program(other);
+    session_->remember_tabs(session_->tabs_at_quit());
+    vermilion::set_program(before);
+    EXPECT_EQ(kept(), std::vector<std::string>{"a.txt active"});
 }
 
 } // namespace

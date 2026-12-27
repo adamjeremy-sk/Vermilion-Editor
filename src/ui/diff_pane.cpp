@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "ui/code_view.h"
+#include "ui/cursor_arrival.h"
 #include "ui/diff_colours.h"
 #include "ui/editor_scheme.h"
 #include "ui/font_css.h"
@@ -20,7 +21,6 @@ namespace vermilion::ui {
 
 namespace {
 // The pane's own mark in a buffer and how far down the pane a row goes.
-constexpr char kRowMark[] = "vermilion-diff-row";
 constexpr double kRowAlign = 0.25;
 // So many marks are tagged in one idle call.
 constexpr std::size_t kMarkBatch = 2000;
@@ -179,13 +179,7 @@ void DiffPane::scroll_now() {
         static_cast<int>(scroll_row_ < static_cast<std::size_t>(lines) ? scroll_row_ : lines - 1);
     GtkTextIter at;
     gtk_text_buffer_get_iter_at_line(buffer, &at, row);
-    GtkTextMark* mark = gtk_text_buffer_get_mark(buffer, kRowMark);
-    if (mark == nullptr) {
-        mark = gtk_text_buffer_create_mark(buffer, kRowMark, &at, TRUE);
-    } else {
-        gtk_text_buffer_move_mark(buffer, mark, &at);
-    }
-    gtk_text_view_scroll_to_mark(GTK_TEXT_VIEW(view_), mark, 0.0, TRUE, 0.0, kRowAlign);
+    bring_into_view(GTK_TEXT_VIEW(view_), at, {0.0, true, kRowAlign});
 }
 
 void DiffPane::stop_scroll() {

@@ -80,7 +80,8 @@ public:
     }
     void keep_view(DocumentId /*id*/) override { did_.emplace_back("keep view"); }
     void restore_view(DocumentId /*id*/) override { did_.emplace_back("restore view"); }
-    void refresh_tab(DocumentId /*id*/) override {}
+    void refresh_tab(DocumentId /*id*/) override { ++refreshed; }
+    int refreshed = 0;
 
     std::map<DocumentId, State> states;
     std::optional<TextEncoding> encoding_loaded;
@@ -106,6 +107,15 @@ public:
     void document_deleted_on_disk(DocumentId /*id*/, std::uint64_t /*chars*/) override {
         did_.emplace_back("r: deleted");
     }
+    void document_at_risk(DocumentId /*id*/, std::function<void()> go_on) override {
+        did_.emplace_back("r: at risk");
+        waiting = std::move(go_on);
+    }
+    void document_place(DocumentId /*id*/, const FilePlace& place) override {
+        places.push_back(place);
+    }
+    std::vector<FilePlace> places;
+    std::function<void()> waiting;
     void document_closing(DocumentId /*id*/) override { did_.emplace_back("r: closing"); }
 
 private:
@@ -264,6 +274,68 @@ TEST_F(DocumentEventsTest, WithoutRecoveryAWriteInPlaceGoesOn) {
     events_->set_observer(nullptr);
     events_->at_risk(id_, [&went] { ++went; });
     EXPECT_EQ(went, 1);
+}
+
+TEST_F(DocumentEventsTest, RecoveryHearsOfTheFlagAndOfAFileThatIsGone) {
+    events_->on_modified(id_, true);
+    EXPECT_TRUE(list_.find(id_)->modified);
+    events_->on_modified(id_, false); // an Undo to the text of the file ends the copy
+    EXPECT_FALSE(list_.find(id_)->modified);
+    EXPECT_EQ(taken(), (Did{"r: modified", "r: unmodified"}));
+    EXPECT_EQ(pages_.refreshed, 2);
+    events_->note_deleted_on_disk(id_);
+    EXPECT_EQ(taken(), Did{"r: deleted"});
+    EXPECT_EQ(pages_.refreshed, 3);
+    events_->note_back_on_disk(id_);
+    EXPECT_TRUE(taken().empty());
+    EXPECT_EQ(pages_.refreshed, 4);
+}
+
+TEST_F(DocumentEventsTest, AWriteInPlaceWaitsForTheRecoveryCopy) {
+    int went = 0;
+    events_->at_risk(id_, [&went] { ++went; });
+    EXPECT_EQ(went, 0);
+    EXPECT_EQ(taken(), Did{"r: at risk"});
+    ASSERT_TRUE(recovery_.waiting);
+    recovery_.waiting();
+    EXPECT_EQ(went, 1);
+}
+
+TEST_F(DocumentEventsTest, RecoveryKnowsWhereTheFileIs) {
+    pages_.states[id_].place = FilePlace{path_, 0644};
+    events_->on_loaded(id_, true);
+    ASSERT_EQ(recovery_.places.size(), 1U);
+    EXPECT_EQ(recovery_.places[0].target, path_);
+    events_->note_file_mode(id_, 0644);
+    EXPECT_EQ(recovery_.places.size(), 1U);
+    events_->note_file_mode(id_, 0600);
+    ASSERT_EQ(recovery_.places.size(), 2U);
+    EXPECT_EQ(recovery_.places[1].mode, std::optional<mode_t>(0600));
+}
+
+TEST_F(DocumentEventsTest, ALoadGivesTheListTheFormatAndNoChanges) {
+    TextFormat chosen;
+    chosen.encoding = TextEncoding::Latin1;
+    list_.set_format(id_, chosen, false);
+    list_.set_modified(id_, true);
+    pages_.states[id_].loaded.format.line_ending = vermilion::LineEnding::CrLf;
+    pages_.states[id_].loaded.mixed_line_endings = true;
+    events_->on_loaded(id_, true);
+    const vermilion::DocumentRecord& record = *list_.find(id_);
+    EXPECT_FALSE(record.modified);
+    EXPECT_TRUE(record.mixed_line_endings);
+    EXPECT_EQ(record.format.line_ending, vermilion::LineEnding::CrLf);
+    EXPECT_EQ(record.format.encoding, TextEncoding::Latin1);
+    EXPECT_EQ(pages_.refreshed, 1);
+}
+
+TEST_F(DocumentEventsTest, AReloadOfABinaryFileIsReadOnly) {
+    ScanResult binary;
+    binary.binary = true;
+    ASSERT_TRUE(events_->reload(id_, binary, "Reloaded."));
+    EXPECT_TRUE(list_.find(id_)->read_only);
+    ASSERT_TRUE(events_->reload(id_, ScanResult{}, "Reloaded."));
+    EXPECT_FALSE(list_.find(id_)->read_only);
 }
 
 } // namespace

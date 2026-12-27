@@ -11,6 +11,7 @@
 
 #include "core/translate.h"
 #include "ui/code_view.h"
+#include "ui/cursor_arrival.h"
 #include "ui/kept_by_gtk.h"
 #include "ui/line_jump.h"
 
@@ -200,7 +201,9 @@ void GotoLineWindow::show_status(const std::string& text, bool problem) {
 
 void GotoLineWindow::scroll_to_cursor(GtkTextView* view) {
     GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-    gtk_text_view_scroll_to_mark(view, gtk_text_buffer_get_insert(buffer), 0.0, TRUE, 0.5, 0.5);
+    GtkTextIter cursor;
+    gtk_text_buffer_get_iter_at_mark(buffer, &cursor, gtk_text_buffer_get_insert(buffer));
+    bring_into_view(view, cursor, {0.0, true, 0.5});
 }
 
 } // namespace vermilion::ui
