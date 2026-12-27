@@ -23,15 +23,39 @@ ours() {
     [ -f "$1" ] && head -n 5 "$1" | tr -d '\r' | grep -Fqx "$mark"
 }
 
-# True when a source file other than the package's own lists the PPA (commented lines aside).
+# Whether apt reads the PPA from the file $1: an entry in a comment does not count, nor one that is
+# switched off with "Enabled: no". With a second argument one that is switched off counts too.
+names_ppa() {
+    tr -d '\r' <"$1" | awk -v RS= -v off_too="${2:-}" '{
+        named = 0
+        off = 0
+        n = split($0, line, "\n")
+        for (i = 1; i <= n; i++) {
+            if (line[i] ~ /^[ \t]*#/) {
+                continue
+            }
+            if (line[i] ~ /^[^#]*ppa\.launchpad(content)?\.net\/adamjeremy-sk\/vermilion([^-A-Za-z0-9]|$)/) {
+                named = 1
+            }
+            if (tolower(line[i]) ~ /^enabled:[ \t]*(no|false|without|off|disable|0)[ \t]*$/) {
+                off = 1
+            }
+        }
+        if (named && (off_too != "" || !off)) {
+            found = 1
+        }
+    } END { exit !found }'
+}
+
+# True when apt reads the PPA from a source file other than the package's own. It passes over a file
+# with any other character in its name.
 listed_elsewhere() {
     for file in /etc/apt/sources.list /etc/apt/sources.list.d/*.list \
         /etc/apt/sources.list.d/*.sources; do
-        if [ ! -f "$file" ] || ours "$file"; then
-            continue
-        fi
-        if grep -Eqs '^[^#]*ppa\.launchpad(content)?\.net/adamjeremy-sk/vermilion([^-A-Za-z0-9]|$)' \
-            "$file"; then
+        case "${file##*/}" in
+        *[!-A-Za-z0-9_.:]*) continue ;;
+        esac
+        if [ -f "$file" ] && ! ours "$file" && names_ppa "$file"; then
             return 0
         fi
     done

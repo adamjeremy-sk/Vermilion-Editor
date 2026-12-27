@@ -7,8 +7,8 @@
 # the same way, makes apt take only vermilion from the PPA (every other package there gets priority
 # 1, which never replaces an installed package); it is written whenever the package's source or
 # one of the user's own (add-apt-repository's, say) lists the PPA, whatever the answer, and never
-# over a file of that name that the package did not write. Entries that a person added to either
-# file stay, under the mark (LB-10). An upgrade of the package leaves both files as they are,
+# over a file of that name that the package did not write. Only No and a purge take it away. Entries
+# that a person added to either file stay, under the mark (LB-10). An upgrade of the package leaves both files as they are,
 # whatever was changed in them or removed since; only an answer to the question starts afresh.
 set -e
 
@@ -32,11 +32,31 @@ if [ "$1" = configure ]; then
         [ -f "$1" ] && head -n 5 "$1" | tr -d '\r' | grep -Fqx "$mark"
     }
 
-    # What a file holds besides the package's own entries: each paragraph that does not name the
-    # PPA, by its address or by its origin (another PPA's name may begin with this one's).
+    # What a file holds besides the package's own entries. An entry is the package's when it names the
+    # PPA, by its address or by its origin (another PPA's name may begin with this one's), also with that
+    # field in a comment; one that names it only in a remark is a person's.
     rest_of() {
-        tr -d '\r' <"$1" | grep -Fvx "$mark" | awk -v RS= -v ORS='\n\n' \
-            '!/(net\/adamjeremy-sk\/|o=LP-PPA-adamjeremy-sk-)vermilion([^-A-Za-z0-9]|$)/'
+        tr -d '\r' <"$1" | grep -Fvx "$mark" | awk -v RS= -v ORS='\n\n' '{
+            own = 0
+            silenced = 0
+            other = 0
+            n = split($0, line, "\n")
+            for (i = 1; i <= n; i++) {
+                field = tolower(line[i])
+                if (line[i] ~ /(net\/adamjeremy-sk\/|o=LP-PPA-adamjeremy-sk-)vermilion([^-A-Za-z0-9]|$)/) {
+                    if (line[i] !~ /^#/) {
+                        own = 1
+                    } else if (field ~ /^#[# \t]*(uris|pin):/) {
+                        silenced = 1
+                    }
+                } else if (field ~ /^(uris|pin):/) {
+                    other = 1
+                }
+            }
+            if (!own && (!silenced || other)) {
+                print
+            }
+        }'
     }
 
     # Writes the file $1: the mark, the entry on standard input, if any, and what else it held.
@@ -55,14 +75,39 @@ if [ "$1" = configure ]; then
         mv "$1.new" "$1"
     }
 
+    # Whether apt reads the PPA from the file $1: an entry in a comment does not count, nor one that is
+    # switched off with "Enabled: no". With a second argument one that is switched off counts too.
+    names_ppa() {
+        tr -d '\r' <"$1" | awk -v RS= -v off_too="${2:-}" '{
+            named = 0
+            off = 0
+            n = split($0, line, "\n")
+            for (i = 1; i <= n; i++) {
+                if (line[i] ~ /^[ \t]*#/) {
+                    continue
+                }
+                if (line[i] ~ /^[^#]*ppa\.launchpad(content)?\.net\/adamjeremy-sk\/vermilion([^-A-Za-z0-9]|$)/) {
+                    named = 1
+                }
+                if (tolower(line[i]) ~ /^enabled:[ \t]*(no|false|without|off|disable|0)[ \t]*$/) {
+                    off = 1
+                }
+            }
+            if (named && (off_too != "" || !off)) {
+                found = 1
+            }
+        } END { exit !found }'
+    }
+
+    # True when apt reads the PPA from a source file other than the package's own. It passes over a file
+    # with any other character in its name.
     listed_elsewhere() {
         for file in /etc/apt/sources.list /etc/apt/sources.list.d/*.list \
             /etc/apt/sources.list.d/*.sources; do
-            if [ ! -f "$file" ] || ours "$file"; then
-                continue
-            fi
-            if grep -Eqs '^[^#]*ppa\.launchpad(content)?\.net/adamjeremy-sk/vermilion([^-A-Za-z0-9]|$)' \
-                "$file"; then
+            case "${file##*/}" in
+            *[!-A-Za-z0-9_.:]*) continue ;;
+            esac
+            if [ -f "$file" ] && ! ours "$file" && names_ppa "$file"; then
                 return 0
             fi
         done
@@ -83,9 +128,46 @@ if [ "$1" = configure ]; then
         done
     }
 
-    # In every file it added, for any release: a system upgraded since keeps the old one.
+    # In every file it added, for any release (a system upgraded since keeps the old one), but the
+    # file $1, if any.
     remove_sources() {
-        remove_ours /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources
+        for old in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources; do
+            if [ "$old" != "${1:-}" ]; then
+                remove_ours "$old"
+            fi
+        done
+    }
+
+    # Switches the package's sources off, on a release that the PPA does not build for: a file that
+    # is there tells the next upgrade of the system that nobody has removed it.
+    switch_off() {
+        for old in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources; do
+            if ! ours "$old" || ! names_ppa "$old"; then
+                continue
+            fi
+            text=$(tr -d '\r' <"$old" | awk -v RS= -v ORS='\n\n' '{
+                if ($0 !~ /(^|\n)[^#\n]*net\/adamjeremy-sk\/vermilion([^-A-Za-z0-9]|$)/) {
+                    print
+                    next
+                }
+                n = split($0, line, "\n")
+                entry = ""
+                done = 0
+                for (i = 1; i <= n; i++) {
+                    if (tolower(line[i]) ~ /^enabled:/) {
+                        continue
+                    }
+                    if (!done && line[i] !~ /^#/) {
+                        entry = entry "Enabled: no\n"
+                        done = 1
+                    }
+                    entry = entry line[i] (i < n ? "\n" : "")
+                }
+                print entry
+            }')
+            printf '%s\n' "$text" >"$old.new"
+            mv "$old.new" "$old"
+        done
     }
 
     # The pin's entries. The PPA's Release file names its origin.
@@ -126,46 +208,43 @@ if [ "$1" = configure ]; then
             printf 'vermilion: %s was not written by this package; it is left as it is.\n' "$pin" >&2
             return 0
         fi
-        if [ -n "$before" ] && { [ -e "$pin" ] || pin_removed; }; then
-            return 0
+        if [ -z "$before" ] || { [ ! -e "$pin" ] && ! pin_removed; }; then
+            pin_text | put_ours "$pin"
         fi
-        pin_text | put_ours "$pin"
-        db_fset vermilion/add-ppa pinned true || true
-    }
-
-    # The pin of a PPA that no source lists any more; in an upgrade only as the package wrote it.
-    remove_pin() {
-        if [ -z "$before" ] || [ "$({ printf '%s\n' "$mark" && pin_text; })" = "$(cat "$pin" 2>/dev/null)" ]; then
-            remove_ours "$pin"
-            db_fset vermilion/add-ppa pinned false || true
+        if [ -e "$pin" ]; then
+            db_fset vermilion/add-ppa pinned true || true
         fi
     }
 
     db_get vermilion/add-ppa
     answer=$RET
+    # An answer that was given just now (debian/config, dpkg-reconfigure) is noted until it is carried
+    # out, so that a run that fails or is cut short does not lose it.
+    if [ -n "${DEBCONF_RECONFIGURE:-}" ]; then
+        db_fset vermilion/add-ppa answered true || true
+    fi
     answered=false
     if db_fget vermilion/add-ppa answered; then
         answered=$RET
-        db_fset vermilion/add-ppa answered false || true
     fi
     codename=$(release)
     source=/etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-$codename.sources
     # The version before an upgrade of the package, which leaves what was done by hand since: every
-    # change in the two files, and that one was removed. Empty for an answer that was given just now
-    # (debian/config, dpkg-reconfigure): that starts afresh.
+    # change in the two files, and that one was removed. Empty for such an answer: that starts afresh.
     # A new address or key of the PPA would therefore need a step of its own here.
     before=
     if [ -z "${DEBCONF_RECONFIGURE:-}" ] && [ "$answered" != true ]; then
         before=$2
     fi
-    # An upgrade of the system turns every PPA off, and the source is then written for the new
-    # release. Without a source of any release, a person has removed it.
+    # An upgrade of the system switches every PPA off ("Enabled: no"), and the source is then written
+    # for the new release. Without a source of any release, a person has removed it, and one in a
+    # comment is off by a person's hand: both stay so.
     write=yes
     if [ -n "$before" ]; then
         write=
         if ! ours "$source"; then
             for old in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources; do
-                if ours "$old"; then
+                if ours "$old" && names_ppa "$old" off-too; then
                     write=yes
                 fi
             done
@@ -176,16 +255,23 @@ if [ "$1" = configure ]; then
     noble | resolute | stonking) builds=yes ;;
     esac
     umask 022
-    # The pin is there before a source, and goes after it, so that no source is ever without it.
-    if [ -n "$builds" ] && listed_elsewhere; then
+    # What a power cut left behind.
+    rm -f /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources.new "$pin.new"
+    # The pin is there before a source, and goes after it. Only the answer No takes it away: without a
+    # source it does nothing, and a source that is off now may be switched on again.
+    if listed_elsewhere; then
         write_pin
         remove_sources
-    elif [ -z "$builds" ] || [ "$answer" != true ]; then
+    elif [ "$answer" != true ]; then
         remove_sources
-        remove_pin
+        if [ -z "$before" ]; then
+            remove_ours "$pin"
+            db_fset vermilion/add-ppa pinned false || true
+        fi
+    elif [ -z "$builds" ]; then
+        switch_off
     elif [ -n "$write" ]; then
         write_pin
-        remove_sources
         {
             printf 'Types: deb\n'
             printf 'URIs: https://ppa.launchpadcontent.net/adamjeremy-sk/vermilion/ubuntu/\n'
@@ -194,9 +280,11 @@ if [ "$1" = configure ]; then
             printf 'Signed-By:\n'
             sed -e 's/^$/./' -e 's/^/ /' "$key"
         } | put_ours "$source"
-    elif ! ours "$source"; then
-        remove_pin
+        remove_sources "$source"
+    elif ours "$source" && names_ppa "$source" off-too; then
+        remove_sources "$source" # of an upgrade that was cut short
     fi
+    db_fset vermilion/add-ppa answered false || true
 fi
 
 #DEBHELPER#

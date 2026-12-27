@@ -269,7 +269,8 @@ $pins"
 # Deleted by hand.
 rm -f "$ours"
 upgrade
-holds 'an upgrade does not bring a deleted source back' none none
+holds 'an upgrade does not bring a deleted source back' none "$mark
+$pins"
 reconfigure true
 holds 'Yes to the question does' "$mark
 $entry" "$mark
@@ -307,7 +308,149 @@ $entry" "$mark
 $pins"
 rm -f "$ours"
 upgrade
-holds 'once' none none
+holds 'once' none "$mark
+$pins"
+
+# The round of 0.9.3. SYSTEM-1: off in a way that hides the file from the package, and on again.
+for way in comment rename; do
+  fresh noble
+  install true
+  if [ "$way" = comment ]; then sed -i 's/^/#/' "$ours"; else mv "$ours" "$ours.off"; fi
+  upgrade
+  if [ "$way" = comment ]; then sed -i 's/^#//' "$ours"; else mv "$ours.off" "$ours"; fi
+  upgrade
+  holds "switched on again after a $way" "$mark
+$entry" "$mark
+$pins"
+done
+
+# SYSTEM-2: the package's own hand is not taken for a person's.
+codename() { printf 'VERSION_CODENAME=%s\n' "$1" >"$root/etc/os-release"; }
+newer=${ours%noble.sources}resolute.sources
+new_entry=${entry/Suites: noble/Suites: resolute}
+fresh noble
+install true
+printf '\n%s\n' "$other" >>"$ours"
+codename questing
+upgrade
+upgrade
+holds 'a release without the PPA switches it off' "$mark
+Enabled: no
+$entry
+
+$other" "$mark
+$pins"
+codename resolute
+upgrade
+expect 'and the next one with it on again' "$(text "$newer")" "$mark
+$new_entry"
+expect 'the entry of a person stays where it was' "$(text "$ours")" "$mark
+
+$other"
+fresh noble
+install true
+rm -f "$ours"
+codename questing
+upgrade
+codename resolute
+upgrade
+expect 'one that a person removed stays removed on the way' "$(ls "$sources")" ''
+# A power cut between the two files, and one while a file was written.
+fresh noble
+install true
+cp "$ours" "$root/old"
+codename resolute
+upgrade
+cp "$root/old" "$ours"
+printf 'half' >"$newer.new"
+upgrade
+expect 'an upgrade that was cut short is finished' "$(ls "$sources")" "$(basename "$newer")"
+
+# SYSTEM-3: only an entry that apt reads stands in the way.
+for off in 'Enabled: no' 'enabled:  False' 'Enabled: off'; do
+  fresh noble
+  printf '%s\n%s\n' "$off" "$entry" >"$sources/mine.sources"
+  expect "beside one with $off the question is asked" "$(sh "$root/config" configure)" asked
+  install true
+  holds "beside one with $off" "$mark
+$entry" "$mark
+$pins"
+  upgrade
+  holds "an upgrade beside one with $off" "$mark
+$entry" "$mark
+$pins"
+done
+fresh noble
+printf 'Enabled: no\n%s\n\n%s\n' "$other" "$entry" >"$sources/mine.sources"
+install true
+holds 'another entry of the file is the one that is off' none "$mark
+$pins"
+fresh noble
+printf '%s\n' "$entry" >"$sources/my own.sources"
+install true
+holds 'a file that apt passes over for its name' "$mark
+$entry" "$mark
+$pins"
+
+# SYSTEM-4: the answer is kept until it is carried out.
+fresh jammy
+install true
+codename noble
+sh "$root/config" >/dev/null 2>&1
+mv "$root/etc/apt/preferences.d" "$root/etc/apt/away"
+expect 'a run that fails says so' "$(upgrade | grep -c '^exit=')" 1
+mv "$root/etc/apt/away" "$root/etc/apt/preferences.d"
+upgrade
+holds 'the Yes after a run that failed' "$mark
+$entry" "$mark
+$pins"
+rm -f "$ours"
+mv "$root/etc/apt/preferences.d" "$root/etc/apt/away"
+expect 'dpkg-reconfigure that fails says so' "$(reconfigure true | grep -c '^exit=')" 1
+mv "$root/etc/apt/away" "$root/etc/apt/preferences.d"
+upgrade
+holds 'and so for dpkg-reconfigure' "$mark
+$entry" "$mark
+$pins"
+
+# SYSTEM-5: a comment is a person's hand, also after an upgrade of the system.
+fresh noble
+install true
+sed -i '2,$s/^/#/' "$ours"
+left=$(cat "$ours")
+for release in questing resolute; do
+  codename "$release"
+  upgrade
+  expect "a commented entry stays off on $release" "$(ls "$sources") $(cat "$ours")" \
+    "$(basename "$ours") $left"
+done
+purge
+expect 'and goes with a purge' "$(ls "$sources")" ''
+
+# SYSTEM-6: a remark that names the PPA does not make an entry the package's.
+remark='# not from ppa.launchpadcontent.net/adamjeremy-sk/vermilion'
+for away in purge 'reconfigure false'; do
+  fresh noble
+  install true
+  printf '\n%s\n%s\n' "$remark" "$other" >>"$ours"
+  printf '\n# not o=LP-PPA-adamjeremy-sk-vermilion\n%s\n' "$other_pin" >>"$pin"
+  $away
+  expect "an entry under a remark stays after $away" "$(grep -Fvx "$mark" "$ours" | sed '/./,$!d')" \
+    "$remark
+$other"
+  expect "and so does a pin after $away" "$(grep -Fvx "$mark" "$pin" | sed '/./,$!d')" \
+    "# not o=LP-PPA-adamjeremy-sk-vermilion
+$other_pin"
+done
+
+# The scripts cannot share a file (one runs before the package is unpacked, one after it is gone).
+function_of() { sed -n "/^ *$2() {\$/,/^ *}\$/p" "$1/debian/$3" | sed 's/^ *//'; }
+for name in ours names_ppa listed_elsewhere release; do
+  expect "$name is the same in config and postinst" "$(function_of "$1" "$name" config)" \
+    "$(function_of "$1" "$name" postinst)"
+done
+expect 'rest_of is the same in postrm and postinst' "$(function_of "$1" rest_of postrm)" \
+  "$(function_of "$1" rest_of postinst)"
 
 if [ "$fail" -eq 0 ]; then
   printf 'check_ppa_files: every check passed\n'

@@ -41,6 +41,19 @@ run() {
     die "$*"
   }
 }
+# The same for a step that fetches from a server, which may be out of reach for a while: three times,
+# some minutes apart.
+fetch() {
+  local again
+  for again in 60 180; do
+    if (run "$@") >/dev/null 2>&1; then
+      return 0
+    fi
+    say "trying again in $again seconds: $*"
+    sleep "$again"
+  done
+  run "$@"
+}
 as_builder() { su builder -c "$1"; }
 
 useradd -m builder 2>/dev/null || id builder >/dev/null 2>&1 || die 'no user "builder"'
@@ -48,10 +61,10 @@ home=$(eval echo ~builder)
 
 debian() {
   local package
-  run apt-get update
-  run apt-get install -y --no-install-recommends dpkg-dev lintian
+  fetch apt-get update
+  fetch apt-get install -y --no-install-recommends dpkg-dev lintian
   as_builder "dpkg-source -x '$sources'/vermilion_*.dsc '$home/tree'" >/dev/null || die 'dpkg-source'
-  run apt-get build-dep -y --no-install-recommends "$home/tree"
+  fetch apt-get build-dep -y --no-install-recommends "$home/tree"
   say 'building, with the tests'
   as_builder "cd '$home/tree' && dpkg-buildpackage -b -us -uc -j$(nproc)" >"$log" 2>&1 || die 'the build'
   cp "$home"/*.deb "$out/"
@@ -59,7 +72,7 @@ debian() {
   say lintian
   lintian --no-tag-display-limit "$package"
   say 'installing'
-  run apt-get install -y "$package"
+  fetch apt-get install -y "$package"
   try_it
   run apt-get purge -y vermilion
 }
@@ -68,19 +81,19 @@ rpm_family() {
   local package check='rpmlint'
   case $ID in
   opensuse*)
-    run zypper -n ref
-    run zypper -n install rpm-build rpmlint
+    fetch zypper -n ref
+    fetch zypper -n install rpm-build rpmlint
     rpmspec -q --buildrequires "$sources/vermilion.spec" | sed 's/ >=.*//' >/tmp/needs || die rpmspec
-    run xargs -d '\n' -a /tmp/needs zypper -n install --no-recommends
+    fetch xargs -d '\n' -a /tmp/needs zypper -n install --no-recommends
     ;;
   *)
-    run dnf -y install dnf-plugins-core rpm-build
+    fetch dnf -y install dnf-plugins-core rpm-build
     if [ "$ID" != fedora ]; then
       run dnf config-manager --set-enabled crb
-      run dnf -y install epel-release
+      fetch dnf -y install epel-release
     fi
-    run dnf -y install rpmlint
-    run dnf -y builddep "$sources/vermilion.spec"
+    fetch dnf -y install rpmlint
+    fetch dnf -y builddep "$sources/vermilion.spec"
     ;;
   esac
   say 'building, with the tests'
@@ -92,8 +105,8 @@ rpm_family() {
   $check "$package"
   say 'installing'
   case $ID in
-  opensuse*) run zypper -n install --allow-unsigned-rpm "$package" ;;
-  *) run dnf -y install "$package" ;;
+  opensuse*) fetch zypper -n install --allow-unsigned-rpm "$package" ;;
+  *) fetch dnf -y install "$package" ;;
   esac
   try_it
   run rpm -e vermilion
@@ -101,13 +114,13 @@ rpm_family() {
 
 arch() {
   local package
-  run pacman -Syu --noconfirm --needed base-devel namcap
+  fetch pacman -Syu --noconfirm --needed base-devel namcap
   # The recipe's own lists; it defines nothing else when it is read.
   (
     . "$sources/PKGBUILD"
     printf '%s\n' "${depends[@]}" "${makedepends[@]}" "${checkdepends[@]}"
   ) >/tmp/needs
-  run xargs -a /tmp/needs pacman -S --noconfirm --needed
+  fetch xargs -a /tmp/needs pacman -S --noconfirm --needed
   as_builder "mkdir ~/package && cp '$sources'/PKGBUILD '$sources'/*-source.tar.gz ~/package/" ||
     die 'copying the recipe'
   say 'building, with the tests'
@@ -117,7 +130,7 @@ arch() {
   say namcap
   namcap "$sources/PKGBUILD" "$package"
   say 'installing'
-  run pacman -U --noconfirm "$package"
+  fetch pacman -U --noconfirm "$package"
   try_it
   run pacman -R --noconfirm vermilion-editor
 }
