@@ -2,11 +2,8 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // An Undo or a Redo of a document's page: what it tells, and whether the text is the file's again.
 
-#include <cstdint>
 #include <memory>
-#include <string>
 
-#include "core/file_hash.h"
 #include "ui/editor_page.h"
 #include "ui/kept_by_gtk.h"
 
@@ -47,20 +44,10 @@ void EditorPage::begin_history() {
     follow_cursor(view_, false);
 }
 
-// The buffer's own flag cannot be believed after an Undo: GTK 4.14 keeps with each edit whether the
-// text was modified then, and joins edits without regard to a save between them, so that text which
-// an Undo brought back, and which no file holds, came out as saved and was closed without a
-// question. The text itself decides.
 void EditorPage::end_history() {
     quiet_.reset();
     follow_cursor(view_, true);
-    GtkTextBuffer* buffer = buffer_;
-    // While a save writes, the text that the file will have is known only at its end (end_save()).
-    const bool modified = in_no_file_ || writing() || !file_text_ || !text_is(*file_text_);
-    gtk_text_buffer_set_modified(buffer, modified ? TRUE : FALSE);
-    if (saving()) {
-        modified_before_save_ = modified; // what end_save() compares with
-    }
+    const bool modified = file_->settle_after_history();
     const HeldEvents::Pending pending = in_history_.release();
     if (loading()) {
         return;
@@ -76,14 +63,6 @@ void EditorPage::end_history() {
     }
 }
 
-// After a good save: an edit made while the file was read back may have been undone since.
-void EditorPage::settle_modified() {
-    GtkTextBuffer* buffer = buffer_;
-    if (gtk_text_buffer_get_modified(buffer) != FALSE && file_text_ && text_is(*file_text_)) {
-        gtk_text_buffer_set_modified(buffer, FALSE);
-    }
-}
-
 // The view turns its Undo and Redo off when the history changes while it cannot be edited, as at
 // the end of a Replace All, and does not turn them on again with the editing.
 void EditorPage::allow_history() {
@@ -94,16 +73,6 @@ void EditorPage::allow_history() {
                                   editable && gtk_text_buffer_get_can_undo(buffer) != FALSE);
     gtk_widget_action_set_enabled(view, "text.redo",
                                   editable && gtk_text_buffer_get_can_redo(buffer) != FALSE);
-}
-
-EditorPage::TextMark EditorPage::text_mark() const {
-    const std::string now = text();
-    return TextMark{gtk_text_buffer_get_char_count(buffer_), hash_bytes(now.data(), now.size())};
-}
-
-// The length is compared first: after most edits it is another, and a long text is not read again.
-bool EditorPage::text_is(const TextMark& mark) const {
-    return gtk_text_buffer_get_char_count(buffer_) == mark.characters && text_mark() == mark;
 }
 
 } // namespace vermilion::ui

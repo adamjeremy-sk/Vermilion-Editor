@@ -4,6 +4,7 @@
 add_library(vermilion_flow STATIC external_change_controller.cpp external_change_look.cpp
     external_change_reload.cpp external_change_merge.cpp recovery_clock.cpp recovery_controller.cpp
     recovery_encrypted.cpp recovery_io.cpp recovery_prompt.cpp argument_looks.cpp background_task.cpp
+    document_file.cpp document_file_save.cpp
     document_saver.cpp file_inspector.cpp file_opener.cpp file_probe.cpp file_watcher.cpp glib_timer.cpp
     look_limit.cpp save_controller.cpp save_controller_place.cpp save_controller_quit.cpp
     save_controller_undecided.cpp)

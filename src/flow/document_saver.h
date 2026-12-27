@@ -29,9 +29,9 @@ public:
         // Failed, and the file may hold a part of the new text and a part of the old one.
         Harmed,
         // The name leads to another file than it did when the document was read; nothing written.
-        // The error text is that file. From EditorPage.
+        // The error text is that file. From DocumentFile.
         LeadsElsewhere,
-        // The two below come from EditorPage, which reads the file back before a save counts
+        // The two below come from DocumentFile, which reads the file back before a save counts
         // (LB-49): the document stays edited after them.
         NotKept,     // written, but the file holds something else than the text
         NotReadBack, // written, but the file cannot be read back

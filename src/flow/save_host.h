@@ -53,8 +53,9 @@ public:
     // Closes the tab, and the document leaves the list.
     virtual void close(DocumentId id) = 0;
 
-    // A question with these buttons, the last of them Cancel, the default and the answer when it is
-    // dismissed. on_answer gets the index of the chosen button; it never runs once the window is
+    // A question with these buttons. The last one is the default and the answer when the question
+    // is dismissed: Cancel, but for the message about a file left in pieces, whose one button leads
+    // to Save As. on_answer gets the index of the chosen button; it never runs once the window is
     // gone.
     virtual void ask(const std::string& message, const std::string& detail,
                      const std::vector<std::string>& buttons,

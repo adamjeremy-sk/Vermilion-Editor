@@ -11,7 +11,7 @@
 namespace vermilion::ui {
 
 bool EditorPage::places_hold() const {
-    return !places_->empty() && merge_base() != nullptr && places_->theirs() == merge_base_.text;
+    return !places_->empty() && merge_base() != nullptr && places_->theirs() == merge_base();
 }
 
 std::vector<DiffPlace> EditorPage::open_places() const {

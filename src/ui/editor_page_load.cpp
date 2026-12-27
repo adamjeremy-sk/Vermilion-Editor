@@ -4,22 +4,18 @@
 // again.
 
 #include <memory>
-#include <optional>
 #include <utility>
 
 #include "core/diff_source.h"
-#include "core/external_change.h"
 #include "core/text_codec.h"
 #include "ui/editor_page.h"
 
 namespace vermilion::ui {
 
-// The baseline of the checked bytes waits for the end of the load: a load that fails leaves the
-// page without one.
 void EditorPage::load(const std::string& path, TextEncoding encoding, const ScanResult& scan) {
     begin_load(path, scan, encoding);
     loader_ = std::make_unique<DocumentLoader>(buffer_, scan.bytes, encoding, loader_callbacks());
-    take_format(loader_->read());
+    file_->take_format(loader_->read());
 }
 
 void EditorPage::load_at_once(const std::string& path, TextEncoding encoding,
@@ -32,16 +28,9 @@ void EditorPage::load_at_once(const std::string& path, TextEncoding encoding,
     }
     at_once_ = true;
     begin_load(path, scan, encoding);
-    take_format(read);
+    file_->take_format(read);
     gtk_text_buffer_set_text(buffer_, read.text->data(), static_cast<int>(size));
     on_loaded(DocumentLoader::Outcome::Loaded);
-}
-
-void EditorPage::take_format(const EditorText& read) {
-    loading_format_.bom = read.bom;
-    loading_format_.line_ending = majority_line_ending(read.endings, loading_format_.line_ending);
-    loaded_mixed_ = has_mixed_line_endings(read.endings);
-    loaded_verbatim_ = read.verbatim;
 }
 
 void EditorPage::begin_load(const std::string& path, const ScanResult& scan,
@@ -50,18 +39,7 @@ void EditorPage::begin_load(const std::string& path, const ScanResult& scan,
     load_times_.started_us = g_get_monotonic_time();
     ++loads_;
     drop_banner_answers(); // the bar itself goes when the text is there
-    location_ = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(path.c_str()));
-    baseline_.reset();
-    forget_read_back();
-    in_no_file_ = false;
-    file_text_.reset();
-    set_merge_base(FileText{});
-    before_merge_.reset();
-    loading_baseline_ = Baseline{path, file_stamp(scan)};
-    loading_format_ = scan.format;
-    loading_format_.encoding = encoding;
-    place_ = FilePlace{scan.target, std::nullopt};
-    note_file_mode(scan.mode);
+    file_->begin_load(path, scan, encoding);
     gtk_text_view_set_editable(view_, FALSE);
     gtk_text_buffer_begin_irreversible_action(buffer_);
     clearing_ = true;
@@ -98,19 +76,7 @@ void EditorPage::on_loaded(DocumentLoader::Outcome outcome) {
     gtk_text_buffer_end_irreversible_action(buffer_);
     loader_.reset();
     at_once_ = false;
-    if (loading_baseline_) {
-        baseline_ = std::move(loading_baseline_);
-        // Where the file's bytes are the text, their hash is known already.
-        const bool as_bytes = outcome == DocumentLoader::Outcome::Loaded && loaded_verbatim_;
-        file_text_ = as_bytes ? TextMark{gtk_text_buffer_get_char_count(buffer_),
-                                         baseline_->stamp.hash.value_or(0)}
-                              : text_mark();
-        // A text of more characters has more bytes still, and set_merge_base() would drop it.
-        if (outcome == DocumentLoader::Outcome::Loaded && char_count() <= kDiffMaxBytes) {
-            set_merge_base(FileText{std::make_shared<const std::string>(text()), loading_format_});
-        }
-    }
-    loading_baseline_.reset();
+    file_->loaded(outcome == DocumentLoader::Outcome::Loaded);
     if (banner_->visible()) {
         leave_banner();
         banner_->hide_after_drawing();

@@ -92,30 +92,35 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                        [this](DocumentId id) { saves_.on_read_back_late(id); },
                        [this](DocumentId id) { external_->check(id); }}),
       opener_(FileOpener::Callbacks{
-          [this](const std::string& message) { status_.show_message(message); },
-          [this](const std::string& message, const std::string& detail) {
-              show_error(message, detail);
-          },
-          [this](const std::string& path) {
-              const DocumentRecord* open = list_.find_by_path(path);
-              if (open == nullptr) {
-                  return false;
-              }
-              tabs_.select(open->id);
-              return true;
-          },
-          [this](const std::string& path, const std::string& title, const ScanResult& scan,
-                 bool remember) { open_checked_file(path, title, scan, remember); },
-          [this] { on_open_queue_idle(); },
-          [this](const std::string& path, const std::string& title, const EncryptedPlace& place) {
-              // Nothing about it may stay outside its project, so a file dialog's entry in
-              // GTK's list of recent files goes too.
-              forget_recent_file(path);
-              const OpenQuestion problem = encrypted_open_refusal(title, place);
-              status_.show_message(problem.message + ".");
-              show_error(problem.message, problem.detail);
-          },
-          [this](const std::string& path) { return list_.find_by_path(path) != nullptr; }}),
+                  [this](const std::string& message) { status_.show_message(message); },
+                  [this](const std::string& message, const std::string& detail) {
+                      show_error(message, detail);
+                  },
+                  [this](const std::string& path) {
+                      const DocumentRecord* open = list_.find_by_path(path);
+                      if (open == nullptr) {
+                          return false;
+                      }
+                      tabs_.select(open->id);
+                      return true;
+                  },
+                  [this](const std::string& path, const std::string& title, const ScanResult& scan,
+                         bool remember) { open_checked_file(path, title, scan, remember); },
+                  [this] { on_open_queue_idle(); },
+                  [this](const std::string& path, const std::string& title,
+                         const EncryptedPlace& place) {
+                      // Nothing about it may stay outside its project, so a file dialog's entry in
+                      // GTK's list of recent files goes too.
+                      forget_recent_file(path);
+                      const OpenQuestion problem = encrypted_open_refusal(title, place);
+                      status_.show_message(problem.message + ".");
+                      show_error(problem.message, problem.detail);
+                  },
+                  [this](const std::string& path) { return list_.find_by_path(path) != nullptr; }},
+              [this](const std::string& message, const std::string& detail,
+                     const std::vector<std::string>& buttons, std::function<void(int)> on_answer) {
+                  ask(window_, message, detail, buttons, std::move(on_answer));
+              }),
       open_dialog_(window_, OpenDialog::Callbacks{
                                 [this](const std::string& path) { opener_.open_path(path); },
                                 [this](const std::string& message, const std::string& detail) {
@@ -177,11 +182,6 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
         window_, "close-request",
         [this](GtkWindow*) -> gboolean { return on_close_request() ? TRUE : FALSE; });
     tabs_.set_observer(&recovery_);
-    opener_.set_asker([this](const std::string& message, const std::string& detail,
-                             const std::vector<std::string>& buttons,
-                             std::function<void(int)> on_answer) {
-        ask(window_, message, detail, buttons, std::move(on_answer));
-    });
     const SettingsLoad settings_state = settings_.load();
     // The size of Settings, made to fit the screens, or maximized; set before the window is shown.
     apply_start_size(window_, load_settings(settings_),

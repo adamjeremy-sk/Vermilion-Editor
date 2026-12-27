@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Builds a document's editor, loads its file, and reports its edits and cursor (the saves:
-// editor_page_save.cpp).
+// flow/document_file.h).
 
 #include "ui/editor_page.h"
 
@@ -88,7 +88,11 @@ EditorPage::EditorPage(Callbacks callbacks)
     buffer_ = buffer.get();
     brackets_ = std::make_unique<BracketShade>(buffer_);
     places_ = std::make_unique<MergePlaces>(buffer_);
-    file_text_ = text_mark(); // a new document's: none
+    file_ = std::make_unique<DocumentFile>(
+        buffer_text_,
+        DocumentFile::Callbacks{callbacks_.save_begun, callbacks_.saved, callbacks_.modified,
+                                callbacks_.edited, callbacks_.read_back_late,
+                                callbacks_.undone_after_merge, callbacks_.at_risk});
     label_ = std::make_unique<TabLabel>(TabLabel::Callbacks{
         [this] { callbacks_.close(); }, [this](int step) { callbacks_.scroll_tabs(step); }});
     modified_changed_ = gtkx::connect<void(GtkTextBuffer*)>(
@@ -97,10 +101,8 @@ EditorPage::EditorPage(Callbacks callbacks)
                 return; // end_history() settles the flag and tells of it
             }
             const bool modified = gtk_text_buffer_get_modified(text) != FALSE;
-            if (saving() && modified && !modified_before_save_) {
-                // Typed while the file is written or read back: the tab and a quit know at once.
-                modified_before_save_ = true;
-                callbacks_.modified(true);
+            if (file_->typed_while_saving(modified)) {
+                callbacks_.modified(true); // the tab and a quit know at once
                 return;
             }
             if (loading() || saving()) {
@@ -109,7 +111,7 @@ EditorPage::EditorPage(Callbacks callbacks)
             callbacks_.modified(modified);
         });
     text_changed_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "changed", [this](GtkTextBuffer*) {
-        edited_while_writing_ = edited_while_writing_ || writing();
+        file_->text_changed();
         ++edits_;
         if (!loading() && !clearing_) {
             view_place_->let_go();
@@ -150,9 +152,7 @@ EditorPage::EditorPage(Callbacks callbacks)
     undoing_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "undo",
                                                    [this](GtkTextBuffer*) { begin_history(); });
     undone_ = gtkx::connect_after<void(GtkTextBuffer*)>(buffer_, "undo", [this](GtkTextBuffer*) {
-        undone_since_written_ = true;
-        undone_while_saving_ = undone_while_saving_ || saving();
-        look_behind_merge();
+        file_->undone();
         end_history();
     });
     redoing_ = gtkx::connect<void(GtkTextBuffer*)>(buffer_, "redo",
@@ -235,10 +235,7 @@ void EditorPage::guess_language(const std::string& path) {
 }
 
 void EditorPage::mark_modified() {
-    file_text_.reset(); // the text may be the file's, but the next save has something to write
-    other_format_ = true;
-    format_during_save_ = true;
-    gtk_text_buffer_set_modified(buffer_, TRUE);
+    file_->format_changed();
     if (!loading()) {
         callbacks_.edited();
     }
@@ -257,23 +254,36 @@ void EditorPage::restore_text(const std::string& copied) {
     GtkTextIter start;
     gtk_text_buffer_get_start_iter(buffer, &start);
     gtk_text_buffer_place_cursor(buffer, &start);
-    file_text_.reset();
-    gtk_text_buffer_set_modified(buffer, TRUE);
+    file_->restored();
+}
+
+void EditorPage::save(const std::string& path, const TextFormat& format, bool overwrite_changes,
+                      bool anywhere) {
+    file_->save(path, format, overwrite_changes, anywhere);
 }
 
 void EditorPage::note_file_mode(unsigned mode) {
-    if (mode != 0) {
-        place_.mode = static_cast<mode_t>(mode);
-    }
+    file_->note_mode(mode);
 }
 
 void EditorPage::expect_file_time(const std::string& path, std::int64_t mtime_us) {
-    FileStamp stamp;
-    stamp.mtime_us = mtime_us;
-    stamp.time_only = true;
-    baseline_ = Baseline{path, stamp};
-    set_merge_base(FileText{}); // the text the document was made from is not known
-    before_merge_.reset();
+    file_->expect_time(path, mtime_us);
+}
+
+void EditorPage::set_baseline_stamp(const FileStamp& stamp) {
+    file_->set_baseline_stamp(stamp);
+}
+
+int EditorPage::BufferText::characters() const {
+    return gtk_text_buffer_get_char_count(page_.buffer_);
+}
+
+bool EditorPage::BufferText::modified() const {
+    return gtk_text_buffer_get_modified(page_.buffer_) != FALSE;
+}
+
+void EditorPage::BufferText::set_modified(bool modified) {
+    gtk_text_buffer_set_modified(page_.buffer_, modified ? TRUE : FALSE);
 }
 
 // The lock reuses the view's own editable flag, as save() does. The job edits the buffer through
@@ -301,17 +311,6 @@ void EditorPage::set_locked(bool locked) {
     }
     if (pending.cursor && !loading()) {
         callbacks_.cursor();
-    }
-}
-
-void EditorPage::set_baseline_stamp(const FileStamp& stamp) {
-    if (baseline_) {
-        if (stamp.hash != baseline_->stamp.hash) {
-            read_back_ = ReadBack::None; // it was about other bytes
-            file_text_.reset();          // and so was the text
-            merge_base_ = FileText{};
-        }
-        baseline_->stamp = stamp;
     }
 }
 

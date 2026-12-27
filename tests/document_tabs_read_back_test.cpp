@@ -168,7 +168,7 @@ protected:
 
     // `disk` runs on the worker thread when a save has written the file, before it is read back.
     void after_write(DocumentId id, std::function<void()> disk,
-                     unsigned limit_ms = vermilion::ui::kReadBackLimitMs) {
+                     unsigned limit_ms = vermilion::kReadBackLimitMs) {
         tabs->editor(id)->set_saved_checker(
             [disk = std::move(disk)](const std::string& path, const std::string& text,
                                      const vermilion::TextFormat& format) {

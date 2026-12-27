@@ -64,14 +64,16 @@ protected:
             g_dir_make_tmp("vermilion-opener-large-XXXXXX", nullptr), &g_free);
         ASSERT_NE(folder, nullptr);
         root_ = folder.get();
-        opener_ = std::make_unique<FileOpener>(FileOpener::Callbacks{
-            [this](const std::string& message) { messages_.push_back(message); },
-            [this](const std::string&, const std::string&) { ++errors_; },
-            [](const std::string&) { return false; },
-            [this](const std::string&, const std::string& title, const ScanResult&, bool) {
-                opened_.push_back(title);
-            },
-            [this] { ++idle_; }});
+        opener_ = std::make_unique<FileOpener>(
+            FileOpener::Callbacks{
+                [this](const std::string& message) { messages_.push_back(message); },
+                [this](const std::string&, const std::string&) { ++errors_; },
+                [](const std::string&) { return false; },
+                [this](const std::string&, const std::string& title, const ScanResult&, bool) {
+                    opened_.push_back(title);
+                },
+                [this] { ++idle_; }},
+            FileOpener::Asker());
         opener_->set_asker([this](const std::string& message, const std::string& detail,
                                   const std::vector<std::string>& buttons,
                                   std::function<void(int)> answer) {

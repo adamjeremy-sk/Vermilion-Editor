@@ -90,7 +90,8 @@ protected:
                                       checks_.push_back(opener_->check_us());
                                       g_usleep(static_cast<gulong>(pause_ms) * 1000);
                                   },
-                                  [this] { ++idle_; }});
+                                  [this] { ++idle_; }},
+            FileOpener::Asker());
     }
 
     std::string root_;
@@ -142,11 +143,13 @@ TEST_F(FileOpenerCheckTest, AFileThatIsAlreadyOpenIsNotChecked) {
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
     const std::int64_t first = opener_->check_us();
     // An opener whose files are all open already: nothing is checked, and the time stays.
-    FileOpener open_already(FileOpener::Callbacks{
-        [](const std::string&) {}, [](const std::string&, const std::string&) {},
-        [](const std::string&) { return true; },
-        [](const std::string&, const std::string&, const ScanResult&, bool) {},
-        [this] { ++idle_; }});
+    FileOpener open_already(FileOpener::Callbacks{[](const std::string&) {},
+                                                  [](const std::string&, const std::string&) {},
+                                                  [](const std::string&) { return true; },
+                                                  [](const std::string&, const std::string&,
+                                                     const ScanResult&, bool) {},
+                                                  [this] { ++idle_; }},
+                            FileOpener::Asker());
     open_already.open_path(path);
     ASSERT_TRUE(pump_until([this] { return idle_ == 2; }));
     EXPECT_EQ(open_already.check_us(), 0);
@@ -260,7 +263,7 @@ TEST_F(FileOpenerCheckTest, AFileWithATabIsNotLookedAt) {
         [](const std::string&, const std::string&, const ScanResult&, bool) {},
         [this] { ++idle_; }};
     callbacks.is_open = [](const std::string&) { return true; };
-    opener_ = std::make_unique<FileOpener>(callbacks);
+    opener_ = std::make_unique<FileOpener>(callbacks, FileOpener::Asker());
     opener_->set_looker(dead_looker(share));
     opener_->open_path("/dead/one.txt");
     EXPECT_EQ(idle_, 1);
@@ -351,7 +354,7 @@ TEST_F(FileOpenerCheckTest, ATabClosedBeforeItsTurnIsLookedAtThen) {
         },
         [this] { ++idle_; }};
     callbacks.is_open = [&open, dead](const std::string& path) { return open && path == dead; };
-    opener_ = std::make_unique<FileOpener>(callbacks);
+    opener_ = std::make_unique<FileOpener>(callbacks, FileOpener::Asker());
     opener_->set_looker(dead_looker(share));
     opener_->set_waits(30, 60000);
     opener_->open_paths({write_file("a.txt", 100), dead, write_file("b.txt", 100)});
@@ -394,15 +397,15 @@ TEST_F(FileOpenerCheckTest, WhatIsNotARegularFileIsRefusedAtOnce) {
     std::vector<std::string> errors;
     std::vector<std::string> opened;
     FileOpener opener(FileOpener::Callbacks{
-        [&messages](const std::string& message) { messages.push_back(message); },
-        [&errors](const std::string& message, const std::string& detail) {
-            errors.push_back(message + " / " + detail);
-        },
-        [](const std::string&) { return false; },
-        [&opened](const std::string&, const std::string& title, const ScanResult&, bool) {
-            opened.push_back(title);
-        },
-        [this] { ++idle_; }});
+                          [&messages](const std::string& message) { messages.push_back(message); },
+                          [&errors](const std::string& message, const std::string& detail) {
+                              errors.push_back(message + " / " + detail);
+                          },
+                          [](const std::string&) { return false; },
+                          [&opened](const std::string&, const std::string& title, const ScanResult&,
+                                    bool) { opened.push_back(title); },
+                          [this] { ++idle_; }},
+                      FileOpener::Asker());
     opener.open_paths({pipe, zero, folder, missing, text});
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
     ASSERT_GE(messages.size(), 4u);
@@ -447,7 +450,7 @@ TEST_F(FileOpenerCheckTest, AFileInAnEncryptedProjectIsNeitherCheckedNorOpened) 
                                         EXPECT_EQ(found, place);
                                         handed.push_back(path + " " + title);
                                     }};
-    opener_ = std::make_unique<FileOpener>(callbacks);
+    opener_ = std::make_unique<FileOpener>(callbacks, FileOpener::Asker());
     opener_->set_large_file_limit(1);
     int asked = 0;
     opener_->set_asker([&asked](const std::string&, const std::string&,

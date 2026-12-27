@@ -48,7 +48,13 @@ public:
         std::function<bool(const std::string&)> is_open = {};
     };
 
-    explicit FileOpener(Callbacks callbacks);
+    // How a question is put: its message, its detail, its buttons (the last is Cancel) and what to
+    // do with the index of the chosen button.
+    using Asker = std::function<void(const std::string&, const std::string&,
+                                     const std::vector<std::string>&, std::function<void(int)>)>;
+
+    // `asker` puts the questions. With an empty one every answer is Cancel.
+    FileOpener(Callbacks callbacks, Asker asker);
 
     FileOpener(const FileOpener&) = delete;
     FileOpener& operator=(const FileOpener&) = delete;
@@ -87,12 +93,7 @@ public:
     // (ui/appearance_host.h).
     void set_large_file_limit(std::uint64_t limit_mb) { large_file_limit_ = limit_mb; }
 
-    // How a question is put: its message, its detail, its buttons (the last is Cancel) and what to
-    // do with the index of the chosen button.
-    using Asker = std::function<void(const std::string&, const std::string&,
-                                     const std::vector<std::string>&, std::function<void(int)>)>;
-
-    // Who puts the questions: the window. Without one, every answer is Cancel.
+    // For the tests: another asker than the constructor's.
     void set_asker(Asker asker) { asker_ = std::move(asker); }
 
     // How a path is looked at, on a worker thread: look_at_path unless a test sets another.
@@ -187,7 +188,7 @@ private:
     std::int64_t check_us_ = 0;         // check_us()
     std::uint64_t long_line_limit_ = kDefaultLongLineLimit;
     std::uint64_t large_file_limit_ = static_cast<std::uint64_t>(settings::kLargeFileLimitDefault);
-    Asker asker_;                                         // set_asker()
+    Asker asker_;                                         // puts the questions
     Looker looker_ = look_at_path;                        // set_looker()
     std::function<void(const std::string&)> check_start_; // set_check_start()
     BackgroundScope looks_; // the looks on their way; no answer after this object

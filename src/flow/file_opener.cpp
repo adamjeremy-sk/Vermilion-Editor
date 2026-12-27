@@ -21,7 +21,8 @@
 
 namespace vermilion {
 
-FileOpener::FileOpener(Callbacks callbacks) : callbacks_(std::move(callbacks)) {}
+FileOpener::FileOpener(Callbacks callbacks, Asker asker)
+    : callbacks_(std::move(callbacks)), asker_(std::move(asker)) {}
 
 void FileOpener::open_batch(OpenBatch batch) {
     queue_.push(std::move(batch));

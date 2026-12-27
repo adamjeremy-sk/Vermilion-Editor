@@ -19,17 +19,12 @@
 #include "core/held_events.h"
 #include "core/indent_style.h"
 #include "core/open_timing.h"
-#include "core/save_watch.h"
-#include "core/saved_check.h"
 #include "core/text_format.h"
 #include "core/text_merge.h"
 #include "core/text_scan.h"
-#include "flow/background_task.h"
 #include "flow/banner_offer.h"
+#include "flow/document_file.h"
 #include "flow/document_saver.h"
-#include "flow/glib_timer.h"
-#include "flow/save_host.h"
-#include "gtkx/async_guard.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/signal.h"
 #include "ui/bracket_match.h"
@@ -43,10 +38,6 @@
 #include "ui/view_place.h"
 
 namespace vermilion::ui {
-
-// How long a save waits for its file to be read back: after that it ends as one that does not
-// count, and a look at the file after a save that failed takes no longer either.
-inline constexpr unsigned kReadBackLimitMs = 5000;
 
 class EditorPage {
 public:
@@ -156,22 +147,20 @@ public:
 
     // True from the call of save() until its end, also while the file's time is being read and
     // while the file is read back.
-    bool saving() const { return writing() || reading_back_; }
+    bool saving() const { return file_->saving(); }
 
     // What reading the file back after the latest save found (flow/save_host.h). None before the
     // first save, while a file is read back or after a save that failed, and once a load or a
     // baseline of other bytes has made it old. While a file is written it still tells of the save
     // before. Half after a save that ended as Harmed.
     using ReadBack = vermilion::ReadBack;
-    ReadBack read_back() const { return read_back_; }
+    ReadBack read_back() const { return file_->read_back(); }
 
     // How a saved file is read back, on a worker thread: check_saved_file with kReadBackLimitMs
     // unless a test sets another.
-    using SavedChecker =
-        std::function<SavedCheck(const std::string&, const std::string&, const TextFormat&)>;
+    using SavedChecker = DocumentFile::SavedChecker;
     void set_saved_checker(SavedChecker checker, unsigned limit_ms = kReadBackLimitMs) {
-        saved_checker_ = std::move(checker);
-        read_back_limit_ms_ = limit_ms;
+        file_->set_saved_checker(std::move(checker), limit_ms);
     }
 
     // Locks the page for a job that edits the buffer in slices (Replace All, Adam 2026-11-16): the
@@ -183,7 +172,7 @@ public:
     bool locked() const { return held_.holding(); }
 
     // Until the save has written the file; then it is read back (saving() until the end).
-    bool writing() const { return saver_ != nullptr || checking_; }
+    bool writing() const { return file_->writing(); }
 
     // How many times a file was loaded into the page: a place in the text means nothing any more
     // once this has changed.
@@ -198,8 +187,8 @@ public:
 
     // After a load: the format that the loaded bytes had in their encoding, and whether their line
     // endings were mixed.
-    const TextFormat& loaded_format() const { return loading_format_; }
-    bool loaded_mixed() const { return loaded_mixed_; }
+    const TextFormat& loaded_format() const { return file_->loaded_format(); }
+    bool loaded_mixed() const { return file_->loaded_mixed(); }
 
     // Marks the text as changed, so a new format reaches the file with the next save.
     void mark_modified();
@@ -216,9 +205,9 @@ public:
 
     // Where the page's file was and its mode when it was last seen: from a load, a save, a look
     // (note_file_mode) or a recovery copy (expect_file_place).
-    const FilePlace& place() const { return place_; }
+    const FilePlace& place() const { return file_->place(); }
     void note_file_mode(unsigned mode);
-    void expect_file_place(FilePlace place) { place_ = std::move(place); }
+    void expect_file_place(FilePlace place) { file_->expect_place(std::move(place)); }
 
     // Where the user is looking (ui/view_place.h). A reload from disk keeps it; until the person
     // moves it stays the same over one reload after another.
@@ -233,7 +222,7 @@ public:
     bool quiet() const { return !busy(); }
 
     // The page's baseline (core/baseline.h), when it has one.
-    const std::optional<Baseline>& baseline() const { return baseline_; }
+    const std::optional<Baseline>& baseline() const { return file_->baseline(); }
 
     // Makes this stamp the baseline; its path stays. Does nothing for a page without a baseline.
     void set_baseline_stamp(const FileStamp& stamp);
@@ -245,7 +234,7 @@ public:
     // merge. A load, a save and Keep mine replace it, so a file that was read for a merge belongs
     // to the document only while this is the same text.
     std::shared_ptr<const std::string> merge_base() const {
-        return baseline_ ? merge_base_.text : nullptr;
+        return file_->baseline() ? file_->merge_base().text : nullptr;
     }
 
     // Locks the page (set_locked) and gives both texts; nothing for a page that is busy or cannot
@@ -334,53 +323,19 @@ public:
     std::uint64_t char_count() const;
 
 private:
-    // What the page knows of its file; and a text by its length in characters and its hash
-    // (core/file_hash.h).
-    struct Known {
-        Baseline baseline;
-        FileText base;
-    };
-    struct TextMark {
-        int characters = 0;
-        std::uint64_t hash = 0;
-        bool operator==(const TextMark& other) const {
-            return characters == other.characters && hash == other.hash;
-        }
-    };
-
     void look_at_indent(); // how the text is indented, for the Tab key
     void set_tab_key();
     void begin_load(const std::string& path, const ScanResult& scan, TextEncoding encoding);
-    void take_format(const EditorText& read);
     DocumentLoader::Callbacks loader_callbacks();
     void on_loaded(DocumentLoader::Outcome outcome);
-    void on_saved(DocumentSaver::Outcome outcome, const std::string& error);
-    void check_file(const std::string& path, const std::string& written, const TextFormat& format,
-                    bool overwrite_changes);
-    void begin_save(const std::string& path, const std::string& written, const TextFormat& format,
-                    std::optional<Baseline> known);
-    void read_file_back();
-    void on_read_back(const std::string& path, const SavedCheck& check);
-    void on_late_read_back(const std::string& path, const SavedCheck& check);
-    void take_read_back(const std::string& path, const SavedCheck& check);
-    void end_read_back();
-    void look_after_failure(DocumentSaver::Outcome outcome, const std::string& error);
-    void end_failed(bool as_it_was, DocumentSaver::Outcome outcome, const std::string& error);
-    void forget_read_back();
-    void end_save(DocumentSaver::Outcome outcome, const std::string& error);
-    void set_merge_base(FileText file);
-    TextMark text_mark() const;
-    bool text_is(const TextMark& mark) const;
     void make_edits(const GatheredEdits& gathered);
     void begin_own_step();
     bool places_hold() const;
     TextEdit change_text(const TextEdit& edit);
-    void look_behind_merge();
     void leave_banner();
     void drop_banner_answers();
     void begin_history();
     void end_history();
-    void settle_modified();
     void allow_history();
 
     Callbacks callbacks_;
@@ -389,7 +344,6 @@ private:
     GtkTextView* view_ = nullptr;         // borrowed; a code view (ui/code_view.h) in scrolled_
     GtkTextBuffer* buffer_ = nullptr;     // borrowed; the view holds its reference
     std::unique_ptr<BracketShade> brackets_;
-    gtkx::ObjectPtr<GFile> location_; // of its file; null for a document without one
     std::unique_ptr<TypewriterScroll> typewriter_;
     std::unique_ptr<ViewPlace> view_place_;
     std::unique_ptr<TabLabel> label_;
@@ -400,7 +354,6 @@ private:
     std::function<void()> banner_merge_;
     std::unique_ptr<DocumentLoader> loader_; // set while the file loads
     LoadTimes load_times_;                   // load_times()
-    std::unique_ptr<DocumentSaver> saver_;   // set while the text is saved
     gtkx::SignalConnection modified_changed_;
     gtkx::SignalConnection cursor_moved_;
     gtkx::SignalConnection overwrite_toggled_;
@@ -417,21 +370,9 @@ private:
     // How the text is indented, if it is, and what Settings say for a text that is not.
     std::optional<IndentStyle> indented_with_;
     IndentStyle indent_with_ = IndentStyle::Spaces;
-    // The file's path and stamp as they were when the text and the file were last equal; set by
-    // a load of checked bytes once it ends well, by a save once its file is read back and by
-    // expect_file_time(); dropped by load() and when a save has written the file. After a save
-    // that went wrong: the stamp of what the file holds instead.
-    std::optional<Baseline> baseline_;
-    // The text that `baseline_` is about, for a merge; null when there is none.
-    FileText merge_base_;
-    // What the page knew before the first merge since the last load or good save; and whether an
-    // Undo has come since the last save wrote the file.
-    std::optional<Known> before_merge_;
-    bool undone_since_written_ = false;
-    bool undone_while_saving_ = false; // an Undo since the save under way took the text
     std::uint64_t edits_ = 0;          // changes of the text, counted
     std::uint64_t edits_at_merge_ = 0; // as many when begin_merge() gave it
-    // The places that a merge left open. They count only while merge_base_ is the text they name.
+    // The places that a merge left open. They count only while merge_base() is the text they name.
     std::unique_ptr<MergePlaces> places_;
     // A choice that can be taken back while the text is as it left it (`edits`): what was there,
     // and the places.
@@ -442,41 +383,7 @@ private:
     };
     static constexpr std::size_t kMostTakenBack = 100; // each holds all the places there were
     std::vector<Chosen> chosen_;
-    // While checked bytes load: the baseline they bring, set as baseline_ when the load ends well.
-    std::optional<Baseline> loading_baseline_;
-    TextFormat loading_format_; // and the format of the file then
-    bool loaded_mixed_ = false;
-    bool loaded_verbatim_ = false; // the text is the file's bytes
-    FilePlace place_;              // place()
-    // The save under way: the mark that keeps the recovery copies until it has ended well, the file
-    // that it writes, and whether that is the page's own.
-    std::shared_ptr<SaveUnderWay> under_way_;
-    std::string written_;
-    bool saving_own_ = false;
-    // save() is reading the file's time, before it starts the saver or after a save that failed.
-    bool checking_ = false;
     unsigned loads_ = 0;
-    // The read back of a save: under way, its number (an answer with an older one is dropped), what
-    // it found and its time limit.
-    bool reading_back_ = false;
-    unsigned read_number_ = 0;
-    ReadBack read_back_ = ReadBack::None;
-    SavedChecker saved_checker_ = check_saved_file;
-    unsigned read_back_limit_ms_ = kReadBackLimitMs;
-    GlibTimer read_back_timer_;
-    // The text is in no file, as far as is known: a save went wrong and none has gone well since.
-    bool in_no_file_ = false;
-    // The buffer's modified flag at the start of the save, whose changes end_save() passes on; and
-    // whether the text changed while the file was written.
-    bool modified_before_save_ = false;
-    bool edited_while_writing_ = false;
-    // Another format was chosen since the save that wrote the file last (mark_modified()).
-    bool other_format_ = false;
-    bool format_during_save_ = false; // chosen since the save under way took its text
-    // The format of the latest save, which the file is compared in.
-    TextFormat saved_format_;
-    // The text of the save that is under way.
-    std::shared_ptr<const std::string> saving_text_;
     // set_locked(): the notifications held back while a job edits the buffer, and whether the
     // view was editable before the lock.
     HeldEvents held_;
@@ -485,14 +392,21 @@ private:
     HeldEvents in_history_;
     bool modified_before_history_ = false;
     std::unique_ptr<QuietSelection> quiet_; // while one runs
-    // The text that the page's file holds, or that a new document starts with: an Undo or a Redo
-    // that comes to it makes the document unmodified. None while the file holds something else: a
-    // recovered text, a save that went wrong, Keep mine, a merge, another format to save in.
-    std::optional<TextMark> file_text_;
     bool editable_before_lock_ = true;
-    // The looks at a link and the reads of the file back; their answers never outlive the page.
-    BackgroundScope checks_;
-    gtkx::AsyncGuard<EditorPage> guard_{this}; // last member: it goes first
+    // What the buffer is to the file's class.
+    class BufferText : public DocumentText {
+    public:
+        explicit BufferText(const EditorPage& page) : page_(page) {}
+        std::string text() const override { return page_.text(); }
+        int characters() const override;
+        bool modified() const override;
+        void set_modified(bool modified) override;
+
+    private:
+        const EditorPage& page_;
+    };
+    BufferText buffer_text_{*this};
+    std::unique_ptr<DocumentFile> file_; // last member: it goes first
 };
 
 } // namespace vermilion::ui
