@@ -1,0 +1,10 @@
+1: 0-11=latex:comment
+2: 0-14=latex:common-commands | 0-29=no-spell-check
+3: 0-11=latex:include | 0-20=no-spell-check
+4: 0-6=latex:common-commands | 0-16=no-spell-check
+5: 0-8=latex:common-commands 9-12=latex:section 24-25=latex:inline-math>latex:math-boundary 25-26=latex:inline-math 26-27=latex:inline-math>latex:common-commands 27-32=latex:inline-math 32-33=latex:inline-math>latex:common-commands 33-37=latex:inline-math 37-42=latex:inline-math>latex:common-commands 42-48=latex:inline-math 48-49=latex:inline-math>latex:math-boundary 54-59=latex:command 66-68=latex:special-char 69-71=latex:special-char | 0-8=no-spell-check 24-49=no-spell-check 54-59=no-spell-check 66-68=no-spell-check 69-71=no-spell-check
+6: 0-6=latex:common-commands 16-17=latex:verbatim | 0-6=no-spell-check 7-15=no-spell-check
+7: 0-19=latex:verbatim
+8: 0-4=latex:common-commands | 0-4=no-spell-check 5-13=no-spell-check
+9: 0-2=latex:math>latex:math-boundary 2-7=latex:math 7-13=latex:math>latex:common-commands 13-14=latex:math 14-16=latex:math>latex:math-boundary | 0-16=no-spell-check
+10: 0-4=latex:common-commands | 0-14=no-spell-check

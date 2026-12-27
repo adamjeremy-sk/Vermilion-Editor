@@ -1,0 +1,15 @@
+1: 0-28=go:comment | 28-29=no-spell-check
+2: 0-7=go:external | 0-13=no-spell-check
+3: | 0-1=no-spell-check
+4: 0-6=go:external 7-12=go:string | 0-7=no-spell-check 12-13=no-spell-check
+5: | 0-1=no-spell-check
+6: 0-4=go:keyword 11-17=go:keyword 25-28=go:type 29-39=go:string | 0-29=no-spell-check 39-42=no-spell-check
+7: | 0-1=no-spell-check
+8: 0-4=go:keyword 27-34=go:type 41-46=go:type | 0-50=no-spell-check
+9: 1-6=go:keyword 7-11=go:keyword 16-23=go:builtin-function | 0-30=no-spell-check
+10: 1-4=go:keyword 10-15=go:keyword 21-23=go:keyword 35-36=go:string 36-38=go:string>go:printf 38-40=go:string>go:escaped-character 40-41=go:string | 0-35=no-spell-check 41-48=no-spell-check
+11: 1-4=go:keyword 7-11=go:type 14-18=go:char | 0-19=no-spell-check
+12: 8-23=go:string | 0-8=no-spell-check
+13: 0-11=go:string | 11-12=no-spell-check
+14: 1-7=go:keyword 8-11=go:builtin-constant | 0-12=no-spell-check
+15: | 0-2=no-spell-check

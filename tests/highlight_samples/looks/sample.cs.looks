@@ -1,0 +1,12 @@
+1: 0-5=c-sharp:keyword | 0-14=no-spell-check
+2: 0-13=c-sharp:preprocessor | 0-14=no-spell-check
+3: 0-9=c-sharp:keyword | 0-19=no-spell-check
+4: 4-36=c-sharp:comment | 0-4=no-spell-check 4-36=comment 36-37=no-spell-check
+5: | 0-19=no-spell-check
+6: 4-10=c-sharp:keyword 11-17=c-sharp:keyword 18-23=c-sharp:keyword 55-60=c-sharp:keyword | 0-63=no-spell-check
+7: 8-15=c-sharp:keyword 16-24=c-sharp:keyword 25-31=c-sharp:type 39-54=c-sharp:string | 0-39=no-spell-check 39-54=string 54-56=no-spell-check
+8: 8-14=c-sharp:keyword 15-18=c-sharp:type 27-30=c-sharp:keyword 32-35=c-sharp:keyword 41-45=c-sharp:hexadecimal | 0-47=no-spell-check
+9: 8-14=c-sharp:keyword 15-20=c-sharp:keyword 34-37=c-sharp:keyword 43-59=c-sharp:string 61-66=c-sharp:keyword 74-78=c-sharp:type 83-87=c-sharp:char | 0-43=no-spell-check 43-59=string 59-91=no-spell-check
+10: | 0-6=no-spell-check
+11: | 0-2=no-spell-check
+12: 0-10=c-sharp:preprocessor | 0-11=no-spell-check

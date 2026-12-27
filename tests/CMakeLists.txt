@@ -12,6 +12,21 @@ set_source_files_properties(core_version_test.cpp PROPERTIES
     COMPILE_DEFINITIONS "VERMILION_EXPECTED_VERSION=\"${VERMILION_VERSION}\"")
 gtest_discover_tests(vermilion_tests)
 
+# The highlighter, with the program's own language files and texts whose styles are written down.
+add_executable(vermilion_highlight_tests markup_test.cpp language_pattern_test.cpp
+    language_list_test.cpp style_scheme_test.cpp highlight_line_test.cpp highlight_text_test.cpp
+    highlight_samples_test.cpp personal_languages_test.cpp language_folder_test.cpp)
+target_link_libraries(vermilion_highlight_tests PRIVATE
+    GTest::gtest_main
+    vermilion_core
+    vermilion_warnings
+    PkgConfig::GLIB2)
+target_compile_definitions(vermilion_highlight_tests PRIVATE
+    VERMILION_LANGUAGE_DIR="${PROJECT_SOURCE_DIR}/res/languages"
+    VERMILION_SCHEME_DIR="${PROJECT_SOURCE_DIR}/res/schemes"
+    VERMILION_SAMPLE_DIR="${PROJECT_SOURCE_DIR}/tests/highlight_samples")
+gtest_discover_tests(vermilion_highlight_tests)
+
 add_executable(vermilion_gtkx_tests gtkx_object_ptr_test.cpp gtkx_string_test.cpp gtkx_signal_test.cpp gtkx_async_guard_test.cpp gtkx_bytes_test.cpp)
 target_link_libraries(vermilion_gtkx_tests PRIVATE
     GTest::gtest_main

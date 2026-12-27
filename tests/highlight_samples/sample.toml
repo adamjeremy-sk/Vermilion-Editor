@@ -1,0 +1,12 @@
+# a comment
+title = "text \n"
+[section.sub]
+number = 1_000
+float = 3.14
+when = 2026-12-26T10:00:00Z
+list = [ "a", 'b', true ]
+long = """
+several
+lines"""
+[[table]]
+key.other = false

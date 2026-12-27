@@ -1,0 +1,5 @@
+{
+    "name": "a \"text\" with \u00e9",
+    "numbers": [1, -2.5e+10, 0],
+    "nested": {"yes": true, "no": false, "nothing": null}
+}

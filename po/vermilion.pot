@@ -636,6 +636,36 @@ msgstr ""
 msgid "Line {line} does not exist; went to the last line, {last}."
 msgstr ""
 
+#: src/core/language_folder.cpp
+msgid "It is too large"
+msgstr ""
+
+#: src/core/language_folder.cpp
+msgid "There are too many files"
+msgstr ""
+
+#: src/core/language_list.cpp
+msgid "It is not a language file"
+msgstr ""
+
+#: src/core/language_list.cpp
+msgid "It is not a text in UTF-8"
+msgstr ""
+
+#: src/core/language_list.cpp
+#, python-brace-format
+msgid "{file} describes the same language"
+msgstr ""
+
+#: src/core/language_list.cpp
+msgid "Reading the files takes too long"
+msgstr ""
+
+#: src/core/language_list.cpp
+#, python-brace-format
+msgid "It has a mistake: {what}"
+msgstr ""
+
 #: src/core/open_arguments.cpp
 msgctxt "typed answer"
 msgid "y"

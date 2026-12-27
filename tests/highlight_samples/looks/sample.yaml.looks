@@ -1,0 +1,15 @@
+1: 0-9=yaml:directive | 0-10=no-spell-check
+2: 0-3=yaml:comment | 0-4=no-spell-check
+3: 0-11=yaml:comment | 0-12=no-spell-check
+4: 0-4=yaml:map-key 6-15=yaml:string | 0-6=no-spell-check 15-16=no-spell-check
+5: 0-4=yaml:map-key | 0-6=no-spell-check
+6: 4-7=yaml:string | 0-4=no-spell-check 7-8=no-spell-check
+7: 4-9=yaml:string 9-11=yaml:string>yaml:escape-sequence 11-12=yaml:string | 0-4=no-spell-check 12-13=no-spell-check
+8: 4-11=yaml:string | 0-4=no-spell-check 11-12=no-spell-check
+9: 0-6=yaml:map-key 8-13=yaml:anchor 15-16=yaml:string 18-19=yaml:int 21-22=yaml:string 24-27=yaml:float 29-30=yaml:string 32-36=yaml:bool | 0-15=no-spell-check 16-21=no-spell-check 22-29=no-spell-check 30-38=no-spell-check
+10: 0-5=yaml:map-key 7-12=yaml:alias | 0-13=no-spell-check
+11: 0-5=yaml:map-key | 0-7=no-spell-check
+12: 0-13=yaml:scalar
+13: 0-14=yaml:scalar
+14: 0-4=yaml:map-key 6-16=yaml:string | 0-6=no-spell-check 16-17=no-spell-check
+15: 0-3=yaml:comment | 0-4=no-spell-check

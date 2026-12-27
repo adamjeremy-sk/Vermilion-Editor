@@ -1,0 +1,5 @@
+1: 0-12=sql:comment | 0-12=comment 12-13=no-spell-check
+2: 0-13=sql:comment | 0-13=comment 13-14=no-spell-check
+3: 0-12=sql:keyword 24-31=sql:type 32-43=sql:keyword 50-57=sql:type 58-60=sql:decimal 62-65=sql:keyword 66-70=sql:decimal 71-78=sql:keyword 79-86=sql:string | 0-79=no-spell-check 79-86=string 86-89=no-spell-check
+4: 0-6=sql:keyword 7-12=sql:function 24-28=sql:keyword 36-41=sql:keyword 48-50=sql:decimal 51-54=sql:keyword 60-64=sql:keyword 65-70=sql:string 71-76=sql:keyword 77-79=sql:keyword | 0-65=no-spell-check 65-70=string 70-89=no-spell-check
+5: 0-6=sql:keyword 7-11=sql:keyword 19-25=sql:keyword 27-28=sql:decimal 30-34=sql:decimal | 0-37=no-spell-check

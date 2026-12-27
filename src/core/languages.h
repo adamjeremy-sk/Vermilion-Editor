@@ -10,23 +10,23 @@
 namespace vermilion {
 
 // A language as settings.ini and gettext write it ("de", "pt_BR") and as its speakers do.
-struct Language {
+struct TextLanguage {
     const char* id;
     const char* name;
 };
 
 // English, in which the texts are written, first; then those of po/LINGUAS by their names.
-inline constexpr std::array<Language, 7> kLanguages = {{{"en", "English"},
-                                                        {"id", "Bahasa Indonesia"},
-                                                        {"de", "Deutsch"},
-                                                        {"es", "Español"},
-                                                        {"fr", "Français"},
-                                                        {"pt_BR", "Português (Brasil)"},
-                                                        {"ru", "Русский"}}};
+inline constexpr std::array<TextLanguage, 7> kLanguages = {{{"en", "English"},
+                                                            {"id", "Bahasa Indonesia"},
+                                                            {"de", "Deutsch"},
+                                                            {"es", "Español"},
+                                                            {"fr", "Français"},
+                                                            {"pt_BR", "Português (Brasil)"},
+                                                            {"ru", "Русский"}}};
 
 // The id that `text` is, or an empty text, the system's language, for anything else.
 inline std::string known_language(const std::string& text) {
-    for (const Language& language : kLanguages) {
+    for (const TextLanguage& language : kLanguages) {
         if (text == language.id) {
             return text;
         }

@@ -1,0 +1,7 @@
+1: 0-11=ini:comment | 0-11=comment 11-12=no-spell-check
+2: 0-9=ini:comment | 0-9=comment 9-10=no-spell-check
+3: 0-13=ini:keyword | 0-14=no-spell-check
+4: 0-3=ini:variable | 0-10=no-spell-check
+5: 0-6=ini:variable 7-9=ini:floating-point | 0-10=no-spell-check
+6: 0-4=ini:variable 5-15=ini:string 20-22=ini:string | 0-5=no-spell-check 5-15=string 15-20=no-spell-check 20-22=string
+7: 0-10=ini:string | 0-10=string

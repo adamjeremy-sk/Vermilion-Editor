@@ -321,7 +321,8 @@ msgstr "У {program} нет параметра {option}."
 msgid "A native Linux text and code editor."
 msgstr "Редактор текста и кода для Linux."
 
-#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp
+#: src/ui/file_drop.cpp src/ui/file_opener.cpp
 #, python-brace-format
 msgid "Could not open “{title}”"
 msgstr "Не удалось открыть «{title}»"
@@ -664,6 +665,36 @@ msgstr "1–{last}"
 #, python-brace-format
 msgid "Line {line} does not exist; went to the last line, {last}."
 msgstr "Строки {line} нет; переход к последней строке, {last}."
+
+#: src/core/language_folder.cpp
+msgid "It is too large"
+msgstr "Он слишком большой"
+
+#: src/core/language_folder.cpp
+msgid "There are too many files"
+msgstr "Слишком много файлов"
+
+#: src/core/language_list.cpp
+msgid "It is not a language file"
+msgstr "Это не файл языка"
+
+#: src/core/language_list.cpp
+msgid "It is not a text in UTF-8"
+msgstr "Это не текст в UTF-8"
+
+#: src/core/language_list.cpp
+#, python-brace-format
+msgid "{file} describes the same language"
+msgstr "{file} описывает тот же язык"
+
+#: src/core/language_list.cpp
+msgid "Reading the files takes too long"
+msgstr "Чтение файлов занимает слишком много времени"
+
+#: src/core/language_list.cpp
+#, python-brace-format
+msgid "It has a mistake: {what}"
+msgstr "В нём есть ошибка: {what}"
 
 #: src/core/open_arguments.cpp
 msgctxt "typed answer"
@@ -1506,7 +1537,10 @@ msgstr "неизвестная ошибка"
 msgid "{program} cannot open a window: no display answers."
 msgstr "{program} не может открыть окно: ни один дисплей не отвечает."
 
-#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp src/ui/recovery_prompt.cpp src/ui/save_controller.cpp src/ui/save_controller_quit.cpp src/ui/save_controller_undecided.cpp
+#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
+#: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
+#: src/ui/save_controller_undecided.cpp
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -2537,9 +2571,14 @@ msgstr "UTF-8 с BOM"
 msgid "Convert to"
 msgstr "Преобразовать в"
 
-#~ msgid "Nothing was replaced: the document was loaded again, and the selection went with the old text"
-#~ msgstr "Ничего не заменено: документ был загружен заново, и выделение пропало вместе со старым текстом"
+#, python-brace-format
 
 #, python-brace-format
-#~ msgid "The text holds a paragraph separator (U+2029), which cannot be saved. The file is as it was. To find the character, search for {pattern} with Regular expression ticked."
-#~ msgstr "В тексте есть разделитель абзацев (U+2029), который нельзя сохранить. Файл остался прежним. Чтобы найти этот символ, ищите {pattern}, отметив «Регулярное выражение»."
+
+#, python-brace-format
+
+#, python-brace-format
+
+
+
+#, python-brace-format

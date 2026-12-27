@@ -1,0 +1,10 @@
+1: 0-12=lua:comment | 0-12=comment 12-13=no-spell-check
+2: 0-14=lua:comment | 0-14=comment
+3: 0-10=lua:comment | 0-10=comment 10-11=no-spell-check
+4: 0-5=lua:keyword 13-22=lua:string | 0-13=no-spell-check 13-22=string
+5: 0-8=lua:string | 0-8=string 8-9=no-spell-check
+6: 0-8=lua:keyword | 0-28=no-spell-check
+7: 4-9=lua:keyword | 0-27=no-spell-check
+8: 4-6=lua:keyword 15-18=lua:nil-value 19-22=lua:keyword 23-26=lua:keyword 27-32=lua:boolean 33-37=lua:keyword 38-44=lua:keyword 45-49=lua:string 49-51=lua:string>lua:escape 51-52=lua:string 56-61=lua:string 62-65=lua:keyword | 0-45=no-spell-check 45-52=string 52-56=no-spell-check 56-61=string 61-66=no-spell-check
+9: 4-7=lua:keyword 21-23=lua:keyword 24-29=lua:function 30-43=lua:function 44-48=lua:string 54-57=lua:keyword | 0-44=no-spell-check 44-48=string 48-58=no-spell-check
+10: 0-3=lua:keyword | 0-4=no-spell-check

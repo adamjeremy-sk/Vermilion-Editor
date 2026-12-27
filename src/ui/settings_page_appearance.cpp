@@ -106,7 +106,7 @@ const char* AppearancePage::default_font_text() {
 // The names are those that the speakers use, in every language, so that anyone finds their own.
 void AppearancePage::add_language_row() {
     std::vector<const char*> names{tr("System")};
-    for (const Language& language : kLanguages) {
+    for (const TextLanguage& language : kLanguages) {
         names.push_back(language.name);
     }
     names.push_back(nullptr);

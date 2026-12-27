@@ -11,6 +11,203 @@ Files: src/apps/vermilion/io.github.adamjeremy_sk.Vermilion.metainfo.xml
 Copyright: 2026 Adam Hainstock
 License: FSFAP
 
+Files: res/languages/*
+       res/schemes/classic.xml
+       res/schemes/classic-dark.xml
+Copyright: 2003 Francesco Gigli
+           2003 Gustavo Giráldez
+           2003 John Luke
+           2003 Michael Terry
+           2003 Paolo Maggi
+           2003, 2005 Evert Verhellen
+           2003-2007 Paolo Borelli
+           2004 Alessio Frusciante
+           2004 Anders Carlsson
+           2004 Andrew Johnson
+           2004 Archit Baweja
+           2004 Benoît Dejean
+           2004 Bjørn Lindeijer
+           2004 David A Knight
+           2004 Jeroen Zwartepoorte
+           2004 John Luke
+           2004 Paweł W. Olszta
+           2004 Scott Martin
+           2004 Travis A. Snoozy
+           2004, 2005, 2006 John Spray
+           2004, 2007 Duncan Coutts
+           2005 Andrew Johnson
+           2005 Antonio Ognio
+           2005 Brion Vibber
+           2005 Jacob Ilsø Christensen
+           2005 Jerry DeLisle
+           2005 Jürg Billeter
+           2005 Link M Dupont
+           2005 Michael Witrant
+           2005 Paolo Borelli
+           2005 Paolo Maggi
+           2005 Ricardo Lenz
+           2005 Riccardo Lancellotti
+           2005 Silian Della Ragione
+           2005 Stef Walter (formerly Nate Nielsen)
+           2005 Thierry Moisan
+           2005 Vaidotas Zemlys
+           2005-2006 Chong Kai Xiong
+           2005-2007 Emanuele Aina
+           2005-2007 Marco Barisione
+           2006 Gabriel Bauman
+           2006 Jeff Walden
+           2006 Luca Cavalli
+           2006 Martin Szulecki
+           2006 Muthiah Annamalai
+           2006 Sebastian Dröge
+           2006 Steve Frécinaux
+           2006 Søren Hauberg
+           2006, 2007 Joachim Noreiko
+           2006, 2007 Steve Frécinaux
+           2006-2007 GtkSourceView team
+           2006-2007 Paolo Borelli
+           2006-2007 Yevgen Muntyan
+           2006-2008 Yevgen Muntyan
+           2007 Alexander Eichner
+           2007 Duncan Coutts
+           2007 Eric Cooper
+           2007 Eric Norige
+           2007 Jens-Hanno Schwalm
+           2007 Konstantin Ryabitsev
+           2007 Mario Carrión
+           2007 Paolo Borelli
+           2007 Patryk Zawadzki
+           2007 Yevgen Muntyan
+           2008 Emmanuel Vaïsse
+           2008 Federico Zenith
+           2008 Hasan Karahan
+           2008 Jamie McCracken
+           2008 Julien Castelain
+           2008 Markus Johnsson
+           2008 Paolo Borelli
+           2008 Steve Frécinaux
+           2008 Yevgen Muntyan
+           2009 Alexandr Kuleshov
+           2009 Fabio Zendhi Nagao
+           2009 Ignacio Casal Quinteiro
+           2009 James Leigh
+           2009 Milo Casagrande
+           2009 Min Huang
+           2009 Oscar Torrent Artero
+           2009 Paolo Borelli
+           2009 Søren Hauberg
+           2009, 2011, 2012 Jean-Philippe Fleury
+           2009-2010 Alexander Kuleshov
+           2009-2010 Jim Teeuwen
+           2009-2010 Simon Wenner
+           2010 Amos Wenger aka nddrylliog
+           2010 Ben James
+           2010 Fernando Brito
+           2010 Jesse van den Kieboom
+           2010 Joseba García Etxebarria
+           2010 Kenny Meyer
+           2010 Patryk Zawadzki
+           2010 Philip Withnall
+           2010 Sylvestre Ledru
+           2010, 2014 Lawrence Hudson
+           2010-2015 Carnë Draug
+           2011 Carnë Draug
+           2011 Daniel Bader
+           2011 Jean-Philippe Fleury
+           2011 Marco Trevisan
+           2011 Ming Han Teh
+           2011 P. F. Chimento
+           2011 Remy Loubradou
+           2011 Ric Sherlock
+           2011 Sapphire Becker
+           2011 Vincent Hindriksen
+           2011-2012 Mephisto Networks
+           2012 Christopher Blay
+           2012 Felix Dietze
+           2012 Jason Monroe Martin
+           2012 Jorn Baayen
+           2012 Philip Withnall
+           2012 Sapphire Becker
+           2012 Stefan Sundin
+           2012 Stefano Palazzo
+           2012-2013 Tobias Marczewski
+           2013 Carnë Draug
+           2013 Jesse van den Kieboom
+           2013 Marcello Pogliani
+           2013 Masood Behabadi
+           2013 Ryuinferno
+           2013 Waldir Pimenta
+           2013, 2016 Sébastien Wilmet
+           2013-2015 The Rust Project Developers
+           2013-2023 Steffen Bauer
+           2014 Luca Bruno
+           2014 Mark Corbin
+           2014 Nicola Jelmorini
+           2014 Patryk Zawadzki
+           2014 Paul Lammertsma
+           2014 Sébastien Wilmet
+           2014-2015 Eyal Allweil
+           2015 Igor Gnatenko
+           2015 Jussi Pakkanen
+           2015 Martin Blanchard
+           2015 Seán de Búrca
+           2015 Tobias Schönberg
+           2015, 2018 Liviu Dumea
+           2016 Philip Withnall
+           2016 Tobias Schönberg
+           2016 Wolfang Torres
+           2017 Adam Dingle
+           2017 Benedikt Zimmermann
+           2017 Kelly Craft
+           2017 Roman Donchenko
+           2018 Alberto Fanjul
+           2018 Jeffery To
+           2018 Mohamed Amine LEGHERABA
+           2018 Ole Christian Eidheim
+           2018 Tobias Schönberg
+           2018-2020 Jeffery To
+           2019 David Perez Cabrera
+           2019 Olzhas Suleimen
+           2019 Tobias Schönberg
+           2019 Yukihiro Nakai
+           2019-2020 Jeffery To
+           2020 Tarn W. Burton
+           2020-2021 Michael R. Gryk
+           2021 Dmitry Nalivin
+           2021 Othmane El Warrak
+           2021-2022 Elias Aebi
+           2022 Gerry Demaret
+           2022 Mohamed Amine LEGHERABA
+           2023 James Westman
+           2023 Victor Kareh
+           2024 Chance Snow
+           Hüseyin Temucin
+           Antoine Lucas
+           Timothy Arceri
+           Guillaume Chéreau
+           Randy Abernethy
+           Wes Hurd
+           Ian Liu Rodrigues
+           Remi Meier
+License: LGPL-2.1-or-later
+Comment: The language files and the two schemes under Vermilion's own come from
+ GtkSourceView 5.12, unchanged.
+
+Files: res/languages/fcl.lang
+       res/languages/gdscript.lang
+       res/languages/logtalk.lang
+       res/languages/powershell.lang
+       res/languages/protobuf.lang
+       res/languages/spice.lang
+Copyright: 2007-2019 Paulo Moura
+           2009 Søren Hauberg
+           2011 Pavel Artyomkin
+           2013 Vlad Ionescu
+           2013 haven200
+           2014 Matthias F. Brandstetter
+           2018 Jack R Linhart
+License: LGPL-2.0-or-later
+
 License: GPL-3.0-or-later
  This program is free software: you can redistribute it and/or modify it under
  the terms of the GNU General Public License as published by the Free Software
@@ -28,3 +225,31 @@ License: FSFAP
  Copying and distribution of this file, with or without modification, are
  permitted in any medium without royalty provided the copyright notice and
  this notice are preserved. This file is offered as-is, without any warranty.
+
+License: LGPL-2.1-or-later
+ This library is free software; you can redistribute it and/or modify it under
+ the terms of the GNU Lesser General Public License as published by the Free
+ Software Foundation; either version 2.1 of the License, or (at your option)
+ any later version.
+ .
+ This library is distributed in the hope that it will be useful, but WITHOUT
+ ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public License for more
+ details.
+ .
+ On Debian systems, the complete text of the GNU Lesser General Public
+ License can be found in "/usr/share/common-licenses/LGPL-2.1".
+
+License: LGPL-2.0-or-later
+ This library is free software; you can redistribute it and/or modify it under
+ the terms of the GNU Library General Public License as published by the Free
+ Software Foundation; either version 2 of the License, or (at your option)
+ any later version.
+ .
+ This library is distributed in the hope that it will be useful, but WITHOUT
+ ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ FOR A PARTICULAR PURPOSE. See the GNU Library General Public License for more
+ details.
+ .
+ On Debian systems, the complete text of the GNU Library General Public
+ License can be found in "/usr/share/common-licenses/LGPL-2".

@@ -1,0 +1,10 @@
+1: 0-11=def:comment | 0-11=comment
+2: 0-22=cmake:builtin-command 23-30=cmake:operator
+3: 0-7=cmake:builtin-command 15-24=cmake:operator
+4: 0-3=cmake:builtin-command 4-9=cmake:variable 10-19=cmake:quoted-argument 19-21=cmake:quoted-argument>def:special-char 21-26=cmake:quoted-argument>cmake:variable 26-27=cmake:quoted-argument>def:special-char 27-28=cmake:quoted-argument 29-34=cmake:operator 35-41=cmake:operator 42-48=cmake:quoted-argument
+5: 0-2=cmake:control 3-6=cmake:operator 7-12=cmake:operator 13-16=cmake:operator 17-23=cmake:operator 24-26=def:special-char 26-30=cmake:variable 30-31=def:special-char
+6: 2-16=cmake:builtin-command
+7: 2-23=cmake:builtin-command 31-38=cmake:operator
+8: 0-5=cmake:control
+9: 0-13=def:comment | 0-13=comment
+10: 0-10=def:comment | 0-10=comment

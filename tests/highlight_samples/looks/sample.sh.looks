@@ -1,0 +1,13 @@
+1: 0-11=def:shebang | 0-12=no-spell-check
+2: 0-11=sh:comment | 0-11=comment 11-12=no-spell-check
+3: 0-4=sh:variable-definition 5-12=sh:string 12-17=sh:string>sh:variable 17-18=sh:string 18-20=sh:string>sh:variable 20-24=sh:string>def:statement>sh:variable 24-31=sh:string>def:statement 31-32=sh:string>sh:variable 32-33=sh:string 33-35=sh:string>sh:subshell>sh:keyword 35-39=sh:string>sh:subshell>sh:common-command 39-43=sh:string>sh:subshell 43-44=sh:string>sh:subshell>sh:keyword 44-45=sh:string | 0-5=no-spell-check 5-12=string 12-17=string+no-spell-check 17-18=string 18-32=string+no-spell-check 32-33=string 33-44=string+no-spell-check 44-45=string 45-46=no-spell-check
+4: 0-2=sh:keyword 3-4=sh:keyword 5-7=sh:function 8-9=sh:string 9-11=sh:string>sh:variable 11-12=sh:string 13-14=sh:keyword 15-17=sh:others 18-19=sh:keyword 20-24=sh:common-command 28-35=sh:string 36-37=sh:string 37-39=sh:string>sh:variable 39-40=sh:string 40-41=sh:others 42-46=sh:keyword | 0-8=no-spell-check 8-9=string 9-11=string+no-spell-check 11-12=string 12-28=no-spell-check 28-35=string 35-36=no-spell-check 36-37=string 37-39=string+no-spell-check 39-40=string 40-47=no-spell-check
+5: 4-7=sh:common-command 8-13=sh:here-doc-bound 14-15=sh:others | 0-23=no-spell-check
+6: 6-11=sh:variable 19-29=sh:subshell | 0-30=no-spell-check
+7: 0-3=sh:here-doc-bound | 0-4=no-spell-check
+8: 0-2=sh:keyword | 0-3=no-spell-check
+9: 0-3=sh:common-command 4-11=sh:here-doc-bound | 0-12=no-spell-check
+10: | 0-14=no-spell-check
+11: | 0-4=no-spell-check
+12: | 0-58=no-spell-check
+13: | 0-39=no-spell-check

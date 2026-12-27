@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE note SYSTEM "note.dtd">
+<note xmlns:x="http://example.org/x" date='2026-12-26'>
+  <!-- a comment -->
+  <x:to id="1">Text &lt; &#65; more</x:to>
+  <![CDATA[ <not> a & tag ]]>
+  <empty/>
+</note>

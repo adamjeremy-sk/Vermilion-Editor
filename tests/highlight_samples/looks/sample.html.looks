@@ -1,0 +1,17 @@
+1: 0-9=xml:doctype 10-15=xml:doctype | 0-15=no-spell-check
+2: 0-15=html:comment | 0-15=comment
+3: 0-23=html:comment | 0-23=comment
+4: 0-5=html:tag 6-11=html:attrib-name 11-15=html:attrib-value 15-16=html:tag | 0-12=no-spell-check 12-15=string 15-16=no-spell-check
+5: 0-6=html:tag | 0-6=no-spell-check
+6: 0-6=html:tag 7-12=html:attrib-name 12-22=html:attrib-value 22-23=html:tag | 0-13=no-spell-check 13-22=string 22-24=no-spell-check
+7: 2-6=css:type-selector 7-8=css:combinator 9-10=css:type-selector 10-15=css:class-selector 16-17=css:block-delimiter 18-23=css:property-name 23-24=css:delimiter 25-32=css:color 32-33=css:delimiter 34-40=css:property-name 40-41=css:delimiter 42-43=css:number 44-49=css:dimension 49-50=css:delimiter 51-52=css:block-delimiter 53-62=css:comment | 0-53=no-spell-check 53-62=comment 62-63=no-spell-check
+8: 0-8=html:tag | 0-8=no-spell-check
+9: 0-8=html:tag | 0-9=no-spell-check
+10: 2-4=js:if-statement>js:keyword 4-6=js:if-statement 6-7=js:if-statement>js:expression>js:identifier 7-8=js:if-statement>js:expression 8-9=js:if-statement>js:expression>js:binary-operator 9-10=js:if-statement>js:expression 10-11=js:if-statement>js:expression>js:identifier 11-12=js:if-statement>js:expression 12-14=js:if-statement>js:expression>js:binary-operator 14-15=js:if-statement>js:expression 15-16=js:if-statement>js:expression>js:identifier 16-18=js:if-statement 18-20=js:block-statement 20-28=js:block-statement>js:expression-statement>js:expression>js:identifier 28-29=js:block-statement>js:expression-statement>js:expression 29-34=js:block-statement>js:expression-statement>js:expression>js:identifier 34-35=js:block-statement>js:expression-statement>js:expression 35-41=js:block-statement>js:expression-statement>js:expression>js:string 41-42=js:block-statement>js:expression-statement>js:expression 42-43=js:block-statement>js:expression-statement 43-45=js:block-statement 46-55=js:comment | 0-35=no-spell-check 35-41=string 41-46=no-spell-check 46-55=comment 55-56=no-spell-check
+11: 0-9=html:tag | 0-9=no-spell-check
+12: 0-7=html:tag | 0-7=no-spell-check
+13: 0-5=html:tag 6-12=html:attrib-value>html:attrib-name 12-18=html:attrib-value 19-26=html:attrib-name 26-35=html:attrib-value 35-36=html:tag | 0-27=no-spell-check 27-35=string 35-36=no-spell-check
+14: 0-4=html:tag 4-6=html:h1 6-11=html:h1>xml:entity 11-14=html:h1 14-20=html:h1>xml:entity 20-25=html:tag | 0-3=no-spell-check 6-11=no-spell-check 14-20=no-spell-check
+15: 0-2=html:tag 3-8=html:attrib-name 8-33=html:attrib-value 33-38=html:attrib-value>xml:entity 38-42=html:attrib-value 42-43=html:tag 47-56=html:tag | 0-9=no-spell-check 9-33=string 33-38=string+no-spell-check 38-42=string 42-43=no-spell-check 47-56=no-spell-check
+16: 0-7=html:tag | 0-7=no-spell-check
+17: 0-7=html:tag | 0-7=no-spell-check

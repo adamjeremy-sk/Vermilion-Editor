@@ -1,0 +1,9 @@
+1: 0-30=diff:diff-file
+2: 0-21=diff:ignore
+3: 0-13=diff:diff-file
+4: 0-13=diff:diff-file
+5: 0-23=diff:location
+6:
+7: 0-9=diff:removed-line
+8: 0-9=diff:added-line
+9: 0-27=diff:ignore

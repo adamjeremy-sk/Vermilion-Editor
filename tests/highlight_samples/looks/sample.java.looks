@@ -1,0 +1,12 @@
+1: 0-7=java:external | 0-21=no-spell-check
+2: 0-20=java:doc-comment 20-25=java:doc-comment>java:doc-comment-element 25-37=java:doc-comment 37-44=java:doc-comment>java:doc-comment-element 44-56=java:doc-comment | 0-56=comment 56-57=no-spell-check
+3: 0-9=java:annotation | 0-10=no-spell-check
+4: 0-6=java:scope-declaration 7-12=java:storage-class 13-18=java:declaration 29-36=java:declaration 42-52=java:declaration | 0-64=no-spell-check
+5: 4-11=java:scope-declaration 12-18=java:storage-class 19-24=java:storage-class 25-29=java:type 37-42=java:base-n-integer 45-46=java:decimal | 0-52=no-spell-check
+6: 4-8=java:type 18-19=java:char 19-25=java:char>java:escaped-character 25-26=java:char | 0-28=no-spell-check
+7: 4-10=java:scope-declaration 11-15=java:type 22-28=java:declaration | 0-41=no-spell-check
+8: 22-26=java:string 26-28=java:string>java:escaped-character 28-32=java:string 34-46=java:comment | 0-22=no-spell-check 22-32=string 32-34=no-spell-check 34-46=comment 46-47=no-spell-check
+9: 8-11=java:keyword 13-16=java:type 21-22=java:decimal 28-30=java:decimal 39-41=java:keyword 43-47=java:keyword 48-58=java:declaration 67-73=java:keyword | 0-77=no-spell-check
+10: 8-14=java:keyword 15-19=java:null-value 30-34=java:boolean | 0-36=no-spell-check
+11: | 0-6=no-spell-check
+12: | 0-2=no-spell-check

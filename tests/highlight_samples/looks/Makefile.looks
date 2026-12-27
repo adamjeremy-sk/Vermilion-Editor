@@ -1,0 +1,12 @@
+1: 0-11=def:comment | 0-11=comment
+2: 0-2=makefile:assignment-lhs 5-9=makefile:assignment-rhs
+3: 0-5=makefile:assignment-lhs 7-43=makefile:assignment-rhs 43-45=makefile:assignment-rhs>def:preprocessor
+4: 0-6=makefile:assignment-rhs
+5: 0-6=makefile:targets 7-17=makefile:prereq
+6: 0-3=makefile:targets 4-11=makefile:prereq
+7: 0-2=makefile:command 2-4=makefile:command>sh:subshell>sh:keyword 4-6=makefile:command>sh:subshell>makefile:command 6-7=makefile:command>sh:subshell>sh:keyword 7-8=makefile:command 8-10=makefile:command>sh:subshell>sh:keyword 10-15=makefile:command>sh:subshell>makefile:command 15-16=makefile:command>sh:subshell>sh:keyword 16-20=makefile:command 20-22=makefile:command>sh:variable 22-24=makefile:command 24-25=makefile:command>sh:others | 2-7=no-spell-check 8-16=no-spell-check 20-22=no-spell-check
+8: 0-3=makefile:targets 4-8=makefile:prereq
+9: 0-1=makefile:command 1-3=makefile:command>sh:subshell>sh:keyword 3-5=makefile:command>sh:subshell>makefile:command 5-6=makefile:command>sh:subshell>sh:keyword 6-11=makefile:command 11-12=makefile:command>sh:others 12-13=makefile:command 13-33=makefile:command>sh:comment | 1-6=no-spell-check 13-33=comment
+10: 0-4=makefile:keyword 4-5=makefile:command 5-6=makefile:command>sh:subshell>sh:keyword 6-8=makefile:command>sh:subshell>makefile:command>sh:subshell>sh:keyword 8-10=makefile:command>sh:subshell>makefile:command>sh:subshell>makefile:command 10-11=makefile:command>sh:subshell>makefile:command>sh:subshell>sh:keyword 11-17=makefile:command>sh:subshell>makefile:command 17-18=makefile:command>sh:subshell>sh:keyword | 6-11=no-spell-check
+11: 0-7=makefile:keyword 7-16=makefile:command
+12: 0-5=makefile:keyword

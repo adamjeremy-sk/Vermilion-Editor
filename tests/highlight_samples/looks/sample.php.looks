@@ -1,0 +1,16 @@
+1: 0-6=html:tag 6-11=php:preprocessor | 0-12=no-spell-check
+2: 0-11=php:comment | 0-11=comment 11-12=no-spell-check
+3: 0-22=php:comment | 0-22=comment 22-23=no-spell-check
+4: 0-9=php:keyword 10-13=php:identifier 14-20=php:identifier 20-21=php:operator | 0-22=no-spell-check
+5: 0-5=php:keyword 6-11=php:keyword 12-16=php:identifier 17-24=php:keyword 25-30=php:identifier | 0-33=no-spell-check
+6: 4-9=php:keyword 10-15=php:identifier 16-17=php:operator 18-20=php:decimal 20-21=php:operator | 0-22=no-spell-check
+7: 4-10=php:keyword 11-19=php:keyword 20-24=php:identifier 24-26=php:operator 26-32=php:type 33-39=php:variable 40-41=php:operator 42-46=php:null-value 46-48=php:operator 49-55=php:type | 0-58=no-spell-check
+8: 8-13=php:variable 14-15=php:operator 16-23=php:string 23-31=php:string>php:variable 31-36=php:string 36-41=php:string>php:variable 41-47=php:string 47-49=php:string>php:escape 49-50=php:string 51-52=php:operator 53-56=php:string 56-58=php:string>def:special-char 58-60=php:string 60-61=php:operator | 0-16=no-spell-check 16-50=string 50-53=no-spell-check 53-60=string 60-62=no-spell-check
+9: 8-12=php:keyword 13-19=php:here-doc>php:here-doc-bound 19-20=php:here-doc | 0-20=no-spell-check
+10: 0-10=php:here-doc 10-16=php:here-doc>php:variable 16-17=php:here-doc | 0-17=no-spell-check
+11: 0-3=php:here-doc>php:here-doc-bound 3-4=php:here-doc>php:operator | 0-5=no-spell-check
+12: 8-14=php:keyword 15-16=php:operator 16-22=php:type 22-23=php:operator 24-25=php:operator 25-31=php:variable 32-34=php:operator 35-39=php:identifier 39-41=php:operator 41-46=php:identifier 46-48=php:operator | 0-49=no-spell-check
+13: | 0-6=no-spell-check
+14: | 0-2=no-spell-check
+15: 0-2=php:preprocessor | 0-3=no-spell-check
+16: 0-3=html:tag 3-5=php:preprocessor 5-6=php:operator 7-12=php:variable 13-15=php:preprocessor 15-26=html:tag | 0-27=no-spell-check

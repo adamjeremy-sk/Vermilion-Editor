@@ -1,0 +1,17 @@
+1: 0-32=c:comment | 0-32=comment
+2: 0-19=c:comment 19-23=c:comment>def:note 23-38=c:comment | 0-19=comment 19-23=comment+no-spell-check 23-38=comment 38-39=no-spell-check
+3: 0-8=c:preprocessor 9-18=c:included-file | 0-9=no-spell-check 9-18=path+no-spell-check 18-19=no-spell-check
+4: 0-13=c:preprocessor 14-18=c:hexadecimal 19-44=c:comment | 0-19=no-spell-check 19-44=comment 44-45=no-spell-check
+5: 0-6=c:comment | 0-6=no-spell-check
+6: 0-17=c:comment | 0-17=no-spell-check
+7: 0-6=c:comment | 0-7=no-spell-check
+8: 0-6=c:storage-class 7-12=c:storage-class 13-17=c:type 30-34=c:string 34-36=c:string>c:escaped-character 36-37=c:string 39-44=c:string 44-49=c:string>c:printf 49-50=c:string 52-55=c:char | 0-30=no-spell-check 30-37=string 37-39=no-spell-check 39-50=string 50-52=no-spell-check 52-55=string+no-spell-check 55-58=no-spell-check
+9: | 0-1=no-spell-check
+10: 0-3=c:type 9-12=c:type 19-23=c:type | 0-34=no-spell-check
+11: 4-37=c:comment | 0-4=no-spell-check 4-37=comment
+12: 0-23=c:comment | 0-23=comment 23-24=no-spell-check
+13: 4-12=c:type 13-17=c:type 22-26=c:decimal 29-32=c:octal 35-42=c:floating-point | 0-44=no-spell-check
+14: 4-7=c:keyword 9-12=c:type 17-18=c:decimal | 0-35=no-spell-check
+15: 15-16=c:string 16-18=c:string>c:printf 18-20=c:string 20-22=c:string>c:printf 22-24=c:string>c:escaped-character 24-26=c:string>c:printf 26-28=c:string>c:escaped-character 28-29=c:string 44-61=c:comment | 0-15=no-spell-check 15-29=string 29-44=no-spell-check 44-61=comment 61-62=no-spell-check
+16: 4-10=c:keyword 16-20=c:common-defines 23-24=c:decimal 27-30=c:char | 0-27=no-spell-check 27-30=string+no-spell-check 30-32=no-spell-check
+17: | 0-2=no-spell-check

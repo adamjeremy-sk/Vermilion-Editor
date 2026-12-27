@@ -36,7 +36,7 @@ protected:
     // The languages of Settings but English.
     static std::vector<std::string> translated() {
         std::vector<std::string> ids;
-        for (const Language& language : kLanguages) {
+        for (const TextLanguage& language : kLanguages) {
             if (std::string(language.id) != "en") {
                 ids.emplace_back(language.id);
             }
