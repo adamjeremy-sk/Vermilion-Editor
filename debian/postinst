@@ -100,7 +100,9 @@ if [ "$1" = configure ]; then
     }
 
     # Whether a person has removed the pin that the package wrote. The versions before 0.9.3 did not
-    # note that they had written it, but since 0.1.5 each did so beside its source.
+    # note that they had written it, but since 0.1.5 each did so beside its source, for whichever
+    # release that is. Beside a source of the person's own it cannot be told from a pin that was
+    # never there: then it is written, once.
     pin_removed() {
         if [ -e "$pin" ]; then
             return 1
@@ -108,7 +110,13 @@ if [ "$1" = configure ]; then
         if db_fget vermilion/add-ppa pinned && [ "$RET" = true ]; then
             return 0
         fi
-        ours "$source" && dpkg --compare-versions "$before" ge 0.1.5
+        for old in /etc/apt/sources.list.d/adamjeremy-sk-ubuntu-vermilion-*.sources; do
+            if ours "$old"; then
+                dpkg --compare-versions "$before" ge 0.1.5
+                return
+            fi
+        done
+        return 1
     }
 
     # The pin, unless a file of that name that the package did not write is there: then it is left

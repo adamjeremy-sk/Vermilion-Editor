@@ -7,7 +7,6 @@
 #include <array>
 #include <cstdio>
 #include <string>
-#include <string_view>
 
 #include "gtkx/object_ptr.h"
 #include "gtkx/string.h"
@@ -17,9 +16,8 @@ namespace vermilion::ui {
 
 namespace {
 
-// GTK's own names for these.
+// GTK's own name for it.
 constexpr const char* kDropMark = "gtk_drag_target";
-constexpr const char* kTextOfABuffer = "GtkTextBufferContent";
 
 // GTK's drop target for text, which the view has from its birth. Null in a GTK that has none.
 GtkDropTarget* text_target(GtkTextView* view) {
@@ -40,17 +38,19 @@ GtkDropTarget* text_target(GtkTextView* view) {
     return nullptr;
 }
 
-// Whether `drop` moves the selected text of this very view, which is `text`.
-bool moves_own_text(GdkDrop* drop, GtkTextBuffer* buffer, std::string_view text) {
+// Whether `drop` moves the selected text of this very buffer.
+bool moves_own_text(GdkDrop* drop, GtkTextBuffer* buffer) {
     GdkDrag* drag = drop != nullptr ? gdk_drop_get_drag(drop) : nullptr; // of this program
-    if (drag == nullptr || (gdk_drop_get_actions(drop) & GDK_ACTION_MOVE) == 0 ||
-        std::string_view(G_OBJECT_TYPE_NAME(gdk_drag_get_content(drag))) != kTextOfABuffer) {
+    if (drag == nullptr || (gdk_drop_get_actions(drop) & GDK_ACTION_MOVE) == 0) {
         return false;
     }
-    GtkTextIter from;
-    GtkTextIter to;
-    return gtk_text_buffer_get_selection_bounds(buffer, &from, &to) != FALSE &&
-           gtkx::take_string(gtk_text_buffer_get_text(buffer, &from, &to, TRUE)) == text;
+    GValue from = G_VALUE_INIT;
+    g_value_init(&from, GTK_TYPE_TEXT_BUFFER);
+    const bool own =
+        gdk_content_provider_get_value(gdk_drag_get_content(drag), &from, nullptr) != FALSE &&
+        g_value_get_object(&from) == buffer;
+    g_value_unset(&from);
+    return own && gtk_text_buffer_get_has_selection(buffer) != FALSE;
 }
 
 } // namespace
@@ -68,7 +68,7 @@ gboolean CodeView::drop_text(GtkDropTarget* target, const char* text) {
     gtk_text_buffer_get_iter_at_mark(buffer, &at, mark);
     GtkTextIter from;
     GtkTextIter to;
-    const bool own = moves_own_text(gtk_drop_target_get_current_drop(target), buffer, text);
+    const bool own = moves_own_text(gtk_drop_target_get_current_drop(target), buffer);
     if (own) {
         gtk_text_buffer_get_selection_bounds(buffer, &from, &to);
         if (gtk_text_iter_in_range(&at, &from, &to) != FALSE || gtk_text_iter_equal(&at, &to)) {

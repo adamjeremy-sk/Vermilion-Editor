@@ -28,6 +28,17 @@ void ExternalChangeController::when_looked(DocumentId id, std::function<void()> 
     }
 }
 
+void ExternalChangeController::agree(DocumentId id) {
+    const std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
+    agreed_[id] = state ? state->edits : 0;
+}
+
+bool ExternalChangeController::agreed(DocumentId id) const {
+    const std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
+    const auto at = agreed_.find(id);
+    return state && at != agreed_.end() && at->second == state->edits;
+}
+
 void ExternalChangeController::run_answers(gpointer ticket) {
     ExternalChangeController* self = gtkx::AsyncGuard<ExternalChangeController>::take(ticket);
     if (self == nullptr) {

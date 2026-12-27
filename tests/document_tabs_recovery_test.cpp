@@ -29,6 +29,8 @@ using vermilion::DocumentId;
 using vermilion::FilePlace;
 using vermilion::ui::DocumentTabs;
 
+bool g_display = false; // GTK says yes when it is asked a second time
+
 class Listener : public vermilion::DocumentObserver {
 public:
     void document_edited(DocumentId /*id*/, std::uint64_t chars) override {
@@ -69,7 +71,8 @@ protected:
             cache() = made.get();
             g_setenv("XDG_CACHE_HOME", made.get(), TRUE);
         }
-        if (gtk_init_check()) {
+        g_display = gtk_init_check();
+        if (g_display) {
             test_resource::register_once();
         }
     }
@@ -80,7 +83,7 @@ protected:
     }
 
     void SetUp() override {
-        if (!gtk_init_check()) {
+        if (!g_display) {
             GTEST_SKIP() << "no display";
         }
         tabs_ = std::make_unique<DocumentTabs>(

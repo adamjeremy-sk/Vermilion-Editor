@@ -28,6 +28,8 @@ FileOpener::FileOpener(Callbacks callbacks, Asker asker)
 void FileOpener::open_batch(OpenBatch batch) {
     if (!busy()) {
         row_began_us_ = g_get_monotonic_time();
+        stretch_began_us_ = row_began_us_;
+        stretch_us_ = shortest_stretch_us_;
         row_done_ = 0;
         row_opened_ = 0;
     }
@@ -87,7 +89,7 @@ void FileOpener::open_on() {
             long_row_ = long_row_ || stretch_began_us_ - row_began_us_ >=
                                          static_cast<std::int64_t>(front_ms_) * 1000;
             stretch_us_ = std::clamp((stretch_began_us_ - now) * kStretchPerBreath,
-                                     kShortestStretchUs, kLongestStretchUs);
+                                     shortest_stretch_us_, kLongestStretchUs);
             if (long_row_) {
                 callbacks_.message(opening_message(row_done_, row_done_ + queue_.waiting()));
             }
@@ -168,10 +170,8 @@ bool FileOpener::start() {
         checked = std::move(aside->second);
         asides_.erase(aside);
     }
-    if (long_row_ && !turn_->late) {
-        last_of_long_row_ = path;
-    }
     if (turn_->late || long_row_ ? is_open(path) : callbacks_.select_if_open(path)) {
+        came(path);
         return false;
     }
     if (checked && checked->result) {
@@ -184,6 +184,12 @@ bool FileOpener::start() {
     }
     queue_.look_again(); // its tab was closed since
     return false;
+}
+
+void FileOpener::came(const std::string& path) {
+    if (long_row_ && turn_ && !turn_->late) {
+        last_of_long_row_ = path;
+    }
 }
 
 // A file inside an encrypted project goes before anything else, a file over the limit is asked
@@ -315,6 +321,7 @@ void FileOpener::on_checked(const FileProbe::Result& checked) {
     OpenWarning warning = open_warning(checked.scan, long_line_limit_, large_file_limit_);
     if (warning == OpenWarning::None) {
         ++row_opened_;
+        came(file_path);
         callbacks_.open(file_path, file_title, checked.scan, turn_->batch->remember);
         file_done();
         return;
@@ -325,6 +332,7 @@ void FileOpener::on_checked(const FileProbe::Result& checked) {
                             remember = turn_->batch->remember](int answer) {
         if (answer == 0) {
             ++row_opened_;
+            came(file_path);
             callbacks_.open(file_path, file_title, scan, remember);
         }
         file_done();

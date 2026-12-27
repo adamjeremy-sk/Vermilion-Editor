@@ -8,6 +8,7 @@
 
 #include "core/diff_source.h"
 #include "core/text_codec.h"
+#include "ui/code_view.h"
 #include "ui/editor_page.h"
 
 namespace vermilion::ui {
@@ -41,6 +42,7 @@ void EditorPage::begin_load(const std::string& path, const ScanResult& scan,
     drop_banner_answers(); // the bar itself goes when the text is there
     file_->begin_load(path, scan, encoding);
     gtk_text_view_set_editable(view_, FALSE);
+    CodeView::of(GTK_WIDGET(view_)).arrival().forget(); // the place goes with the text
     gtk_text_buffer_begin_irreversible_action(buffer_);
     clearing_ = true;
     gtk_text_buffer_set_text(buffer_, "", 0);

@@ -170,8 +170,11 @@ RecoveryEffects RecoveryTracker::end_copy(Millis now, Millis freeze_ms, bool wri
     in_flight_.reset();
     bool stale = schedule_.end_copy(now, freeze_ms, written);
     auto it = entries_.find(done.document);
-    if (stale && it != entries_.end() && it->second.too_large_announced) {
-        it->second.copy_exists = it->second.copy_exists || written; // the last one: see note_edit()
+    const bool next_comes = schedule_.pending(done.document);
+    if (stale && it != entries_.end() && (it->second.too_large_announced || next_comes)) {
+        // The last one of a text that has become too large (note_edit()), or one that is only an
+        // edit behind and stays until the next is written.
+        it->second.copy_exists = it->second.copy_exists || written;
     } else if (stale) {
         effects.delete_id = done.recovery_id;
         if (it != entries_.end()) {

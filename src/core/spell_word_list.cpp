@@ -237,6 +237,7 @@ Result<bool> try_add_to_word_list(const std::string& path, std::string_view word
     if (!is_list_word(word)) {
         return refused(tr("not a word"));
     }
+    const FileTurn turn(path);
     const FileMark seen = FileMark::of(path);
     Result<std::string> text = read_list_file(path);
     if (!text.is_ok()) {

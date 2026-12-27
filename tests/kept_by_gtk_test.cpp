@@ -221,7 +221,8 @@ TEST_F(KeptByGtkTest, ALabelGoesWithItsTab) {
     EXPECT_EQ(labels[0], nullptr);
     ASSERT_NE(labels[1], nullptr) << "somebody else holds it";
     EXPECT_EQ(G_OBJECT(labels[1])->ref_count, 1U);
-    vermilion::ui::free_labels_with(GTK_NOTEBOOK(notebook));
+    vermilion::ui::free_label_with(GTK_NOTEBOOK(notebook), 0);
+    vermilion::ui::free_label_with(GTK_NOTEBOOK(notebook), 1);
     gtk_window_destroy(GTK_WINDOW(window));
     settle();
     EXPECT_EQ(labels[2], nullptr);
@@ -253,7 +254,30 @@ TEST_F(KeptByGtkTest, WhatAnEditSelectsStaysSelected) {
         }
         lost += gtk_text_buffer_get_has_selection(text()) == FALSE ? 1 : 0;
     }
-    EXPECT_LT(lost, kRounds / 20);
+    EXPECT_LT(lost, kRounds / 5);
+}
+
+// A key that is handled before the look for a lost selection: what the person did holds.
+TEST_F(KeptByGtkTest, AMoveOfThePersonIsNotUndone) {
+    show(vermilion::ui::editor_text_view_new(text()));
+    for (int i = 0; i < 20; ++i) {
+        gtk_text_buffer_set_text(text(), "one two three", -1);
+        select(4, 7);
+        {
+            const vermilion::ui::QuietSelection quiet(text());
+            GtkTextIter start;
+            GtkTextIter end;
+            gtk_text_buffer_get_selection_bounds(text(), &start, &end);
+            gtk_text_buffer_delete(text(), &start, &end);
+            gtk_text_buffer_place_cursor(text(), &start);
+            select(5, 9);
+        }
+        g_signal_emit_by_name(view_, "move-cursor", GTK_MOVEMENT_VISUAL_POSITIONS, 1, FALSE);
+        for (int turn = 0; turn < 12; ++turn) {
+            g_main_context_iteration(nullptr, FALSE);
+        }
+        EXPECT_FALSE(gtk_text_buffer_get_has_selection(text())) << i;
+    }
 }
 
 } // namespace

@@ -7,6 +7,7 @@
 #include <fcntl.h>
 #include <glib.h>
 #include <glib/gstdio.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -15,8 +16,11 @@
 #include <filesystem>
 #include <system_error>
 #include <utility>
+#include <vector>
 
+#include "core/file_hash.h"
 #include "core/path_error.h"
+#include "core/regular_file.h"
 #include "core/translate.h"
 
 namespace vermilion {
@@ -158,6 +162,30 @@ Result<bool> rewrite(const std::string& path, const std::string& contents, const
 
 } // namespace
 
+// The lock is on the folder: the file itself is another one after each write.
+FileTurn::FileTurn(const std::string& path) {
+    const Result<std::string> target = link_target(path);
+    const std::string folder = fs::path(target ? target.value() : path).parent_path().string();
+    if (g_mkdir_with_parents(folder.c_str(), 0700) != 0) {
+        return;
+    }
+    folder_ = ::open(folder.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    constexpr int kTries = 1000;
+    constexpr gulong kPauseUs = 2000;
+    for (int i = 0; folder_ != -1 && i < kTries; ++i) {
+        if (::flock(folder_, LOCK_EX | LOCK_NB) == 0 || errno != EWOULDBLOCK) {
+            return;
+        }
+        g_usleep(kPauseUs);
+    }
+}
+
+FileTurn::~FileTurn() {
+    if (folder_ != -1) {
+        ::close(folder_); // the lock goes with it
+    }
+}
+
 Status rewrite_file(const std::string& path, const std::string& contents) {
     const Result<bool> written = rewrite(path, contents, nullptr);
     return written ? ok_status() : Status::err(written.error());
@@ -169,25 +197,35 @@ Result<bool> rewrite_file_as_seen(const std::string& path, const std::string& co
 }
 
 FileMark FileMark::of(const std::string& path) {
-    constexpr std::int64_t kNsPerSecond = 1000000000;
-    struct stat now {};
     FileMark mark;
-    if (::stat(path.c_str(), &now) != 0) {
+    RegularFile file;
+    if (!file.open(path).is_ok()) {
+        struct stat now {};
+        const bool missing = ::stat(path.c_str(), &now) != 0 && errno == ENOENT;
+        mark.state_ = missing ? State::Missing : State::Unreadable;
         return mark;
     }
-    mark.exists_ = true;
-    mark.device_ = now.st_dev;
-    mark.inode_ = now.st_ino;
-    mark.size_ = now.st_size;
-    mark.modified_ns_ = now.st_mtim.tv_sec * kNsPerSecond + now.st_mtim.tv_nsec;
-    mark.changed_ns_ = now.st_ctim.tv_sec * kNsPerSecond + now.st_ctim.tv_nsec;
+    StreamHasher hasher;
+    std::vector<char> block(std::size_t{64} * 1024);
+    for (;;) {
+        const Result<std::size_t> got = file.read(block.data(), block.size());
+        if (!got.is_ok()) {
+            mark.state_ = State::Unreadable;
+            return mark;
+        }
+        if (got.value() == 0) {
+            break;
+        }
+        hasher.update(block.data(), got.value());
+        mark.size_ += got.value();
+    }
+    mark.state_ = State::Read;
+    mark.hash_ = hasher.digest();
     return mark;
 }
 
 bool FileMark::operator==(const FileMark& other) const {
-    return exists_ == other.exists_ && device_ == other.device_ && inode_ == other.inode_ &&
-           size_ == other.size_ && modified_ns_ == other.modified_ns_ &&
-           changed_ns_ == other.changed_ns_;
+    return state_ == other.state_ && size_ == other.size_ && hash_ == other.hash_;
 }
 
 } // namespace vermilion

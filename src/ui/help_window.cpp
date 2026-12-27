@@ -61,7 +61,8 @@ GtkWidget* build_tabs(GtkWidget* contents, GtkWidget* search) {
     GtkWidget* tabs = gtk_notebook_new();
     gtk_notebook_append_page(GTK_NOTEBOOK(tabs), contents, gtk_label_new(tr("Contents")));
     gtk_notebook_append_page(GTK_NOTEBOOK(tabs), search, gtk_label_new(tr("Search")));
-    free_labels_with(GTK_NOTEBOOK(tabs));
+    free_label_with(GTK_NOTEBOOK(tabs), 0);
+    free_label_with(GTK_NOTEBOOK(tabs), 1);
     return tabs;
 }
 

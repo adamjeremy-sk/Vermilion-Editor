@@ -6,8 +6,6 @@
 
 #include <gtk/gtk.h>
 
-#include <map>
-
 #include "gtkx/object_ptr.h"
 #include "gtkx/signal.h"
 
@@ -33,7 +31,6 @@ private:
 
     gtkx::ObjectPtr<GListModel> windows_;
     gtkx::SignalConnection listed_;
-    std::map<GtkWidget*, gtkx::SignalConnection> hidden_; // borrowed: those in windows_
     guint soon_ = 0;
 };
 

@@ -506,4 +506,61 @@ TEST_F(ExternalChangeReloadTest, APathThroughAFileIsNoFile) {
     EXPECT_TRUE(host_.questions.empty());
 }
 
+// What is typed after the answer was not part of it: a reload that comes later asks about it, also
+// while the file is still read.
+TEST_F(ExternalChangeReloadTest, WhatIsTypedAfterTheAnswerIsAskedAbout) {
+    DocumentId id = open("a.bin", std::string("a\0b", 3));
+    reload_by_hand(id);
+    ASSERT_EQ(host_.open_asks.size(), 1U);
+    controller_->check(id); // a look is under way when the answer comes
+    host_.open_asks[0].go();
+    host_.pages[id].edits += 1;
+    list_.set_modified(id, true);
+    ASSERT_TRUE(pump_until([this] { return !host_.questions.empty(); }));
+    EXPECT_TRUE(host_.reloads.empty());
+    EXPECT_EQ(host_.questions[0].message,
+              vermilion::reload_question("a.bin", vermilion::ReloadAsk::DiscardChanges, 3).message);
+}
+
+TEST_F(ExternalChangeReloadTest, WhatIsTypedWhileTheFileIsReadIsAskedAbout) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_modified(id, true);
+    reload_by_hand(id);
+    ASSERT_EQ(host_.questions.size(), 1U);
+    host_.questions[0].go(false); // the reading begins
+    host_.pages[id].edits += 1;
+    ASSERT_TRUE(pump_until([this] { return host_.questions.size() == 2U; }));
+    EXPECT_TRUE(host_.reloads.empty());
+    answer(false);
+    EXPECT_EQ(host_.reloads.size(), 1U);
+}
+
+// A document that was opened as UTF-16 by choice: its lines are weighed as they are in that. With
+// Word Wrap on, the weight that they have then counts.
+TEST_F(ExternalChangeReloadTest, TheLinesAreWeighedAsTheDocumentShowsThem) {
+    std::string wide;
+    for (int i = 0; i < 40000; ++i) {
+        wide += std::string("\t\0", 2);
+    }
+    DocumentId id = open("tabs.txt", wide);
+    vermilion::TextFormat format;
+    format.encoding = vermilion::TextEncoding::Utf16Le;
+    list_.set_format(id, format, false);
+    list_.set_encoding_chosen(id, true);
+    reload_by_hand(id);
+    ASSERT_EQ(host_.open_asks.size(), 1U);
+    EXPECT_NE(host_.open_asks[0].message.find("takes long to display"), std::string::npos);
+    std::string accents;
+    for (int i = 0; i < 90000; ++i) {
+        accents += "e\u0301";
+    }
+    DocumentId wrapped = open("accents.txt", accents);
+    reload_by_hand(wrapped);
+    EXPECT_EQ(host_.reloads.size(), 1U);
+    host_.pages[wrapped].wrapped = true;
+    reload_by_hand(wrapped);
+    EXPECT_EQ(host_.reloads.size(), 1U);
+    EXPECT_EQ(host_.open_asks.size(), 2U);
+}
+
 } // namespace

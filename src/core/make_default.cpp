@@ -7,6 +7,7 @@
 #include <glib.h>
 
 #include <algorithm>
+#include <iterator>
 #include <utility>
 #include <vector>
 
@@ -200,16 +201,36 @@ std::vector<PreviousAssociation> parse_previous_associations(const std::string& 
     return record;
 }
 
-std::vector<PreviousAssociation> associations_before_make_default(const std::string& mimeapps_text,
-                                                                  const std::string& own_id) {
+namespace {
+
+bool holds(const std::vector<std::string>& ids, const std::string& id) {
+    return std::find(ids.begin(), ids.end(), id) != ids.end();
+}
+
+} // namespace
+
+std::vector<PreviousAssociation>
+associations_before_make_default(const std::string& mimeapps_text, const std::string& own_id,
+                                 const PreviousDefaults& earlier,
+                                 const std::vector<PreviousAssociation>& known) {
     std::vector<PreviousAssociation> record;
     for (std::string_view type : kDefaultTypes) {
-        for (const bool removed : {false, true}) {
-            const std::vector<std::string> ids = listed(
-                mimeapps_text, removed ? kRemovedAssociationsGroup : kAddedAssociationsGroup, type);
-            if (std::find(ids.begin(), ids.end(), own_id) != ids.end()) {
-                record.push_back(PreviousAssociation{std::string(type), removed, join_ids(ids)});
-            }
+        const std::vector<std::string> added = listed(mimeapps_text, kAddedAssociationsGroup, type);
+        const std::vector<std::string> removed =
+            listed(mimeapps_text, kRemovedAssociationsGroup, type);
+        const bool run_before =
+            std::any_of(earlier.begin(), earlier.end(),
+                        [type](const PreviousDefault& entry) { return entry.type == type; });
+        if (run_before && holds(added, own_id) && !holds(removed, own_id)) {
+            std::copy_if(known.begin(), known.end(), std::back_inserter(record),
+                         [type](const PreviousAssociation& entry) { return entry.type == type; });
+            continue;
+        }
+        if (holds(added, own_id) && !run_before) {
+            record.push_back(PreviousAssociation{std::string(type), false, join_ids(added)});
+        }
+        if (holds(removed, own_id)) {
+            record.push_back(PreviousAssociation{std::string(type), true, join_ids(removed)});
         }
     }
     return record;
@@ -217,12 +238,22 @@ std::vector<PreviousAssociation> associations_before_make_default(const std::str
 
 std::optional<std::string> restore_associations(const std::string& mimeapps_text,
                                                 const std::vector<PreviousAssociation>& record,
-                                                const std::vector<RevertStep>& steps,
+                                                const PreviousDefaults& defaults,
                                                 const std::string& own_id) {
     std::optional<std::string> text = mimeapps_text;
+    for (const PreviousDefault& entry : defaults) {
+        // What the run had added, wherever the default has gone to since.
+        std::vector<std::string> added = listed(*text, kAddedAssociationsGroup, entry.type);
+        if (holds(added, own_id)) {
+            text = with_list(*text, kAddedAssociationsGroup, entry.type,
+                             split_ids(without_own(join_ids(added), own_id)));
+        }
+        if (!text.has_value()) {
+            return std::nullopt;
+        }
+    }
     for (const PreviousAssociation& entry : record) {
-        if (std::none_of(steps.begin(), steps.end(),
-                         [&entry](const RevertStep& step) { return step.type == entry.type; })) {
+        if (!entry.removed && holds(listed(*text, kRemovedAssociationsGroup, entry.type), own_id)) {
             continue;
         }
         const char* group = entry.removed ? kRemovedAssociationsGroup : kAddedAssociationsGroup;

@@ -114,6 +114,7 @@ void ExternalChangeController::ask_before_reload(DocumentId id, std::uint64_t si
         reload_ask(record->modified, size, host_.confirm_large_reload() && !large_asked);
     if (ask == ReloadAsk::Nothing) {
         by_hand_.insert(id);
+        agree(id);
         start_scan(id, false);
         return;
     }
@@ -125,6 +126,7 @@ void ExternalChangeController::ask_before_reload(DocumentId id, std::uint64_t si
                          ExternalChangeController* self = holder->owner();
                          if (self != nullptr) {
                              const bool stop_asking = ask == ReloadAsk::LargeFile && dont_ask;
+                             self->agree(id);
                              self->when_looked(id, [self, id, stop_asking] {
                                  self->reload_confirmed(id, stop_asking);
                              });
@@ -185,6 +187,7 @@ void ExternalChangeController::on_banner_inspected(DocumentId id, const std::str
     host_.ask_reload_anyway(question.message, question.detail, [holder, id] {
         ExternalChangeController* self = holder->owner();
         if (self != nullptr) {
+            self->agree(id);
             self->when_looked(id, [self, id] { self->banner_large_confirmed(id); });
         }
     });

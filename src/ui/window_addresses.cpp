@@ -4,9 +4,6 @@
 
 #include "ui/window_addresses.h"
 
-#include <iterator>
-#include <set>
-
 namespace vermilion::ui {
 
 namespace {
@@ -50,29 +47,28 @@ void WindowAddresses::look_soon() {
     }
 }
 
+// A window is known by a mark of its own, which goes with it.
 void WindowAddresses::look() {
-    std::set<GtkWidget*> listed;
+    constexpr const char* kKnown = "vermilion-has-address";
     for (guint i = 0; i < g_list_model_get_n_items(windows_.get()); ++i) {
         auto item =
             gtkx::ObjectPtr<GObject>::adopt(G_OBJECT(g_list_model_get_item(windows_.get(), i)));
         GtkWidget* window = GTK_WIDGET(item.get()); // the list keeps it
-        listed.insert(window);
-        if (hidden_.count(window) == 0) {
-            // GTK gives an address when it maps the window and takes it back when it unmaps it,
-            // just before this.
-            hidden_[window] =
-                gtkx::connect_after<void(GtkWidget*)>(window, "unmap", [](GtkWidget* gone) {
-                    if (gtk_widget_in_destruction(gone) == FALSE) {
-                        give_address(gone);
-                    }
-                });
-            if (gtk_widget_get_mapped(window) == FALSE) {
-                give_address(window);
-            }
+        if (g_object_get_data(item.get(), kKnown) != nullptr) {
+            continue;
         }
-    }
-    for (auto it = hidden_.begin(); it != hidden_.end();) {
-        it = listed.count(it->first) == 0 ? hidden_.erase(it) : std::next(it);
+        g_object_set_data(item.get(), kKnown, item.get());
+        // GTK gives an address when it maps the window and takes it back when it unmaps it, just
+        // before this. The handler holds nothing, so it may stay for as long as the window.
+        const auto unmapped = +[](GtkWidget* gone, gpointer) {
+            if (gtk_widget_in_destruction(gone) == FALSE) {
+                give_address(gone);
+            }
+        };
+        g_signal_connect_after(window, "unmap", G_CALLBACK(unmapped), nullptr);
+        if (gtk_widget_get_mapped(window) == FALSE) {
+            give_address(window);
+        }
     }
 }
 

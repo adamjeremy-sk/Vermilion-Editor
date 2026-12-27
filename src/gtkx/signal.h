@@ -12,6 +12,10 @@
 
 namespace vermilion::gtkx {
 
+// The instance may go before the connection: then there is nothing left to disconnect. It can also
+// be disconnected while the instance is being taken down, so an owner that goes when a widget says
+// "destroy" is not called any more by handlers that come later. (GLib's own weak pointer says
+// "gone" from the beginning of that.) Main loop only.
 class SignalConnection {
 public:
     SignalConnection() = default;
@@ -30,13 +34,16 @@ public:
     void detach();
 
 private:
-    struct WeakRefDeleter {
-        void operator()(GWeakRef* ref) const {
-            g_weak_ref_clear(ref);
-            delete ref;
-        }
+    // Hears of the end of the instance, which comes after its handlers are gone.
+    struct Link {
+        explicit Link(GObject* of);
+        ~Link();
+        Link(const Link&) = delete;
+        Link& operator=(const Link&) = delete;
+        static void on_gone(gpointer link, GObject* instance);
+
+        GObject* instance; // borrowed; null once it is gone
     };
-    using WeakRefPtr = std::unique_ptr<GWeakRef, WeakRefDeleter>;
 
     explicit SignalConnection(gpointer instance, gulong handler_id);
 
@@ -45,7 +52,7 @@ private:
     template <typename Sig, typename F>
     friend SignalConnection connect_after(gpointer instance, const char* signal_name, F&& callback);
 
-    WeakRefPtr weak_;
+    std::unique_ptr<Link> link_;
     gulong handler_id_ = 0;
     bool active_ = false;
 };

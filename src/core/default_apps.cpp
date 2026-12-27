@@ -109,6 +109,7 @@ std::optional<DefaultsOutcome> try_make_default(const std::string& own_id, const
         return outcome;
     }
     const std::string path = user_mimeapps_path();
+    const FileTurn turn(path);
     const FileMark seen = FileMark::of(path);
     std::string error;
     const std::optional<std::string> text = read_text(path, error);
@@ -130,12 +131,10 @@ std::optional<DefaultsOutcome> try_make_default(const std::string& own_id, const
         state.get_string(group, kStatePreviousAssociations, std::string());
     const PreviousDefaults record =
         record_before_make_default(earlier, read_default_choices(*text), own_id);
-    // An earlier run has recorded what the person had said, and stands in the list itself now.
-    if (earlier.empty()) {
-        state.set_string(
-            group, kStatePreviousAssociations,
-            format_previous_associations(associations_before_make_default(*text, own_id)));
-    }
+    state.set_string(
+        group, kStatePreviousAssociations,
+        format_previous_associations(associations_before_make_default(
+            *text, own_id, earlier, parse_previous_associations(earlier_associations))));
     store_previous_defaults(record, state, group);
     const Status saved = state.save();
     if (!saved) {
@@ -149,16 +148,19 @@ std::optional<DefaultsOutcome> try_make_default(const std::string& own_id, const
     if (*edited != *text) {
         g_mkdir_with_parents(g_get_user_config_dir(), 0700);
         const Result<bool> written = write_list(path, *edited, seen, last);
+        const auto forget_run = [&] {
+            store_previous_defaults(earlier, state, group);
+            state.set_string(group, kStatePreviousAssociations, earlier_associations);
+            state.save();
+        };
         if (!written) {
+            forget_run(); // nothing was changed that could be reverted
             outcome.err = write_error(path, written.error().message).message + "\n";
             outcome.status = 1;
             return outcome;
         }
         if (!written.value()) {
-            // The record was of a list that is not there any more.
-            store_previous_defaults(earlier, state, group);
-            state.set_string(group, kStatePreviousAssociations, earlier_associations);
-            state.save();
+            forget_run(); // the record was of a list that is not there any more
             return std::nullopt;
         }
     }
@@ -173,6 +175,7 @@ std::optional<DefaultsOutcome> try_revert_default(const std::string& own_id, con
                                                   bool last) {
     DefaultsOutcome outcome;
     const std::string path = user_mimeapps_path();
+    const FileTurn turn(path);
     const FileMark seen = FileMark::of(path);
     std::string error;
     const std::optional<std::string> text = read_text(path, error);
@@ -193,7 +196,7 @@ std::optional<DefaultsOutcome> try_revert_default(const std::string& own_id, con
     edited = restore_associations(edited,
                                   parse_previous_associations(state.get_string(
                                       group, kStatePreviousAssociations, std::string())),
-                                  steps, own_id)
+                                  record, own_id)
                  .value_or(edited);
     if (edited != *text) {
         const Result<bool> written = write_list(path, edited, seen, last);

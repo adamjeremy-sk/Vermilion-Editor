@@ -12,6 +12,7 @@
 #include "ui/code_view.h"
 #include "ui/cursor_arrival.h"
 #include "ui/editor_scheme.h"
+#include "ui/view_place.h"
 
 namespace {
 
@@ -172,6 +173,34 @@ TEST_F(CodeViewScrollTest, AShortTextInThePlaceOfALongOneIsDrawnFromItsTop) {
         EXPECT_EQ(gtk_adjustment_get_value(bar()), 0) << scrolled;
         EXPECT_EQ(visible.y, -gtk_text_view_get_top_margin(view_)) << scrolled;
     }
+}
+
+// The person closes the window right after a key: what sees to the scroll goes before the window
+// has told everybody.
+TEST_F(CodeViewScrollTest, AWindowMayCloseWhileAPlaceIsHeld) {
+    put(60000);
+    go_to_end(1);
+    spin(30);
+    gtk_window_destroy(window_);
+    window_ = nullptr;
+    spin(100);
+}
+
+// A reload puts another text in, and typewriter mode holds the line in its own way: the place that
+// was held before is no place in it.
+TEST_F(CodeViewScrollTest, APlaceThatIsPutBackEndsTheHold) {
+    put(3000);
+    measured();
+    ViewPlace place(view_, GTK_SCROLLED_WINDOW(gtk_widget_get_parent(GTK_WIDGET(view_))));
+    GtkTextIter line;
+    gtk_text_buffer_get_iter_at_line(buffer(), &line, 20);
+    gtk_text_buffer_place_cursor(buffer(), &line);
+    const ViewPosition before = place.position();
+    bring_into_view(view_, line, {});
+    put(3000);
+    place.put_back(before, false);
+    measured();
+    EXPECT_EQ(gtk_adjustment_get_value(bar()), 0) << "not at the end of the new text";
 }
 
 } // namespace

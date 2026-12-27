@@ -10,9 +10,11 @@
 
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <sstream>
 #include <string>
 #include <system_error>
+#include <thread>
 #include <vector>
 
 #include "core/spell_word_list.h"
@@ -287,6 +289,34 @@ TEST(SpellWordListPath, ItIsInVermilionsSettingsFolder) {
     g_autofree char* expected = g_build_filename(g_get_user_config_dir(), "vermilion", "words.txt",
                                                  static_cast<char*>(nullptr));
     EXPECT_EQ(vermilion::word_list_path(), std::string(expected));
+}
+
+// Another program adds words to the same list at the same time.
+TEST_F(SpellWordListFile, TwoWritersAtOnceLoseNoWord) {
+    constexpr int kWords = 40;
+    const auto letters = [](int i) {
+        return std::string(1, static_cast<char>('a' + i / 26)) + static_cast<char>('a' + i % 26);
+    };
+    const auto write = [&](const std::string& begin) {
+        for (int i = 0; i < kWords; ++i) {
+            EXPECT_TRUE(vermilion::add_to_word_list(path_, begin + letters(i)));
+        }
+    };
+    std::thread other(write, "one");
+    write("two");
+    other.join();
+    std::ifstream in(path_);
+    std::set<std::string> there;
+    for (std::string line; std::getline(in, line);) {
+        there.insert(line);
+    }
+    std::string lost;
+    for (const char* begin : {"one", "two"}) {
+        for (int i = 0; i < kWords; ++i) {
+            lost += there.count(begin + letters(i)) == 0 ? begin + letters(i) + " " : "";
+        }
+    }
+    EXPECT_EQ(lost, "");
 }
 
 } // namespace

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests who gets the text of a clipboard when an earlier reader never got an answer.
+// Tests who gets the text of a clipboard when an earlier owner answers late, or never.
 
 #include "flow/text_wishes.h"
 
@@ -23,9 +23,7 @@ protected:
         };
     }
     void answer(const std::string& text) {
-        if (const TextWishes::Done done = wishes_.take()) {
-            done(ClipboardText{text, false});
-        }
+        wishes_.answered(wishes_.owner(), ClipboardText{text, false});
     }
     static void wait(int ms) {
         const gint64 end = g_get_monotonic_time() + static_cast<gint64>(ms) * 1000;
@@ -35,8 +33,10 @@ protected:
         }
     }
 
-    TextWishes wishes_{60};
-    std::vector<std::string> told_;
+    using Told = std::vector<std::string>;
+    int readings_ = 0;
+    TextWishes wishes_{[this] { ++readings_; }, false, 60};
+    Told told_;
 };
 
 TEST_F(TextWishesTest, TwoQuickPastesBothGetTheirText) {
@@ -44,28 +44,79 @@ TEST_F(TextWishesTest, TwoQuickPastesBothGetTheirText) {
     wishes_.ask(as("b"));
     answer("one");
     answer("two");
-    EXPECT_EQ(told_, (std::vector<std::string>{"a: one", "b: two"}));
+    EXPECT_EQ(told_, (Told{"a: one", "b: two"}));
     EXPECT_TRUE(wishes_.empty());
+    EXPECT_EQ(readings_, 2) << "as a rule each paste reads once";
 }
 
-// The owner froze while A waited. The answer to B's question comes to whoever asked first.
-TEST_F(TextWishesTest, AfterASilentOwnerTheNextTextIsForTheNextReader) {
+TEST_F(TextWishesTest, ASilentOwnerIsToldOfAfterAWhile) {
     wishes_.ask(as("a"));
-    wait(120);
-    EXPECT_EQ(told_, std::vector<std::string>{"a: silent"});
-    wishes_.ask(as("b"));
-    answer("four");
-    answer("late"); // nobody waits any more
-    wait(120);
-    EXPECT_EQ(told_, (std::vector<std::string>{"a: silent", "b: four"}));
+    wait(40);
+    wishes_.heard(); // a piece of a large text
+    wait(40);
+    EXPECT_TRUE(told_.empty());
+    wait(60);
+    EXPECT_EQ(told_, Told{"a: silent"});
 }
 
-TEST_F(TextWishesTest, AnotherOwnerEndsTheWaitAtOnce) {
+// The owner froze while A waited, and never answers. The next one's first answer goes to A's
+// reader; it counts once it has come twice.
+TEST_F(TextWishesTest, AfterAnOwnerThatNeverAnswersTheNextTextIsReadTwice) {
     wishes_.ask(as("a"));
     wishes_.owner_changed();
     wishes_.ask(as("b"));
     answer("four");
-    EXPECT_EQ(told_, (std::vector<std::string>{"a: nothing", "b: four"}));
+    EXPECT_EQ(told_, Told{"a: nothing"});
+    EXPECT_EQ(readings_, 3);
+    answer("four");
+    EXPECT_EQ(told_, (Told{"a: nothing", "b: four"}));
+    wishes_.ask(as("c"));
+    answer("four");
+    EXPECT_EQ(told_.back(), "c: four") << "known by now";
+    EXPECT_EQ(readings_, 4);
+}
+
+// The old owner wakes up after the clipboard has changed hands: what it says is not pasted.
+TEST_F(TextWishesTest, ALateAnswerOfAnEarlierOwnerIsNotTaken) {
+    wishes_.ask(as("a"));
+    wishes_.ask(as("b"));
+    wishes_.owner_changed();
+    wishes_.ask(as("c"));
+    answer("old");
+    answer("old");
+    EXPECT_EQ(told_.size(), 2U);
+    answer("new");
+    answer("new");
+    answer("new");
+    EXPECT_EQ(told_.back(), "c: new");
+    wishes_.ask(as("d"));
+    answer("new");
+    EXPECT_EQ(told_.back(), "d: new");
+}
+
+// A long text of the old owner was on its way already when the clipboard changed hands.
+TEST_F(TextWishesTest, AnAnswerThatBeganBeforeIsTheOldOwners) {
+    wishes_.ask(as("a"));
+    const unsigned before = wishes_.owner();
+    wishes_.owner_changed();
+    wishes_.ask(as("b"));
+    wishes_.answered(before, ClipboardText{"old", false});
+    EXPECT_EQ(told_, Told{"a: nothing"});
+    answer("new");
+    EXPECT_EQ(told_, (Told{"a: nothing", "b: new"})) << "no old answer is left";
+}
+
+TEST_F(TextWishesTest, WhereEachReaderGetsItsOwnAnswerNothingIsReadTwice) {
+    int readings = 0;
+    TextWishes exact([&readings] { ++readings; }, true, 60);
+    exact.ask(as("a"));
+    const unsigned before = exact.owner();
+    exact.owner_changed();
+    exact.ask(as("b"));
+    exact.answered(before, ClipboardText{"old", false});
+    exact.answered(exact.owner(), ClipboardText{"new", false});
+    EXPECT_EQ(told_, (Told{"a: nothing", "b: new"}));
+    EXPECT_EQ(readings, 2);
 }
 
 TEST_F(TextWishesTest, WhoeverIsToldMayAskAgain) {
@@ -73,7 +124,7 @@ TEST_F(TextWishesTest, WhoeverIsToldMayAskAgain) {
     wishes_.owner_changed();
     EXPECT_FALSE(wishes_.empty());
     wait(120);
-    EXPECT_EQ(told_, std::vector<std::string>{"again: silent"});
+    EXPECT_EQ(told_, Told{"again: silent"});
 }
 
 } // namespace

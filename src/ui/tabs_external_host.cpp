@@ -32,6 +32,7 @@ std::optional<ExternalChangeHost::PageState> TabsExternalHost::page_state(Docume
     }
     ExternalChangeHost::PageState state;
     state.wrapped = page->wraps();
+    state.edits = page->edits();
     state.quiet = page->quiet();
     state.baseline = page->baseline();
     state.not_as_saved = page->read_back() == EditorPage::ReadBack::Differs;

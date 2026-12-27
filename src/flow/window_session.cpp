@@ -100,15 +100,19 @@ void WindowSession::opens_behind() {
 
 // The last file comes to the front, as it does after a short row, unless the person has changed the
 // text or the tab since.
-void WindowSession::end_long_row() {
+bool WindowSession::end_long_row() {
     const std::optional<DocumentId> front = std::exchange(row_front_, std::nullopt);
-    const DocumentRecord* record = front ? list_.find(*front) : nullptr;
+    if (!front) {
+        return true; // no long row
+    }
+    const DocumentRecord* record = list_.find(*front);
     if (record == nullptr || list_.active() != front || record->modified) {
-        return;
+        return false;
     }
     if (const DocumentRecord* last = list_.find_by_path(opener_.last_of_long_row())) {
         callbacks_.select(last->id);
     }
+    return true;
 }
 
 std::vector<DocumentId> WindowSession::tab_order() const {
@@ -201,7 +205,9 @@ void WindowSession::on_opener_idle() {
     if (!opener_.waiting()) {
         close_blank_on_open_ = false;
     }
-    end_long_row();
+    if (!end_long_row() && reopen_) {
+        reopen_->active.reset(); // they stay where they are
+    }
     end_reopen();
     messages_due_ = true;
     show_pending_messages();

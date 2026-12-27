@@ -96,10 +96,10 @@ void ViewPlace::put_back(const ViewPosition& position, bool scroll) {
     moving_ = false;
     wanted_ = position;
     holding_ = scroll;
+    if (VERMILION_IS_CODE_VIEW(view_)) { // typewriter mode may hold the line in another way
+        CodeView::of(GTK_WIDGET(view_)).arrival().forget();
+    }
     if (scroll) {
-        if (VERMILION_IS_CODE_VIEW(view_)) {
-            CodeView::of(GTK_WIDGET(view_)).arrival().forget();
-        }
         go(kTries);
     }
 }

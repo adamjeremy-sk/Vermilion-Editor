@@ -8,6 +8,7 @@
 #include <string>
 
 #include "flow/spare_memory.h"
+#include "gtkx/signal.h"
 #include "ui/view_rows.h"
 
 namespace vermilion::ui {
@@ -72,6 +73,8 @@ struct Selected {
     int insert = 0;
     int bound = 0;
     int length = 0;
+    bool moved = false;            // the cursor was put somewhere since, as GTK never does here
+    gtkx::SignalConnection hears_; // of that
 };
 
 int offset_of(GtkTextBuffer* buffer, GtkTextMark* mark) {
@@ -93,12 +96,17 @@ void select_again_if_lost(GtkTextBuffer* buffer, GdkClipboard* primary,
     selected->insert = offset_of(buffer, gtk_text_buffer_get_insert(buffer));
     selected->bound = offset_of(buffer, gtk_text_buffer_get_selection_bound(buffer));
     selected->length = gtk_text_buffer_get_char_count(buffer);
+    selected->hears_ = gtkx::connect<void(GtkTextBuffer*, GtkTextIter*, GtkTextMark*)>(
+        buffer, "mark-set",
+        [was = selected.get()](GtkTextBuffer* text, GtkTextIter*, GtkTextMark* mark) {
+            was->moved = was->moved || mark == gtk_text_buffer_get_insert(text);
+        });
     g_idle_add_full(
         G_PRIORITY_HIGH_IDLE,
         [](gpointer data) -> gboolean {
             const auto* was = static_cast<const Selected*>(data);
             GtkTextBuffer* text = was->buffer.get();
-            if (gtk_text_buffer_get_has_selection(text) == FALSE &&
+            if (!was->moved && gtk_text_buffer_get_has_selection(text) == FALSE &&
                 gtk_text_buffer_get_char_count(text) == was->length &&
                 offset_of(text, gtk_text_buffer_get_insert(text)) == was->insert) {
                 GtkTextIter insert;
@@ -220,16 +228,14 @@ void remove_page(GtkNotebook* notebook, int index) {
     }
 }
 
-void free_labels_with(GtkNotebook* notebook) {
-    for (int i = 0; i < gtk_notebook_get_n_pages(notebook); ++i) {
-        GtkWidget* page = gtk_notebook_get_nth_page(notebook, i);      // borrowed
-        GtkWidget* label = gtk_notebook_get_tab_label(notebook, page); // borrowed
-        if (label != nullptr) {
-            const std::string key = "vermilion-label-" + std::to_string(i);
-            // Given back when the notebook is no more, and with it every page.
-            g_object_set_data_full(G_OBJECT(notebook), key.c_str(), g_object_ref(label),
-                                   &give_back);
-        }
+void free_label_with(GtkNotebook* notebook, int index) {
+    GtkWidget* page = gtk_notebook_get_nth_page(notebook, index); // borrowed
+    GtkWidget* label =
+        page != nullptr ? gtk_notebook_get_tab_label(notebook, page) : nullptr; // borrowed
+    if (label != nullptr) {
+        const std::string key = "vermilion-label-" + std::to_string(index);
+        // Given back when the notebook is no more, and with it every page.
+        g_object_set_data_full(G_OBJECT(notebook), key.c_str(), g_object_ref(label), &give_back);
     }
 }
 

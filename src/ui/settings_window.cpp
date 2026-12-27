@@ -4,6 +4,7 @@
 
 #include "ui/settings_window.h"
 #include "core/translate.h"
+#include "ui/kept_by_gtk.h"
 
 #include <gtk/gtk.h>
 
@@ -103,7 +104,8 @@ void SettingsWindow::add_page(const std::string& title, std::unique_ptr<Settings
         gtk_size_group_add_widget(left_column_.get(), cell);
     }
     GtkWidget* label = gtk_label_new(title.c_str()); // floating; the notebook takes it over
-    gtk_notebook_append_page(GTK_NOTEBOOK(notebook_), page->widget(), label);
+    const int index = gtk_notebook_append_page(GTK_NOTEBOOK(notebook_), page->widget(), label);
+    free_label_with(GTK_NOTEBOOK(notebook_), index);
     pages_.push_back(std::move(page));
 }
 

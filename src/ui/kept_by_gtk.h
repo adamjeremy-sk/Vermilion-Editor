@@ -23,8 +23,8 @@ void copy_plain_text(GtkTextViewClass* klass);
 // reference to the label back, which then stays with all that is in it: 21 KB for each closed tab.
 void remove_page(GtkNotebook* notebook, int index);
 
-// The same for the labels that a notebook has now, for when it goes itself with its pages in it.
-void free_labels_with(GtkNotebook* notebook);
+// The same for the label of a page that stays until the notebook itself goes. Once for each page.
+void free_label_with(GtkNotebook* notebook, int index);
 
 // Keeps what is selected in a text view while this object lives, and lets an entry select its own
 // text meanwhile. X11 has one primary selection, and GTK's text buffer drops what is selected in it

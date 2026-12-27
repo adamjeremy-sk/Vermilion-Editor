@@ -49,6 +49,8 @@ void collect(GtkWidget* widget, const std::function<void(GtkWidget*)>& take) {
     }
 }
 
+bool g_display = false; // GTK says yes when it is asked a second time
+
 class MainWindowTest : public ::testing::Test {
 protected:
     static void SetUpTestSuite() {
@@ -62,7 +64,8 @@ protected:
             fs::create_directory(folder);
             g_setenv(name, folder.c_str(), TRUE);
         }
-        if (gtk_init_check()) {
+        g_display = gtk_init_check();
+        if (g_display) {
             test_resource::register_once();
         }
     }
@@ -73,7 +76,7 @@ protected:
     }
 
     void SetUp() override {
-        if (!gtk_init_check()) {
+        if (!g_display) {
             GTEST_SKIP() << "no display";
         }
         app_ = vermilion::gtkx::ObjectPtr<GtkApplication>::adopt(

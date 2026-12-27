@@ -8,6 +8,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include "flow/glib_timer.h"
@@ -31,7 +32,8 @@ struct Transfer {
     gtkx::ObjectPtr<GInputStream> stream;
     gtkx::ObjectPtr<GCancellable> cancellable;
     std::string text;
-    TextWishes::Done done;
+    TextWishes* wishes = nullptr; // borrowed: the clipboard's, which lives as long as the display
+    unsigned owner = 0;           // TextWishes::owner() when the first word came
     GlibTimer silence;
 };
 
@@ -43,14 +45,17 @@ void on_piece(GObject* source, GAsyncResult* result, gpointer data) {
     const std::unique_ptr<GBytes, decltype(&g_bytes_unref)> piece(
         g_input_stream_read_bytes_finish(G_INPUT_STREAM(source), result, nullptr), &g_bytes_unref);
     if (!piece) {
-        transfer->done(ClipboardText{
-            std::nullopt, g_cancellable_is_cancelled(transfer->cancellable.get()) != FALSE});
+        transfer->wishes->answered(
+            transfer->owner,
+            ClipboardText{std::nullopt,
+                          g_cancellable_is_cancelled(transfer->cancellable.get()) != FALSE});
         return;
     }
     gsize size = 0;
     const char* bytes = static_cast<const char*>(g_bytes_get_data(piece.get(), &size));
     if (size > 0 && transfer->text.size() + size < INT_MAX) { // GTK counts a text in an int
         transfer->text.append(bytes, size);
+        transfer->wishes->heard();
         // Not from here: GDK 4.14 on X11 forgets what was asked for last only after this call, and
         // would forget the new question with it. Every text of more than one piece was lost.
         gtkx::run_soon(
@@ -64,7 +69,8 @@ void on_piece(GObject* source, GAsyncResult* result, gpointer data) {
     text.resize(std::min(text.size(), text.find('\0')));
     const bool right = size == 0 && g_utf8_validate(text.data(), static_cast<gssize>(text.size()),
                                                     nullptr) != FALSE;
-    transfer->done(
+    transfer->wishes->answered(
+        transfer->owner,
         ClipboardText{right ? std::optional<std::string>(std::move(text)) : std::nullopt, false});
 }
 
@@ -81,7 +87,7 @@ void next_piece(std::unique_ptr<Transfer> transfer) {
 class ClipboardReader {
 public:
     explicit ClipboardReader(GdkClipboard* clipboard)
-        : clipboard_(clipboard),
+        : clipboard_(clipboard), wishes_([this] { begin(); }, !on_x11(clipboard)),
           changed_(gtkx::connect<void(GdkClipboard*)>(
               clipboard, "changed", [this](GdkClipboard*) { wishes_.owner_changed(); })) {}
 
@@ -106,16 +112,31 @@ public:
             return;
         }
         wishes_.ask(std::move(done));
-        if (gdk_content_formats_contain_mime_type(gdk_clipboard_get_formats(clipboard_), kPlain)) {
-            const char* types[] = {kPlain, nullptr};
-            gdk_clipboard_read_async(clipboard_, types, G_PRIORITY_DEFAULT, nullptr, &on_stream,
-                                     this);
-        } else { // another kind of text, which GDK knows how to make ours
-            gdk_clipboard_read_text_async(clipboard_, nullptr, &on_text, this);
-        }
     }
 
 private:
+    // One reading, and the owner that it was asked of.
+    struct Reading {
+        ClipboardReader* reader;
+        unsigned owner;
+    };
+
+    static bool on_x11(GdkClipboard* clipboard) {
+        return std::string_view(G_OBJECT_TYPE_NAME(gdk_clipboard_get_display(clipboard))) ==
+               "GdkX11Display";
+    }
+
+    void begin() {
+        auto* reading = new Reading{this, wishes_.owner()}; // its answer takes it back
+        if (gdk_content_formats_contain_mime_type(gdk_clipboard_get_formats(clipboard_), kPlain)) {
+            const char* types[] = {kPlain, nullptr};
+            gdk_clipboard_read_async(clipboard_, types, G_PRIORITY_DEFAULT, nullptr, &on_stream,
+                                     reading);
+        } else { // another kind of text, which GDK knows how to make ours
+            gdk_clipboard_read_text_async(clipboard_, nullptr, &on_text, reading);
+        }
+    }
+
     // The words that a program puts on the clipboard for itself, and the selection of one of our
     // texts, which GTK gives as the whole buffer.
     std::optional<std::string> own_text() const {
@@ -148,34 +169,42 @@ private:
         return text;
     }
 
+    // The owner whose answer this is, as far as can be known (TextWishes::owner).
+    static unsigned owner_of(const Reading& reading) {
+        const TextWishes& wishes = reading.reader->wishes_;
+        return wishes.exact() ? reading.owner : wishes.owner();
+    }
+
     static void on_stream(GObject* source, GAsyncResult* result, gpointer data) {
+        const std::unique_ptr<Reading> reading(static_cast<Reading*>(data));
         const char* type = nullptr;
         auto stream = gtkx::ObjectPtr<GInputStream>::adopt(
             gdk_clipboard_read_finish(GDK_CLIPBOARD(source), result, &type, nullptr));
-        TextWishes::Done done = static_cast<ClipboardReader*>(data)->wishes_.take();
-        if (!done) {
+        TextWishes& wishes = reading->reader->wishes_;
+        if (!stream) {
+            wishes.answered(owner_of(*reading), ClipboardText{});
             return;
         }
-        if (!stream) {
-            done(ClipboardText{});
+        if (wishes.empty()) {
+            wishes.unwanted();
             return;
         }
         auto transfer = std::make_unique<Transfer>();
         transfer->stream = std::move(stream);
         transfer->cancellable = gtkx::ObjectPtr<GCancellable>::adopt(g_cancellable_new());
-        transfer->done = std::move(done);
+        transfer->wishes = &wishes;
+        transfer->owner = owner_of(*reading);
         next_piece(std::move(transfer));
     }
 
     static void on_text(GObject* source, GAsyncResult* result, gpointer data) {
+        const std::unique_ptr<Reading> reading(static_cast<Reading*>(data));
         char* text = gdk_clipboard_read_text_finish(GDK_CLIPBOARD(source), result, nullptr);
         std::optional<std::string> got;
         if (text != nullptr) {
             got = gtkx::take_string(text);
         }
-        if (const TextWishes::Done done = static_cast<ClipboardReader*>(data)->wishes_.take()) {
-            done(ClipboardText{std::move(got), false});
-        }
+        reading->reader->wishes_.answered(owner_of(*reading), ClipboardText{std::move(got), false});
     }
 
     GdkClipboard* clipboard_;
@@ -283,6 +312,8 @@ void add_middle_click(GtkTextView* view) {
         }
         gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
         GtkTextView* text_view = GTK_TEXT_VIEW(widget);
+        gtk_widget_grab_focus(widget); // as GTK's own handler does, which does not come now
+        gtk_text_view_reset_im_context(text_view);
         GtkTextBuffer* buffer = gtk_text_view_get_buffer(text_view); // borrowed
         int buffer_x = 0;
         int buffer_y = 0;

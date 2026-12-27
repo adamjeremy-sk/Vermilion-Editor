@@ -125,8 +125,11 @@ public:
     const std::string& last_of_long_row() const { return last_of_long_row_; }
     static constexpr unsigned kFrontMs = 1000;
 
-    // For the tests: another time than kFrontMs.
-    void set_front_ms(unsigned front_ms) { front_ms_ = front_ms; }
+    // For the tests: a row is long at once, with a breath after every file.
+    void make_rows_long() {
+        front_ms_ = 0;
+        shortest_stretch_us_ = 0;
+    }
 
     // True while a file that is late has not come.
     bool waiting() const { return !queue_.empty(); }
@@ -188,12 +191,15 @@ private:
     // window draws and answers keys. The more tabs, the longer that takes, and the more files open
     // before the next one: most of the time goes to them.
     void open_on();
+    // The file has a tab now: notes the last one of a long row.
+    void came(const std::string& path);
     static constexpr std::int64_t kShortestStretchUs = 30000;
     static constexpr std::int64_t kLongestStretchUs = 500000;
     static constexpr std::int64_t kStretchPerBreath = 4;
     IdleCall breath_;
     std::int64_t stretch_began_us_ = 0; // when the row went on after the last breath
     std::int64_t stretch_us_ = kShortestStretchUs;
+    std::int64_t shortest_stretch_us_ = kShortestStretchUs;
     std::int64_t row_began_us_ = 0; // when the first file came while nothing was being opened
     unsigned front_ms_ = kFrontMs;
     bool long_row_ = false;

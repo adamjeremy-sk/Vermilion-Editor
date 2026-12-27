@@ -352,7 +352,8 @@ TEST_F(CodeViewTest, TheWindowIsDrawnWhileAFarPlaceIsRead) {
             return G_SOURCE_CONTINUE;
         },
         &turns, nullptr);
-    for (int i = 0; i < 20; ++i) {
+    // Most of the text is still to be read by then, however slow the machine is.
+    for (int i = 0; i < 60 && turns <= 5; ++i) {
         g_main_context_iteration(nullptr, FALSE);
     }
     g_source_remove(drawing);

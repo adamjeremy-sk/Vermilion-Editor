@@ -159,16 +159,22 @@ inline constexpr const char* kStatePreviousAssociations = "previous_associations
 std::string format_previous_associations(const std::vector<PreviousAssociation>& record);
 std::vector<PreviousAssociation> parse_previous_associations(const std::string& text);
 
-// Those of `mimeapps_text` that hold `own_id`, for the types of kDefaultTypes.
-std::vector<PreviousAssociation> associations_before_make_default(const std::string& mimeapps_text,
-                                                                  const std::string& own_id);
+// Those of `mimeapps_text` that hold `own_id`, for the types of kDefaultTypes. A type of
+// `earlier`, the record of the defaults before this run, has been through --make-default already,
+// which adds `own_id` and takes a refusal away: where it is added now, what `known` has for the
+// type stays; where it is refused, or in neither list, the person has said so since.
+std::vector<PreviousAssociation>
+associations_before_make_default(const std::string& mimeapps_text, const std::string& own_id,
+                                 const PreviousDefaults& earlier = {},
+                                 const std::vector<PreviousAssociation>& known = {});
 
-// The text after apply_revert() with these lists as they were, for the types that `steps` are
-// about. A list that has changed otherwise since only gets `own_id` again, at its end. nullopt when
-// the text is not a key file.
+// The text after apply_revert() with these lists as they were, for every type of `defaults`, the
+// record of the same run: also where the person has chosen another program since, for which
+// apply_revert() does nothing. A list that has changed otherwise since only gets `own_id` again, at
+// its end; a refusal that is newer than the run stays. nullopt when the text is not a key file.
 std::optional<std::string> restore_associations(const std::string& mimeapps_text,
                                                 const std::vector<PreviousAssociation>& record,
-                                                const std::vector<RevertStep>& steps,
+                                                const PreviousDefaults& defaults,
                                                 const std::string& own_id);
 
 // The text of the user's mimeapps.list once --make-default has made `own_id` the default of each

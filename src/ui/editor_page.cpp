@@ -247,6 +247,7 @@ void EditorPage::mark_modified() {
 void EditorPage::restore_text(const std::string& copied) {
     GtkTextBuffer* buffer = buffer_;
     const std::string text = lf_endings(copied);
+    CodeView::of(GTK_WIDGET(view_)).arrival().forget();
     clearing_ = true;
     gtk_text_buffer_begin_irreversible_action(buffer);
     gtk_text_buffer_set_text(buffer, text.c_str(), static_cast<int>(text.size()));

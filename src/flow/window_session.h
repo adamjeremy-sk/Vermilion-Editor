@@ -94,7 +94,8 @@ public:
 private:
     void reopen_last_tabs();
     void end_reopen();
-    void end_long_row();
+    // False when the person has changed the text or the tab since the row became long.
+    bool end_long_row();
     void add_pending_message(const std::string& text);
     std::vector<DocumentId> tab_order() const;
 

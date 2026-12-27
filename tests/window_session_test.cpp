@@ -260,9 +260,9 @@ TEST_F(WindowSessionTest, AQuitBeforeTheTabsReopenedForgetsNone) {
     EXPECT_EQ(kept(), (std::vector<std::string>{"a.txt active", "b.txt"}));
 }
 
-// With no time in front, every file after the first breath belongs to a long row.
+// Every file but the first belongs to a long row.
 TEST_F(WindowSessionTest, TheLastFileOfALongRowComesToTheFrontAtItsEnd) {
-    opener_->set_front_ms(0);
+    opener_->make_rows_long();
     session_->open_command_line({file("a.txt"), file("b.txt"), file("c.txt"), file("d.txt")}, {},
                                 true);
     ASSERT_TRUE(wait_idle(1));
@@ -272,7 +272,7 @@ TEST_F(WindowSessionTest, TheLastFileOfALongRowComesToTheFrontAtItsEnd) {
 }
 
 TEST_F(WindowSessionTest, ALongRowLeavesTheTabWhereThePersonHasTyped) {
-    opener_->set_front_ms(0);
+    opener_->make_rows_long();
     std::string typed_in;
     opened = [this, &typed_in](const std::string& title) {
         if (title == "c.txt") { // the third file has gone behind; the person types in front
@@ -289,7 +289,7 @@ TEST_F(WindowSessionTest, ALongRowLeavesTheTabWhereThePersonHasTyped) {
 }
 
 TEST_F(WindowSessionTest, ALongRowLeavesATabThatThePersonHasChosen) {
-    opener_->set_front_ms(0);
+    opener_->make_rows_long();
     opened = [this](const std::string& title) {
         if (title == "c.txt") {
             list_.add_untitled(); // Ctrl+N
@@ -408,6 +408,46 @@ TEST_F(WindowSessionTest, AProgramWithoutTabsWritesNone) {
     session_->remember_tabs(session_->tabs_at_quit());
     vermilion::set_program(before);
     EXPECT_EQ(kept(), std::vector<std::string>{"a.txt active"});
+}
+
+// Tabs that reopen for longer than a moment: whoever has begun to work meanwhile stays there.
+TEST_F(WindowSessionTest, ReopenedTabsLeaveThePersonWhereTheyWork) {
+    for (const bool types : {true, false}) {
+        opener_->make_rows_long();
+        std::string works_in;
+        opened = [this, types, &works_in](const std::string& title) {
+            if (title == "c.txt" && types) {
+                list_.set_modified(*list_.active(), true);
+            } else if (title == "c.txt") {
+                list_.add_untitled(); // Ctrl+N
+            }
+            if (title == "c.txt") {
+                works_in = list_.find(*list_.active())->title;
+            }
+        };
+        std::vector<std::string> files;
+        for (const char* name : {"a.txt", "b.txt", "c.txt", "d.txt"}) {
+            files.push_back(file(name));
+        }
+        keep(files, 1);
+        make_session();
+        session_->start(true, StartChoice::ReopenTabs);
+        session_->recovery_ended();
+        ASSERT_TRUE(wait_idle(types ? 1 : 2));
+        EXPECT_EQ(list_.find(*list_.active())->title, works_in);
+        while (!list_.records().empty()) {
+            list_.close(list_.records().front().id);
+        }
+        pages_.clear();
+    }
+}
+
+TEST_F(WindowSessionTest, ALongRowWhoseLastFileIsRefusedEndsWithTheOneBefore) {
+    opener_->make_rows_long();
+    session_->open_command_line({file("a.txt"), file("b.txt"), file("c.txt"), root_ + "/gone.txt"},
+                                {}, true);
+    ASSERT_TRUE(wait_idle(1));
+    EXPECT_EQ(list_.find(*list_.active())->title, "c.txt");
 }
 
 } // namespace

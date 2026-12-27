@@ -307,14 +307,18 @@ void ExternalChangeController::start_scan(DocumentId id, bool silent) {
     std::string path = record->path;
     gpointer ticket = guard_.ticket();
     probes_[id] = std::make_unique<FileProbe>(
-        path, FileProbe::Callbacks{[](int) {},
-                                   [this, id, silent, ticket](const FileProbe::Result& result) {
-                                       if (gtkx::AsyncGuard<ExternalChangeController>::take(
-                                               ticket) == nullptr) {
-                                           return;
-                                       }
-                                       on_scanned(id, silent, result);
-                                   }});
+        path,
+        FileProbe::Callbacks{[](int) {},
+                             [this, id, silent, ticket](const FileProbe::Result& result) {
+                                 if (gtkx::AsyncGuard<ExternalChangeController>::take(ticket) ==
+                                     nullptr) {
+                                     return;
+                                 }
+                                 on_scanned(id, silent, result);
+                             }},
+        FileProbe::kProgressMs, std::function<void()>(), FileProbe::kAnySize, 0,
+        record->encoding_chosen ? std::optional<TextEncoding>(record->format.encoding)
+                                : std::nullopt);
 }
 
 void ExternalChangeController::on_scanned(DocumentId id, bool silent,
@@ -357,13 +361,23 @@ void ExternalChangeController::on_scanned(DocumentId id, bool silent,
         do_reload(id, scanned.scan, by_hand);
         return;
     }
+    if (!agreed(id)) { // typed since, while the file was read
+        look_ended(id);
+        reload_from_disk(id);
+        return;
+    }
     if (warning != OpenWarning::None) {
         const OpenQuestion question = open_question(record->title, warning, scanned.scan);
         look_ended(id);
         ScanResult scan = scanned.scan;
         host_.ask_reload_anyway(question.message, question.detail,
                                 [this, id, by_hand, scan = std::move(scan)] {
+                                    agree(id);
                                     when_looked(id, [this, id, by_hand, scan] {
+                                        if (!agreed(id)) { // typed since the answer
+                                            reload_from_disk(id);
+                                            return;
+                                        }
                                         running_.insert(id);
                                         do_reload(id, scan, by_hand);
                                     });
@@ -408,6 +422,7 @@ void ExternalChangeController::on_banner_reload(DocumentId id) {
     if (record == nullptr || running_.count(id) != 0) {
         return;
     }
+    agree(id);
     running_.insert(id);
     // The size is looked at first (off the main loop): a file over the large-file limit asks first
     // (F12, on_banner_inspected in external_change_reload.cpp).

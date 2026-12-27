@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// A call for when the main loop has nothing more urgent to do: the window has drawn, and the keys
-// that came are answered.
+// A call for after the next drawing: the window has drawn, and the keys that came are answered.
 
 #pragma once
 
@@ -25,7 +24,7 @@ public:
     void start(std::function<void()> run) {
         stop();
         run_ = std::move(run);
-        source_ = g_idle_add(&IdleCall::on_idle, this);
+        source_ = g_idle_add_full(kAfterDrawing, &IdleCall::on_idle, this, nullptr);
     }
 
     void stop() {
@@ -39,6 +38,10 @@ public:
     bool pending() const { return source_ != 0; }
 
 private:
+    // One step behind GTK's drawing (120) and before its measuring of lines (125), which takes
+    // seconds with a long text: at the usual priority this would wait for the end of that.
+    static constexpr int kAfterDrawing = G_PRIORITY_HIGH_IDLE + 21;
+
     static gboolean on_idle(gpointer data) {
         auto* self = static_cast<IdleCall*>(data);
         self->source_ = 0;

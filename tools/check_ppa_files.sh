@@ -280,6 +280,14 @@ fresh noble
 install true
 mv "$ours" "${ours%noble.sources}jammy.sources"
 sed -i 's/^Types: deb$/Enabled: no\n&/' "${ours%noble.sources}jammy.sources"
+rm -f "$pin" "$root"/etc/flag.pinned
+upgrade
+holds 'an upgrade after one of the system, the pin deleted before 0.9.3' "$mark
+$entry" none
+fresh noble
+install true
+mv "$ours" "${ours%noble.sources}jammy.sources"
+sed -i 's/^Types: deb$/Enabled: no\n&/' "${ours%noble.sources}jammy.sources"
 upgrade
 holds 'an upgrade after one of the system' "$mark
 $entry" "$mark

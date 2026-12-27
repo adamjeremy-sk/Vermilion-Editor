@@ -41,7 +41,8 @@ public:
         // The page is not loading, saving, locked or recording its baseline: its text and its
         // baseline can be trusted. A look at the file waits until this is true.
         bool quiet = false;
-        bool wrapped = false; // Word Wrap is on
+        bool wrapped = false;    // Word Wrap is on
+        std::uint64_t edits = 0; // the changes of the text so far, counted
         // The file's path and stamp as they were when the text and the file were last equal.
         std::optional<Baseline> baseline;
         // The file does not hold what the page last saved to it (EditorPage::read_back()).
@@ -300,6 +301,11 @@ private:
         std::int64_t since_us = 0;
     };
     std::map<DocumentId, Answer> answers_; // when_looked()
+    // PageState::edits when the person agreed to a reload: what is typed after that is not theirs
+    // to lose. A reload that comes later than the next change begins anew, with its questions.
+    void agree(DocumentId id);
+    bool agreed(DocumentId id) const;
+    std::map<DocumentId, std::uint64_t> agreed_;
     unsigned answer_limit_ms_ = kAnswerLimitMs;
     std::map<DocumentId, std::size_t> merged_places_; // open places right after a merge
     std::map<DocumentId, FileStamp> shown_;           // the version of the file that a bar told of

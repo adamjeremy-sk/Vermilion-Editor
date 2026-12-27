@@ -136,6 +136,8 @@ void keep_standard_streams() {
 
 // Makes the program the one that runs, or finds the one that does. One that is just ending is still
 // known by its name, but answers no more: then it is tried again until that is gone.
+// Any other failure is told here: g_application_run() would only try the same once more, which took
+// 50 seconds beside a program that does not answer.
 bool register_program(GtkApplication** app, const std::function<GtkApplication*()>& make) {
     constexpr int kTries = 50;
     constexpr gulong kPauseUs = 100000;
@@ -145,11 +147,15 @@ bool register_program(GtkApplication** app, const std::function<GtkApplication*(
             return true;
         }
         if (g_dbus_error_is_remote_error(error) == FALSE) {
-            return false; // g_application_run() says why
+            g_printerr("Failed to register: %s\n", error->message);
+            return false;
         }
         g_object_unref(*app);
         g_usleep(kPauseUs);
         *app = make();
+        if (i + 1 == kTries) {
+            g_printerr("Failed to register: %s\n", error->message);
+        }
     }
     return false;
 }
@@ -286,8 +292,11 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
         return gtk_application_new(info.application_id, G_APPLICATION_HANDLES_COMMAND_LINE);
     };
     GtkApplication* made = make();
-    register_program(&made, make);
+    const bool registered = register_program(&made, make);
     const auto app = vermilion::gtkx::ObjectPtr<GtkApplication>::adopt(made);
+    if (!registered) {
+        return 1;
+    }
     g_application_set_option_context_parameter_string(G_APPLICATION(app.get()), "[FILE...]");
     GtkApplication* application = app.get();
     state.diff = std::make_unique<vermilion::ui::DiffLauncher>(application);

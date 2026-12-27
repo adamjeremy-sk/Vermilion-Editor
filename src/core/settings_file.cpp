@@ -159,10 +159,16 @@ Status SettingsFile::save() {
 }
 
 Result<bool> SettingsFile::try_save(bool last) {
+    const FileTurn turn(path_);
     FileMark seen = FileMark::of(path_);
     KeyFilePtr merged = new_key_file();
     const SettingsLoad on_disk = read_into(merged.get(), path_);
     if (on_disk == SettingsLoad::Unreadable) {
+        if (!last) { // another program may just be putting a new file in its place
+            constexpr gulong kMomentUs = 2000;
+            g_usleep(kMomentUs);
+            return Result<bool>::ok(false);
+        }
         return Result<bool>::err(
             Error{fill(tr("Could not read {path} before saving the settings"), {{"path", path_}})});
     }
