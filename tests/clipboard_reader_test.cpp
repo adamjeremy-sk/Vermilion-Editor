@@ -117,7 +117,7 @@ TEST_F(ClipboardReaderTest, APictureIsNoText) {
     vermilion::ui::read_clipboard(clipboard_, [&told](const ClipboardText& text) {
         ++told;
         EXPECT_FALSE(text.text);
-        EXPECT_FALSE(text.silent);
+        EXPECT_EQ(text.miss, vermilion::ClipboardMiss::NoText);
     });
     EXPECT_EQ(told, 1);
 }

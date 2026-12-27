@@ -25,7 +25,7 @@ void TextWishes::limit(std::list<Wish>::iterator wish) {
     wish->timer->start(limit_ms_, [this, wish] {
         const Wish late = std::move(*wish);
         waiting_.erase(wish);
-        late.done(ClipboardText{std::nullopt, true});
+        late.done(ClipboardText{std::nullopt, ClipboardMiss::Silent});
     });
 }
 
@@ -77,14 +77,15 @@ void TextWishes::answered(unsigned owner, const ClipboardText& got) {
     grant(got);
 }
 
-void TextWishes::owner_changed() {
+void TextWishes::owner_changed(bool none) {
     ++owner_;
     old_ = open_;
     seen_.clear();
     std::list<Wish> gone;
     gone.swap(waiting_);
     for (const Wish& wish : gone) {
-        wish.done(ClipboardText{});
+        wish.done(
+            ClipboardText{std::nullopt, none ? ClipboardMiss::Broken : ClipboardMiss::Changed});
     }
 }
 

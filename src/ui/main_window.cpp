@@ -265,7 +265,7 @@ MainWindow::~MainWindow() {
     clipboard_changed_.disconnect();
     tabs_.set_observer(nullptr);
     listen_for_stopped_language({});
-    listen_for_silent_clipboard({});
+    listen_for_missed_pastes({});
     // The Settings window first: its functions reach the look and the file.
     settings_window_.reset();
     // The look next: its controller waits for a timer and its host reaches the parts below.
