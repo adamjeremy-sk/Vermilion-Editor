@@ -1929,6 +1929,14 @@ msgstr "Tidak ada berkas bahasa di {folder}."
 msgid "The program that holds the clipboard does not answer."
 msgstr "Program yang memegang papan klip tidak menjawab."
 
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the clipboard changed before its text came."
+msgstr "Tidak ada yang ditempel: papan klip berubah sebelum teksnya tiba."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the text on the clipboard did not come whole."
+msgstr "Tidak ada yang ditempel: teks di papan klip tidak tiba secara utuh."
+
 #: src/ui/main_window_settings.cpp
 #, python-brace-format
 msgid "The language changes when {program} starts again."

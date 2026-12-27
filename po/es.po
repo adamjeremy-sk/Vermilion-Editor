@@ -1963,6 +1963,14 @@ msgstr "No hay archivos de lenguaje en {folder}."
 msgid "The program that holds the clipboard does not answer."
 msgstr "El programa que tiene el portapapeles no responde."
 
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the clipboard changed before its text came."
+msgstr "No se pegó nada: el portapapeles cambió antes de que llegara su texto."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the text on the clipboard did not come whole."
+msgstr "No se pegó nada: el texto del portapapeles no llegó completo."
+
 #: src/ui/main_window_settings.cpp
 #, python-brace-format
 msgid "The language changes when {program} starts again."

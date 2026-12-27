@@ -42,7 +42,7 @@ TEST_F(RecoveryTrackerTest, TheNextCopyReplacesTheAdoptedFile) {
     std::optional<RecoveryJob> job = begin(6000);
     ASSERT_TRUE(job.has_value());
     EXPECT_EQ(job->recovery_id, std::string(kOldId));
-    EXPECT_EQ(job->header.file_mtime_us, std::optional<std::int64_t>(1234));
+    EXPECT_EQ(job->header.file_version, std::optional<std::int64_t>(1234));
     EXPECT_EQ(made_, 0);
 }
 

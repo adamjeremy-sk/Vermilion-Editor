@@ -71,20 +71,20 @@ public:
     // The document was recovered from the copy with this id (the start-up question): the
     // controller takes the id over, so the document's next copy replaces that file, and the file
     // is deleted when the document is saved, closed without saving, or at a clean end of the
-    // program. file_mtime_us is the file time the copy's text was based on (its header). Call it
+    // program. file_version is the file time the copy's text was based on (its header). Call it
     // from the main loop, after the document is in the list. True when the id was taken over;
     // false, and nothing changes, when the controller is not active or RecoveryTracker::adopt_copy
     // refuses (an unknown document, an invalid id, a document that already has an id, an id that
     // another document uses): the copy then stays on disk and is offered again at the next start.
     bool adopt(DocumentId id, const std::string& recovery_id,
-               std::optional<std::int64_t> file_mtime_us);
+               std::optional<FileVersion> file_version);
 
     void document_edited(DocumentId id, std::uint64_t chars) override;
     void document_modified(DocumentId id, bool modified) override;
     void document_saved(DocumentId id) override;
     void document_at_risk(DocumentId id, std::function<void()> go_on) override;
     void document_reloading(DocumentId id) override;
-    void document_synced(DocumentId id, std::optional<std::int64_t> file_mtime_us) override;
+    void document_synced(DocumentId id, std::optional<FileVersion> file_version) override;
     void document_place(DocumentId id, const FilePlace& place) override;
     void document_deleted_on_disk(DocumentId id, std::uint64_t chars) override;
     void document_closing(DocumentId id) override;

@@ -212,11 +212,8 @@ ScanResult TextScanner::finish() {
 }
 
 FileStamp file_stamp(const ScanResult& scan) {
-    FileStamp stamp;
-    stamp.mtime_us = scan.mtime_us;
-    stamp.size = scan.size;
-    stamp.hash = scan.hash;
-    return stamp;
+    return stamp_of(FileVersion(scan.mtime_us, scan.changed_us, scan.size), scan.hash,
+                    scan.read_us);
 }
 
 bool over_large_file_limit(std::uint64_t size, std::uint64_t limit_mb) {

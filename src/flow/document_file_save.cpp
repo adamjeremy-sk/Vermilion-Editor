@@ -61,20 +61,41 @@ void DocumentFile::check_file(const std::string& path, const std::string& writte
         begin_save(path, written, format, std::nullopt);
         return;
     }
+    look_at_file(path, written, format, false);
+}
+
+// First its times and size alone; its bytes when these cannot tell whether it is as it was.
+void DocumentFile::look_at_file(const std::string& path, const std::string& written,
+                                const TextFormat& format, bool with_hash) {
     checking_ = true;
     inspect_file(
-        written, false,
-        [this, ticket = guard_.ticket(), path, written, format](const FileInspection& inspection) {
+        written, with_hash,
+        [this, ticket = guard_.ticket(), path, written, format,
+         with_hash](const FileInspection& inspection) {
             if (gtkx::AsyncGuard<DocumentFile>::take(ticket) == nullptr) {
                 return;
             }
             checking_ = false;
-            if (baseline_ && inspection.readable &&
-                changed_since_baseline(*baseline_, inspection.disk)) {
-                end_save(DocumentSaver::Outcome::ChangedOnDisk, std::string());
-                return;
+            std::optional<Baseline> known = baseline_;
+            if (known && inspection.readable) {
+                const FileMatch found = match(*known, inspection.disk);
+                const bool can_tell = known->stamp.hash.has_value();
+                if (found == FileMatch::Unsure && can_tell && !with_hash) {
+                    look_at_file(path, written, format, true);
+                    return;
+                }
+                if (found == FileMatch::Other ||
+                    (found == FileMatch::Unsure &&
+                     (!can_tell || inspection.hash != known->stamp.hash))) {
+                    end_save(DocumentSaver::Outcome::ChangedOnDisk, std::string());
+                    return;
+                }
+                if (inspection.disk.exists) { // what the last look before the writing expects
+                    known->stamp.changed_us = inspection.disk.changed_us;
+                    known->stamp.fresh = false;
+                }
             }
-            begin_save(path, written, format, baseline_);
+            begin_save(path, written, format, std::move(known));
         });
 }
 
@@ -151,10 +172,11 @@ void DocumentFile::look_after_failure(DocumentSaver::Outcome outcome, const std:
             }
             read_back_timer_.stop();
             const std::optional<std::uint64_t> known = baseline_->stamp.hash;
-            const DiskState disk{true, check.stamp.mtime_us, check.stamp.size};
             const bool as_it_was =
-                check.readable && (!changed_since_baseline(*baseline_, disk) ||
-                                   (known.has_value() && known == check.stamp.hash));
+                check.readable &&
+                (known.has_value() ? known == check.stamp.hash
+                                   : match(version_of(baseline_->stamp), version_of(check.stamp)) ==
+                                         FileMatch::Same);
             const bool half = saving_own_ && outcome == DocumentSaver::Outcome::Harmed;
             if (check.readable && (as_it_was || check.same || check.cut_off || half)) {
                 baseline_->stamp = check.stamp;

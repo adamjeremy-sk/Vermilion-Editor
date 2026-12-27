@@ -98,9 +98,9 @@ RecoveryEffects RecoveryTracker::note_closed(DocumentId id) {
     return effects;
 }
 
-void RecoveryTracker::set_file_mtime(DocumentId id, std::optional<std::int64_t> mtime_us) {
+void RecoveryTracker::set_file_version(DocumentId id, std::optional<FileVersion> version) {
     if (list_.find(id) != nullptr) {
-        entries_[id].file_mtime_us = mtime_us;
+        entries_[id].file_version = version;
     }
 }
 
@@ -111,7 +111,7 @@ void RecoveryTracker::set_file_place(DocumentId id, const FilePlace& place) {
 }
 
 bool RecoveryTracker::adopt_copy(DocumentId id, const std::string& recovery_id,
-                                 std::optional<std::int64_t> file_mtime_us) {
+                                 std::optional<FileVersion> file_version) {
     if (list_.find(id) == nullptr || !valid_recovery_id(recovery_id)) {
         return false;
     }
@@ -126,7 +126,7 @@ bool RecoveryTracker::adopt_copy(DocumentId id, const std::string& recovery_id,
     }
     Entry& entry = entries_[id];
     entry.recovery_id = recovery_id;
-    entry.file_mtime_us = file_mtime_us;
+    entry.file_version = file_version;
     entry.copy_exists = true;
     return true;
 }
@@ -237,7 +237,7 @@ RecoveryHeader RecoveryTracker::header_of(const DocumentRecord& record, const En
     std::optional<std::string> uri = uri_of(record.path);
     if (uri.has_value()) {
         header.uri = std::move(uri);
-        header.file_mtime_us = entry.file_mtime_us;
+        header.file_version = entry.file_version;
         header.leads_to = uri_of(entry.place.target);
         if (entry.place.mode) {
             header.mode = static_cast<unsigned>(*entry.place.mode) & 07777U;

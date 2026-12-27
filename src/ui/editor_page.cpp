@@ -268,8 +268,8 @@ void EditorPage::note_file_mode(unsigned mode) {
     file_->note_mode(mode);
 }
 
-void EditorPage::expect_file_time(const std::string& path, std::int64_t mtime_us) {
-    file_->expect_time(path, mtime_us);
+void EditorPage::expect_file_version(const std::string& path, const FileVersion& version) {
+    file_->expect_version(path, version);
 }
 
 void EditorPage::set_baseline_stamp(const FileStamp& stamp) {

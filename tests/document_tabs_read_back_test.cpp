@@ -99,8 +99,10 @@ public:
         told += 's';
     }
     void document_reloading(DocumentId /*id*/) override {}
-    void document_synced(DocumentId id, std::optional<std::int64_t> file_mtime_us) override {
-        synced.emplace_back(id, file_mtime_us);
+    void document_synced(DocumentId id,
+                         std::optional<vermilion::FileVersion> file_version) override {
+        synced.emplace_back(id, (file_version ? std::optional<std::int64_t>(file_version->mtime_us)
+                                              : std::nullopt));
     }
     void document_deleted_on_disk(DocumentId /*id*/, std::uint64_t /*chars*/) override {}
     void document_closing(DocumentId /*id*/) override {}

@@ -52,8 +52,8 @@ private:
             if (!self->first_) {
                 self->first_ = seen.disk;
             } else if (seen.disk.exists != self->first_->exists ||
-                       seen.disk.mtime_us != self->first_->mtime_us ||
-                       seen.disk.size != self->first_->size) {
+                       match(version_of(*self->first_), version_of(seen.disk)) ==
+                           FileMatch::Other) {
                 self->changed_(changed_note(tr(kDiskName)));
             }
         });

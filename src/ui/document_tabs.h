@@ -101,7 +101,7 @@ public:
         TextFormat format;
         bool mixed_line_endings = false;
         // The file's time the copy's text was based on (the header's file-mtime), when recorded.
-        std::optional<std::int64_t> file_mtime_us;
+        std::optional<FileVersion> file_version;
         // Where that file was and its mode, when recorded (the header's leads-to and mode).
         FilePlace place;
         // UTF-8 without NUL, at most kRecoveryMaxFileBytes; the caller has checked it.
@@ -111,7 +111,7 @@ public:
     // Adds the document in a new tab, makes it active and returns its id. It is modified, has no
     // undo history and no recovery copy of its own yet (the controller adopts the old one); the
     // observer is told nothing. With a path that is not open it is that file's document, with the
-    // copy's format; its first save to that file checks the file's time against file_mtime_us.
+    // copy's format; its first save to that file checks the file's time against file_version.
     // With no path, or a path that another tab has open, it is an untitled document (the next
     // free "Untitled N"). The insert of the text is timed in the log.
     DocumentId add_recovered(Recovered recovered);

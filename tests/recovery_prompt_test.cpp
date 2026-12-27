@@ -78,9 +78,9 @@ struct Fake {
             return added;
         };
         host.adopt = [this](DocumentId id, const std::string& copy,
-                            std::optional<std::int64_t> mtime) {
+                            std::optional<vermilion::FileVersion> mtime) {
             events.push_back("adopt " + std::to_string(id) + " " + copy + " " +
-                             (mtime ? std::to_string(*mtime) : "-"));
+                             (mtime ? std::to_string(mtime->mtime_us) : "-"));
             return adopt_ok;
         };
         host.message = [this](const std::string& text) { events.push_back("message " + text); };
@@ -153,7 +153,7 @@ protected:
         g_autofree char* uri = g_filename_to_uri(path.c_str(), nullptr, nullptr);
         header.uri = uri;
         header.copied_us = copied;
-        header.file_mtime_us = mtime;
+        header.file_version = mtime;
         return header;
     }
 
@@ -312,7 +312,7 @@ TEST_F(PromptTest, RecoverOpensTheFileAndTakesOverTheCopy) {
                        "adopt 1 " + kA + " " + std::to_string(mtime)}),
               fake.events);
     ASSERT_EQ(1u, fake.docs.size());
-    EXPECT_TRUE(fake.docs[0].file_mtime_us == std::optional<std::int64_t>(mtime));
+    EXPECT_TRUE(fake.docs[0].file_version == std::optional<std::int64_t>(mtime));
     EXPECT_TRUE(exists(kA));
 }
 
@@ -328,7 +328,7 @@ TEST_F(PromptTest, AnUntitledCopyOpensWithItsFormatAndNoPath) {
     ASSERT_TRUE(wait_finished());
     ASSERT_EQ(1u, fake.docs.size());
     EXPECT_FALSE(fake.docs[0].path.has_value());
-    EXPECT_FALSE(fake.docs[0].file_mtime_us.has_value());
+    EXPECT_FALSE(fake.docs[0].file_version.has_value());
     EXPECT_TRUE(fake.docs[0].format.encoding == vermilion::TextEncoding::Windows1252);
     EXPECT_TRUE(fake.docs[0].format.line_ending == vermilion::LineEnding::CrLf);
     EXPECT_TRUE(fake.docs[0].mixed_line_endings);

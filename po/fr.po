@@ -1963,6 +1963,14 @@ msgstr "Il n’y a pas de fichiers de langage dans {folder}."
 msgid "The program that holds the clipboard does not answer."
 msgstr "Le programme qui détient le presse-papiers ne répond pas."
 
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the clipboard changed before its text came."
+msgstr "Rien n’a été collé : le presse-papiers a changé avant l’arrivée de son texte."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the text on the clipboard did not come whole."
+msgstr "Rien n’a été collé : le texte du presse-papiers n’est pas arrivé en entier."
+
 #: src/ui/main_window_settings.cpp
 #, python-brace-format
 msgid "The language changes when {program} starts again."

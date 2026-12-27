@@ -32,10 +32,8 @@ bool needs_hash(const FileStamp& stamp, const DiskState& disk, bool deleted_on_d
     if (!disk.exists || deleted_on_disk) {
         return false;
     }
-    if (stamp.time_only) {
-        return disk.mtime_us == stamp.mtime_us;
-    }
-    return disk.mtime_us != stamp.mtime_us || disk.size != stamp.size;
+    const FileMatch found = match(stamp, disk);
+    return stamp.time_only ? found == FileMatch::Same : found != FileMatch::Same;
 }
 
 ExternalAction decide(const FileStamp& stamp, const DiskState& disk,
@@ -59,8 +57,9 @@ ExternalAction decide(const FileStamp& stamp, const DiskState& disk,
         const BannerKind own = facts.half_saved ? BannerKind::HalfSaved : BannerKind::NotAsSaved;
         return {ChangeAction::ShowBanner, other ? BannerKind::Changed : own};
     }
+    const FileMatch found = match(stamp, disk);
     if (stamp.time_only) {
-        if (disk.mtime_us != stamp.mtime_us) {
+        if (found != FileMatch::Same) { // there is no hash to tell with
             return changed(facts, disk.size);
         }
         if (hash.has_value()) {
@@ -68,7 +67,7 @@ ExternalAction decide(const FileStamp& stamp, const DiskState& disk,
         }
         return {ChangeAction::Ignore, BannerKind::None};
     }
-    if (disk.mtime_us == stamp.mtime_us && disk.size == stamp.size) {
+    if (found == FileMatch::Same) {
         return {ChangeAction::Ignore, BannerKind::None};
     }
     if (!hash.has_value()) {
@@ -88,8 +87,9 @@ FileLook classify_look(const FileStamp& stamp, const DiskState& disk,
     if (deleted_on_disk) {
         return FileLook::Changed;
     }
+    const FileMatch found = match(stamp, disk);
     if (stamp.time_only) {
-        if (disk.mtime_us != stamp.mtime_us) {
+        if (found != FileMatch::Same) {
             return FileLook::Changed;
         }
         if (hash.has_value()) {
@@ -97,7 +97,7 @@ FileLook classify_look(const FileStamp& stamp, const DiskState& disk,
         }
         return FileLook::Unknown;
     }
-    if (disk.mtime_us == stamp.mtime_us && disk.size == stamp.size) {
+    if (found == FileMatch::Same) {
         return FileLook::Same;
     }
     if (!hash.has_value()) {

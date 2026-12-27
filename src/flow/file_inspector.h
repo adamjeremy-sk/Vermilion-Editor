@@ -22,6 +22,7 @@ struct FileInspection {
     // exists is false for a file that is missing, and where something else has its name: a link
     // that leads nowhere, a folder, a pipe, a device. Its time and size are zero then.
     DiskState disk;
+    std::int64_t looked_us = 0; // when
     // The hash of the file's bytes (core/file_hash.h): only when asked for, and only when the size
     // the hash's own read began with equals the size seen before it. The read ends at that size,
     // so a file that grows while it is hashed gives the hash of its first bytes; its time and size

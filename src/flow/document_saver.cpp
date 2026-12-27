@@ -43,8 +43,9 @@ void DocumentSaver::write(bool in_place) {
                 save.unchanged = [&request](const struct stat& now) {
                     const DiskState disk{
                         true, file_time_us(now.st_mtim.tv_sec, now.st_mtim.tv_nsec / 1000),
-                        static_cast<std::uint64_t>(now.st_size)};
-                    return !changed_since_baseline(*request.baseline, disk);
+                        static_cast<std::uint64_t>(now.st_size), 0,
+                        file_time_us(now.st_ctim.tv_sec, now.st_ctim.tv_nsec / 1000)};
+                    return match(*request.baseline, disk) == FileMatch::Same;
                 };
             }
             FileSaveResult result = save_file(save, bytes.value());

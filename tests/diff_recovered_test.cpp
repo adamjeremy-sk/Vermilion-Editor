@@ -34,7 +34,7 @@ RecoveryHeader file_header() {
     RecoveryHeader header;
     header.uri = "file:///elsewhere/now.txt";
     header.copied_us = 1794452733554000;
-    header.file_mtime_us = 1794450001123456;
+    header.file_version = 1794450001123456;
     return header;
 }
 

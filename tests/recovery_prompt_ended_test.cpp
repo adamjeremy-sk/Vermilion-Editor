@@ -68,7 +68,7 @@ protected:
             events.push_back("add " + document.text);
             return RecoveryPrompt::Added{++last_id_, false};
         };
-        host.adopt = [](DocumentId, const std::string&, std::optional<std::int64_t>) {
+        host.adopt = [](DocumentId, const std::string&, std::optional<vermilion::FileVersion>) {
             return true;
         };
         host.message = [this](const std::string& text) { events.push_back("message " + text); };

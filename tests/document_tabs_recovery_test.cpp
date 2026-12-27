@@ -41,7 +41,8 @@ public:
     }
     void document_saved(DocumentId /*id*/) override {}
     void document_reloading(DocumentId /*id*/) override {}
-    void document_synced(DocumentId /*id*/, std::optional<std::int64_t> /*time*/) override {}
+    void document_synced(DocumentId /*id*/,
+                         std::optional<vermilion::FileVersion> /*time*/) override {}
     void document_place(DocumentId /*id*/, const FilePlace& place) override {
         told.push_back("place " + place.target);
     }

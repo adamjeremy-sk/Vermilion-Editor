@@ -132,7 +132,7 @@ TEST_F(MergeTest, NotOfferedForADocumentWithoutEdits) {
 
 TEST_F(MergeTest, NotOfferedForARecoveredDocument) {
     page()->restore_text("1\nmine\n3\n");
-    page()->expect_file_time(path_, 1);
+    page()->expect_file_version(path_, 1);
     others_write("1\n2\n3\n4\n");
     EXPECT_EQ(merge_button(), nullptr);
 }

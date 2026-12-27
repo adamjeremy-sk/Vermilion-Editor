@@ -28,7 +28,7 @@ inline vermilion::RecoveryHeader file_header(std::uint64_t length) {
     vermilion::RecoveryHeader header;
     header.uri = "file:///home/adam/Projects/demo/main.cpp";
     header.copied_us = 1794452733554000;
-    header.file_mtime_us = 1794450001123456;
+    header.file_version = 1794450001123456;
     header.format.encoding = vermilion::TextEncoding::Utf16Le;
     header.format.bom = true;
     header.format.line_ending = vermilion::LineEnding::CrLf;
@@ -74,7 +74,7 @@ inline void expect_same(const vermilion::RecoveryHeader& a, const vermilion::Rec
     EXPECT_EQ(a.uri, b.uri);
     EXPECT_EQ(a.title, b.title);
     EXPECT_EQ(a.copied_us, b.copied_us);
-    EXPECT_EQ(a.file_mtime_us, b.file_mtime_us);
+    EXPECT_EQ(a.file_version, b.file_version);
     EXPECT_STREQ(vermilion::encoding_id(a.format), vermilion::encoding_id(b.format));
     EXPECT_EQ(a.format.line_ending, b.format.line_ending);
     EXPECT_EQ(a.mixed_line_endings, b.mixed_line_endings);

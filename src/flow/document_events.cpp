@@ -151,7 +151,7 @@ void DocumentEvents::report_baseline(DocumentId id) {
     if (observer_ != nullptr) {
         const std::optional<Baseline> baseline = pages_.baseline(id);
         observer_->document_synced(
-            id, baseline ? std::optional<std::int64_t>(baseline->stamp.mtime_us) : std::nullopt);
+            id, baseline ? std::optional<FileVersion>(version_of(baseline->stamp)) : std::nullopt);
         observer_->document_place(id, pages_.place(id));
     }
     if (callbacks_.settled) {

@@ -26,9 +26,7 @@ protected:
                                                                              : "nothing"));
         };
     }
-    void answer(const std::string& text) {
-        wishes_.answered(wishes_.owner(), ClipboardText{text});
-    }
+    void answer(const std::string& text) { wishes_.answered(wishes_.owner(), ClipboardText{text}); }
     static void wait(int ms) {
         const gint64 end = g_get_monotonic_time() + static_cast<gint64>(ms) * 1000;
         while (g_get_monotonic_time() < end) {

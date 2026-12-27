@@ -44,7 +44,7 @@ RecoveryHeader file(const std::string& uri = "file:///home/adam/notes/todo.txt")
     RecoveryHeader header;
     header.uri = uri;
     header.copied_us = kCopied;
-    header.file_mtime_us = kBased;
+    header.file_version = kBased;
     return header;
 }
 
@@ -83,7 +83,7 @@ TEST(RecoveryFileState, IsDecidedInTheDocumentedOrder) {
     EXPECT_EQ(vermilion::file_state(untitled(), Time(kLater)), FileState::Untitled);
     EXPECT_EQ(vermilion::file_state(file(), std::nullopt), FileState::Missing);
     RecoveryHeader no_time = file();
-    no_time.file_mtime_us = std::nullopt;
+    no_time.file_version = std::nullopt;
     EXPECT_EQ(vermilion::file_state(no_time, std::nullopt), FileState::Missing);
     EXPECT_EQ(vermilion::file_state(no_time, Time(kLater)), FileState::Unknown);
     EXPECT_EQ(vermilion::file_state(file(), Time(kBased)), FileState::Unchanged);
@@ -158,7 +158,7 @@ TEST(RecoveryQuestionText, AFileThatIsGone) {
 
 TEST(RecoveryQuestionText, AFileWhoseBaseTimeWasNotRecorded) {
     RecoveryHeader header = file();
-    header.file_mtime_us = std::nullopt;
+    header.file_version = std::nullopt;
     EXPECT_EQ(ask(header, Time(kLater)).detail,
               "The copy was made 2026-11-12 03:05:33.\n"
               "File: /home/adam/notes/todo.txt\n"

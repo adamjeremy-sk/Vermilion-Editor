@@ -172,9 +172,22 @@ std::optional<std::string> apply_plain(std::string_view key, std::string_view va
         return std::nullopt;
     }
     if (key == "file-mtime") {
-        header.file_mtime_us = parse_time(value);
-        if (!header.file_mtime_us) {
+        const std::optional<std::int64_t> time_us = parse_time(value);
+        if (!time_us) {
             return tr("file-mtime is not a number");
+        }
+        header.file_version = FileVersion(*time_us);
+        return std::nullopt;
+    }
+    // They come after file-mtime and are nothing without it.
+    if (key == "file-changed" && header.file_version) {
+        header.file_version->changed_us = parse_time(value).value_or(0);
+        return std::nullopt;
+    }
+    if (key == "file-size" && header.file_version) {
+        const std::optional<std::int64_t> bytes = parse_time(value);
+        if (bytes && *bytes >= 0) {
+            header.file_version->size = static_cast<std::uint64_t>(*bytes);
         }
         return std::nullopt;
     }
@@ -293,8 +306,13 @@ std::optional<std::string> encode_header(const RecoveryHeader& header) {
         text += "title: " + *header.title + "\n";
     }
     text += "copied: " + std::to_string(header.copied_us) + "\n";
-    if (header.file_mtime_us.has_value() && time_can_be_written(*header.file_mtime_us)) {
-        text += "file-mtime: " + std::to_string(*header.file_mtime_us) + "\n";
+    if (header.file_version.has_value() && time_can_be_written(header.file_version->mtime_us)) {
+        const FileVersion& version = *header.file_version;
+        text += "file-mtime: " + std::to_string(version.mtime_us) + "\n";
+        if (version.size && version.changed_us != 0 && time_can_be_written(version.changed_us)) {
+            text += "file-changed: " + std::to_string(version.changed_us) + "\n";
+            text += "file-size: " + std::to_string(*version.size) + "\n";
+        }
     }
     // What cannot be written is left out: the text matters more.
     if (header.leads_to.has_value() && starts_with(*header.leads_to, kUriStart) &&

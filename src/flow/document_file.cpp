@@ -107,9 +107,11 @@ void DocumentFile::note_mode(unsigned mode) {
     }
 }
 
-void DocumentFile::expect_time(const std::string& path, std::int64_t mtime_us) {
+void DocumentFile::expect_version(const std::string& path, const FileVersion& version) {
     FileStamp stamp;
-    stamp.mtime_us = mtime_us;
+    stamp.mtime_us = version.mtime_us;
+    stamp.changed_us = version.size ? version.changed_us : 0;
+    stamp.size = version.size.value_or(0);
     stamp.time_only = true;
     baseline_ = Baseline{path, stamp};
     set_merge_base(FileText{}); // the text the document was made from is not known

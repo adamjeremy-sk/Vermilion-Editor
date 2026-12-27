@@ -1963,6 +1963,14 @@ msgstr "Não há arquivos de linguagem em {folder}."
 msgid "The program that holds the clipboard does not answer."
 msgstr "O programa que detém a área de transferência não responde."
 
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the clipboard changed before its text came."
+msgstr "Nada foi colado: a área de transferência mudou antes de o texto chegar."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the text on the clipboard did not come whole."
+msgstr "Nada foi colado: o texto da área de transferência não chegou inteiro."
+
 #: src/ui/main_window_settings.cpp
 #, python-brace-format
 msgid "The language changes when {program} starts again."

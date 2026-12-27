@@ -30,7 +30,7 @@ TEST_F(RecoveryTrackerTest, UnknownDocumentsAreIgnored) {
     EXPECT_TRUE(nothing(tracker_.note_edit(99, 10, 0)));
     EXPECT_TRUE(nothing(tracker_.note_clean(99)));
     EXPECT_TRUE(nothing(tracker_.note_closed(99)));
-    tracker_.set_file_mtime(99, 5);
+    tracker_.set_file_version(99, 5);
     EXPECT_FALSE(tracker_.wake_at().has_value());
     EXPECT_FALSE(tracker_.recovery_id_of(99).has_value());
     EXPECT_EQ(made_, 0);
@@ -52,7 +52,7 @@ TEST_F(RecoveryTrackerTest, TheIdIsMadeOnceForADocumentAndKept) {
 
 TEST_F(RecoveryTrackerTest, NoIdIsMadeUntilACopyIsNeeded) {
     DocumentId file = list_.add_file("/home/adam/a.txt", "a.txt", TextFormat{}, false);
-    tracker_.set_file_mtime(file, 1);
+    tracker_.set_file_version(file, 1);
     DocumentId read_only = list_.add_untitled();
     list_.set_read_only(read_only, true);
     tracker_.note_edit(read_only, 10, 0);

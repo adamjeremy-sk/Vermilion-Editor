@@ -26,8 +26,9 @@ struct Baseline {
 bool needs_baseline_check(const std::optional<Baseline>& baseline, const std::string& save_path,
                           bool overwrite_changes);
 
-// True when the file on disk differs from the baseline: another time, or, for a stamp that knows
-// its size, another size. A file that is gone is not a change (a save writes it again).
-bool changed_since_baseline(const Baseline& baseline, const DiskState& disk);
+// Whether the file on disk is as the baseline knows it. A file that is gone is not a change (a save
+// writes it again). Where it is unsure the bytes tell, by the stamp's hash; without one it counts
+// as changed.
+FileMatch match(const Baseline& baseline, const DiskState& disk);
 
 } // namespace vermilion

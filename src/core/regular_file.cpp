@@ -93,6 +93,7 @@ Status RegularFile::open(const std::string& path) {
     fd_ = fd;
     size_ = st.st_size > 0 ? static_cast<std::uint64_t>(st.st_size) : 0;
     mtime_us_ = file_time_us(st.st_mtim.tv_sec, st.st_mtim.tv_nsec / 1000);
+    changed_us_ = file_time_us(st.st_ctim.tv_sec, st.st_ctim.tv_nsec / 1000);
     mode_ = st.st_mode;
     done_ = 0;
     return ok_status();

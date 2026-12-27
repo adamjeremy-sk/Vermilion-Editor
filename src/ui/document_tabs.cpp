@@ -112,8 +112,8 @@ DocumentId DocumentTabs::add_recovered(Recovered recovered) {
                    " characters inserted in " + std::to_string(elapsed_ms) + " ms");
     if (as_file) {
         page.editor.guess_language(*recovered.path);
-        if (recovered.file_mtime_us) {
-            page.editor.expect_file_time(*recovered.path, *recovered.file_mtime_us);
+        if (recovered.file_version) {
+            page.editor.expect_file_version(*recovered.path, *recovered.file_version);
         }
         page.editor.expect_file_place(recovered.place);
         events_.placed(id, recovered.place);

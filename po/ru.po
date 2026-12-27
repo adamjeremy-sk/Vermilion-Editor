@@ -1997,6 +1997,14 @@ msgstr "В {folder} нет файлов языков."
 msgid "The program that holds the clipboard does not answer."
 msgstr "Программа, которой принадлежит буфер обмена, не отвечает."
 
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the clipboard changed before its text came."
+msgstr "Ничего не вставлено: буфер обмена изменился до того, как пришёл его текст."
+
+#: src/ui/main_window_quick_compare.cpp
+msgid "Nothing was pasted: the text on the clipboard did not come whole."
+msgstr "Ничего не вставлено: текст из буфера обмена пришёл не полностью."
+
 #: src/ui/main_window_settings.cpp
 #, python-brace-format
 msgid "The language changes when {program} starts again."

@@ -67,6 +67,7 @@ FileProbe::Result FileProbe::read_file(const std::string& path, std::uint64_t li
         result.too_large = true;
         return result;
     }
+    const std::int64_t opened_us = g_get_real_time();
     progress.open.store(true);
     progress.total.store(file.size());
     auto bytes = std::make_shared<std::string>();
@@ -89,6 +90,8 @@ FileProbe::Result FileProbe::read_file(const std::string& path, std::uint64_t li
                 weigh_lines(result.scan);
             }
             result.scan.mtime_us = file.mtime_us();
+            result.scan.changed_us = file.version().changed_us;
+            result.scan.read_us = opened_us;
             result.scan.mode = file.mode();
             result.scan.target = target ? target.value() : std::string();
             g_usleep(settle_ms * 1000UL);

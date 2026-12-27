@@ -91,8 +91,8 @@ std::string RecoveryController::claim(const std::string& recovery_id) {
 }
 
 bool RecoveryController::adopt(DocumentId id, const std::string& recovery_id,
-                               std::optional<std::int64_t> file_mtime_us) {
-    return active() && tracker_.adopt_copy(id, recovery_id, file_mtime_us);
+                               std::optional<FileVersion> file_version) {
+    return active() && tracker_.adopt_copy(id, recovery_id, file_version);
 }
 
 void RecoveryController::document_edited(DocumentId id, std::uint64_t chars) {
@@ -149,9 +149,9 @@ void RecoveryController::document_reloading(DocumentId id) {
     clean(id);
 }
 
-void RecoveryController::document_synced(DocumentId id, std::optional<std::int64_t> file_mtime_us) {
+void RecoveryController::document_synced(DocumentId id, std::optional<FileVersion> file_version) {
     if (active()) {
-        tracker_.set_file_mtime(id, file_mtime_us);
+        tracker_.set_file_version(id, file_version);
     }
 }
 

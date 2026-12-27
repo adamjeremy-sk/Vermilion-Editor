@@ -100,7 +100,7 @@ TEST_F(ElsewhereTest, AFileThatIsGoneComesBackWithItsLatestMode) {
 TEST_F(ElsewhereTest, ARecoveredDocumentKnowsItsPlace) {
     DocumentTabs::Recovered recovered;
     recovered.path = folder_ + "/b.txt";
-    recovered.file_mtime_us = 1;
+    recovered.file_version = 1;
     recovered.place = vermilion::FilePlace{fs::canonical(folder_).string() + "/b.txt", 0600};
     recovered.text = "kept\n";
     id_ = tabs_->add_recovered(std::move(recovered));
