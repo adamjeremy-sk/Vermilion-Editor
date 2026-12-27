@@ -119,7 +119,7 @@ void MainWindow::add_recent(const std::string& path) {
 void MainWindow::open_checked_file(const std::string& path, const std::string& title,
                                    const ScanResult& scan, bool remember) {
     open_report_.checked(title, opener_.check_us());
-    before_file_opens();
+    session_.before_file_opens();
     std::optional<std::size_t> behind;
     if (const OpenBatch* batch = opener_.late()) {
         std::vector<std::string> tabs;

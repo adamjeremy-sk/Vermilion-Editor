@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+// Tests the order of a start and a quit with the real opener and real files, and a window that only
+// writes down what it is told: no display.
+
+#include "flow/window_session.h"
+
+#include <glib.h>
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <system_error>
+#include <vector>
+
+#include "core/document_list.h"
+#include "core/editor_program.h"
+#include "core/last_tabs.h"
+#include "core/settings_file.h"
+#include "flow/file_opener.h"
+
+namespace {
+
+namespace fs = std::filesystem;
+using vermilion::DocumentId;
+using vermilion::DocumentList;
+using vermilion::FileOpener;
+using vermilion::LastTabs;
+using vermilion::ScanResult;
+using vermilion::SettingsFile;
+using vermilion::StartChoice;
+using vermilion::WindowSession;
+
+class WindowSessionTest : public ::testing::Test {
+protected:
+    void SetUp() override {
+        std::unique_ptr<gchar, decltype(&g_free)> folder(
+            g_dir_make_tmp("vermilion-session-XXXXXX", nullptr), &g_free);
+        ASSERT_TRUE(folder);
+        root_ = folder.get();
+        opener_ = std::make_unique<FileOpener>(
+            FileOpener::Callbacks{
+                [](const std::string&) {}, [](const std::string&, const std::string&) {},
+                [this](const std::string& path) { return list_.find_by_path(path) != nullptr; },
+                [this](const std::string& path, const std::string& title, const ScanResult& scan,
+                       bool) {
+                    session_->before_file_opens();
+                    const DocumentId id = list_.add_file(path, title, scan.format, false);
+                    pages_[id] = WindowSession::Page{loading_, 1};
+                    did_.push_back("open " + title);
+                },
+                [this] {
+                    session_->on_opener_idle();
+                    ++idle_;
+                }},
+            FileOpener::Asker());
+        make_session();
+    }
+
+    void TearDown() override {
+        session_.reset();
+        opener_.reset();
+        std::error_code error;
+        fs::remove_all(root_, error);
+    }
+
+    void make_session() {
+        session_ = std::make_unique<WindowSession>(
+            list_, *opener_, state_path(),
+            WindowSession::Callbacks{
+                [this] { did_.emplace_back("ask"); },
+                [this](const std::string& text) { did_.push_back("say " + text); },
+                [this](DocumentId id) -> std::optional<WindowSession::Page> {
+                    const auto page = pages_.find(id);
+                    return page != pages_.end() ? std::optional<WindowSession::Page>(page->second)
+                                                : std::nullopt;
+                },
+                [this](DocumentId id) {
+                    did_.push_back("close " + list_.find(id)->title);
+                    pages_.erase(id);
+                    list_.close(id);
+                },
+                [this](DocumentId id) {
+                    did_.push_back("show " + list_.find(id)->title);
+                    list_.set_active(id);
+                }});
+    }
+
+    std::string state_path() const { return root_ + "/state.ini"; }
+
+    std::string file(const std::string& name) const {
+        std::ofstream(root_ + "/" + name) << "text\n";
+        return root_ + "/" + name;
+    }
+
+    DocumentId blank() {
+        const DocumentId id = list_.add_untitled();
+        pages_[id] = WindowSession::Page{};
+        session_->set_blank(id);
+        return id;
+    }
+
+    // The tabs that the last quit kept.
+    void keep(const std::vector<std::string>& paths, std::size_t active) const {
+        DocumentList before;
+        std::vector<DocumentId> order;
+        for (const std::string& path : paths) {
+            order.push_back(before.add_file(path, "x", vermilion::TextFormat{}, false));
+        }
+        SettingsFile state(state_path());
+        vermilion::store_last_tabs(vermilion::collect_last_tabs(order, order.at(active), before),
+                                   state, vermilion::program().group.c_str());
+        ASSERT_TRUE(state.save().is_ok());
+    }
+
+    std::vector<std::string> kept() const {
+        SettingsFile state(state_path());
+        state.load();
+        const vermilion::ReopenPlan plan = vermilion::plan_reopen(
+            vermilion::load_last_tabs(state, vermilion::program().group.c_str()));
+        std::vector<std::string> names;
+        for (const std::string& path : plan.paths) {
+            names.push_back(fs::path(path).filename().string() +
+                            (plan.active == path ? " active" : ""));
+        }
+        return names;
+    }
+
+    bool wait_idle(int times) const {
+        const gint64 end = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
+        while (idle_ < times && g_get_monotonic_time() < end) {
+            g_main_context_iteration(nullptr, FALSE);
+            g_usleep(500);
+        }
+        settle();
+        return idle_ >= times;
+    }
+    static void settle() {
+        const gint64 end = g_get_monotonic_time() + 50 * 1000;
+        while (g_get_monotonic_time() < end) {
+            g_main_context_iteration(nullptr, FALSE);
+            g_usleep(500);
+        }
+    }
+
+    using Did = std::vector<std::string>;
+    std::string root_;
+    DocumentList list_;
+    std::map<DocumentId, WindowSession::Page> pages_;
+    Did did_;
+    int idle_ = 0;
+    bool loading_ = false;
+    std::unique_ptr<FileOpener> opener_;
+    std::unique_ptr<WindowSession> session_; // after opener_, which it uses
+};
+
+TEST_F(WindowSessionTest, TheRecoveryQuestionComesBeforeTheTabsOfTheLastQuit) {
+    keep({file("a.txt"), file("b.txt"), file("c.txt")}, 1);
+    const std::string title = list_.find(blank())->title;
+    session_->start(true, StartChoice::ReopenTabs);
+    settle();
+    EXPECT_EQ(did_, Did{"ask"}); // nothing opens while the question is there
+    session_->recovery_ended();
+    ASSERT_TRUE(wait_idle(1));
+    EXPECT_EQ(did_, (Did{"ask", "close " + title, "open a.txt", "open b.txt", "open c.txt",
+                         "show b.txt"}));
+    session_->start(true, StartChoice::ReopenTabs);
+    session_->recovery_ended();
+    settle();
+    EXPECT_EQ(did_.size(), 6U); // once
+}
+
+TEST_F(WindowSessionTest, NoTabsReopenUnlessSettingsAndThePlainStartSaySo) {
+    keep({file("a.txt")}, 0);
+    session_->start(true, StartChoice::BlankPage);
+    session_->recovery_ended();
+    settle();
+    EXPECT_EQ(did_, Did{"ask"});
+    make_session();
+    session_->start(false, StartChoice::ReopenTabs);
+    session_->recovery_ended();
+    settle();
+    EXPECT_EQ(did_, (Did{"ask", "ask"}));
+}
+
+TEST_F(WindowSessionTest, ATouchedBlankPageStays) {
+    const DocumentId id = blank();
+    pages_[id].characters = 3;
+    list_.set_modified(id, true);
+    session_->open_command_line({file("a.txt")}, {}, true);
+    ASSERT_TRUE(wait_idle(1));
+    EXPECT_EQ(did_, Did{"open a.txt"});
+    EXPECT_NE(list_.find(id), nullptr);
+}
+
+TEST_F(WindowSessionTest, WhatWasRefusedIsSaidWhenTheFilesHaveLoaded) {
+    loading_ = true;
+    session_->open_command_line({file("a.txt")}, {"one", "two"}, true);
+    ASSERT_TRUE(wait_idle(1));
+    EXPECT_EQ(did_, Did{"open a.txt"});
+    pages_.begin()->second.loading = false;
+    session_->show_pending_messages(); // as after every change of the tabs
+    session_->show_pending_messages();
+    settle();
+    EXPECT_EQ(did_, (Did{"open a.txt", "say one; two"}));
+    session_->open_command_line({}, {"three"}, true);
+    EXPECT_EQ(did_.back(), "say three"); // no file to wait for
+}
+
+TEST_F(WindowSessionTest, ATabWhoseFileIsGoneIsNamedAndAnotherIsShown) {
+    keep({file("a.txt"), root_ + "/gone.txt"}, 1);
+    session_->start(true, StartChoice::ReopenTabs);
+    session_->recovery_ended();
+    ASSERT_TRUE(wait_idle(1));
+    ASSERT_EQ(did_.size(), 4U);
+    EXPECT_EQ(did_[1], "open a.txt");
+    EXPECT_EQ(did_[2], "show a.txt");
+    EXPECT_NE(did_[3].find("gone.txt"), std::string::npos);
+}
+
+TEST_F(WindowSessionTest, AQuitKeepsTheTabsAsTheyWereBeforeItsQuestions) {
+    session_->open_command_line({file("a.txt"), file("b.txt")}, {}, true);
+    ASSERT_TRUE(wait_idle(1));
+    ASSERT_TRUE(list_.set_active(list_.records()[0].id));
+    const WindowSession::QuitTabs quit = session_->tabs_at_quit();
+    list_.set_active(list_.records()[1].id); // the question about b.txt selects it
+    session_->remember_tabs(quit);
+    EXPECT_EQ(kept(), (std::vector<std::string>{"a.txt active", "b.txt"}));
+}
+
+TEST_F(WindowSessionTest, AQuitBeforeTheTabsReopenedForgetsNone) {
+    keep({file("a.txt"), file("b.txt")}, 0);
+    session_->start(true, StartChoice::ReopenTabs); // the recovery question is still open
+    session_->remember_tabs(session_->tabs_at_quit());
+    EXPECT_EQ(kept(), (std::vector<std::string>{"a.txt active", "b.txt"}));
+}
+
+} // namespace

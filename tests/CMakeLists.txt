@@ -454,8 +454,10 @@ target_link_libraries(vermilion_look_limit_tests PRIVATE
 gtest_discover_tests(vermilion_look_limit_tests)
 
 # Saving, closing and quitting with a window that only writes down what it is told, and what a text
-# knows of its file, with a text that is only a string; no display.
-add_executable(vermilion_save_controller_tests save_controller_test.cpp document_file_test.cpp)
+# knows of its file, with a text that is only a string, and the order of a start and a quit; no
+# display.
+add_executable(vermilion_save_controller_tests save_controller_test.cpp document_file_test.cpp
+    window_session_test.cpp)
 target_link_libraries(vermilion_save_controller_tests PRIVATE
     GTest::gtest_main
     vermilion_flow
