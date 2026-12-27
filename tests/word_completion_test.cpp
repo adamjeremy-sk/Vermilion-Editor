@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 #include "ui/word_completion.h"
 
 namespace {

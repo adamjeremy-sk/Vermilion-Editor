@@ -13,10 +13,10 @@
 #include "core/save_messages.h"
 #include "core/shown_name.h"
 #include "core/translate.h"
+#include "gtkx/soon.h"
+#include "gtkx/string.h"
 #include "ui/close_dialog.h"
 #include "ui/editor_page.h"
-#include "ui/gtkx/soon.h"
-#include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
 

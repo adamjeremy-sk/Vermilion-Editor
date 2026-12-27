@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 #include "ui/languages.h"
 #include "ui/print_layout.h"
 #include "ui/print_text.h"

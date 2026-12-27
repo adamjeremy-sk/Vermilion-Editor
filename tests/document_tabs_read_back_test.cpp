@@ -25,10 +25,10 @@
 #include "core/saved_check.h"
 #include "core/text_format.h"
 #include "core/text_scan.h"
+#include "flow/document_observer.h"
+#include "flow/file_probe.h"
 #include "test_resource.h"
-#include "ui/document_observer.h"
 #include "ui/document_tabs.h"
-#include "ui/file_probe.h"
 
 namespace {
 
@@ -38,7 +38,7 @@ using vermilion::DocumentList;
 using vermilion::ScanResult;
 using vermilion::ui::DocumentTabs;
 using vermilion::ui::EditorPage;
-using Outcome = vermilion::ui::DocumentSaver::Outcome;
+using Outcome = vermilion::DocumentSaver::Outcome;
 
 bool g_display = false;
 
@@ -68,11 +68,10 @@ std::string write_file(const std::string& name, const std::string& bytes) {
 // What a FileProbe finds in the file at path, as the window gets it before the file opens.
 ScanResult probe(const std::string& path) {
     std::optional<ScanResult> found;
-    vermilion::ui::FileProbe reading(
-        path,
-        vermilion::ui::FileProbe::Callbacks{
-            [](int) {},
-            [&found](const vermilion::ui::FileProbe::Result& result) { found = result.scan; }});
+    vermilion::FileProbe reading(
+        path, vermilion::FileProbe::Callbacks{
+                  [](int) {},
+                  [&found](const vermilion::FileProbe::Result& result) { found = result.scan; }});
     EXPECT_TRUE(pump_until([&found] { return found.has_value(); }));
     return found.value_or(ScanResult{});
 }
@@ -91,7 +90,7 @@ void wait_for(const std::atomic<bool>& go) {
 }
 
 // Notes the file times the tabs report, and the saves they tell of.
-class SaveObserver : public vermilion::ui::DocumentObserver {
+class SaveObserver : public vermilion::DocumentObserver {
 public:
     void document_edited(DocumentId /*id*/, std::uint64_t /*chars*/) override { told += 'e'; }
     void document_modified(DocumentId /*id*/, bool /*modified*/) override {}
@@ -140,7 +139,7 @@ protected:
             [](DocumentId) {},
             [](const std::string&) {},
             [](const std::string&, const std::string&) {},
-            [this](DocumentId, vermilion::ui::DocumentSaver::Outcome outcome, const std::string&) {
+            [this](DocumentId, vermilion::DocumentSaver::Outcome outcome, const std::string&) {
                 outcomes.push_back(outcome);
             },
             [this](DocumentId) { ++settled; },
@@ -199,7 +198,7 @@ protected:
     DocumentList list;
     SaveObserver observer;
     std::unique_ptr<DocumentTabs> tabs; // after list and observer, which it uses
-    std::vector<vermilion::ui::DocumentSaver::Outcome> outcomes;
+    std::vector<vermilion::DocumentSaver::Outcome> outcomes;
     int settled = 0;
     int late = 0;
 };

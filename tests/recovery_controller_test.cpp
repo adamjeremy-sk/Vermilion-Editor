@@ -20,17 +20,17 @@
 #include "core/recovery_schedule.h"
 #include "core/recovery_store.h"
 #include "core/save_watch.h"
+#include "flow/recovery_controller.h"
 #include "recovery_test_clock.h"
-#include "ui/recovery_controller.h"
 
 namespace {
 
 using vermilion::DocumentId;
 using vermilion::DocumentList;
+using vermilion::RecoveryClock;
+using vermilion::RecoveryController;
 using vermilion::RecoveryStore;
 using vermilion::TextFormat;
-using vermilion::ui::RecoveryClock;
-using vermilion::ui::RecoveryController;
 
 constexpr const char* kTooLarge = "Too large for recovery copies";
 constexpr const char* kFailed = "Could not write a recovery copy.";

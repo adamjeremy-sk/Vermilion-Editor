@@ -20,11 +20,11 @@
 #include "core/editor_look.h"
 #include "core/language_list.h"
 #include "core/style_scheme.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/signal.h"
 #include "ui/diff_folds.h"
 #include "ui/diff_gutter.h"
 #include "ui/diff_text_view.h"
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/signal.h"
 
 namespace vermilion::ui {
 

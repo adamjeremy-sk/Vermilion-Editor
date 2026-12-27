@@ -28,8 +28,8 @@
 #include "core/file_hash.h"
 #include "core/open_messages.h"
 #include "core/text_format.h"
-#include "ui/external_change_controller.h"
-#include "ui/glib_timer.h"
+#include "flow/external_change_controller.h"
+#include "flow/glib_timer.h"
 
 namespace {
 
@@ -39,14 +39,14 @@ using vermilion::BannerKind;
 using vermilion::Baseline;
 using vermilion::DocumentId;
 using vermilion::DocumentList;
+using vermilion::ExternalChangeController;
+using vermilion::ExternalChangeHost;
 using vermilion::FileStamp;
+using vermilion::GlibTimer;
 using vermilion::OpenWarning;
 using vermilion::ScanResult;
 using vermilion::TextEncoding;
 using vermilion::TextFormat;
-using vermilion::ui::ExternalChangeController;
-using vermilion::ui::ExternalChangeHost;
-using vermilion::ui::GlibTimer;
 
 // Runs the default main context until done() holds or 5 seconds pass; true when done() holds.
 bool pump_until(const std::function<bool()>& done) {
@@ -120,7 +120,7 @@ FileStamp stamp_of(const std::string& path) {
     return stamp;
 }
 
-using Banner = vermilion::ui::BannerOffer;
+using Banner = vermilion::BannerOffer;
 
 struct Reload {
     DocumentId id = 0;

@@ -14,19 +14,19 @@
 #include "core/colour_mode.h"
 #include "core/editor_look.h"
 #include "core/editor_settings.h"
+#include "flow/debounce_timer.h"
 #include "ui/appearance_controller.h"
-#include "ui/debounce_timer.h"
 
 namespace {
 
 using vermilion::ColourMode;
+using vermilion::DebounceTimer;
 using vermilion::default_settings;
 using vermilion::EditorLook;
 using vermilion::EditorSettings;
 using vermilion::SystemHints;
 using vermilion::Theme;
 using vermilion::ui::AppearanceController;
-using vermilion::ui::DebounceTimer;
 
 // What the fake timer was asked, shared with the test because the controller owns the timer.
 struct TimerState {

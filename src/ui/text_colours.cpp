@@ -9,8 +9,8 @@
 #include <string>
 #include <utility>
 
+#include "gtkx/string.h"
 #include "ui/code_view.h"
-#include "ui/gtkx/string.h"
 #include "ui/languages.h"
 #include "ui/view_rows.h"
 

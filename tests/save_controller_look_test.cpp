@@ -23,10 +23,10 @@
 #include "core/open_arguments.h"
 #include "core/save_messages.h"
 #include "core/text_scan.h"
+#include "flow/file_probe.h"
+#include "flow/look_limit.h"
 #include "test_resource.h"
 #include "ui/document_tabs.h"
-#include "ui/file_probe.h"
-#include "ui/look_limit.h"
 #include "ui/save_controller.h"
 
 namespace {
@@ -35,9 +35,9 @@ namespace fs = std::filesystem;
 using vermilion::DocumentId;
 using vermilion::DocumentList;
 using vermilion::FileLook;
+using vermilion::kLookLimitMs;
 using vermilion::ScanResult;
 using vermilion::ui::DocumentTabs;
-using vermilion::ui::kLookLimitMs;
 using vermilion::ui::SaveController;
 
 bool g_display = false;
@@ -66,11 +66,10 @@ bool pump_until(const std::function<bool()>& done, int limit_ms) {
 // scan with its bytes and the file's time.
 ScanResult probe(const std::string& path) {
     std::optional<ScanResult> found;
-    vermilion::ui::FileProbe reading(
-        path,
-        vermilion::ui::FileProbe::Callbacks{
-            [](int) {},
-            [&found](const vermilion::ui::FileProbe::Result& result) { found = result.scan; }});
+    vermilion::FileProbe reading(
+        path, vermilion::FileProbe::Callbacks{
+                  [](int) {},
+                  [&found](const vermilion::FileProbe::Result& result) { found = result.scan; }});
     EXPECT_TRUE(pump_until([&found] { return found.has_value(); }, 5000));
     return found.value_or(ScanResult{});
 }
@@ -111,7 +110,7 @@ protected:
             [](DocumentId) {},
             [](const std::string&) {},
             [](const std::string&, const std::string&) {},
-            [](DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+            [](DocumentId, vermilion::DocumentSaver::Outcome, const std::string&) {},
             [](DocumentId) {},
             {}};
         tabs_ = std::make_unique<DocumentTabs>(list_, std::move(tab_callbacks));

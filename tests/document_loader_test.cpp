@@ -17,9 +17,9 @@
 
 #include "core/invalid_text.h"
 #include "core/text_format.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/string.h"
 #include "ui/editor_scheme.h"
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/string.h"
 #include "ui/text_colours.h"
 
 namespace {

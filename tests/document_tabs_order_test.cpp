@@ -62,7 +62,7 @@ protected:
             list, DocumentTabs::Callbacks{
                       [] {}, [](DocumentId) {}, [](const std::string&) {},
                       [](const std::string&, const std::string&) {},
-                      [](DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+                      [](DocumentId, vermilion::DocumentSaver::Outcome, const std::string&) {},
                       [](DocumentId) {}, [](DocumentId) {}});
     }
 

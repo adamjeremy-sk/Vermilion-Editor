@@ -18,8 +18,8 @@
 #include "core/recent_files.h"
 #include "core/shown_name.h"
 #include "core/translate.h"
+#include "gtkx/string.h"
 #include "ui/close_dialog.h"
-#include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
 

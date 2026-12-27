@@ -18,13 +18,13 @@
 #include "core/file_stamp.h"
 #include "core/recovery_file.h"
 #include "core/recovery_store.h"
-#include "ui/recovery_io.h"
+#include "flow/recovery_io.h"
 
 namespace {
 
+using vermilion::CopyRead;
 using vermilion::RecoveryHeader;
 using vermilion::RecoveryStore;
-using vermilion::ui::CopyRead;
 
 constexpr const char* kCopy = "aaaaaaaa-0000-4000-8000-000000000001";
 constexpr const char* kMissing = "bbbbbbbb-0000-4000-8000-000000000002";
@@ -69,7 +69,7 @@ CopyRead read_copy(const Folder& folder, const std::string& id) {
     RecoveryStore store(folder.root, "light");
     CopyRead got;
     bool done = false;
-    vermilion::ui::read_recovery_copy(store, id, [&](CopyRead read) {
+    vermilion::read_recovery_copy(store, id, [&](CopyRead read) {
         got = std::move(read);
         done = true;
     });
@@ -89,7 +89,7 @@ TEST(RecoveryIo, TheTimeOfAFileIsTheOneTheSystemReports) {
 
     std::optional<std::int64_t> got;
     bool done = false;
-    vermilion::ui::query_file_time(path, [&](std::optional<std::int64_t> time) {
+    vermilion::query_file_time(path, [&](std::optional<std::int64_t> time) {
         got = time;
         done = true;
     });
@@ -114,7 +114,7 @@ TEST(RecoveryIo, AFileWithAnImpossibleTimeIsNotMissing) {
 
     std::optional<std::int64_t> got;
     bool done = false;
-    vermilion::ui::query_file_time(path, [&](std::optional<std::int64_t> time) {
+    vermilion::query_file_time(path, [&](std::optional<std::int64_t> time) {
         got = time;
         done = true;
     });
@@ -132,11 +132,10 @@ TEST(RecoveryIo, AMissingFileHasNoTime) {
     Folder folder;
     std::optional<std::int64_t> got = 5;
     bool done = false;
-    vermilion::ui::query_file_time(folder.root + "/gone.txt",
-                                   [&](std::optional<std::int64_t> time) {
-                                       got = time;
-                                       done = true;
-                                   });
+    vermilion::query_file_time(folder.root + "/gone.txt", [&](std::optional<std::int64_t> time) {
+        got = time;
+        done = true;
+    });
     run_until(done);
     ASSERT_TRUE(done);
     EXPECT_FALSE(got.has_value());
@@ -145,8 +144,7 @@ TEST(RecoveryIo, AMissingFileHasNoTime) {
 TEST(RecoveryIo, TheTimeIsNeverReportedInsideTheCall) {
     Folder folder;
     bool called = false;
-    vermilion::ui::query_file_time(folder.root,
-                                   [&](std::optional<std::int64_t>) { called = true; });
+    vermilion::query_file_time(folder.root, [&](std::optional<std::int64_t>) { called = true; });
     EXPECT_FALSE(called);
     run_until(called);
     EXPECT_TRUE(called);
@@ -167,7 +165,7 @@ TEST(RecoveryIo, ACopyIsNeverReadInsideTheCall) {
     put_copy(folder, "x");
     RecoveryStore store(folder.root, "light");
     bool called = false;
-    vermilion::ui::read_recovery_copy(store, kCopy, [&](CopyRead) { called = true; });
+    vermilion::read_recovery_copy(store, kCopy, [&](CopyRead) { called = true; });
     EXPECT_FALSE(called);
     run_until(called);
     EXPECT_TRUE(called);

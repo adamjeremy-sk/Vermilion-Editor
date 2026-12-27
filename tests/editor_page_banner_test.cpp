@@ -15,17 +15,17 @@
 #include <system_error>
 
 #include "core/document_list.h"
+#include "flow/banner_offer.h"
 #include "test_resource.h"
-#include "ui/banner_offer.h"
 #include "ui/document_tabs.h"
 #include "ui/editor_page.h"
 
 namespace {
 
 namespace fs = std::filesystem;
+using vermilion::BannerOffer;
 using vermilion::DocumentId;
 using vermilion::DocumentList;
-using vermilion::ui::BannerOffer;
 using vermilion::ui::DocumentTabs;
 using vermilion::ui::EditorPage;
 
@@ -75,7 +75,7 @@ protected:
             [] {},       [](int) {},
             [](bool) {}, [] {},
             [](int) {},  [](vermilion::ui::DocumentLoader::Outcome) {},
-            [] {},       [](vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+            [] {},       [](vermilion::DocumentSaver::Outcome, const std::string&) {},
             [] {}};
     }
 
@@ -239,12 +239,12 @@ TEST_F(PageBannerTest, TheKeyboardGoesBackToTheText) {
 TEST_F(PageBannerTest, TheTabsTellTheWindowThatAFileIsBack) {
     DocumentList list;
     int changes = 0;
-    DocumentTabs tabs(
-        list, DocumentTabs::Callbacks{
-                  [&changes] { ++changes; }, [](DocumentId) {}, [](const std::string&) {},
-                  [](const std::string&, const std::string&) {},
-                  [](DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
-                  [](DocumentId) {}, [](DocumentId) {}});
+    DocumentTabs tabs(list,
+                      DocumentTabs::Callbacks{
+                          [&changes] { ++changes; }, [](DocumentId) {}, [](const std::string&) {},
+                          [](const std::string&, const std::string&) {},
+                          [](DocumentId, vermilion::DocumentSaver::Outcome, const std::string&) {},
+                          [](DocumentId) {}, [](DocumentId) {}});
     tabs.add_untitled();
     const std::optional<DocumentId> id = list.active();
     ASSERT_TRUE(id.has_value());

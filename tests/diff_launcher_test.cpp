@@ -24,12 +24,12 @@
 #include "core/editor_look.h"
 #include "diff_pane_harness.h"
 #include "diff_pixels.h"
+#include "gtkx/signal.h"
 #include "test_app.h"
 #include "test_resource.h"
 #include "ui/diff_colours.h"
 #include "ui/diff_text_view.h"
 #include "ui/editor_scheme.h"
-#include "ui/gtkx/signal.h"
 
 namespace {
 

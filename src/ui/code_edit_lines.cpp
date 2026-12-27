@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Moving lines up and down.
 
+#include "gtkx/string.h"
 #include "ui/code_edit.h"
-#include "ui/gtkx/string.h"
 #include "ui/kept_by_gtk.h"
 
 namespace vermilion::ui {

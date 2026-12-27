@@ -19,10 +19,10 @@
 #include "core/diff_job.h"
 #include "core/editor_look.h"
 #include "diff_pane_harness.h"
+#include "gtkx/signal.h"
 #include "test_resource.h"
 #include "ui/diff_colours.h"
 #include "ui/editor_scheme.h"
-#include "ui/gtkx/signal.h"
 #include "ui/text_colours.h"
 
 namespace {

@@ -16,9 +16,9 @@
 
 #include "core/diff_source.h"
 #include "core/text_codec.h"
+#include "gtkx/string.h"
 #include "ui/code_view.h"
 #include "ui/editor_text_view.h"
-#include "ui/gtkx/string.h"
 #include "ui/languages.h"
 #include "ui/reader_name.h"
 #include "ui/text_colours.h"

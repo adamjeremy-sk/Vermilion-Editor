@@ -17,10 +17,10 @@
 #include "core/pattern_walk.h"
 #include "core/search_options.h"
 #include "core/text_matches.h"
-#include "ui/background_task.h"
-#include "ui/glib_timer.h"
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/signal.h"
+#include "flow/background_task.h"
+#include "flow/glib_timer.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/signal.h"
 #include "ui/replace_run.h"
 
 namespace vermilion::ui {

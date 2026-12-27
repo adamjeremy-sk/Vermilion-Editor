@@ -27,25 +27,25 @@
 #include "core/file_hash.h"
 #include "core/open_messages.h"
 #include "core/text_format.h"
-#include "ui/external_change_controller.h"
-#include "ui/glib_timer.h"
+#include "flow/external_change_controller.h"
+#include "flow/glib_timer.h"
 
 namespace {
 
 namespace fs = std::filesystem;
 
 using vermilion::BannerKind;
+using vermilion::BannerOffer;
 using vermilion::Baseline;
 using vermilion::DocumentId;
 using vermilion::DocumentList;
+using vermilion::ExternalChangeController;
+using vermilion::ExternalChangeHost;
 using vermilion::FileStamp;
+using vermilion::GlibTimer;
 using vermilion::ReloadAsk;
 using vermilion::ScanResult;
 using vermilion::TextFormat;
-using vermilion::ui::BannerOffer;
-using vermilion::ui::ExternalChangeController;
-using vermilion::ui::ExternalChangeHost;
-using vermilion::ui::GlibTimer;
 
 bool pump_until(const std::function<bool()>& done) {
     gint64 end = g_get_monotonic_time() + 5 * G_USEC_PER_SEC;

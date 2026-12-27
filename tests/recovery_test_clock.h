@@ -9,13 +9,13 @@
 #include <cstddef>
 #include <map>
 
-#include "ui/recovery_clock.h"
+#include "flow/recovery_clock.h"
 
 namespace recovery_test {
 
 // The controller's worker thread and the main loop stay real, so a test waits for their results
 // with run_until(), during which this clock stands still.
-class TestClock : public vermilion::ui::RecoveryClock {
+class TestClock : public vermilion::RecoveryClock {
 public:
     ~TestClock() override {
         while (!timers_.empty()) {

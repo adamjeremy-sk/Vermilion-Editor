@@ -14,7 +14,7 @@
 #include "core/manual_page.h"
 #include "core/manual_spans.h"
 #include "core/translate.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 #include "ui/window_title.h"
 
 namespace vermilion::ui {

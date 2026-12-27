@@ -17,9 +17,9 @@
 
 #include "core/spell_piece.h"
 #include "core/spell_words.h"
-#include "ui/background_task.h"
-#include "ui/glib_timer.h"
-#include "ui/gtkx/signal.h"
+#include "flow/background_task.h"
+#include "flow/glib_timer.h"
+#include "gtkx/signal.h"
 #include "ui/spell_checker.h"
 
 namespace vermilion::ui {

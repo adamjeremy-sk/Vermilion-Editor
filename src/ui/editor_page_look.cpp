@@ -6,11 +6,11 @@
 
 #include "ui/editor_page.h"
 
+#include "gtkx/string.h"
 #include "ui/code_view.h"
 #include "ui/editor_scheme.h"
 #include "ui/editor_text_view.h"
 #include "ui/font_css.h"
-#include "ui/gtkx/string.h"
 #include "ui/text_colours.h"
 
 namespace vermilion::ui {

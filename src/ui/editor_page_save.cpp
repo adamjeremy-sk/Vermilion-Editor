@@ -10,9 +10,9 @@
 #include "core/file_hash.h"
 #include "core/file_place.h"
 #include "core/save_messages.h"
+#include "flow/file_inspector.h"
+#include "gtkx/string.h"
 #include "ui/editor_page.h"
-#include "ui/file_inspector.h"
-#include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
 

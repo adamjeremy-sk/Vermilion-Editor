@@ -18,17 +18,17 @@
 #include "core/document_list.h"
 #include "core/recovery_file.h"
 #include "core/recovery_store.h"
+#include "flow/recovery_controller.h"
 #include "recovery_test_clock.h"
-#include "ui/recovery_controller.h"
 
 namespace {
 
 using vermilion::DocumentId;
 using vermilion::DocumentList;
+using vermilion::RecoveryClock;
+using vermilion::RecoveryController;
 using vermilion::RecoveryHeader;
 using vermilion::RecoveryStore;
-using vermilion::ui::RecoveryClock;
-using vermilion::ui::RecoveryController;
 
 constexpr const char* kCopy = "aaaaaaaa-0000-4000-8000-000000000001";
 constexpr const char* kOther = "bbbbbbbb-0000-4000-8000-000000000002";

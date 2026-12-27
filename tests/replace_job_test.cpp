@@ -13,17 +13,17 @@
 #include <vector>
 
 #include "core/search_messages.h"
-#include "ui/debounce_timer.h"
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/string.h"
+#include "flow/debounce_timer.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/string.h"
 #include "ui/replace_controller.h"
 #include "ui/search_controller.h"
 
 namespace {
 
+using vermilion::DebounceTimer;
 using vermilion::gtkx::ObjectPtr;
 using vermilion::gtkx::take_string;
-using vermilion::ui::DebounceTimer;
 using vermilion::ui::ReplaceController;
 using vermilion::ui::ReplaceJobEnd;
 using vermilion::ui::ReplaceJobResult;

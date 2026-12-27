@@ -14,7 +14,7 @@
 #include <string>
 
 #include "diff_pixels.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 
 namespace {
 

@@ -39,10 +39,9 @@ gtest_discover_tests(vermilion_gtkx_tests)
 add_executable(vermilion_recovery_controller_tests recovery_controller_test.cpp)
 target_link_libraries(vermilion_recovery_controller_tests PRIVATE
     GTest::gtest_main
-    vermilion_editor
+    vermilion_flow
     vermilion_core
-    vermilion_warnings
-    PkgConfig::GLIB2)
+    vermilion_warnings)
 add_test(NAME RecoveryController.Timeline COMMAND vermilion_recovery_controller_tests)
 set_tests_properties(RecoveryController.Timeline PROPERTIES TIMEOUT 120)
 
@@ -52,43 +51,38 @@ add_executable(vermilion_recovery_adopt_tests
     recovery_controller_adopt_test.cpp recovery_clock_test.cpp)
 target_link_libraries(vermilion_recovery_adopt_tests PRIVATE
     GTest::gtest_main
-    vermilion_editor
+    vermilion_flow
     vermilion_core
-    vermilion_warnings
-    PkgConfig::GLIB2)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_recovery_adopt_tests)
 
 # A document whose file is gone keeps its recovery copy: short tests on a real main loop.
 add_executable(vermilion_recovery_deleted_tests recovery_controller_deleted_test.cpp)
 target_link_libraries(vermilion_recovery_deleted_tests PRIVATE
     GTest::gtest_main
-    vermilion_editor
+    vermilion_flow
     vermilion_core
-    vermilion_warnings
-    PkgConfig::GLIB2)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_recovery_deleted_tests)
 
 # The start-up question's file helpers (a file's time, a copy read on a worker thread), on a real
-# main loop. GTK4 is linked for the GIO headers and library only; no widget is created.
+# main loop.
 add_executable(vermilion_recovery_io_tests recovery_io_test.cpp)
 target_link_libraries(vermilion_recovery_io_tests PRIVATE
     GTest::gtest_main
-    vermilion_editor
+    vermilion_flow
     vermilion_core
-    vermilion_warnings
-    PkgConfig::GTK4)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_recovery_io_tests)
 
-# The start-up question's walk, with a fake window, the real store and a real main loop. GTK4 is
-# linked for the GIO headers (recovery_io.cpp) only; no widget is created.
+# The start-up question's walk, with a fake window, the real store and a real main loop.
 add_executable(vermilion_recovery_prompt_tests recovery_prompt_test.cpp
     recovery_prompt_ended_test.cpp)
 target_link_libraries(vermilion_recovery_prompt_tests PRIVATE
     GTest::gtest_main
-    vermilion_editor
+    vermilion_flow
     vermilion_core
-    vermilion_warnings
-    PkgConfig::GTK4)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_recovery_prompt_tests)
 
 # The search session on a real GtkTextBuffer with no window and no display (GTK is
@@ -117,31 +111,26 @@ gtest_discover_tests(vermilion_search_gave_up_tests)
 add_executable(vermilion_glib_timer_tests glib_timer_test.cpp)
 target_link_libraries(vermilion_glib_timer_tests PRIVATE
     GTest::gtest_main
-    vermilion_editor
+    vermilion_flow
     vermilion_core
-    vermilion_warnings
-    PkgConfig::GLIB2)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_glib_timer_tests)
 
-# inspect_file on a real GIO thread pool and main loop, no window and no display (GTK4 is linked
-# for the GIO headers only; no widget is created).
+# inspect_file on a real GIO thread pool and main loop, no window and no display.
 add_executable(vermilion_file_inspector_tests file_inspector_test.cpp)
 target_link_libraries(vermilion_file_inspector_tests PRIVATE
     GTest::gtest_main
-    vermilion_editor
+    vermilion_flow
     vermilion_core
-    vermilion_warnings
-    PkgConfig::GTK4)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_file_inspector_tests)
 
-# BackgroundScope, and a save, on a real GIO thread pool and main loop, no window and no display (GTK4 is
-# linked for the GIO headers only; no widget is created).
+# BackgroundScope, and a save, on a real GIO thread pool and main loop, no window and no display.
 add_executable(vermilion_background_task_tests background_task_test.cpp document_saver_test.cpp)
 target_link_libraries(vermilion_background_task_tests PRIVATE
     GTest::gtest_main
-    vermilion_editor
-    vermilion_warnings
-    PkgConfig::GTK4)
+    vermilion_flow
+    vermilion_warnings)
 target_include_directories(vermilion_background_task_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 gtest_discover_tests(vermilion_background_task_tests)
 
@@ -161,32 +150,28 @@ target_compile_definitions(vermilion_manual_library_tests PRIVATE
     VERMILION_MANUAL_DIR="${PROJECT_SOURCE_DIR}/docs/manual")
 gtest_discover_tests(vermilion_manual_library_tests)
 
-# FileWatcher on a real GIO file monitor and main loop, no window and no display (GTK4 is linked
-# for the GIO headers only; no widget is created). The timer is the real GlibTimer in most tests
+# FileWatcher on a real GIO file monitor and main loop, no window and no display. The timer is the real GlibTimer in most tests
 # and a recording fake in two.
 add_executable(vermilion_file_watcher_tests file_watcher_test.cpp)
 target_link_libraries(vermilion_file_watcher_tests PRIVATE
     GTest::gtest_main
-    vermilion_editor
+    vermilion_flow
     vermilion_core
     vermilion_gtkx
-    vermilion_warnings
-    PkgConfig::GTK4)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_file_watcher_tests)
 
 # ExternalChangeController on real files, a real GIO thread pool and file monitor and a real main
-# loop, with a recording fake host: no window and no display (GTK4 is linked for the GIO headers
-# only; no widget is created).
+# loop, with a recording fake host: no window and no display.
 add_executable(vermilion_external_change_controller_tests external_change_controller_test.cpp
     external_change_look_test.cpp
     external_change_reload_test.cpp external_change_large_test.cpp)
 target_link_libraries(vermilion_external_change_controller_tests PRIVATE
     GTest::gtest_main
-    vermilion_editor
+    vermilion_flow
     vermilion_core
     vermilion_gtkx
-    vermilion_warnings
-    PkgConfig::GTK4)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_external_change_controller_tests)
 
 # The change banner on a real display (the tests skip without one): its label and buttons in
@@ -453,24 +438,21 @@ target_link_libraries(vermilion_recent_forget_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_recent_forget_tests)
 
-# FileProbe on a real GIO thread pool and main loop, no window and no display (GTK4 is linked for
-# the GIO headers only; no widget is created).
+# FileProbe on a real GIO thread pool and main loop, no window and no display.
 add_executable(vermilion_file_probe_tests file_probe_test.cpp)
 target_link_libraries(vermilion_file_probe_tests PRIVATE
     GTest::gtest_main
-    vermilion_editor
-    vermilion_warnings
-    PkgConfig::GTK4)
+    vermilion_flow
+    vermilion_warnings)
 gtest_discover_tests(vermilion_file_probe_tests)
 
-# LookLimit on a real main loop, no window and no display (GTK4 is linked for the GLib headers
-# only; no widget is created).
-add_executable(vermilion_look_limit_tests look_limit_test.cpp)
+# LookLimit, and the looks at a launch's arguments on worker threads, on a real main loop; no window
+# and no display.
+add_executable(vermilion_look_limit_tests look_limit_test.cpp argument_looks_test.cpp)
 target_link_libraries(vermilion_look_limit_tests PRIVATE
     GTest::gtest_main
-    vermilion_editor
-    vermilion_warnings
-    PkgConfig::GTK4)
+    vermilion_flow
+    vermilion_warnings)
 gtest_discover_tests(vermilion_look_limit_tests)
 
 # Typewriter mode on a text view of its own (the tests skip without a display).
@@ -793,16 +775,16 @@ target_link_libraries(vermilion_diff_folds_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_diff_folds_tests)
 
-# The looks at a launch's arguments on worker threads (no display needed).
-add_executable(vermilion_argument_looks_tests argument_looks_test.cpp ask_missing_test.cpp)
-target_link_libraries(vermilion_argument_looks_tests PRIVATE
+# The questions about files that do not exist, asked by the command itself (no display needed).
+add_executable(vermilion_ask_missing_tests ask_missing_test.cpp)
+target_link_libraries(vermilion_ask_missing_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
     vermilion_core
     vermilion_warnings
     PkgConfig::GTK4
     util)
-gtest_discover_tests(vermilion_argument_looks_tests)
+gtest_discover_tests(vermilion_ask_missing_tests)
 
 # The passage of a text that Compare with Clipboard keeps (no display needed).
 add_executable(vermilion_text_passage_tests text_passage_test.cpp)

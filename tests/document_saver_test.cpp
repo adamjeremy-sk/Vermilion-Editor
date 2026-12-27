@@ -12,12 +12,12 @@
 #include <utility>
 
 #include "core/save_watch.h"
+#include "flow/document_saver.h"
 #include "open_test_dir.h"
-#include "ui/document_saver.h"
 
 namespace {
 
-using vermilion::ui::DocumentSaver;
+using vermilion::DocumentSaver;
 
 class DocumentSaverTest : public open_test::OpenTestDir {};
 

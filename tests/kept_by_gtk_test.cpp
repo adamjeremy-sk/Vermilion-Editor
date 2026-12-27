@@ -10,9 +10,9 @@
 
 #include <string>
 
+#include "gtkx/object_ptr.h"
 #include "ui/diff_text_view.h"
 #include "ui/editor_text_view.h"
-#include "ui/gtkx/object_ptr.h"
 
 namespace {
 

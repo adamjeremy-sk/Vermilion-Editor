@@ -9,9 +9,9 @@
 
 #include <string>
 
+#include "gtkx/object_ptr.h"
 #include "marked_text.h"
 #include "ui/editor_scheme.h"
-#include "ui/gtkx/object_ptr.h"
 #include "ui/languages.h"
 #include "ui/text_colours.h"
 

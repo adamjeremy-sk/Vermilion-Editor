@@ -16,7 +16,7 @@
 #include "core/highlight_text.h"
 #include "core/language_list.h"
 #include "core/style_scheme.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 
 namespace vermilion::ui {
 

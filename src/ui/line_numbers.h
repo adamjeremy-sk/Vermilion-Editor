@@ -14,7 +14,7 @@
 #include <utility>
 
 #include "core/style_scheme.h"
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 #include "ui/text_gutter.h"
 
 namespace vermilion::ui {

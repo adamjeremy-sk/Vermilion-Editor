@@ -16,10 +16,10 @@
 #include <vector>
 
 #include "diff_pixels.h"
+#include "gtkx/string.h"
 #include "spell_test_enchant.h"
 #include "test_environment.h"
 #include "ui/editor_text_view.h"
-#include "ui/gtkx/string.h"
 #include "ui/languages.h"
 #include "ui/spell_adapter.h"
 #include "ui/spell_checker.h"

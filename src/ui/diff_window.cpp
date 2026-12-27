@@ -12,7 +12,7 @@
 
 #include "core/translate.h"
 #include "core/window_size.h"
-#include "ui/glib_timer.h"
+#include "flow/glib_timer.h"
 #include "ui/start_size.h"
 #include "ui/window_title.h"
 

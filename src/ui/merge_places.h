@@ -14,7 +14,7 @@
 
 #include "core/diff_engine.h"
 #include "core/text_merge.h"
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 
 namespace vermilion::ui {
 

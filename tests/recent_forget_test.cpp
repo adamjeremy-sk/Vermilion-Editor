@@ -21,8 +21,8 @@
 #include "core/encrypted_place.h"
 #include "core/open_arguments.h"
 #include "core/text_scan.h"
+#include "gtkx/string.h"
 #include "ui/file_opener.h"
-#include "ui/gtkx/string.h"
 #include "ui/recent_forget.h"
 
 namespace {

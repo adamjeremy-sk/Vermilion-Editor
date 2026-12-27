@@ -10,10 +10,11 @@ These rules bind every change to Vermilion Editor, whoever writes it, and the ma
 
 ## Errors and memory
 - Project code throws no C++ exceptions, since one that escapes through a GTK callback is undefined behaviour, so a function that can fail returns `std::optional` or a result type, with `GError` at the GTK boundary.
-- Resources are owned through RAII, which means that raw `new`, `delete` and `g_free` calls appear only inside the small helper layer in `src/ui/gtkx/`.
+- Resources are owned through RAII, which means that raw `new`, `delete` and `g_free` calls appear only inside the small helper layer in `src/gtkx/`.
 
 ## Layers
 - `src/core` never includes GTK, Gdk or Pango headers, which keeps its logic testable without a display, although GLib and GIO are allowed there.
+- What happens at an open, a save, a close, a reload and after a crash, and which question comes next, lives in `src/flow`, which includes no GTK header either and asks its questions through interfaces that `src/ui` fills in; `LayerCheck.Repo` fails when a layer includes one above it.
 - The interface lives in `src/ui`, the program's `main()` lives in `src/apps/vermilion/` beside its desktop entry and install rules, and a window only assembles its parts.
 - What a program built on the editor does differently is stated by that program (`src/core/editor_program.h`), and the editor never asks which one it runs in and names one only in the messages that refuse a file inside its encrypted project.
 

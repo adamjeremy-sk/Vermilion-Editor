@@ -21,7 +21,7 @@
 #include "core/diff_job.h"
 #include "core/recovery_file.h"
 #include "core/recovery_store.h"
-#include "ui/recovery_prompt.h"
+#include "flow/recovery_prompt.h"
 
 namespace {
 
@@ -29,8 +29,8 @@ namespace fs = std::filesystem;
 using vermilion::DiffRequest;
 using vermilion::DocumentId;
 using vermilion::RecoveryHeader;
+using vermilion::RecoveryPrompt;
 using vermilion::RecoveryStore;
-using vermilion::ui::RecoveryPrompt;
 using Strings = std::vector<std::string>;
 
 const std::string kA = "aaaaaaaa-0000-4000-8000-000000000001";

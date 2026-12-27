@@ -14,7 +14,7 @@
 #include <optional>
 #include <string>
 
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 #include "ui/manual_library.h"
 
 namespace vermilion::ui {

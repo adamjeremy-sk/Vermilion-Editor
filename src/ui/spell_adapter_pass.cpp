@@ -11,7 +11,7 @@
 #include <ctime>
 #include <utility>
 
-#include "ui/gtkx/string.h"
+#include "gtkx/string.h"
 #include "ui/spell_regions.h"
 #include "ui/text_colours.h"
 

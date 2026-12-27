@@ -8,7 +8,7 @@
 #include <cstddef>
 
 #include "core/search_replacement.h"
-#include "ui/gtkx/string.h"
+#include "gtkx/string.h"
 #include "ui/hidden_text.h"
 #include "ui/kept_by_gtk.h"
 #include "ui/search_marks.h"

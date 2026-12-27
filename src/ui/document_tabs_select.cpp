@@ -7,8 +7,8 @@
 
 #include <algorithm>
 
+#include "gtkx/soon.h"
 #include "ui/document_tabs_page.h"
-#include "ui/gtkx/soon.h"
 #include "ui/kept_by_gtk.h"
 
 namespace vermilion::ui {

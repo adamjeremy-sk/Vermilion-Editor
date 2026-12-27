@@ -1496,6 +1496,62 @@ msgstr "La ligne {line} contient le caractère « {character} », qui n’existe
 msgid "The text cannot be written as {encoding}. The file was not changed."
 msgstr "Le texte ne peut pas être écrit en {encoding}. Le fichier n’a pas été modifié."
 
+#: src/flow/external_change_merge.cpp
+msgid "The file is over 10 MB now."
+msgstr "Le fichier dépasse maintenant 10 Mo."
+
+#: src/flow/external_change_merge.cpp
+msgid "The file cannot be read."
+msgstr "Le fichier ne peut pas être lu."
+
+#: src/flow/external_change_merge.cpp
+msgid "The file is being written. Try again in a moment."
+msgstr "Le fichier est en cours d’écriture. Réessayez dans un moment."
+
+#: src/flow/external_change_merge.cpp
+msgid "The document was saved or loaded meanwhile."
+msgstr "Le document a été enregistré ou chargé entre-temps."
+
+#: src/flow/external_change_merge.cpp
+msgid "Try again in a moment."
+msgstr "Réessayez dans un moment."
+
+#: src/flow/external_change_merge.cpp
+#, python-brace-format
+msgid "The file's encoding changed to {encoding}."
+msgstr "Le codage du fichier est devenu {encoding}."
+
+#: src/flow/external_change_merge.cpp
+msgid "The text was changed meanwhile. Try again."
+msgstr "Le texte a été modifié entre-temps. Réessayez."
+
+#: src/flow/recovery_controller.cpp
+msgid "Too large for recovery copies"
+msgstr "Trop volumineux pour les copies de récupération"
+
+#: src/flow/recovery_controller.cpp
+msgid "Could not write a recovery copy."
+msgstr "Impossible d’écrire une copie de récupération."
+
+#: src/flow/recovery_controller.cpp
+msgid "Recovery copies are working again."
+msgstr "Les copies de récupération fonctionnent de nouveau."
+
+#: src/flow/recovery_prompt.cpp
+msgid "Delete"
+msgstr "Supprimer"
+
+#: src/flow/recovery_prompt.cpp src/ui/check_question.cpp
+#: src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
+#: src/ui/save_controller_undecided.cpp
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/flow/recovery_prompt.cpp
+msgid "That recovery copy is gone: another window has recovered or deleted it."
+msgstr "Cette copie de récupération n’est plus là : une autre fenêtre l’a récupérée ou supprimée."
+
 #: src/ui/ask_missing.cpp src/ui/print_job.cpp
 msgid "unknown error"
 msgstr "erreur inconnue"
@@ -1504,13 +1560,6 @@ msgstr "erreur inconnue"
 #, python-brace-format
 msgid "{program} cannot open a window: no display answers."
 msgstr "{program} ne peut pas ouvrir de fenêtre : aucun affichage ne répond."
-
-#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
-#: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-#: src/ui/save_controller_undecided.cpp
-msgid "Cancel"
-msgstr "Annuler"
 
 #: src/ui/diff_launcher.h
 msgid "Comparing..."
@@ -1642,35 +1691,6 @@ msgstr "Impossible de rouvrir « {title} »"
 #, python-brace-format
 msgid "Could not write to standard output: {reason}"
 msgstr "Impossible d’écrire sur la sortie standard : {reason}"
-
-#: src/ui/external_change_merge.cpp
-msgid "The file is over 10 MB now."
-msgstr "Le fichier dépasse maintenant 10 Mo."
-
-#: src/ui/external_change_merge.cpp
-msgid "The file cannot be read."
-msgstr "Le fichier ne peut pas être lu."
-
-#: src/ui/external_change_merge.cpp
-msgid "The file is being written. Try again in a moment."
-msgstr "Le fichier est en cours d’écriture. Réessayez dans un moment."
-
-#: src/ui/external_change_merge.cpp
-msgid "The document was saved or loaded meanwhile."
-msgstr "Le document a été enregistré ou chargé entre-temps."
-
-#: src/ui/external_change_merge.cpp
-msgid "Try again in a moment."
-msgstr "Réessayez dans un moment."
-
-#: src/ui/external_change_merge.cpp
-#, python-brace-format
-msgid "The file's encoding changed to {encoding}."
-msgstr "Le codage du fichier est devenu {encoding}."
-
-#: src/ui/external_change_merge.cpp
-msgid "The text was changed meanwhile. Try again."
-msgstr "Le texte a été modifié entre-temps. Réessayez."
 
 #: src/ui/file_drop.cpp
 #, python-brace-format
@@ -2005,26 +2025,6 @@ msgstr "Fermer l’aperçu (Échap)"
 #: src/ui/recent_menu.h
 msgid "No recent files"
 msgstr "Aucun fichier récent"
-
-#: src/ui/recovery_controller.cpp
-msgid "Too large for recovery copies"
-msgstr "Trop volumineux pour les copies de récupération"
-
-#: src/ui/recovery_controller.cpp
-msgid "Could not write a recovery copy."
-msgstr "Impossible d’écrire une copie de récupération."
-
-#: src/ui/recovery_controller.cpp
-msgid "Recovery copies are working again."
-msgstr "Les copies de récupération fonctionnent de nouveau."
-
-#: src/ui/recovery_prompt.cpp
-msgid "Delete"
-msgstr "Supprimer"
-
-#: src/ui/recovery_prompt.cpp
-msgid "That recovery copy is gone: another window has recovered or deleted it."
-msgstr "Cette copie de récupération n’est plus là : une autre fenêtre l’a récupérée ou supprimée."
 
 #: src/ui/replace_window.cpp
 msgid "Re_place with:"

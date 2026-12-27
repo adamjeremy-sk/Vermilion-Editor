@@ -1,0 +1,14 @@
+# What happens at an open, a save, a close, a reload and after a crash, and which question comes
+# next. It draws nothing and knows no toolkit: it is built without GTK's headers, asks through
+# interfaces that src/ui fills in, and tools/check_layers.sh sees that it stays so.
+add_library(vermilion_flow STATIC external_change_controller.cpp external_change_look.cpp
+    external_change_reload.cpp external_change_merge.cpp recovery_clock.cpp recovery_controller.cpp
+    recovery_encrypted.cpp recovery_io.cpp recovery_prompt.cpp argument_looks.cpp background_task.cpp
+    document_saver.cpp file_inspector.cpp file_probe.cpp file_watcher.cpp glib_timer.cpp
+    look_limit.cpp)
+target_include_directories(vermilion_flow PUBLIC ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(vermilion_flow
+    PUBLIC PkgConfig::GIO2
+           vermilion_core
+           vermilion_gtkx
+    PRIVATE vermilion_warnings vermilion_noexc)

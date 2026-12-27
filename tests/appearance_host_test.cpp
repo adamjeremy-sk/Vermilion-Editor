@@ -19,10 +19,10 @@
 #include "core/document_list.h"
 #include "core/editor_look.h"
 #include "core/editor_settings.h"
+#include "flow/debounce_timer.h"
 #include "test_resource.h"
 #include "ui/appearance_controller.h"
 #include "ui/appearance_host.h"
-#include "ui/debounce_timer.h"
 #include "ui/document_tabs.h"
 #include "ui/editor_page.h"
 #include "ui/font_style.h"
@@ -33,12 +33,12 @@ namespace {
 
 namespace fs = std::filesystem;
 using vermilion::ColourMode;
+using vermilion::DebounceTimer;
 using vermilion::DocumentList;
 using vermilion::EditorLook;
 using vermilion::EditorSettings;
 using vermilion::ui::AppearanceController;
 using vermilion::ui::AppearanceHost;
-using vermilion::ui::DebounceTimer;
 using vermilion::ui::DocumentTabs;
 using vermilion::ui::FontStyle;
 using vermilion::ui::Style;
@@ -100,7 +100,7 @@ protected:
             [](vermilion::DocumentId) {},
             [](const std::string&) {},
             [](const std::string&, const std::string&) {},
-            [](vermilion::DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+            [](vermilion::DocumentId, vermilion::DocumentSaver::Outcome, const std::string&) {},
             [](vermilion::DocumentId) {},
             [](vermilion::DocumentId) {}};
     }

@@ -19,11 +19,11 @@
 #include "core/open_queue.h"
 #include "core/settings_keys.h"
 #include "core/text_scan.h"
-#include "ui/background_task.h"
-#include "ui/file_probe.h"
-#include "ui/glib_timer.h"
-#include "ui/gtkx/async_guard.h"
-#include "ui/gtkx/object_ptr.h"
+#include "flow/background_task.h"
+#include "flow/file_probe.h"
+#include "flow/glib_timer.h"
+#include "gtkx/async_guard.h"
+#include "gtkx/object_ptr.h"
 
 namespace vermilion::ui {
 

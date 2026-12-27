@@ -8,10 +8,10 @@
 #include <cstdio>
 #include <utility>
 
+#include "gtkx/string.h"
 #include "ui/bracket_match.h"
 #include "ui/code_edit.h"
 #include "ui/code_view.h"
-#include "ui/gtkx/string.h"
 #include "ui/view_rows.h"
 #include "ui/word_moves.h"
 

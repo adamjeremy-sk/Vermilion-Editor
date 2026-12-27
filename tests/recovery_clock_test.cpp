@@ -5,11 +5,11 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 
-#include "ui/recovery_clock.h"
+#include "flow/recovery_clock.h"
 
 namespace {
 
-using vermilion::ui::RecoveryClock;
+using vermilion::RecoveryClock;
 
 // What a timer did with its data.
 struct Seen {

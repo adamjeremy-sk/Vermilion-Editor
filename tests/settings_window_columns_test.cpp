@@ -12,7 +12,7 @@
 #include <vector>
 
 #include "core/editor_settings.h"
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 #include "ui/settings_page.h"
 #include "ui/settings_page_layout.h"
 #include "ui/settings_window.h"

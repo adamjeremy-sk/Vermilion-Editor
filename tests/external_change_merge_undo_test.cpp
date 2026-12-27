@@ -291,7 +291,7 @@ TEST_F(MergeTest, AnUndoAfterASaveUnderAnotherNameAsksNothing) {
     gtk_text_buffer_undo(buffer());
     page()->save(other, list_.find(id_)->format, false);
     ASSERT_TRUE(pump_until([this] { return !page()->busy(); }));
-    EXPECT_EQ(outcomes_.back(), vermilion::ui::DocumentSaver::Outcome::Saved);
+    EXPECT_EQ(outcomes_.back(), vermilion::DocumentSaver::Outcome::Saved);
     EXPECT_EQ(read_file(other), "1\nmine\n3\n4\n5\n6\n7\n8\n9\n");
     EXPECT_EQ(read_file(path_), disk);
 }
@@ -347,7 +347,7 @@ TEST_F(MergeTest, AnUndoDuringASaveThatFailsIsNotForgotten) {
     ASSERT_TRUE(page()->saving());
     gtk_text_buffer_undo(buffer());
     ASSERT_TRUE(pump_until([this] { return !page()->busy() && !outcomes_.empty(); }));
-    EXPECT_EQ(outcomes_.back(), vermilion::ui::DocumentSaver::Outcome::Failed);
+    EXPECT_EQ(outcomes_.back(), vermilion::DocumentSaver::Outcome::Failed);
     spin(100);
     list_.set_format(id_, good, false);
     saves_->save(id_);

@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 
 namespace vermilion::ui {
 

@@ -75,7 +75,7 @@ protected:
             [] {},       [](int) {},
             [](bool) {}, [] {},
             [](int) {},  [](vermilion::ui::DocumentLoader::Outcome) {},
-            [] {},       [](vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+            [] {},       [](vermilion::DocumentSaver::Outcome, const std::string&) {},
             [] {}};
     }
 
@@ -85,7 +85,7 @@ protected:
             [](vermilion::DocumentId) {},
             [](const std::string&) {},
             [](const std::string&, const std::string&) {},
-            [](vermilion::DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+            [](vermilion::DocumentId, vermilion::DocumentSaver::Outcome, const std::string&) {},
             [](vermilion::DocumentId) {},
             [](vermilion::DocumentId) {}};
     }

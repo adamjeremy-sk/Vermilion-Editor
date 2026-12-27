@@ -1527,6 +1527,62 @@ msgstr "В строке {line} есть символ «{character}», котор
 msgid "The text cannot be written as {encoding}. The file was not changed."
 msgstr "Текст нельзя записать в {encoding}. Файл не изменён."
 
+#: src/flow/external_change_merge.cpp
+msgid "The file is over 10 MB now."
+msgstr "Файл теперь больше 10 МБ."
+
+#: src/flow/external_change_merge.cpp
+msgid "The file cannot be read."
+msgstr "Файл не читается."
+
+#: src/flow/external_change_merge.cpp
+msgid "The file is being written. Try again in a moment."
+msgstr "В файл сейчас идёт запись. Попробуйте чуть позже."
+
+#: src/flow/external_change_merge.cpp
+msgid "The document was saved or loaded meanwhile."
+msgstr "Тем временем документ был сохранён или загружен."
+
+#: src/flow/external_change_merge.cpp
+msgid "Try again in a moment."
+msgstr "Попробуйте чуть позже."
+
+#: src/flow/external_change_merge.cpp
+#, python-brace-format
+msgid "The file's encoding changed to {encoding}."
+msgstr "Кодировка файла изменилась на {encoding}."
+
+#: src/flow/external_change_merge.cpp
+msgid "The text was changed meanwhile. Try again."
+msgstr "Тем временем текст изменился. Попробуйте ещё раз."
+
+#: src/flow/recovery_controller.cpp
+msgid "Too large for recovery copies"
+msgstr "Слишком большой для копий восстановления"
+
+#: src/flow/recovery_controller.cpp
+msgid "Could not write a recovery copy."
+msgstr "Не удалось записать копию для восстановления."
+
+#: src/flow/recovery_controller.cpp
+msgid "Recovery copies are working again."
+msgstr "Копии для восстановления снова работают."
+
+#: src/flow/recovery_prompt.cpp
+msgid "Delete"
+msgstr "Удалить"
+
+#: src/flow/recovery_prompt.cpp src/ui/check_question.cpp
+#: src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
+#: src/ui/save_controller_undecided.cpp
+msgid "Cancel"
+msgstr "Отмена"
+
+#: src/flow/recovery_prompt.cpp
+msgid "That recovery copy is gone: another window has recovered or deleted it."
+msgstr "Этой копии для восстановления больше нет: её восстановило или удалило другое окно."
+
 #: src/ui/ask_missing.cpp src/ui/print_job.cpp
 msgid "unknown error"
 msgstr "неизвестная ошибка"
@@ -1535,13 +1591,6 @@ msgstr "неизвестная ошибка"
 #, python-brace-format
 msgid "{program} cannot open a window: no display answers."
 msgstr "{program} не может открыть окно: ни один дисплей не отвечает."
-
-#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
-#: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-#: src/ui/save_controller_undecided.cpp
-msgid "Cancel"
-msgstr "Отмена"
 
 #: src/ui/diff_launcher.h
 msgid "Comparing..."
@@ -1673,35 +1722,6 @@ msgstr "Не удалось заново открыть «{title}»"
 #, python-brace-format
 msgid "Could not write to standard output: {reason}"
 msgstr "Не удалось записать в стандартный вывод: {reason}"
-
-#: src/ui/external_change_merge.cpp
-msgid "The file is over 10 MB now."
-msgstr "Файл теперь больше 10 МБ."
-
-#: src/ui/external_change_merge.cpp
-msgid "The file cannot be read."
-msgstr "Файл не читается."
-
-#: src/ui/external_change_merge.cpp
-msgid "The file is being written. Try again in a moment."
-msgstr "В файл сейчас идёт запись. Попробуйте чуть позже."
-
-#: src/ui/external_change_merge.cpp
-msgid "The document was saved or loaded meanwhile."
-msgstr "Тем временем документ был сохранён или загружен."
-
-#: src/ui/external_change_merge.cpp
-msgid "Try again in a moment."
-msgstr "Попробуйте чуть позже."
-
-#: src/ui/external_change_merge.cpp
-#, python-brace-format
-msgid "The file's encoding changed to {encoding}."
-msgstr "Кодировка файла изменилась на {encoding}."
-
-#: src/ui/external_change_merge.cpp
-msgid "The text was changed meanwhile. Try again."
-msgstr "Тем временем текст изменился. Попробуйте ещё раз."
 
 #: src/ui/file_drop.cpp
 #, python-brace-format
@@ -2039,26 +2059,6 @@ msgstr "Закрыть просмотр (Esc)"
 #: src/ui/recent_menu.h
 msgid "No recent files"
 msgstr "Нет недавних файлов"
-
-#: src/ui/recovery_controller.cpp
-msgid "Too large for recovery copies"
-msgstr "Слишком большой для копий восстановления"
-
-#: src/ui/recovery_controller.cpp
-msgid "Could not write a recovery copy."
-msgstr "Не удалось записать копию для восстановления."
-
-#: src/ui/recovery_controller.cpp
-msgid "Recovery copies are working again."
-msgstr "Копии для восстановления снова работают."
-
-#: src/ui/recovery_prompt.cpp
-msgid "Delete"
-msgstr "Удалить"
-
-#: src/ui/recovery_prompt.cpp
-msgid "That recovery copy is gone: another window has recovered or deleted it."
-msgstr "Этой копии для восстановления больше нет: её восстановило или удалило другое окно."
 
 #: src/ui/replace_window.cpp
 msgid "Re_place with:"

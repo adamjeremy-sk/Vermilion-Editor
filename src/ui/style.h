@@ -9,8 +9,8 @@
 #include <memory>
 
 #include "core/colour_mode.h"
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/signal.h"
 
 namespace vermilion::ui {
 

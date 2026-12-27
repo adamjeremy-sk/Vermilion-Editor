@@ -15,8 +15,8 @@
 
 namespace {
 
+using vermilion::DocumentSaver;
 using vermilion::ui::DocumentLoader;
-using vermilion::ui::DocumentSaver;
 using vermilion::ui::EditorPage;
 
 struct Told {

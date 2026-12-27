@@ -10,7 +10,7 @@
 #include "core/result.h"
 #include "core/settings_keys.h"
 #include "core/translate.h"
-#include "ui/banner_offer.h"
+#include "flow/banner_offer.h"
 #include "ui/check_question.h"
 #include "ui/close_dialog.h"
 

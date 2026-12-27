@@ -20,16 +20,16 @@
 #include "core/encrypted_place.h"
 #include "core/recovery_file.h"
 #include "core/recovery_store.h"
-#include "ui/recovery_io.h"
-#include "ui/recovery_prompt.h"
+#include "flow/recovery_io.h"
+#include "flow/recovery_prompt.h"
 
 namespace {
 
 namespace fs = std::filesystem;
 using vermilion::DocumentId;
 using vermilion::RecoveryHeader;
+using vermilion::RecoveryPrompt;
 using vermilion::RecoveryStore;
-using vermilion::ui::RecoveryPrompt;
 using Strings = std::vector<std::string>;
 
 const std::string kA = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -81,7 +81,7 @@ protected:
         ASSERT_TRUE(store.write(id, header, text).is_ok());
     }
 
-    void start(const vermilion::ui::PlaceLook& look = vermilion::ui::place_of_file) {
+    void start(const vermilion::PlaceLook& look = vermilion::place_of_file) {
         prompt = std::make_unique<RecoveryPrompt>(store, host());
         prompt->set_place_look(look);
         prompt->start();

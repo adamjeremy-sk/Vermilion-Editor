@@ -7,7 +7,7 @@
 #include <string>
 
 #include "core/spell_word_list.h"
-#include "ui/gtkx/string.h"
+#include "gtkx/string.h"
 
 namespace vermilion::ui {
 

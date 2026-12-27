@@ -7,9 +7,9 @@
 #include <algorithm>
 #include <utility>
 
+#include "flow/glib_timer.h"
+#include "gtkx/string.h"
 #include "ui/code_view.h"
-#include "ui/glib_timer.h"
-#include "ui/gtkx/string.h"
 #include "ui/word_list.h"
 
 namespace vermilion::ui {

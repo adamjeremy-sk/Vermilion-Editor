@@ -11,7 +11,7 @@
 #include <string>
 #include <unordered_map>
 
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 
 namespace vermilion::ui {
 

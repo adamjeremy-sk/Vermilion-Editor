@@ -13,7 +13,7 @@
 #include "core/languages.h"
 #include "core/settings_keys.h"
 #include "core/translate.h"
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 #include "ui/reader_name.h"
 #include "ui/settings_page_layout.h"
 

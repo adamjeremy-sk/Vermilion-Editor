@@ -9,9 +9,9 @@
 #include <array>
 #include <functional>
 
+#include "gtkx/signal.h"
 #include "ui/diff_find.h"
 #include "ui/diff_view.h"
-#include "ui/gtkx/signal.h"
 
 namespace vermilion::ui {
 

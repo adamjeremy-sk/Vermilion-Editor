@@ -12,8 +12,8 @@
 
 #include "core/text_words.h"
 #include "core/translate.h"
-#include "ui/glib_timer.h"
-#include "ui/gtkx/object_ptr.h"
+#include "flow/glib_timer.h"
+#include "gtkx/object_ptr.h"
 
 namespace vermilion::ui {
 

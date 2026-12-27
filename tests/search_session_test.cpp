@@ -9,7 +9,7 @@
 #include <string>
 
 #include "core/search_options.h"
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 #include "ui/search_session.h"
 
 namespace {

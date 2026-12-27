@@ -27,8 +27,8 @@
 #include "core/file_hash.h"
 #include "core/open_messages.h"
 #include "core/text_format.h"
-#include "ui/external_change_controller.h"
-#include "ui/glib_timer.h"
+#include "flow/external_change_controller.h"
+#include "flow/glib_timer.h"
 
 namespace {
 
@@ -37,14 +37,14 @@ namespace fs = std::filesystem;
 using vermilion::Baseline;
 using vermilion::DocumentId;
 using vermilion::DocumentList;
+using vermilion::ExternalChangeController;
+using vermilion::ExternalChangeHost;
 using vermilion::FileStamp;
+using vermilion::GlibTimer;
 using vermilion::OpenWarning;
 using vermilion::ReloadAsk;
 using vermilion::ScanResult;
 using vermilion::TextFormat;
-using vermilion::ui::ExternalChangeController;
-using vermilion::ui::ExternalChangeHost;
-using vermilion::ui::GlibTimer;
 
 bool pump_until(const std::function<bool()>& done) {
     gint64 end = g_get_monotonic_time() + 5 * G_USEC_PER_SEC;
@@ -149,7 +149,7 @@ public:
         return found->second;
     }
     void set_baseline(DocumentId, const FileStamp&) override { ++other_calls; }
-    void show_banner(DocumentId, vermilion::ui::BannerOffer) override { ++other_calls; }
+    void show_banner(DocumentId, vermilion::BannerOffer) override { ++other_calls; }
     void hide_banner(DocumentId) override {}
     bool reload(DocumentId id, const ScanResult& scan, const std::string& text) override {
         reloads.push_back({id, text, scan});

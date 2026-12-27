@@ -12,7 +12,7 @@
 
 #include "core/editor_settings.h"
 #include "core/translate.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 #include "ui/settings_page.h"
 
 namespace vermilion::ui {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // The looks at a launch's arguments, made one after the other, for the tests of what is done with
-// them (the program makes them on worker threads: ui/argument_looks.h).
+// them (the program makes them on worker threads: flow/argument_looks.h).
 
 #pragma once
 

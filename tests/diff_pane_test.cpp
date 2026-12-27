@@ -21,10 +21,10 @@
 #include "core/diff_rows.h"
 #include "diff_pane_harness.h"
 #include "diff_pixels.h"
+#include "gtkx/object_ptr.h"
 #include "ui/diff_colours.h"
 #include "ui/diff_text_view.h"
 #include "ui/font_css.h"
-#include "ui/gtkx/object_ptr.h"
 
 namespace {
 

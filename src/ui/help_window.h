@@ -13,7 +13,7 @@
 
 #include "core/page_history.h"
 #include "core/search_options.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 #include "ui/help_contents.h"
 #include "ui/help_page_view.h"
 #include "ui/help_search.h"

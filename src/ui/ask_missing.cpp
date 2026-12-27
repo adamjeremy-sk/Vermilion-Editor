@@ -25,10 +25,10 @@
 #include "core/shown_name.h"
 #include "core/terminal_text.h"
 #include "core/translate.h"
-#include "ui/argument_looks.h"
+#include "flow/argument_looks.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/string.h"
 #include "ui/command_line.h"
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
 

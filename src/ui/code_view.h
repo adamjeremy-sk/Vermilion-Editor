@@ -13,7 +13,7 @@
 #include <vector>
 
 #include "core/style_scheme.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 #include "ui/line_numbers.h"
 #include "ui/text_gutter.h"
 

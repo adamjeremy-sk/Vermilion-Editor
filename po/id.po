@@ -1465,6 +1465,62 @@ msgstr "Baris {line} berisi karakter “{character}”, yang tidak ada di {encod
 msgid "The text cannot be written as {encoding}. The file was not changed."
 msgstr "Teks tidak dapat ditulis sebagai {encoding}. Berkas tidak diubah."
 
+#: src/flow/external_change_merge.cpp
+msgid "The file is over 10 MB now."
+msgstr "Berkas sekarang lebih dari 10 MB."
+
+#: src/flow/external_change_merge.cpp
+msgid "The file cannot be read."
+msgstr "Berkas tidak dapat dibaca."
+
+#: src/flow/external_change_merge.cpp
+msgid "The file is being written. Try again in a moment."
+msgstr "Berkas sedang ditulis. Coba lagi sebentar lagi."
+
+#: src/flow/external_change_merge.cpp
+msgid "The document was saved or loaded meanwhile."
+msgstr "Dokumen disimpan atau dimuat sementara itu."
+
+#: src/flow/external_change_merge.cpp
+msgid "Try again in a moment."
+msgstr "Coba lagi sebentar lagi."
+
+#: src/flow/external_change_merge.cpp
+#, python-brace-format
+msgid "The file's encoding changed to {encoding}."
+msgstr "Enkode berkas berubah menjadi {encoding}."
+
+#: src/flow/external_change_merge.cpp
+msgid "The text was changed meanwhile. Try again."
+msgstr "Teks berubah sementara itu. Coba lagi."
+
+#: src/flow/recovery_controller.cpp
+msgid "Too large for recovery copies"
+msgstr "Terlalu besar untuk salinan pemulihan"
+
+#: src/flow/recovery_controller.cpp
+msgid "Could not write a recovery copy."
+msgstr "Tidak dapat menulis salinan pemulihan."
+
+#: src/flow/recovery_controller.cpp
+msgid "Recovery copies are working again."
+msgstr "Salinan pemulihan berfungsi lagi."
+
+#: src/flow/recovery_prompt.cpp
+msgid "Delete"
+msgstr "Hapus"
+
+#: src/flow/recovery_prompt.cpp src/ui/check_question.cpp
+#: src/ui/close_dialog.cpp src/ui/file_opener.cpp src/ui/format_commands.cpp
+#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
+#: src/ui/save_controller_undecided.cpp
+msgid "Cancel"
+msgstr "Batal"
+
+#: src/flow/recovery_prompt.cpp
+msgid "That recovery copy is gone: another window has recovered or deleted it."
+msgstr "Salinan pemulihan itu sudah tidak ada: jendela lain telah memulihkan atau menghapusnya."
+
 #: src/ui/ask_missing.cpp src/ui/print_job.cpp
 msgid "unknown error"
 msgstr "galat tidak dikenal"
@@ -1473,13 +1529,6 @@ msgstr "galat tidak dikenal"
 #, python-brace-format
 msgid "{program} cannot open a window: no display answers."
 msgstr "{program} tidak dapat membuka jendela: tidak ada tampilan yang menjawab."
-
-#: src/ui/check_question.cpp src/ui/close_dialog.cpp src/ui/file_opener.cpp
-#: src/ui/format_commands.cpp src/ui/recovery_prompt.cpp
-#: src/ui/save_controller.cpp src/ui/save_controller_quit.cpp
-#: src/ui/save_controller_undecided.cpp
-msgid "Cancel"
-msgstr "Batal"
 
 #: src/ui/diff_launcher.h
 msgid "Comparing..."
@@ -1611,35 +1660,6 @@ msgstr "Tidak dapat membuka lagi “{title}”"
 #, python-brace-format
 msgid "Could not write to standard output: {reason}"
 msgstr "Tidak dapat menulis ke keluaran standar: {reason}"
-
-#: src/ui/external_change_merge.cpp
-msgid "The file is over 10 MB now."
-msgstr "Berkas sekarang lebih dari 10 MB."
-
-#: src/ui/external_change_merge.cpp
-msgid "The file cannot be read."
-msgstr "Berkas tidak dapat dibaca."
-
-#: src/ui/external_change_merge.cpp
-msgid "The file is being written. Try again in a moment."
-msgstr "Berkas sedang ditulis. Coba lagi sebentar lagi."
-
-#: src/ui/external_change_merge.cpp
-msgid "The document was saved or loaded meanwhile."
-msgstr "Dokumen disimpan atau dimuat sementara itu."
-
-#: src/ui/external_change_merge.cpp
-msgid "Try again in a moment."
-msgstr "Coba lagi sebentar lagi."
-
-#: src/ui/external_change_merge.cpp
-#, python-brace-format
-msgid "The file's encoding changed to {encoding}."
-msgstr "Enkode berkas berubah menjadi {encoding}."
-
-#: src/ui/external_change_merge.cpp
-msgid "The text was changed meanwhile. Try again."
-msgstr "Teks berubah sementara itu. Coba lagi."
 
 #: src/ui/file_drop.cpp
 #, python-brace-format
@@ -1971,26 +1991,6 @@ msgstr "Tutup pratinjau (Esc)"
 #: src/ui/recent_menu.h
 msgid "No recent files"
 msgstr "Tidak ada berkas terbaru"
-
-#: src/ui/recovery_controller.cpp
-msgid "Too large for recovery copies"
-msgstr "Terlalu besar untuk salinan pemulihan"
-
-#: src/ui/recovery_controller.cpp
-msgid "Could not write a recovery copy."
-msgstr "Tidak dapat menulis salinan pemulihan."
-
-#: src/ui/recovery_controller.cpp
-msgid "Recovery copies are working again."
-msgstr "Salinan pemulihan berfungsi lagi."
-
-#: src/ui/recovery_prompt.cpp
-msgid "Delete"
-msgstr "Hapus"
-
-#: src/ui/recovery_prompt.cpp
-msgid "That recovery copy is gone: another window has recovered or deleted it."
-msgstr "Salinan pemulihan itu sudah tidak ada: jendela lain telah memulihkan atau menghapusnya."
 
 #: src/ui/replace_window.cpp
 msgid "Re_place with:"

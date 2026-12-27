@@ -15,7 +15,7 @@
 
 #include "core/translate.h"
 #include "core/zoom.h"
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 #include "ui/reader_name.h"
 
 namespace vermilion::ui {

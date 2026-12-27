@@ -12,9 +12,9 @@
 #include "core/open_arguments.h"
 #include "core/open_messages.h"
 #include "core/terminal_text.h"
-#include "ui/argument_looks.h"
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/string.h"
+#include "flow/argument_looks.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/string.h"
 
 namespace vermilion::ui {
 

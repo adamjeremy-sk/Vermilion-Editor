@@ -8,7 +8,7 @@
 
 #include <memory>
 
-#include "ui/gtkx/async_guard.h"
+#include "gtkx/async_guard.h"
 
 namespace {
 

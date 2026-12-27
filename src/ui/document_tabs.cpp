@@ -13,8 +13,8 @@
 #include "core/shown_name.h"
 #include "core/text_codec.h"
 #include "core/translate.h"
+#include "gtkx/string.h"
 #include "ui/document_tabs_page.h"
-#include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
 

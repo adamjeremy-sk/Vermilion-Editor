@@ -33,8 +33,8 @@ protected:
             parent_, *tabs_, *settings_,
             [this](const std::string& text) { messages_.push_back(text); },
             [this](DocumentId) { ++diffs_; }, [this](DocumentId id) { saves_->save(id); });
-        external_ = std::make_unique<vermilion::ui::ExternalChangeController>(
-            list_, *host_, std::make_unique<vermilion::ui::GlibTimer>());
+        external_ = std::make_unique<vermilion::ExternalChangeController>(
+            list_, *host_, std::make_unique<vermilion::GlibTimer>());
         gtk_text_buffer_set_text(buffer(), kBase, -1);
         keep_right();
         ASSERT_TRUE(save_and_wait());

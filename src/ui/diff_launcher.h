@@ -20,10 +20,10 @@
 #include "core/editor_look.h"
 #include "core/settings_keys.h"
 #include "core/translate.h"
-#include "ui/background_task.h"
+#include "flow/background_task.h"
+#include "flow/glib_timer.h"
+#include "gtkx/signal.h"
 #include "ui/diff_window.h"
-#include "ui/glib_timer.h"
-#include "ui/gtkx/signal.h"
 
 namespace vermilion::ui {
 

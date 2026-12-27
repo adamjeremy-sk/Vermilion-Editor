@@ -10,8 +10,8 @@
 #include <initializer_list>
 #include <string>
 
+#include "flow/banner_offer.h"
 #include "read_back_test_util.h"
-#include "ui/banner_offer.h"
 #include "ui/editor_page.h"
 
 using namespace read_back_test; // NOLINT: the names of the fixture
@@ -46,11 +46,11 @@ protected:
 
     ScanResult scan() {
         std::optional<ScanResult> found;
-        vermilion::ui::FileProbe reading(
+        vermilion::FileProbe reading(
             path_,
-            vermilion::ui::FileProbe::Callbacks{
+            vermilion::FileProbe::Callbacks{
                 [](int) {},
-                [&found](const vermilion::ui::FileProbe::Result& result) { found = result.scan; }});
+                [&found](const vermilion::FileProbe::Result& result) { found = result.scan; }});
         EXPECT_TRUE(pump_until([&found] { return found.has_value(); }));
         return *found;
     }
@@ -98,7 +98,7 @@ TEST_F(ReloadTest, AReloadUnderTheBarNeedsNoMemoryOfItsOwn) {
             "line " + std::to_string(i) + " of a log that another program writes, all day long\n";
     }
     open_bytes(lines);
-    vermilion::ui::BannerOffer offer;
+    vermilion::BannerOffer offer;
     offer.text = "The file changed on disk.";
     offer.primary = "Reload";
     tabs_->editor(id_)->show_banner(offer);

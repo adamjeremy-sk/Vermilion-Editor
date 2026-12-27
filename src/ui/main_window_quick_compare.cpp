@@ -15,10 +15,10 @@
 #include "core/diff_disk.h"
 #include "core/quick_compare.h"
 #include "core/translate.h"
+#include "gtkx/signal.h"
+#include "gtkx/string.h"
 #include "ui/compare_target.h"
 #include "ui/editor_page.h"
-#include "ui/gtkx/signal.h"
-#include "ui/gtkx/string.h"
 #include "ui/main_window.h"
 #include "ui/text_passage.h"
 

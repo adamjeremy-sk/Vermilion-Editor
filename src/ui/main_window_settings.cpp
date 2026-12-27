@@ -13,7 +13,7 @@
 #include "core/settings_io.h"
 #include "core/translate.h"
 #include "core/window_size.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 #include "ui/main_window.h"
 #include "ui/settings_page_appearance.h"
 #include "ui/settings_page_editor.h"

@@ -5,8 +5,8 @@
 
 #include <utility>
 
+#include "gtkx/string.h"
 #include "ui/editor_page.h"
-#include "ui/gtkx/string.h"
 
 namespace vermilion::ui {
 

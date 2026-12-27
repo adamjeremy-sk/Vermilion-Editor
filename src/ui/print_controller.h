@@ -10,8 +10,8 @@
 #include <memory>
 #include <string>
 
-#include "ui/glib_timer.h"
-#include "ui/gtkx/signal.h"
+#include "flow/glib_timer.h"
+#include "gtkx/signal.h"
 #include "ui/print_job.h"
 #include "ui/print_preview_window.h"
 #include "ui/print_setup.h"

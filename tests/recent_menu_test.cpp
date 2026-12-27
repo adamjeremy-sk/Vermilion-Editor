@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "core/recent_files.h"
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 #include "ui/recent_menu.h"
 
 namespace {

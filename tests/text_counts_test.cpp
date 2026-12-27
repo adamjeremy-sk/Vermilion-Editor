@@ -9,7 +9,7 @@
 #include <functional>
 #include <string>
 
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 #include "ui/text_counts.h"
 
 namespace {

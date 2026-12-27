@@ -13,18 +13,18 @@
 
 #include "core/search_messages.h"
 #include "core/search_options.h"
-#include "ui/debounce_timer.h"
-#include "ui/gtkx/object_ptr.h"
+#include "flow/debounce_timer.h"
+#include "gtkx/object_ptr.h"
 #include "ui/replace_controller.h"
 #include "ui/search_controller.h"
 #include "ui/search_session.h"
 
 namespace {
 
+using vermilion::DebounceTimer;
 using vermilion::search_gave_up_message;
 using vermilion::SearchOptions;
 using vermilion::gtkx::ObjectPtr;
-using vermilion::ui::DebounceTimer;
 using vermilion::ui::FindResult;
 using vermilion::ui::ReplaceAllResult;
 using vermilion::ui::ReplaceController;

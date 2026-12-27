@@ -12,7 +12,7 @@
 #include <utility>
 
 #include "core/language_folder.h"
-#include "ui/gtkx/string.h"
+#include "gtkx/string.h"
 #include "vermilion_colours.h"
 
 namespace vermilion::ui {

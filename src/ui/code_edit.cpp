@@ -6,7 +6,7 @@
 
 #include <string>
 
-#include "ui/gtkx/string.h"
+#include "gtkx/string.h"
 #include "ui/kept_by_gtk.h"
 
 namespace vermilion::ui {

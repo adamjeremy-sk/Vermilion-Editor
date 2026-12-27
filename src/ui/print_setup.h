@@ -10,7 +10,7 @@
 
 #include "core/print_options.h"
 #include "core/settings_file.h"
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 
 namespace vermilion::ui {
 

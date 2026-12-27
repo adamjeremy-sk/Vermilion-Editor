@@ -9,7 +9,7 @@
 #include "core/count_text.h"
 #include "core/shown_name.h"
 #include "core/translate.h"
-#include "ui/gtkx/object_ptr.h"
+#include "gtkx/object_ptr.h"
 #include "ui/menus.h"
 
 namespace vermilion::ui {

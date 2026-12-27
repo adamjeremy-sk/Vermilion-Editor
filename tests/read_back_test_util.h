@@ -31,12 +31,12 @@
 #include "core/saved_check.h"
 #include "core/settings_file.h"
 #include "core/text_scan.h"
+#include "flow/external_change_controller.h"
+#include "flow/file_probe.h"
+#include "flow/glib_timer.h"
 #include "test_environment.h"
 #include "test_resource.h"
 #include "ui/document_tabs.h"
-#include "ui/external_change_controller.h"
-#include "ui/file_probe.h"
-#include "ui/glib_timer.h"
 #include "ui/save_controller.h"
 #include "ui/tabs_external_host.h"
 
@@ -46,9 +46,9 @@ namespace fs = std::filesystem;
 using vermilion::BannerKind;
 using vermilion::DocumentId;
 using vermilion::DocumentList;
+using vermilion::DocumentSaver;
 using vermilion::FileLook;
 using vermilion::ScanResult;
-using vermilion::ui::DocumentSaver;
 using vermilion::ui::DocumentTabs;
 using vermilion::ui::SaveController;
 
@@ -213,11 +213,11 @@ protected:
 
     void open() {
         std::optional<ScanResult> found;
-        vermilion::ui::FileProbe reading(
+        vermilion::FileProbe reading(
             path_,
-            vermilion::ui::FileProbe::Callbacks{
+            vermilion::FileProbe::Callbacks{
                 [](int) {},
-                [&found](const vermilion::ui::FileProbe::Result& result) { found = result.scan; }});
+                [&found](const vermilion::FileProbe::Result& result) { found = result.scan; }});
         ASSERT_TRUE(pump_until([&found] { return found.has_value(); }));
         const std::optional<DocumentId> id = tabs_->add_file(path_, "a.txt", *found);
         ASSERT_TRUE(id.has_value());
@@ -289,8 +289,8 @@ protected:
         host_ = std::make_unique<vermilion::ui::TabsExternalHost>(
             parent_, *tabs_, *settings_, [](const std::string&) {}, [](DocumentId) {},
             [this](DocumentId id) { saves_->save(id); });
-        external_ = std::make_unique<vermilion::ui::ExternalChangeController>(
-            list_, *host_, std::make_unique<vermilion::ui::GlibTimer>());
+        external_ = std::make_unique<vermilion::ExternalChangeController>(
+            list_, *host_, std::make_unique<vermilion::GlibTimer>());
     }
 
     // Saves on a bad disk and waits for the bar.
@@ -327,7 +327,7 @@ protected:
     std::unique_ptr<SaveController> saves_; // after tabs_, which it uses
     std::unique_ptr<vermilion::SettingsFile> settings_;
     std::unique_ptr<vermilion::ui::TabsExternalHost> host_;
-    std::unique_ptr<vermilion::ui::ExternalChangeController> external_;
+    std::unique_ptr<vermilion::ExternalChangeController> external_;
     std::shared_ptr<std::atomic<bool>> go_ = std::make_shared<std::atomic<bool>>(false);
     std::vector<std::string> messages_;
     std::vector<std::string> errors_; // each: the message, a line end and the detail

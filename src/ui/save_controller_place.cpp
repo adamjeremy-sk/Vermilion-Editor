@@ -11,7 +11,7 @@
 #include "core/encrypted_messages.h"
 #include "core/save_messages.h"
 #include "core/shown_name.h"
-#include "ui/gtkx/string.h"
+#include "gtkx/string.h"
 #include "ui/recent_forget.h"
 #include "ui/save_controller.h"
 

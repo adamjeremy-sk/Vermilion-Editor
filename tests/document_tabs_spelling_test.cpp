@@ -63,7 +63,7 @@ protected:
             list_, DocumentTabs::Callbacks{
                        [] {}, [](DocumentId) {}, [](const std::string&) {},
                        [](const std::string&, const std::string&) {},
-                       [](DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+                       [](DocumentId, vermilion::DocumentSaver::Outcome, const std::string&) {},
                        [](DocumentId) {}, [](DocumentId) {}});
         window_ = gtk_window_new();
         gtk_window_set_child(GTK_WINDOW(window_), tabs_->widget());

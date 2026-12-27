@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "ui/gtkx/string.h"
+#include "gtkx/string.h"
 #include "ui/text_colours.h"
 
 namespace vermilion::ui {

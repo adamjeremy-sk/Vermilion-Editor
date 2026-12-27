@@ -10,8 +10,8 @@
 #include <memory>
 #include <string>
 
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/signal.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/signal.h"
 
 using vermilion::gtkx::connect;
 using vermilion::gtkx::ObjectPtr;

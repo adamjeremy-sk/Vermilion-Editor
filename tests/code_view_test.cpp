@@ -14,10 +14,10 @@
 #include <utility>
 #include <vector>
 
+#include "gtkx/object_ptr.h"
+#include "gtkx/signal.h"
 #include "marked_text.h"
 #include "ui/editor_scheme.h"
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/signal.h"
 #include "ui/kept_by_gtk.h"
 #include "ui/languages.h"
 #include "ui/text_colours.h"

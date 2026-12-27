@@ -3,7 +3,7 @@
 // Tests of the looks at a launch's arguments: every answer in its place, one share that is silent,
 // and many names at once (LB-31). No display is needed.
 
-#include "ui/argument_looks.h"
+#include "flow/argument_looks.h"
 
 #include <glib.h>
 #include <gtest/gtest.h>
@@ -22,9 +22,9 @@
 namespace {
 
 using vermilion::ArgumentFile;
+using vermilion::ArgumentLooks;
 using vermilion::PathKind;
 using vermilion::PathLook;
-using vermilion::ui::ArgumentLooks;
 using Strings = std::vector<std::string>;
 
 // Runs the main loop until `done` is true, for at most ten seconds.

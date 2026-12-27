@@ -23,9 +23,9 @@
 #include "core/save_messages.h"
 #include "core/text_format.h"
 #include "core/text_scan.h"
+#include "flow/file_probe.h"
 #include "test_resource.h"
 #include "ui/document_tabs.h"
-#include "ui/file_probe.h"
 #include "ui/format_commands.h"
 
 namespace {
@@ -77,11 +77,10 @@ std::string text_of_size(std::uint64_t bytes) {
 // What a FileProbe finds in the file at path, as the window gets it before the file opens.
 ScanResult probe(const std::string& path) {
     std::optional<ScanResult> found;
-    vermilion::ui::FileProbe reading(
-        path,
-        vermilion::ui::FileProbe::Callbacks{
-            [](int) {},
-            [&found](const vermilion::ui::FileProbe::Result& result) { found = result.scan; }});
+    vermilion::FileProbe reading(
+        path, vermilion::FileProbe::Callbacks{
+                  [](int) {},
+                  [&found](const vermilion::FileProbe::Result& result) { found = result.scan; }});
     EXPECT_TRUE(pump_until([&found] { return found.has_value(); }));
     return found.value_or(ScanResult{});
 }
@@ -123,7 +122,7 @@ protected:
                       [](DocumentId) {},
                       [](const std::string&) {},
                       [](const std::string&, const std::string&) {},
-                      [](DocumentId, vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
+                      [](DocumentId, vermilion::DocumentSaver::Outcome, const std::string&) {},
                       [](DocumentId) {},
                       {}});
         formats = std::make_unique<FormatCommands>(

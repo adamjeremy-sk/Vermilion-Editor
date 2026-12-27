@@ -12,14 +12,14 @@
 
 #include "core/document_list.h"
 #include "core/external_change.h"
-#include "ui/look_limit.h"
+#include "flow/look_limit.h"
 
 namespace {
 
 using vermilion::DocumentId;
 using vermilion::FileLook;
-using vermilion::ui::kLookLimitMs;
-using vermilion::ui::LookLimit;
+using vermilion::kLookLimitMs;
+using vermilion::LookLimit;
 
 // Runs the main loop until `done` is true, for at most ten seconds.
 bool pump_until(const std::function<bool()>& done) {

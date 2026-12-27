@@ -14,8 +14,8 @@
 #include <vector>
 
 #include "core/search_options.h"
-#include "ui/gtkx/object_ptr.h"
-#include "ui/gtkx/string.h"
+#include "gtkx/object_ptr.h"
+#include "gtkx/string.h"
 #include "ui/search_session.h"
 
 namespace {

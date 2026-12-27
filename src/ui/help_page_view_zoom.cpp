@@ -9,7 +9,7 @@
 #include <cstddef>
 #include <iterator>
 
-#include "ui/gtkx/signal.h"
+#include "gtkx/signal.h"
 #include "ui/help_page_view.h"
 
 namespace vermilion::ui {
