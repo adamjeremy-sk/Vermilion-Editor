@@ -25,6 +25,9 @@ constexpr std::uint32_t kStrangeHeapKb = 16384;
 // the clock in between: where each start is tried up to the end of a long line, one search can take
 // many seconds. The parts double as long as they take less than kPartUs.
 constexpr std::size_t kShort = 1024;
+// In one longer than this a single start can take seconds too, so the clock is looked at within
+// it. That costs a fifth of the time, and a shorter line does not need it.
+constexpr std::size_t kWatched = 16384;
 constexpr std::size_t kPartMin = 32;
 constexpr std::int64_t kPartUs = 5000;
 constexpr std::size_t kStackMin = 32768;
@@ -41,6 +44,25 @@ struct Free {
 using MatchContext = std::unique_ptr<pcre2_match_context, Free<pcre2_match_context_free>>;
 using JitStack = std::unique_ptr<pcre2_jit_stack, Free<pcre2_jit_stack_free>>;
 
+// The end of the time that the match under way has, for watch(); one at a time, as the stack.
+struct Watch {
+    std::int64_t until = 0;
+    unsigned calls = 0;
+};
+Watch& the_watch() {
+    static Watch watch;
+    return watch;
+}
+
+// PCRE2 calls it before every part of a watched pattern that it tries: a single start of a match
+// can take any time in a long line, and no limit of PCRE2's counts what one step reads.
+int watch(pcre2_callout_block* /*block*/, void* /*data*/) {
+    constexpr unsigned kLookEvery = 256;
+    Watch& now = the_watch();
+    return ++now.calls % kLookEvery == 0 && g_get_monotonic_time() > now.until ? PCRE2_ERROR_CALLOUT
+                                                                               : 0;
+}
+
 // The limits of every match, and the stack that the matches share: there is only one at a time.
 pcre2_match_context* match_context() {
     static const JitStack stack(pcre2_jit_stack_create(kStackMin, kStackMax, nullptr));
@@ -48,6 +70,7 @@ pcre2_match_context* match_context() {
         MatchContext made(pcre2_match_context_create(nullptr));
         pcre2_set_match_limit(made.get(), kMatchLimit);
         pcre2_jit_stack_assign(made.get(), nullptr, stack.get());
+        pcre2_set_callout(made.get(), &watch, nullptr);
         return made;
     }();
     return context.get();
@@ -58,6 +81,7 @@ pcre2_match_context* strange_match_context() {
         MatchContext made(pcre2_match_context_create(nullptr));
         pcre2_set_match_limit(made.get(), kStrangeMatchLimit);
         pcre2_set_heap_limit(made.get(), kStrangeHeapKb);
+        pcre2_set_callout(made.get(), &watch, nullptr);
         return made;
     }();
     return context.get();
@@ -74,6 +98,65 @@ bool has_single_byte(std::string_view text) {
         }
     }
     return false;
+}
+
+// One character of a pattern as it stands in a range, and how many bytes it takes; 0 for none.
+std::size_t range_end(std::string_view text, std::size_t at, gunichar* c) {
+    if (at >= text.size()) {
+        return 0;
+    }
+    if (text[at] != '\\') {
+        *c = g_utf8_get_char_validated(text.data() + at, static_cast<gssize>(text.size() - at));
+        return *c < 0x110000 ? static_cast<std::size_t>(g_unichar_to_utf8(*c, nullptr)) : 0;
+    }
+    const char kind = at + 1 < text.size() ? text[at + 1] : '\0';
+    std::size_t from = at + 2;
+    std::size_t most = kind == 'u' ? 4 : 2;
+    unsigned base = 16;
+    if (kind == 'N' && text.substr(from, 3) == "{U+") {
+        from += 3;
+        most = 8;
+    } else if ((kind == 'x' || kind == 'o') && text.substr(from, 1) == "{") {
+        from += 1;
+        most = 12;
+        base = kind == 'o' ? 8 : 16;
+    } else if (kind != 'x' && kind != 'u') {
+        *c = static_cast<unsigned char>(kind);
+        return kind != '\0' ? 2 : 0;
+    }
+    std::size_t end = from;
+    std::uint64_t value = 0;
+    for (; end < text.size() && end < from + most && g_ascii_isxdigit(text[end]) != FALSE; ++end) {
+        value = value * base + static_cast<unsigned>(g_ascii_xdigit_value(text[end]));
+    }
+    *c = static_cast<gunichar>(std::min<std::uint64_t>(value, 0x10FFFF));
+    return end - at + (end < text.size() && text[end] == '}' ? 1 : 0);
+}
+
+// Making a pattern cannot be stopped, and one thing in it takes time out of all proportion: for a
+// range of characters without regard to case PCRE2 looks at each of them, a million in some five
+// milliseconds. Whether there are more of them than a language can need.
+bool too_wide(std::string_view text) {
+    constexpr std::uint64_t kMostCharacters = 4000000;
+    bool caseless = false;
+    for (std::size_t at = text.find("(?"); at != std::string_view::npos && !caseless;
+         at = text.find("(?", at + 2)) {
+        const std::size_t end = text.find_first_not_of("aimnsxJU^-", at + 2);
+        caseless = text.substr(at + 2, end - at - 2).find('i') != std::string_view::npos;
+    }
+    std::uint64_t characters = 0;
+    gunichar before = 0;
+    for (std::size_t at = 0; caseless && at < text.size();) {
+        gunichar c = 0;
+        const std::size_t size = std::max<std::size_t>(range_end(text, at, &c), 1);
+        gunichar last = 0;
+        if (at > 0 && text[at] == '-' && range_end(text, at + 1, &last) > 0 && last > before) {
+            characters += last - before;
+        }
+        before = c;
+        at += size;
+    }
+    return characters > kMostCharacters;
 }
 
 std::string escaped(std::string_view text) {
@@ -95,6 +178,10 @@ std::string escaped(std::string_view text) {
 struct LanguagePattern::Compiled {
     std::unique_ptr<pcre2_code, Free<pcre2_code_free>> code;
     std::unique_ptr<pcre2_match_data, Free<pcre2_match_data_free>> match;
+    // The same, with a call of watch() before each of its parts; made when it is needed first.
+    std::unique_ptr<pcre2_code, Free<pcre2_code_free>> watched;
+    std::uint32_t flags = 0;
+    bool trusted = true;
     bool jit = false;
     bool anchored = false;
     pcre2_match_context* context = nullptr; // one of the two
@@ -107,19 +194,40 @@ LanguagePattern::LanguagePattern(std::string text)
 
 LanguagePattern::~LanguagePattern() = default;
 
+pcre2_real_code_8* LanguagePattern::compile(std::uint32_t flags, int* error,
+                                            std::size_t* where) const {
+    const std::unique_ptr<pcre2_compile_context, Free<pcre2_compile_context_free>> how(
+        pcre2_compile_context_create(nullptr));
+    pcre2_set_newline(how.get(), PCRE2_NEWLINE_LF);
+    pcre2_set_bsr(how.get(), PCRE2_BSR_UNICODE);
+    return pcre2_compile(reinterpret_cast<PCRE2_SPTR>(text_.data()), text_.size(), flags, error,
+                         where, how.get());
+}
+
+const pcre2_real_code_8* LanguagePattern::watched() const {
+    if (compiled_->watched == nullptr) {
+        int error = 0;
+        std::size_t where = 0;
+        compiled_->watched.reset(compile(compiled_->flags | PCRE2_AUTO_CALLOUT, &error, &where));
+        if (compiled_->watched != nullptr && compiled_->trusted) {
+            pcre2_jit_compile(compiled_->watched.get(), PCRE2_JIT_COMPLETE);
+        }
+    }
+    return compiled_->watched != nullptr ? compiled_->watched.get() : compiled_->code.get();
+}
+
 Result<std::shared_ptr<const LanguagePattern>> LanguagePattern::make(std::string text,
                                                                      bool anchored, bool trusted) {
     using Made = Result<std::shared_ptr<const LanguagePattern>>;
     if (text.size() > kLongest) {
         return Made::err(Error{"a pattern is too long"});
     }
+    if (!trusted && too_wide(text)) {
+        return Made::err(Error{"a pattern takes too long to read"});
+    }
     if (has_single_byte(text)) {
         return Made::err(Error{"\\C is not supported: " + text});
     }
-    const std::unique_ptr<pcre2_compile_context, Free<pcre2_compile_context_free>> how(
-        pcre2_compile_context_create(nullptr));
-    pcre2_set_newline(how.get(), PCRE2_NEWLINE_LF);
-    pcre2_set_bsr(how.get(), PCRE2_BSR_UNICODE);
     std::shared_ptr<LanguagePattern> made(new LanguagePattern(std::move(text)));
     int error = 0;
     PCRE2_SIZE where = 0;
@@ -129,10 +237,10 @@ Result<std::shared_ptr<const LanguagePattern>> LanguagePattern::make(std::string
     flags |= anchored ? PCRE2_ANCHORED : PCRE2_USE_OFFSET_LIMIT;
     flags |= trusted ? 0U : PCRE2_NEVER_BACKSLASH_C;
     made->compiled_->anchored = anchored;
+    made->compiled_->trusted = trusted;
+    made->compiled_->flags = flags;
     made->compiled_->context = trusted ? match_context() : strange_match_context();
-    made->compiled_->code.reset(pcre2_compile(reinterpret_cast<PCRE2_SPTR>(made->text_.data()),
-                                              made->text_.size(), flags, &error, &where,
-                                              how.get()));
+    made->compiled_->code.reset(made->compile(flags, &error, &where));
     if (made->compiled_->code == nullptr) {
         PCRE2_UCHAR message[256];
         pcre2_get_error_message(error, message, sizeof message);
@@ -147,7 +255,8 @@ Result<std::shared_ptr<const LanguagePattern>> LanguagePattern::make(std::string
 }
 
 // A search part by part; each sees the whole line, so the parts change nothing.
-int LanguagePattern::search(std::string_view line, std::size_t from, std::int64_t until) const {
+int LanguagePattern::search(const pcre2_real_code_8* code, std::string_view line, std::size_t from,
+                            std::int64_t until) const {
     int found = PCRE2_ERROR_NOMATCH;
     std::size_t part = kPartMin;
     while (found == PCRE2_ERROR_NOMATCH && from <= line.size()) {
@@ -161,9 +270,8 @@ int LanguagePattern::search(std::string_view line, std::size_t from, std::int64_
         const bool last = end == line.size();
         pcre2_set_offset_limit(compiled_->context, last ? PCRE2_UNSET : end - 1);
         const std::int64_t before = g_get_monotonic_time();
-        found = pcre2_match(compiled_->code.get(), reinterpret_cast<PCRE2_SPTR>(line.data()),
-                            line.size(), from, PCRE2_NO_UTF_CHECK, compiled_->match.get(),
-                            compiled_->context);
+        found = pcre2_match(code, reinterpret_cast<PCRE2_SPTR>(line.data()), line.size(), from,
+                            PCRE2_NO_UTF_CHECK, compiled_->match.get(), compiled_->context);
         const std::int64_t now = g_get_monotonic_time();
         if (now > until && !last && found == PCRE2_ERROR_NOMATCH) {
             found = PCRE2_ERROR_MATCHLIMIT;
@@ -181,8 +289,16 @@ int LanguagePattern::search(std::string_view line, std::size_t from, std::int64_
 bool LanguagePattern::match(std::string_view line, std::size_t from, std::int64_t until) const {
     const auto* subject = reinterpret_cast<PCRE2_SPTR>(line.data());
     compiled_->line = line;
-    if (!compiled_->anchored && line.size() - from > kShort) {
-        compiled_->groups = search(line, from, until);
+    const bool is_long = line.size() - from > kShort;
+    const bool timed = until != std::numeric_limits<std::int64_t>::max() &&
+                       (line.size() - from > kWatched || !compiled_->trusted);
+    if (!compiled_->anchored && is_long) {
+        the_watch().until = until;
+        compiled_->groups = search(timed ? watched() : compiled_->code.get(), line, from, until);
+    } else if (timed) {
+        the_watch().until = until;
+        compiled_->groups = pcre2_match(watched(), subject, line.size(), from, PCRE2_NO_UTF_CHECK,
+                                        compiled_->match.get(), compiled_->context);
     } else if (compiled_->jit) {
         compiled_->groups = pcre2_jit_match(compiled_->code.get(), subject, line.size(), from, 0,
                                             compiled_->match.get(), compiled_->context);

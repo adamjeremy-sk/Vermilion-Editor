@@ -58,8 +58,8 @@ TEST(LineWeight, WhatTheEditorBearsIsNot) {
          {times("a", 340000), times("word ", 68000), times("\u4e2d", 300000),
           times("e\u0301", 170000), times("{\"k\":12,\"v\":\"x\u00e9\"},", 15000),
           times("\u0915\u094d\u0937\u093f ", 40000), times("\t", 9000), times("12\t", 5000),
-          times("a\u05e9", 5000), "e" + times("\u0301", 40000),
-          times(times("\t", 100) + "\n", 5000)}) {
+          times("a\u05e9", 5000), times("\u65e5\u672c\u306e\u6587\u7ae0\u3067\u30ab\u30bf", 40000),
+          "e" + times("\u0301", 40000), times(times("\t", 100) + "\n", 5000)}) {
         EXPECT_EQ(asked(line), OpenWarning::None) << line.substr(0, 20);
     }
 }

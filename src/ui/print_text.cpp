@@ -103,11 +103,13 @@ std::string PrintText::line(const PrintPart& part, std::size_t index) const {
     return gtkx::take_string(gtk_text_iter_get_text(&begin, &end));
 }
 
-void PrintText::colour_lines(const PrintPart& part, std::size_t index, std::size_t count) {
+std::size_t PrintText::colour_lines(const PrintPart& part, std::size_t index, std::size_t count,
+                                    std::int64_t limit_us) {
     const std::size_t last = std::min(index + count, part.lines()) - 1;
-    TextColours::of(copy_.get())
-        .finish(part.first_line + static_cast<int>(index),
-                part.first_line + static_cast<int>(last));
+    return static_cast<std::size_t>(TextColours::of(copy_.get())
+                                        .finish(part.first_line + static_cast<int>(index),
+                                                part.first_line + static_cast<int>(last),
+                                                limit_us));
 }
 
 const PrintText::Look& PrintText::look_of(GtkTextTag* tag) {

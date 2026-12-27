@@ -14,6 +14,8 @@
 
 #include "core/result.h"
 
+struct pcre2_real_code_8; // PCRE2's own name for its pcre2_code
+
 namespace vermilion {
 
 // It keeps its last match, so it belongs to one thread: the main one.
@@ -37,7 +39,8 @@ public:
 
     // Looks for a match in `line` from the byte `from` on; what stands before it is in view. A
     // match that would take too much work counts as none, and so does one that is not found
-    // `until` the monotonic clock (g_get_monotonic_time()) says so.
+    // `until` the monotonic clock (g_get_monotonic_time()) says so. That time holds within a match
+    // too, in a long line and for a pattern that is not trusted.
     bool match(std::string_view line, std::size_t from,
                std::int64_t until = std::numeric_limits<std::int64_t>::max()) const;
 
@@ -54,7 +57,10 @@ public:
 
 private:
     struct Compiled;
-    int search(std::string_view line, std::size_t from, std::int64_t until) const;
+    pcre2_real_code_8* compile(std::uint32_t flags, int* error, std::size_t* where) const;
+    const pcre2_real_code_8* watched() const;
+    int search(const pcre2_real_code_8* code, std::string_view line, std::size_t from,
+               std::int64_t until) const;
     explicit LanguagePattern(std::string text);
 
     std::string text_;

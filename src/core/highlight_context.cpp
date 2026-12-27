@@ -160,6 +160,9 @@ std::string HighlightContext::any_text() const {
     for (const ContextChild& child : definition_.children) {
         const PatternPtr& starts =
             child.definition->container() ? child.definition->start : child.definition->match;
+        if (text.size() > LanguagePattern::kLongest) {
+            break; // refused as it is: a file can name one long pattern any number of times
+        }
         if (starts != nullptr) {
             add(starts->text());
         }

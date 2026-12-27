@@ -119,7 +119,7 @@ bool LineHighlighter::late() {
 
 bool LineHighlighter::ends_here(const HighlightContext& context, std::size_t at) const {
     const PatternPtr end = context.end();
-    return end != nullptr && end->match(line_, at);
+    return end != nullptr && end->match(line_, at, until_);
 }
 
 const HighlightContext* LineHighlighter::ender_at(const HighlightContext& context,
@@ -147,7 +147,7 @@ bool LineHighlighter::cut_match(const HighlightContext& context, const LanguageP
         }
         if (ender_at(context, inner) != nullptr) {
             *end = inner;
-            return pattern.match(line_.substr(0, inner), at);
+            return pattern.match(line_.substr(0, inner), at, until_);
         }
     }
     return true;
@@ -156,7 +156,7 @@ bool LineHighlighter::cut_match(const HighlightContext& context, const LanguageP
 bool LineHighlighter::start_container(const ContextChild& child, std::size_t* at) {
     const ContextDefinition& definition = *child.definition;
     if (definition.start == nullptr || open_.back().context->depth() >= kDeepest ||
-        !definition.start->match(line_, *at)) {
+        !definition.start->match(line_, *at, until_)) {
         return false;
     }
     HighlightContext& context = open_.back().context->inside(child);
@@ -180,7 +180,7 @@ bool LineHighlighter::start_container(const ContextChild& child, std::size_t* at
 
 bool LineHighlighter::start_simple(const ContextChild& child, std::size_t* at) {
     const ContextDefinition& definition = *child.definition;
-    if (!definition.match->match(line_, *at)) {
+    if (!definition.match->match(line_, *at, until_)) {
         return false;
     }
     HighlightContext& context = open_.back().context->inside(child);
@@ -259,7 +259,8 @@ bool LineHighlighter::step(std::size_t* at, bool first) {
         std::size_t end = 0;
         // The end again: a child may have used its pattern meanwhile.
         const PatternPtr own_end = ends ? context.end() : nullptr;
-        if (ends && own_end->match(line_, place) && cut_match(context, *own_end, place, &end)) {
+        if (ends && own_end->match(line_, place, until_) &&
+            cut_match(context, *own_end, place, &end)) {
             const std::size_t style_to = own_end->start();
             add_groups(context, *own_end, ContextGroup::Where::End);
             std::size_t count = open_.size();

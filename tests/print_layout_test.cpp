@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
 
+#include <algorithm>
 #include <memory>
 #include <string>
 
@@ -199,6 +200,26 @@ TEST_F(PrintLayoutTest, ALongTextWithoutColoursIsNotSearchedToItsEndForEveryLine
         ASSERT_LT(++steps, 1000); // 25 seconds of work, and usually one or two
     }
     EXPECT_GT(layout_->pages(), 500U);
+}
+
+// 500 lines were coloured in one go: 120 lines like these stopped the window for 15 to 30 seconds.
+TEST_F(PrintLayoutTest, LinesThatAreSlowToColourAreColouredInSlices) {
+    std::string text;
+    for (int i = 0; i < 12; ++i) {
+        text += std::string(4000, 'A') + "\n";
+    }
+    text_ = std::make_unique<PrintText>(document(text, "rust").get());
+    layout_ = std::make_unique<PrintLayout>(*text_, text_->all(), look_, paper_, print_context());
+    int steps = 1;
+    gint64 longest = 0;
+    for (bool done = false; !done; ++steps) {
+        const gint64 begin = g_get_monotonic_time();
+        done = layout_->step();
+        longest = std::max(longest, g_get_monotonic_time() - begin);
+    }
+    EXPECT_GT(steps, 5);
+    EXPECT_LT(longest, 900000);
+    EXPECT_GT(layout_->pages(), 0U);
 }
 
 } // namespace
