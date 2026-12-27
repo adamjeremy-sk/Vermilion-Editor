@@ -123,10 +123,6 @@ protected:
 // that made Shift+Tab, and its Undo, take half a minute with many lines. Every program of a display
 // shares one primary selection, and a test beside this one may take it: then it is tried again.
 TEST_F(CodeViewTest, AStepOfManyEditsTellsOfItsSelectionOnce) {
-    std::string lines;
-    for (int i = 0; i < 300; ++i) {
-        lines += "line\n";
-    }
     GdkClipboard* primary = gtk_widget_get_primary_clipboard(view_);
     int claimed = 0; // the clipboard says "changed" each time that it is told
     const auto changed = vermilion::gtkx::connect<void(GdkClipboard*)>(
@@ -144,57 +140,59 @@ TEST_F(CodeViewTest, AStepOfManyEditsTellsOfItsSelectionOnce) {
                text().substr(0, 6) == (back ? "^line\n" : "^\tline") &&
                gtk_text_buffer_get_char_count(buffer()) == (back ? 1500 : 1800); // every line
     };
-    bool well = false;
-    for (int i = 0; i < 20 && !well; ++i) {
-        put("^" + lines + "|");
-        rest();
-        well = step(false) && step(true) && step(false) && step(true);
+    // Tab and Shift+Tab each on its own: the fewer steps, the sooner nobody comes between them.
+    for (const bool back : {false, true}) {
+        std::string from;
+        for (int i = 0; i < 300; ++i) {
+            from += back ? "\tline\n" : "line\n";
+        }
+        bool well = false;
+        for (int i = 0; i < 100 && !well; ++i) {
+            g_usleep(static_cast<gulong>(g_random_int_range(0, 1 + 1000 * i)));
+            put("^" + from + "|");
+            well = step(back);
+        }
+        EXPECT_TRUE(well) << back;
     }
-    EXPECT_TRUE(well);
 }
 
-// GTK would draw the line anew for every one of its parts.
+// GTK would draw the line anew for every one of its parts. A test beside this one may take the
+// selection of the display; what is asked is asked again then.
 TEST_F(CodeViewTest, ASelectionInALineOfManyColoursIsAVeil) {
-    const auto many = [this] { return gtk_widget_has_css_class(view_, "vm-many-parts") != FALSE; };
     std::string line;
     for (int i = 0; i < 400; ++i) {
         line += i % 2 == 0 ? "ab" : "cd";
     }
     put("one\n|" + line + "\nlast");
     GtkTextTag* tag = gtk_text_buffer_create_tag(buffer(), nullptr, "weight", 700, nullptr);
+    const auto at = [this](int row, int offset) {
+        GtkTextIter place;
+        gtk_text_buffer_get_iter_at_line_offset(buffer(), &place, row, offset);
+        return place;
+    };
     for (int i = 0; i < 400; i += 2) {
-        GtkTextIter from;
-        gtk_text_buffer_get_iter_at_line_offset(buffer(), &from, 1, 2 * i);
-        GtkTextIter to = from;
-        gtk_text_iter_forward_chars(&to, 2);
+        const GtkTextIter from = at(1, 2 * i);
+        const GtkTextIter to = at(1, 2 * i + 2);
         gtk_text_buffer_apply_tag(buffer(), tag, &from, &to);
     }
-    rest();
-    EXPECT_FALSE(many());
-    GtkTextIter from;
-    GtkTextIter to;
-    gtk_text_buffer_get_iter_at_line_offset(buffer(), &from, 1, 5);
-    gtk_text_buffer_get_end_iter(buffer(), &to);
-    gtk_text_buffer_select_range(buffer(), &from, &to);
-    rest();
-    EXPECT_TRUE(many());
-    gtk_text_buffer_place_cursor(buffer(), &from);
-    rest();
-    EXPECT_FALSE(many());
-    gtk_text_buffer_move_mark(buffer(), gtk_text_buffer_get_insert(buffer()), &to); // as with Shift
-    rest();
-    EXPECT_TRUE(many());
-    gtk_text_buffer_get_start_iter(buffer(), &from); // the line is whole inside: GTK draws it once
-    gtk_text_buffer_select_range(buffer(), &from, &to);
-    rest();
-    EXPECT_FALSE(many());
-    gtk_text_buffer_get_iter_at_line_offset(buffer(), &to, 1, 300);
-    gtk_text_buffer_select_range(buffer(), &from, &to);
-    rest();
-    EXPECT_TRUE(many());
-    gtk_text_buffer_place_cursor(buffer(), &to);
-    rest();
-    EXPECT_FALSE(many());
+    // The cursor goes from one place to the other with Shift held: only its mark moves.
+    const auto veiled = [&](const GtkTextIter& from, const GtkTextIter& to) {
+        for (int i = 0; i < 20; ++i) {
+            gtk_text_buffer_place_cursor(buffer(), &from);
+            rest();
+            EXPECT_FALSE(gtk_widget_has_css_class(view_, "vm-many-parts"));
+            gtk_text_buffer_move_mark(buffer(), gtk_text_buffer_get_insert(buffer()), &to);
+            rest();
+            if (gtk_text_buffer_get_has_selection(buffer()) != FALSE) {
+                break;
+            }
+        }
+        return gtk_widget_has_css_class(view_, "vm-many-parts") != FALSE;
+    };
+    EXPECT_TRUE(veiled(at(1, 5), at(2, 3)));
+    EXPECT_FALSE(veiled(at(0, 0), at(2, 3))); // the line is whole inside: GTK draws it once
+    EXPECT_TRUE(veiled(at(0, 0), at(1, 300)));
+    EXPECT_FALSE(veiled(at(0, 0), at(0, 2)));
 }
 
 TEST_F(CodeViewTest, TabAndReturnFollowTheSettings) {

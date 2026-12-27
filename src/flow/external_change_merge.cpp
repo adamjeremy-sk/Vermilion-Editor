@@ -87,7 +87,7 @@ void ExternalChangeController::on_merge_read(DocumentId id,
                                              const std::shared_ptr<const std::string>& base,
                                              const FileProbe::Result& read) {
     if (list_.find(id) == nullptr || !host_.page_state(id)) {
-        running_.erase(id);
+        look_ended(id);
         wanted_.erase(id);
         return;
     }
@@ -163,7 +163,7 @@ void ExternalChangeController::on_merged(DocumentId id, const FileStamp& stamp,
                                          const Merged& merged) {
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr || !host_.page_state(id)) {
-        running_.erase(id);
+        look_ended(id);
         wanted_.erase(id);
         return;
     }

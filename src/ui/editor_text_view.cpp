@@ -6,6 +6,7 @@
 
 #include <algorithm>
 
+#include "ui/clipboard_reader.h"
 #include "ui/code_view.h"
 #include "ui/kept_by_gtk.h"
 #include "ui/search_marks.h"
@@ -128,11 +129,13 @@ void snapshot_layer(GtkTextView* view, GtkTextViewLayer layer, GtkSnapshot* snap
 static void vermilion_editor_text_view_class_init(VermilionEditorTextViewClass* klass) {
     GTK_TEXT_VIEW_CLASS(klass)->snapshot_layer = snapshot_layer;
     vermilion::ui::copy_plain_text(GTK_TEXT_VIEW_CLASS(klass));
+    vermilion::ui::paste_plain_text(GTK_TEXT_VIEW_CLASS(klass));
 }
 
 static void vermilion_editor_text_view_init(VermilionEditorTextView* self) {
     self->underline = nullptr;
     gdk_rgba_parse(&self->colour, vermilion::ui::kMisspeltLight);
+    vermilion::ui::add_middle_click(GTK_TEXT_VIEW(self));
 }
 
 namespace vermilion::ui {

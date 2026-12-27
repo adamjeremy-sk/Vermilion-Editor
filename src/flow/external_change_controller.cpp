@@ -66,7 +66,7 @@ void ExternalChangeController::check(DocumentId id) {
         merged_places_.erase(id);
         return;
     }
-    if (!state->quiet || running_.count(id) != 0) {
+    if (!state->quiet || running_.count(id) != 0 || answers_.count(id) != 0) {
         wanted_.insert(id);
         return;
     }
@@ -90,13 +90,13 @@ void ExternalChangeController::on_stat(DocumentId id, const std::string& path,
     const DocumentRecord* record = list_.find(id);
     std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
     if (record == nullptr || !state) {
-        running_.erase(id);
+        look_ended(id);
         wanted_.erase(id);
         return;
     }
     if (record->path != path || !state->quiet || !state->baseline ||
         state->baseline->path != path) {
-        running_.erase(id);
+        look_ended(id);
         wanted_.insert(id);
         return;
     }
@@ -123,13 +123,13 @@ void ExternalChangeController::on_hashed(DocumentId id, const std::string& path,
     const DocumentRecord* record = list_.find(id);
     std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
     if (record == nullptr || !state) {
-        running_.erase(id);
+        look_ended(id);
         wanted_.erase(id);
         return;
     }
     if (record->path != path || !state->quiet || !state->baseline ||
         !same_stamp(state->baseline->stamp, used)) {
-        running_.erase(id);
+        look_ended(id);
         wanted_.insert(id);
         return;
     }
@@ -145,7 +145,7 @@ void ExternalChangeController::conclude(DocumentId id, const FileStamp& stamp,
                                         const FileInspection& seen) {
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr) {
-        running_.erase(id);
+        look_ended(id);
         wanted_.erase(id);
         return;
     }
@@ -201,7 +201,7 @@ void ExternalChangeController::conclude(DocumentId id, const FileStamp& stamp,
 }
 
 void ExternalChangeController::finish(DocumentId id) {
-    running_.erase(id);
+    look_ended(id);
     if (wanted_.count(id) != 0) {
         check(id);
     }
@@ -235,7 +235,7 @@ void ExternalChangeController::settle_banner(DocumentId id) {
 void ExternalChangeController::show_banner(DocumentId id, BannerKind kind, const FileStamp& file) {
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr) {
-        running_.erase(id);
+        look_ended(id);
         wanted_.erase(id);
         return;
     }
@@ -301,7 +301,7 @@ void ExternalChangeController::on_banner_save(DocumentId id) {
 void ExternalChangeController::start_scan(DocumentId id, bool silent) {
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr) {
-        running_.erase(id);
+        look_ended(id);
         return;
     }
     std::string path = record->path;
@@ -325,12 +325,12 @@ void ExternalChangeController::on_scanned(DocumentId id, bool silent,
     const DocumentRecord* record = list_.find(id);
     std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
     if (record == nullptr || !state) {
-        running_.erase(id);
+        look_ended(id);
         wanted_.erase(id);
         return;
     }
     if (!scanned.ok) {
-        running_.erase(id);
+        look_ended(id);
         host_.message(reload_failed_message(record->title));
         return;
     }
@@ -338,19 +338,19 @@ void ExternalChangeController::on_scanned(DocumentId id, bool silent,
                                                record->encoding_chosen, large_file_limit_mb_);
     if (silent) {
         if (!state->quiet) {
-            running_.erase(id);
+            look_ended(id);
             wanted_.insert(id);
             return;
         }
         if (record->modified) {
-            running_.erase(id);
+            look_ended(id);
             check(id);
             return;
         }
         if (warning != OpenWarning::None) {
             show_banner(id, record->deleted_on_disk ? BannerKind::Returned : BannerKind::Changed,
                         file_stamp(scanned.scan));
-            running_.erase(id);
+            look_ended(id);
             return;
         }
         do_reload(id, scanned.scan, by_hand);
@@ -358,15 +358,14 @@ void ExternalChangeController::on_scanned(DocumentId id, bool silent,
     }
     if (warning != OpenWarning::None) {
         const OpenQuestion question = open_question(record->title, warning, scanned.scan);
-        running_.erase(id);
+        look_ended(id);
         ScanResult scan = scanned.scan;
         host_.ask_reload_anyway(question.message, question.detail,
                                 [this, id, by_hand, scan = std::move(scan)] {
-                                    if (running_.count(id) != 0) {
-                                        return;
-                                    }
-                                    running_.insert(id);
-                                    do_reload(id, scan, by_hand);
+                                    when_looked(id, [this, id, by_hand, scan] {
+                                        running_.insert(id);
+                                        do_reload(id, scan, by_hand);
+                                    });
                                 });
         return;
     }
@@ -376,7 +375,7 @@ void ExternalChangeController::on_scanned(DocumentId id, bool silent,
 void ExternalChangeController::do_reload(DocumentId id, const ScanResult& scan, bool by_hand) {
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr) {
-        running_.erase(id);
+        look_ended(id);
         return;
     }
     std::string message =
@@ -397,7 +396,7 @@ void ExternalChangeController::do_reload(DocumentId id, const ScanResult& scan, 
     } else {
         wanted_.insert(id);
     }
-    running_.erase(id);
+    look_ended(id);
     if (reloaded) {
         settled(id); // the load has ended already, and could not look while this ran
     }
@@ -435,7 +434,7 @@ void ExternalChangeController::on_banner_secondary(DocumentId id, BannerKind kin
         }
         const DocumentRecord* record = list_.find(id);
         if (record == nullptr || !host_.page_state(id)) {
-            running_.erase(id);
+            look_ended(id);
             wanted_.erase(id);
             return;
         }

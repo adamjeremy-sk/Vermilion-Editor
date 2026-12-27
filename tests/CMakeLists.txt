@@ -457,7 +457,7 @@ gtest_discover_tests(vermilion_look_limit_tests)
 # knows of its file, with a text that is only a string, and the order of a start and a quit; no
 # display.
 add_executable(vermilion_save_controller_tests save_controller_test.cpp document_file_test.cpp
-    window_session_test.cpp document_events_test.cpp)
+    window_session_test.cpp document_events_test.cpp text_wishes_test.cpp)
 target_link_libraries(vermilion_save_controller_tests PRIVATE
     GTest::gtest_main
     vermilion_flow
@@ -466,7 +466,7 @@ gtest_discover_tests(vermilion_save_controller_tests)
 
 # The window's side of saving and opening on a real display (the tests skip without one): the pages,
 # and the dialogs that are answered, dismissed or still open when their owners go.
-add_executable(vermilion_save_host_tests tabs_save_host_test.cpp)
+add_executable(vermilion_save_host_tests tabs_save_host_test.cpp clipboard_reader_test.cpp)
 target_link_libraries(vermilion_save_host_tests PRIVATE
     GTest::gtest_main
     vermilion_editor

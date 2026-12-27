@@ -1922,6 +1922,10 @@ msgstr "Die Farben von {language} sind aus: Die Muster der Sprache brauchen zu l
 msgid "There are no language files in {folder}."
 msgstr "In {folder} gibt es keine Sprachdateien."
 
+#: src/ui/main_window_quick_compare.cpp
+msgid "The program that holds the clipboard does not answer."
+msgstr "Das Programm, dem die Zwischenablage gehört, antwortet nicht."
+
 #: src/ui/main_window_settings.cpp
 #, python-brace-format
 msgid "The language changes when {program} starts again."

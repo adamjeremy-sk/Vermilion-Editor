@@ -1888,6 +1888,10 @@ msgstr "Warna {language} dimatikan: polanya terlalu lama diproses."
 msgid "There are no language files in {folder}."
 msgstr "Tidak ada berkas bahasa di {folder}."
 
+#: src/ui/main_window_quick_compare.cpp
+msgid "The program that holds the clipboard does not answer."
+msgstr "Program yang memegang papan klip tidak menjawab."
+
 #: src/ui/main_window_settings.cpp
 #, python-brace-format
 msgid "The language changes when {program} starts again."

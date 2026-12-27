@@ -370,6 +370,43 @@ TEST_F(ExternalChangeReloadTest, ASecondRequestWhileOneIsUnderWaySaysSo) {
     EXPECT_EQ(host_.messages[0], vermilion::reload_busy_message("a.txt"));
 }
 
+// Another program keeps writing to the file, so that a look at it is under way when the person
+// answers (LB-81).
+TEST_F(ExternalChangeReloadTest, AnAnswerDuringALookIsNotLost) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_modified(id, true);
+    reload_by_hand(id);
+    ASSERT_EQ(host_.questions.size(), 1u);
+    write_file(path_of(id), "one\ntwo\n");
+    controller_->check(id);
+    ASSERT_TRUE(controller_->busy());
+    host_.questions[0].go(false);
+    controller_->check(id); // asked for once more: it stands back
+    EXPECT_TRUE(host_.reloads.empty());
+    ASSERT_TRUE(pump_until([this] { return !host_.reloads.empty(); }));
+    ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+    pump_for(50);
+    EXPECT_EQ(host_.reloads.size(), 1u);
+    EXPECT_EQ(host_.reloads[0].message, vermilion::reloaded_by_hand_message("a.txt"));
+    EXPECT_TRUE(host_.messages.empty()); // nothing about "busy"
+}
+
+// The person has gone on since, and may have typed.
+TEST_F(ExternalChangeReloadTest, AnAnswerThatWaitedTooLongIsGivenUp) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_modified(id, true);
+    controller_->set_answer_limit(0);
+    reload_by_hand(id);
+    ASSERT_EQ(host_.questions.size(), 1u);
+    controller_->check(id);
+    host_.questions[0].go(false);
+    ASSERT_TRUE(pump_until([this] { return !host_.messages.empty(); }));
+    pump_for(50);
+    EXPECT_EQ(host_.messages[0], vermilion::reload_busy_message("a.txt"));
+    EXPECT_TRUE(host_.reloads.empty());
+    EXPECT_FALSE(controller_->busy());
+}
+
 TEST_F(ExternalChangeReloadTest, AFileWithANulAsksTheOpenQuestionAgainThenReloads) {
     DocumentId id = open("a.txt", "one\n");
     write_file(path_of(id), std::string("a\0b\n", 4));

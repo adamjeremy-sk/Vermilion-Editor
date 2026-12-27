@@ -62,26 +62,26 @@ void ExternalChangeController::on_reload_inspected(DocumentId id, const std::str
     const DocumentRecord* record = list_.find(id);
     std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
     if (record == nullptr || !state) {
-        running_.erase(id);
+        look_ended(id);
         wanted_.erase(id);
         return;
     }
     if (record->path != path) {
-        running_.erase(id);
+        look_ended(id);
         return;
     }
     if (!state->quiet) {
-        running_.erase(id);
+        look_ended(id);
         host_.message(reload_busy_message(record->title));
         return;
     }
     if (!seen.readable) {
-        running_.erase(id);
+        look_ended(id);
         host_.message(reload_failed_message(record->title));
         return;
     }
     if (!seen.disk.exists) {
-        running_.erase(id);
+        look_ended(id);
         host_.message(reload_missing_message(record->title));
         return;
     }
@@ -90,13 +90,13 @@ void ExternalChangeController::on_reload_inspected(DocumentId id, const std::str
         return;
     }
     const OpenQuestion question = large_file_question(record->title, seen.disk.size);
-    running_.erase(id);
+    look_ended(id);
     auto holder = std::make_shared<TicketHolder>(guard_.ticket());
     const std::uint64_t size = seen.disk.size;
     host_.ask_reload_anyway(question.message, question.detail, [holder, id, size] {
         ExternalChangeController* self = holder->owner();
         if (self != nullptr) {
-            self->large_reload_confirmed(id, size);
+            self->when_looked(id, [self, id, size] { self->large_reload_confirmed(id, size); });
         }
     });
 }
@@ -107,7 +107,7 @@ void ExternalChangeController::ask_before_reload(DocumentId id, std::uint64_t si
                                                  bool large_asked) {
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr) {
-        running_.erase(id);
+        look_ended(id);
         return;
     }
     const ReloadAsk ask =
@@ -118,13 +118,16 @@ void ExternalChangeController::ask_before_reload(DocumentId id, std::uint64_t si
         return;
     }
     const ReloadQuestion question = reload_question(record->title, ask, size);
-    running_.erase(id);
+    look_ended(id);
     auto holder = std::make_shared<TicketHolder>(guard_.ticket());
     host_.ask_reload(question.message, question.detail, question.go, ask == ReloadAsk::LargeFile,
                      [holder, id, ask](bool dont_ask) {
                          ExternalChangeController* self = holder->owner();
                          if (self != nullptr) {
-                             self->reload_confirmed(id, ask == ReloadAsk::LargeFile && dont_ask);
+                             const bool stop_asking = ask == ReloadAsk::LargeFile && dont_ask;
+                             self->when_looked(id, [self, id, stop_asking] {
+                                 self->reload_confirmed(id, stop_asking);
+                             });
                          }
                      });
 }
@@ -136,7 +139,7 @@ void ExternalChangeController::large_reload_confirmed(DocumentId id, std::uint64
     if (record == nullptr || !state) {
         return;
     }
-    if (!state->quiet || running_.count(id) != 0) {
+    if (!state->quiet) {
         host_.message(reload_busy_message(record->title));
         return;
     }
@@ -153,7 +156,7 @@ void ExternalChangeController::reload_confirmed(DocumentId id, bool stop_asking)
     if (record == nullptr || !state) {
         return;
     }
-    if (!state->quiet || running_.count(id) != 0) {
+    if (!state->quiet) {
         host_.message(reload_busy_message(record->title));
         return;
     }
@@ -168,7 +171,7 @@ void ExternalChangeController::on_banner_inspected(DocumentId id, const std::str
                                                    const FileInspection& seen) {
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr || record->path != path) {
-        running_.erase(id);
+        look_ended(id);
         return;
     }
     if (!seen.readable || !seen.disk.exists ||
@@ -177,19 +180,19 @@ void ExternalChangeController::on_banner_inspected(DocumentId id, const std::str
         return;
     }
     const OpenQuestion question = large_file_question(record->title, seen.disk.size);
-    running_.erase(id);
+    look_ended(id);
     auto holder = std::make_shared<TicketHolder>(guard_.ticket());
     host_.ask_reload_anyway(question.message, question.detail, [holder, id] {
         ExternalChangeController* self = holder->owner();
         if (self != nullptr) {
-            self->banner_large_confirmed(id);
+            self->when_looked(id, [self, id] { self->banner_large_confirmed(id); });
         }
     });
 }
 
 void ExternalChangeController::banner_large_confirmed(DocumentId id) {
     const DocumentRecord* record = list_.find(id);
-    if (record == nullptr || running_.count(id) != 0) {
+    if (record == nullptr) {
         return;
     }
     running_.insert(id);

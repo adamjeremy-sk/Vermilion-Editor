@@ -1922,6 +1922,10 @@ msgstr "Les couleurs de {language} sont désactivées : ses motifs prennent trop
 msgid "There are no language files in {folder}."
 msgstr "Il n’y a pas de fichiers de langage dans {folder}."
 
+#: src/ui/main_window_quick_compare.cpp
+msgid "The program that holds the clipboard does not answer."
+msgstr "Le programme qui détient le presse-papiers ne répond pas."
+
 #: src/ui/main_window_settings.cpp
 #, python-brace-format
 msgid "The language changes when {program} starts again."

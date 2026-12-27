@@ -1956,6 +1956,10 @@ msgstr "Цвета языка {language} отключены: его шаблон
 msgid "There are no language files in {folder}."
 msgstr "В {folder} нет файлов языков."
 
+#: src/ui/main_window_quick_compare.cpp
+msgid "The program that holds the clipboard does not answer."
+msgstr "Программа, которой принадлежит буфер обмена, не отвечает."
+
 #: src/ui/main_window_settings.cpp
 #, python-brace-format
 msgid "The language changes when {program} starts again."

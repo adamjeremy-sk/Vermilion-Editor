@@ -4,6 +4,7 @@
 // the commands of its menus and keys are in main_window_commands.cpp.
 
 #include "ui/main_window.h"
+#include "ui/clipboard_reader.h"
 #include "ui/close_dialog.h"
 #include "ui/languages.h"
 
@@ -254,6 +255,7 @@ MainWindow::~MainWindow() {
     clipboard_changed_.disconnect();
     tabs_.set_observer(nullptr);
     listen_for_stopped_language({});
+    listen_for_silent_clipboard({});
     // The Settings window first: its functions reach the look and the file.
     settings_window_.reset();
     // The look next: its controller waits for a timer and its host reaches the parts below.

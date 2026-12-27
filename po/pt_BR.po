@@ -1922,6 +1922,10 @@ msgstr "As cores de {language} estão desativadas: seus padrões demoram demais.
 msgid "There are no language files in {folder}."
 msgstr "Não há arquivos de linguagem em {folder}."
 
+#: src/ui/main_window_quick_compare.cpp
+msgid "The program that holds the clipboard does not answer."
+msgstr "O programa que detém a área de transferência não responde."
+
 #: src/ui/main_window_settings.cpp
 #, python-brace-format
 msgid "The language changes when {program} starts again."

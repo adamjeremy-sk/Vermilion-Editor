@@ -218,6 +218,10 @@ public:
     // A choice was made in the diff window, or taken back: the banner of the open places follows.
     void places_changed(DocumentId id) { check(id); }
 
+    // How long the answer of a question waits for a look that is under way; the tests set another.
+    static constexpr unsigned kAnswerLimitMs = 5000;
+    void set_answer_limit(unsigned limit_ms) { answer_limit_ms_ = limit_ms; }
+
     // The path being watched; empty when none.
     const std::string& watched_path() const { return watcher_.path(); }
 
@@ -243,6 +247,17 @@ private:
                    const FileInspection& seen);
     void conclude(DocumentId id, const FileStamp& stamp, const FileInspection& seen);
     void finish(DocumentId id);
+    // The check, scan or answer of the document that was under way has ended.
+    void look_ended(DocumentId id);
+    // Does `work`, a reload that the person has asked for or agreed to, now, or as soon as what is
+    // under way for the document has ended: with a file that another program keeps writing to, a
+    // look at it is under way again and again, and the answer went into nothing (LB-81). Checks
+    // stand back until it is done. An answer that has waited for kAnswerLimitMs, for a share that
+    // hangs, is given up with the line of a busy document: the person has gone on, and may have
+    // typed. Only for the answer of a question, which is gone with it: the bar stays, its Reload
+    // can be pressed again, and Keep mine is about the version that the bar told of, no newer one.
+    void when_looked(DocumentId id, std::function<void()> work);
+    static void run_answers(gpointer ticket);
     void show_banner(DocumentId id, BannerKind kind, const FileStamp& file);
     void settle_banner(DocumentId id);
     void start_scan(DocumentId id, bool silent);
@@ -279,6 +294,12 @@ private:
         static_cast<std::uint64_t>(settings::kLargeFileLimitDefault);
     std::set<DocumentId> wanted_;  // checks that wait for a quiet page
     std::set<DocumentId> running_; // documents with a check, scan or answer under way
+    struct Answer {
+        std::function<void()> work;
+        std::int64_t since_us = 0;
+    };
+    std::map<DocumentId, Answer> answers_; // when_looked()
+    unsigned answer_limit_ms_ = kAnswerLimitMs;
     std::map<DocumentId, std::size_t> merged_places_; // open places right after a merge
     std::map<DocumentId, FileStamp> shown_;           // the version of the file that a bar told of
     std::set<DocumentId> by_hand_; // documents whose scan under way is a File > Reload from Disk
