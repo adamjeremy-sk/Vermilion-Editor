@@ -105,6 +105,7 @@ private:
     void mind_selection();
     void mind_selection_soon();
     void take_adjustment();
+    void mend_offset();
     void draw_band(GtkSnapshot* snapshot);
     bool band_wanted() const;
     void add_keys();

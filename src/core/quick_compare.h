@@ -46,11 +46,18 @@ DiffRequest last_tab_request(const DocumentRecord& last, std::string last_text,
                              const DocumentRecord& record, std::string text,
                              std::uint64_t long_line_limit);
 
+// What of a document is compared with the clipboard: all of it, or a selected part, whose last line
+// had its end selected with it or not.
+enum class ComparedPart { Whole, FullLines, PartOfLine };
+
 // Compare with Clipboard. Left: `clipboard`, in UTF-8, whatever its line endings are; right:
-// `text`, the whole text of the document `record` or, with `selection`, a passage of it, named so.
-// Both sides have the format of `record`, since how a text is stored is no difference here, and its
-// file as syntax_file.
+// `text`, the whole text of the document `record` or a passage of it, named so. Both sides have the
+// format of `record`, since how a text is stored is no difference here, and its file as
+// syntax_file. Whether the last line on the clipboard has an end says only how it was copied: for a
+// passage it gets one, or loses it, as `part` was selected, and no choice joins two lines of the
+// document or adds an empty one. `part` stays the same for as long as the passage is compared,
+// whatever is chosen: once every change has been taken, both sides are the same.
 DiffRequest clipboard_request(std::string clipboard, const DocumentRecord& record, std::string text,
-                              bool selection, std::uint64_t long_line_limit);
+                              ComparedPart part, std::uint64_t long_line_limit);
 
 } // namespace vermilion

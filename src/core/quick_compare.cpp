@@ -31,6 +31,19 @@ SideSource text_side(const DocumentRecord& record, std::string text, std::string
     return side;
 }
 
+void end_as(std::string& text, ComparedPart part) {
+    if (text.empty() || part == ComparedPart::Whole) {
+        return;
+    }
+    const bool ends = text.back() == '\n' || text.back() == '\r';
+    if (part == ComparedPart::FullLines && !ends) {
+        text.push_back('\n');
+    } else if (part == ComparedPart::PartOfLine && ends) {
+        const bool two = text.size() > 1 && text.compare(text.size() - 2, 2, "\r\n") == 0;
+        text.resize(text.size() - (two ? 2 : 1));
+    }
+}
+
 } // namespace
 
 std::string last_tab_label(std::string_view title) {
@@ -52,7 +65,9 @@ DiffRequest last_tab_request(const DocumentRecord& last, std::string last_text,
 }
 
 DiffRequest clipboard_request(std::string clipboard, const DocumentRecord& record, std::string text,
-                              bool selection, std::uint64_t long_line_limit) {
+                              ComparedPart part, std::uint64_t long_line_limit) {
+    const bool selection = part != ComparedPart::Whole;
+    end_as(clipboard, part);
     DiffRequest request;
     request.left = text_side(record, std::move(clipboard), tr(kClipboardName), tr(kClipboardPlace));
     request.right =

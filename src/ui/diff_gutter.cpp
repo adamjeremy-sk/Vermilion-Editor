@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "ui/code_view.h"
+#include "ui/hidden_text.h"
 #include "ui/line_numbers.h"
 
 namespace vermilion::ui {
@@ -66,6 +67,20 @@ void DiffGutter::set_numbers(std::vector<std::uint32_t> numbers) {
     highest_ = numbers_.empty() ? 0 : *std::max_element(numbers_.begin(), numbers_.end());
     measure();
     gtk_widget_queue_draw(CodeView::of(view_).gutter());
+}
+
+std::uint32_t DiffGutter::shown_number_at(int row) const {
+    const std::uint32_t number = number_at(static_cast<std::size_t>(row));
+    GtkTextBuffer* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view_)); // borrowed
+    if (number == 0 || row + 1 != gtk_text_buffer_get_line_count(buffer)) {
+        return number;
+    }
+    GtkTextIter at;
+    gtk_text_buffer_get_iter_at_line(buffer, &at, row);
+    if (gtk_text_iter_is_end(&at) != FALSE) {
+        gtk_text_iter_backward_char(&at); // an empty line has no character that could be hidden
+    }
+    return is_hidden(at) ? 0 : number;
 }
 
 void DiffGutter::show_choices(const std::array<bool, 3>& columns, const ChoiceRows& rows, bool on) {

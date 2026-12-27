@@ -126,7 +126,7 @@ void MainWindow::compare_with_clipboard() {
             return std::nullopt;
         }
         DiffRequest sides = clipboard_request(*held->text, *record, passage->text(),
-                                              passage->selection(), long_line_limit_);
+                                              passage->part(), long_line_limit_);
         target->taken(sides, false);
         return sides;
     };

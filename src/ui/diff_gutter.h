@@ -64,6 +64,9 @@ public:
     std::uint32_t number_at(std::size_t row) const {
         return row < numbers_.size() ? numbers_[row] : 0;
     }
+    // The number drawn beside it: GTK leaves an empty row for the text's last line when that is
+    // folded away with the ones above it, and that row has none.
+    std::uint32_t shown_number_at(int row) const;
 
 private:
     class Numbers : public NumberColumn {
@@ -72,9 +75,7 @@ private:
         void make_room_for(const std::string& number) { make_room(number); }
 
     protected:
-        std::uint32_t number_of(int line) const override {
-            return owner_.number_at(static_cast<std::size_t>(line));
-        }
+        std::uint32_t number_of(int line) const override { return owner_.shown_number_at(line); }
 
     private:
         const DiffGutter& owner_;

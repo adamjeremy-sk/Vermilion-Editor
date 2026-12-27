@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <string>
 
+#include "core/quick_compare.h"
 #include "gtkx/object_ptr.h"
 
 namespace vermilion::ui {
@@ -28,6 +29,9 @@ public:
     // True when it marks a selection, false when it is the whole text.
     bool selection() const { return start_ != nullptr; }
 
+    // The same, and whether the selection ended with the end of a line, when it was made.
+    ComparedPart part() const { return part_; }
+
     // Where it begins, in characters of the whole text.
     std::size_t start() const;
 
@@ -36,6 +40,7 @@ public:
 
 private:
     gtkx::ObjectPtr<GtkTextBuffer> buffer_;
+    ComparedPart part_ = ComparedPart::Whole;
     GtkTextMark* start_ = nullptr; // borrowed; the buffer owns it until the destructor
     GtkTextMark* end_ = nullptr;   // borrowed, as start_
 };

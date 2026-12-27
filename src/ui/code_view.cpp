@@ -37,6 +37,7 @@ struct CodeViewClass {
     // The gutter is drawn again whenever the text is, because it shows the same lines.
     static void snapshot(GtkWidget* widget, GtkSnapshot* snapshot) {
         CodeView& code = CodeView::of(widget);
+        code.mend_offset();
         const std::vector<CodeView::LineRange> in_view = code.lines_in_view();
         for (const CodeView::LineRange& lines : in_view) {
             TextColours::of(gtk_text_view_get_buffer(GTK_TEXT_VIEW(widget)))
@@ -441,6 +442,24 @@ void CodeView::take_adjustment() {
     if (scroll != nullptr) {
         scrolled_ = gtkx::connect<void(GtkAdjustment*)>(scroll, "value-changed", changed);
         resized_ = gtkx::connect<void(GtkAdjustment*)>(scroll, "changed", changed);
+    }
+}
+
+// GTK 4.14 keeps, beside the scroll bar's value, an offset of its own by which it draws. When lines
+// above the view get another height, it moves its offset and sets the value after it. Where the
+// value stays as it is, because the text has become short enough to fit, nobody corrects the
+// offset: the view showed its last line at the top, or nothing. The signal makes GTK take the value
+// again.
+void CodeView::mend_offset() {
+    GtkAdjustment* scroll = gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(view_)); // borrowed
+    if (scroll == nullptr) {
+        return;
+    }
+    GdkRectangle seen;
+    gtk_text_view_get_visible_rect(view_, &seen);
+    const int value = static_cast<int>(gtk_adjustment_get_value(scroll));
+    if (seen.y != value - gtk_text_view_get_top_margin(view_)) {
+        g_signal_emit_by_name(scroll, "value-changed");
     }
 }
 
