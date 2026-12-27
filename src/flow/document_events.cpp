@@ -1,0 +1,280 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+// Edits, loads, saves and changes on disk, as they reach the list of documents, crash recovery and
+// the window.
+
+#include "flow/document_events.h"
+
+#include <utility>
+
+#include "core/open_messages.h"
+#include "core/reload_format.h"
+#include "core/save_messages.h"
+#include "core/translate.h"
+
+namespace vermilion {
+
+DocumentEvents::DocumentEvents(DocumentList& list, DocumentPages& pages, Callbacks callbacks)
+    : list_(list), pages_(pages), callbacks_(std::move(callbacks)) {}
+
+void DocumentEvents::placed(DocumentId id, const FilePlace& place) {
+    if (observer_ != nullptr) {
+        observer_->document_place(id, place);
+    }
+}
+
+void DocumentEvents::at_risk(DocumentId id, std::function<void()> go_on) {
+    if (observer_ != nullptr) {
+        observer_->document_at_risk(id, std::move(go_on));
+    } else {
+        go_on();
+    }
+}
+
+void DocumentEvents::closing(DocumentId id) {
+    if (observer_ != nullptr) {
+        observer_->document_closing(id);
+    }
+    first_loads_.erase(id);
+    reloads_.erase(id);
+    reopens_.erase(id);
+}
+
+void DocumentEvents::on_modified(DocumentId id, bool modified) {
+    if (!pages_.page(id)) {
+        return;
+    }
+    list_.set_modified(id, modified);
+    if (observer_ != nullptr) {
+        observer_->document_modified(id, modified);
+    }
+    pages_.refresh_tab(id);
+    callbacks_.changed();
+}
+
+void DocumentEvents::on_load_progress(DocumentId id, int percent) {
+    const DocumentRecord* record = list_.find(id);
+    if (record != nullptr) {
+        callbacks_.message(loading_message(record->title, percent));
+    }
+}
+
+// A load with bytes that cannot be shown leaves its tab read-only. Every load is of checked bytes
+// and brings its baseline (F1), which is reported at the end without reading the file.
+void DocumentEvents::on_loaded(DocumentId id, bool all_shown) {
+    const DocumentRecord* record = list_.find(id);
+    if (!pages_.page(id) || record == nullptr) {
+        return;
+    }
+    const bool first_load = first_loads_.erase(id) != 0;
+    if (!all_shown) {
+        list_.set_read_only(id, true);
+    }
+    // Counted in the encoding that the file was read in, which after Reopen as is another one than
+    // the first look at the file took.
+    const DocumentPages::Loaded loaded = pages_.loaded(id);
+    TextFormat format = loaded.format;
+    format.encoding = record->format.encoding;
+    list_.set_format(id, format, loaded.mixed_line_endings);
+    pages_.finish_load(id, record->path, record->read_only);
+    list_.set_modified(id, false);
+    pages_.refresh_tab(id);
+    std::string line = loaded_message(*record);
+    const auto pending = reloads_.find(id);
+    if (pending != reloads_.end()) {
+        pages_.restore_view(id);
+        line = pending->second;
+        reloads_.erase(pending);
+    }
+    callbacks_.message(line);
+    if (first_load && callbacks_.opened) {
+        callbacks_.opened(id);
+    }
+    callbacks_.changed();
+    report_baseline(id);
+}
+
+void DocumentEvents::on_save_begun(DocumentId id) {
+    const DocumentRecord* record = list_.find(id);
+    if (record != nullptr) {
+        callbacks_.message(saving_message(record->title));
+    }
+}
+
+// The length is read here, once per edit: the buffer keeps its character count.
+void DocumentEvents::on_edited(DocumentId id) {
+    const std::optional<DocumentPages::Page> page = pages_.page(id);
+    if (page && observer_ != nullptr) {
+        observer_->document_edited(id, page->characters);
+    }
+}
+
+// Runs inside the page's own save callback, so the page still exists. The receiver of the save is
+// told before anyone looks at the file. A save that went wrong leaves the document as it was:
+// edited, with its recovery copy.
+void DocumentEvents::on_saved(DocumentId id, DocumentSaver::Outcome outcome,
+                              const std::string& error) {
+    if (outcome == DocumentSaver::Outcome::Saved || outcome == DocumentSaver::Outcome::NotKept) {
+        // The file is written again, so it is no longer gone.
+        list_.set_deleted_on_disk(id, false);
+    }
+    if (outcome == DocumentSaver::Outcome::Saved && observer_ != nullptr) {
+        observer_->document_saved(id);
+        const DocumentRecord* record = list_.find(id);
+        if (record != nullptr && record->modified) {
+            on_edited(id); // typed while the file was read back: it needs a copy of its own
+        }
+    }
+    callbacks_.saved(id, outcome, error);
+    if (outcome != DocumentSaver::Outcome::ChangedOnDisk) {
+        report_baseline(id);
+    } else if (callbacks_.settled) {
+        callbacks_.settled(id);
+    }
+}
+
+// The page reports the time of the baseline that its load or its save brought; nothing is reported
+// for a page that is gone. A save that brought none (its file is not read back yet, or cannot be)
+// has no time.
+void DocumentEvents::report_baseline(DocumentId id) {
+    if (!pages_.page(id)) {
+        return;
+    }
+    if (observer_ != nullptr) {
+        const std::optional<Baseline> baseline = pages_.baseline(id);
+        observer_->document_synced(
+            id, baseline ? std::optional<std::int64_t>(baseline->stamp.mtime_us) : std::nullopt);
+        observer_->document_place(id, pages_.place(id));
+    }
+    if (callbacks_.settled) {
+        callbacks_.settled(id);
+    }
+}
+
+void DocumentEvents::note_file_mode(DocumentId id, unsigned mode) {
+    if (!pages_.page(id) || pages_.place(id).mode == static_cast<mode_t>(mode)) {
+        return;
+    }
+    pages_.note_file_mode(id, mode);
+    if (observer_ != nullptr) {
+        observer_->document_place(id, pages_.place(id));
+    }
+}
+
+void DocumentEvents::on_read_back_late(DocumentId id) {
+    if (!pages_.page(id)) {
+        return;
+    }
+    if (pages_.page(id)->read_back != ReadBack::Unreadable) {
+        list_.set_deleted_on_disk(id, false); // as at the end of a save in time
+        pages_.refresh_tab(id);
+        callbacks_.changed();
+    }
+    report_baseline(id);
+    if (callbacks_.read_back_late) {
+        callbacks_.read_back_late(id);
+    }
+}
+
+bool DocumentEvents::reload(DocumentId id, const ScanResult& scan, const std::string& message) {
+    const std::optional<DocumentPages::Page> page = pages_.page(id);
+    const DocumentRecord* record = list_.find(id);
+    if (!page || record == nullptr || record->path.empty() || page->busy) {
+        return false;
+    }
+    const std::string path = record->path;
+    const ReloadFormat next =
+        reload_format(record->format, record->mixed_line_endings, record->encoding_chosen, scan);
+    list_.set_format(id, next.format, next.mixed_line_endings);
+    // With a chosen encoding on_loaded() decides, by whether every byte can be shown.
+    list_.set_read_only(id, scan.binary && !record->encoding_chosen);
+    list_.set_deleted_on_disk(id, false);
+    reloads_[id] = message;
+    pages_.keep_view(id);
+    if (observer_ != nullptr) {
+        observer_->document_reloading(id);
+    }
+    pages_.load(id, path, next.format.encoding, scan, true);
+    pages_.refresh_tab(id);
+    callbacks_.changed();
+    return true;
+}
+
+void DocumentEvents::mark_modified(DocumentId id) {
+    pages_.mark_modified(id);
+}
+
+void DocumentEvents::note_deleted_on_disk(DocumentId id) {
+    const std::optional<DocumentPages::Page> page = pages_.page(id);
+    if (!page) {
+        return;
+    }
+    pages_.refresh_tab(id);
+    if (observer_ != nullptr) {
+        observer_->document_deleted_on_disk(id, page->characters);
+    }
+    callbacks_.changed();
+}
+
+void DocumentEvents::note_lock() {
+    callbacks_.changed();
+}
+
+void DocumentEvents::note_back_on_disk(DocumentId id) {
+    if (!pages_.page(id)) {
+        return;
+    }
+    pages_.refresh_tab(id);
+    callbacks_.changed();
+}
+
+// The page is locked while the probe reads, so the text the reopen replaces cannot be edited in
+// the meantime.
+void DocumentEvents::reopen(DocumentId id, TextEncoding encoding) {
+    const std::optional<DocumentPages::Page> page = pages_.page(id);
+    const DocumentRecord* record = list_.find(id);
+    if (!page || record == nullptr || record->path.empty() || page->busy) {
+        return;
+    }
+    pages_.set_locked(id, true);
+    reopens_[id] = std::make_unique<FileProbe>(
+        record->path, FileProbe::Callbacks{[](int) {},
+                                           [this, id, encoding](const FileProbe::Result& result) {
+                                               on_reopen_probed(id, encoding, result);
+                                           }});
+    callbacks_.changed();
+}
+
+// Runs from the probe's own callback, which allows destroying the probe here: the result is copied
+// first. A probe that failed changes nothing but the lock and says why.
+void DocumentEvents::on_reopen_probed(DocumentId id, TextEncoding encoding,
+                                      const FileProbe::Result& result) {
+    const FileProbe::Result probed = result;
+    reopens_.erase(id);
+    const DocumentRecord* record = list_.find(id);
+    if (!pages_.page(id) || record == nullptr) {
+        return;
+    }
+    pages_.set_locked(id, false);
+    if (!probed.ok) {
+        const std::string title = record->title;
+        callbacks_.message(fill(tr("Could not reopen “{title}”."), {{"title", title}}));
+        callbacks_.load_failed(fill(tr("Could not reopen “{title}”"), {{"title", title}}),
+                               probed.error);
+        callbacks_.changed();
+        return;
+    }
+    TextFormat format = record->format;
+    format.encoding = encoding;
+    list_.set_format(id, format, record->mixed_line_endings);
+    // Read-only again only if this encoding also leaves bytes that cannot be shown (on_loaded).
+    list_.set_read_only(id, false);
+    list_.set_encoding_chosen(id, true);
+    if (observer_ != nullptr) {
+        observer_->document_reloading(id);
+    }
+    pages_.load(id, record->path, encoding, probed.scan, false);
+    callbacks_.changed();
+}
+
+} // namespace vermilion

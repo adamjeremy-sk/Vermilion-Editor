@@ -22,8 +22,6 @@ struct DocumentTabs::Page {
 
     DocumentId id;
     EditorPage editor;
-    // Set by add_file() until the first load ends: only that load tells Callbacks::opened.
-    bool first_load = false;
     // Spell checking of the page and its right-click menu, while the tabs have a checker; declared
     // after `editor`, whose buffer and view they use, so they go first.
     std::unique_ptr<SpellAdapter> spell;

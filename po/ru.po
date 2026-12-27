@@ -1529,6 +1529,16 @@ msgstr "В строке {line} есть символ «{character}», котор
 msgid "The text cannot be written as {encoding}. The file was not changed."
 msgstr "Текст нельзя записать в {encoding}. Файл не изменён."
 
+#: src/flow/document_events.cpp
+#, python-brace-format
+msgid "Could not reopen “{title}”."
+msgstr "Не удалось заново открыть «{title}»."
+
+#: src/flow/document_events.cpp
+#, python-brace-format
+msgid "Could not reopen “{title}”"
+msgstr "Не удалось заново открыть «{title}»"
+
 #: src/flow/external_change_merge.cpp
 msgid "The file is over 10 MB now."
 msgstr "Файл теперь больше 10 МБ."
@@ -1738,16 +1748,6 @@ msgstr "Разные"
 #: src/ui/document_tabs.cpp
 msgid "Last tab: Rearview Diff compares with this one"
 msgstr "Последняя вкладка: с ней сравнивает «Зеркало заднего вида»"
-
-#: src/ui/document_tabs_reopen.cpp
-#, python-brace-format
-msgid "Could not reopen “{title}”."
-msgstr "Не удалось заново открыть «{title}»."
-
-#: src/ui/document_tabs_reopen.cpp
-#, python-brace-format
-msgid "Could not reopen “{title}”"
-msgstr "Не удалось заново открыть «{title}»"
 
 #: src/ui/early_answer.cpp
 #, python-brace-format

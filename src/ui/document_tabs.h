@@ -19,8 +19,8 @@
 #include "core/editor_look.h"
 #include "core/file_place.h"
 #include "core/text_scan.h"
+#include "flow/document_events.h"
 #include "flow/document_observer.h"
-#include "flow/file_probe.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/signal.h"
 #include "ui/document_loader.h"
@@ -73,7 +73,7 @@ public:
 
     // Sets the listener for the events of document_observer.h, or none (nullptr). Borrowed: it
     // must outlive this object, or be removed first.
-    void set_observer(DocumentObserver* observer) { observer_ = observer; }
+    void set_observer(DocumentObserver* observer) { events_.set_observer(observer); }
 
     // Adds an untitled document in a new tab and makes it active.
     void add_untitled();
@@ -111,45 +111,23 @@ public:
     // free "Untitled N"). The insert of the text is timed in the log.
     DocumentId add_recovered(Recovered recovered);
 
-    // Encoding > Reopen as: reads the document's file again through a FileProbe (a FIFO, a device
-    // or a folder in its place is refused, F2) and loads exactly the bytes it read with this
-    // encoding, which becomes the document's; their stamp is the baseline (F1). The page is locked
-    // while the file is read, and its text and format change only once the probe has read it. A
-    // probe that fails leaves the text and the format as they were, unlocks the page and gives
-    // Callbacks::load_failed "Could not reopen \u201cT\u201d" (T the title) with the reason; a
-    // failed load closes the tab like a failed open. Nothing happens for an unknown document, an
-    // untitled one or a busy page; closing the tab stops the reopen.
-    void reopen(DocumentId id, TextEncoding encoding);
+    // Encoding > Reopen as, File > Reload from Disk and what a look at a file found: the rules are
+    // those of flow/document_events.h.
+    void reopen(DocumentId id, TextEncoding encoding) { events_.reopen(id, encoding); }
 
-    // Reloads the document from its file because the file changed on disk. scan is the scan of the
-    // new content (by FileProbe, with its bytes): the text becomes exactly those bytes and their
-    // stamp the baseline, as in add_file(). The text is replaced (the undo history is cleared by
-    // the load), the cursor and the scroll position are kept, and message replaces the usual
-    // "loaded" line on the status bar when the load has ended. The encoding stays as it is when
-    // the user chose it with Reopen as (core/reload_format.h). The document stops counting as
-    // deleted on disk. False, and nothing changes, for an unknown document, an untitled one or a
-    // page that loads, saves or is locked.
-    bool reload(DocumentId id, const ScanResult& scan, const std::string& message);
+    bool reload(DocumentId id, const ScanResult& scan, const std::string& message) {
+        return events_.reload(id, scan, message);
+    }
 
-    // The document's text now counts as edited: its modified flag turns on (the tab shows the
-    // unsaved mark, and crash recovery is told of an edit). Nothing for an unknown id.
-    void mark_modified(DocumentId id);
+    void mark_modified(DocumentId id) { events_.mark_modified(id); }
 
-    // The document was just marked deleted_on_disk in the list: shows the mark on its tab, tells
-    // the observer (a recovery copy of the text) and the window. Nothing for an unknown id.
-    void note_deleted_on_disk(DocumentId id);
+    void note_deleted_on_disk(DocumentId id) { events_.note_deleted_on_disk(id); }
 
-    // A page was locked or unlocked from outside: tells the window, whose commands follow.
-    void note_lock();
+    void note_lock() { events_.note_lock(); }
 
-    // The document's deleted_on_disk mark was just cleared in the list while it kept its text (its
-    // file came back): refreshes its tab and tells the window (its commands follow). The observer
-    // is not told: the text keeps its recovery copy while it has unsaved changes. Nothing for an
-    // unknown id.
-    void note_back_on_disk(DocumentId id);
+    void note_back_on_disk(DocumentId id) { events_.note_back_on_disk(id); }
 
-    // A look at the document's file saw this mode (st_mode).
-    void note_file_mode(DocumentId id, unsigned mode);
+    void note_file_mode(DocumentId id, unsigned mode) { events_.note_file_mode(id, mode); }
 
     // Closes the tab without asking; an unknown id is ignored.
     void close(DocumentId id);
@@ -209,15 +187,6 @@ private:
     // Makes the page of a document that the list holds; its tab goes to `behind` and is not
     // selected, or goes last and is.
     Page& create_page(DocumentId id, std::optional<std::size_t> behind = std::nullopt);
-    void on_modified(DocumentId id, bool modified);
-    void on_edited(DocumentId id);
-    void on_load_progress(DocumentId id, int percent);
-    void on_loaded(DocumentId id, DocumentLoader::Outcome outcome);
-    void on_save_begun(DocumentId id);
-    void on_saved(DocumentId id, DocumentSaver::Outcome outcome, const std::string& error);
-    void on_read_back_late(DocumentId id);
-    void report_baseline(DocumentId id);
-    void on_reopen_probed(DocumentId id, TextEncoding encoding, const FileProbe::Result& result);
     void on_press(double x, double y);
     void refresh_label(Page& page);
     void attach_spelling(Page& page);
@@ -230,15 +199,32 @@ private:
 
     DocumentList& list_;
     Callbacks callbacks_;
-    // What a reload from disk remembers until its load has ended: the status line and the view.
-    struct PendingReload {
-        std::string message;
-        ViewPosition view;
+    // The pages as DocumentEvents reaches them (document_tabs_pages.cpp).
+    class Pages : public DocumentPages {
+    public:
+        explicit Pages(DocumentTabs& tabs) : tabs_(tabs) {}
+        std::optional<DocumentPages::Page> page(DocumentId id) const override;
+        std::optional<Baseline> baseline(DocumentId id) const override;
+        FilePlace place(DocumentId id) const override;
+        Loaded loaded(DocumentId id) const override;
+        void load(DocumentId id, const std::string& path, TextEncoding encoding,
+                  const ScanResult& scan, bool at_once) override;
+        void finish_load(DocumentId id, const std::string& path, bool read_only) override;
+        void set_locked(DocumentId id, bool locked) override;
+        void mark_modified(DocumentId id) override;
+        void note_file_mode(DocumentId id, unsigned mode) override;
+        void keep_view(DocumentId id) override;
+        void restore_view(DocumentId id) override;
+        void refresh_tab(DocumentId id) override;
+        void forget_view(DocumentId id) { views_.erase(id); }
+
+    private:
+        DocumentTabs& tabs_;
+        std::map<DocumentId, ViewPosition> views_; // kept for restore_view()
     };
-    std::map<DocumentId, PendingReload> reloads_;
-    // The probes of Reopen as, while they read the file.
-    std::map<DocumentId, std::unique_ptr<FileProbe>> reopens_;
-    DocumentObserver* observer_ = nullptr;
+    // Before pages_, which tell of their changes while they are destroyed.
+    Pages access_{*this};
+    DocumentEvents events_;
     // The look that every new page gets (set_look).
     EditorLook look_;
     SpellChecker* spell_ = nullptr;  // borrowed; set_spell_checker()

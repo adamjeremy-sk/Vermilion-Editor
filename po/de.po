@@ -1498,6 +1498,16 @@ msgstr "In Zeile {line} steht das Zeichen „{character}“, das es in {encoding
 msgid "The text cannot be written as {encoding}. The file was not changed."
 msgstr "Der Text kann nicht als {encoding} geschrieben werden. Die Datei wurde nicht geändert."
 
+#: src/flow/document_events.cpp
+#, python-brace-format
+msgid "Could not reopen “{title}”."
+msgstr "„{title}“ konnte nicht neu geöffnet werden."
+
+#: src/flow/document_events.cpp
+#, python-brace-format
+msgid "Could not reopen “{title}”"
+msgstr "„{title}“ konnte nicht neu geöffnet werden"
+
 #: src/flow/external_change_merge.cpp
 msgid "The file is over 10 MB now."
 msgstr "Die Datei ist jetzt größer als 10 MB."
@@ -1707,16 +1717,6 @@ msgstr "Gemischt"
 #: src/ui/document_tabs.cpp
 msgid "Last tab: Rearview Diff compares with this one"
 msgstr "Letzter Reiter: Der Rückspiegel-Vergleich vergleicht mit diesem"
-
-#: src/ui/document_tabs_reopen.cpp
-#, python-brace-format
-msgid "Could not reopen “{title}”."
-msgstr "„{title}“ konnte nicht neu geöffnet werden."
-
-#: src/ui/document_tabs_reopen.cpp
-#, python-brace-format
-msgid "Could not reopen “{title}”"
-msgstr "„{title}“ konnte nicht neu geöffnet werden"
 
 #: src/ui/early_answer.cpp
 #, python-brace-format

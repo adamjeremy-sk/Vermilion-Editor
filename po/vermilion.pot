@@ -1481,6 +1481,16 @@ msgstr ""
 msgid "The text cannot be written as {encoding}. The file was not changed."
 msgstr ""
 
+#: src/flow/document_events.cpp
+#, python-brace-format
+msgid "Could not reopen “{title}”."
+msgstr ""
+
+#: src/flow/document_events.cpp
+#, python-brace-format
+msgid "Could not reopen “{title}”"
+msgstr ""
+
 #: src/flow/external_change_merge.cpp
 msgid "The file is over 10 MB now."
 msgstr ""
@@ -1689,16 +1699,6 @@ msgstr ""
 
 #: src/ui/document_tabs.cpp
 msgid "Last tab: Rearview Diff compares with this one"
-msgstr ""
-
-#: src/ui/document_tabs_reopen.cpp
-#, python-brace-format
-msgid "Could not reopen “{title}”."
-msgstr ""
-
-#: src/ui/document_tabs_reopen.cpp
-#, python-brace-format
-msgid "Could not reopen “{title}”"
 msgstr ""
 
 #: src/ui/early_answer.cpp

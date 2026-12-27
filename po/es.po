@@ -1498,6 +1498,16 @@ msgstr "La línea {line} tiene el carácter «{character}», que no existe en {e
 msgid "The text cannot be written as {encoding}. The file was not changed."
 msgstr "El texto no se puede escribir en {encoding}. El archivo no se modificó."
 
+#: src/flow/document_events.cpp
+#, python-brace-format
+msgid "Could not reopen “{title}”."
+msgstr "No se pudo volver a abrir «{title}»."
+
+#: src/flow/document_events.cpp
+#, python-brace-format
+msgid "Could not reopen “{title}”"
+msgstr "No se pudo volver a abrir «{title}»"
+
 #: src/flow/external_change_merge.cpp
 msgid "The file is over 10 MB now."
 msgstr "El archivo supera ahora los 10 MB."
@@ -1707,16 +1717,6 @@ msgstr "Mezclados"
 #: src/ui/document_tabs.cpp
 msgid "Last tab: Rearview Diff compares with this one"
 msgstr "Última pestaña: la comparación retrovisor compara con esta"
-
-#: src/ui/document_tabs_reopen.cpp
-#, python-brace-format
-msgid "Could not reopen “{title}”."
-msgstr "No se pudo volver a abrir «{title}»."
-
-#: src/ui/document_tabs_reopen.cpp
-#, python-brace-format
-msgid "Could not reopen “{title}”"
-msgstr "No se pudo volver a abrir «{title}»"
 
 #: src/ui/early_answer.cpp
 #, python-brace-format
