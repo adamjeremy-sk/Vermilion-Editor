@@ -6,7 +6,7 @@
 #pragma once
 
 #include <cairo.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <cstddef>
 #include <functional>

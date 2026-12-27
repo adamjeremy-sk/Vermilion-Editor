@@ -4,7 +4,7 @@
 
 #include <glib.h>
 #include <gtest/gtest.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <functional>
 #include <memory>
@@ -106,10 +106,8 @@ private:
 
 class ReplaceJobTest : public ::testing::Test {
 protected:
-    static void SetUpTestSuite() { gtk_source_init(); }
-
     void SetUp() override {
-        buffer_ = ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
+        buffer_ = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
         search_ = std::make_unique<SearchController>(std::make_unique<IdleTimer>());
         std::unique_ptr<FakeTimer> timer = std::make_unique<FakeTimer>();
         timer_ = timer.get();
@@ -216,7 +214,7 @@ protected:
 
     bool can_undo() const { return gtk_text_buffer_get_can_undo(text_buffer()) != FALSE; }
 
-    ObjectPtr<GtkSourceBuffer> buffer_;
+    ObjectPtr<GtkTextBuffer> buffer_;
     std::unique_ptr<SearchController> search_;
     FakeTimer* timer_ = nullptr; // borrowed; owned by replace_
     std::unique_ptr<ReplaceController> replace_;
@@ -325,8 +323,7 @@ TEST_F(ReplaceJobTest, ChangingTheBufferEndsTheJobAndKeepsWhatWasReplaced) {
     ASSERT_EQ(begin("ab ab ab ab", "ab", "X"), ReplaceStart::Started);
     EXPECT_TRUE(timer_->fire_now());
     EXPECT_EQ(text(), "X X ab ab");
-    ObjectPtr<GtkSourceBuffer> other =
-        ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
+    ObjectPtr<GtkTextBuffer> other = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
     search_->set_buffer(other.get());
     EXPECT_FALSE(replace_->job_active());
     EXPECT_FALSE(timer_->armed());

@@ -313,8 +313,7 @@ msgstr "{program} kennt {option} nicht."
 msgid "A native Linux text and code editor."
 msgstr "Ein nativer Text- und Quelltexteditor für Linux."
 
-#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp
-#: src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/core/encrypted_messages.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
 #, python-brace-format
 msgid "Could not open “{title}”"
 msgstr "„{title}“ konnte nicht geöffnet werden"
@@ -1497,7 +1496,7 @@ msgstr "In Zeile {line} steht das Zeichen „{character}“, das es in {encoding
 msgid "The text cannot be written as {encoding}. The file was not changed."
 msgstr "Der Text kann nicht als {encoding} geschrieben werden. Die Datei wurde nicht geändert."
 
-#: src/ui/ask_missing.cpp src/ui/document_loader.cpp src/ui/print_job.cpp
+#: src/ui/ask_missing.cpp src/ui/print_job.cpp
 msgid "unknown error"
 msgstr "unbekannter Fehler"
 
@@ -1629,11 +1628,6 @@ msgstr "Gemischt"
 msgid "Last tab: Rearview Diff compares with this one"
 msgstr "Letzter Reiter: Der Rückspiegel-Vergleich vergleicht mit diesem"
 
-#: src/ui/document_tabs_events.cpp src/ui/file_opener.cpp
-#, python-brace-format
-msgid "Could not open “{title}”."
-msgstr "„{title}“ konnte nicht geöffnet werden."
-
 #: src/ui/document_tabs_reopen.cpp
 #, python-brace-format
 msgid "Could not reopen “{title}”."
@@ -1692,6 +1686,11 @@ msgstr "Nur Dateien auf diesem Rechner können geöffnet werden."
 #: src/ui/file_opener.cpp
 msgid "Open"
 msgstr "Öffnen"
+
+#: src/ui/file_opener.cpp
+#, python-brace-format
+msgid "Could not open “{title}”."
+msgstr "„{title}“ konnte nicht geöffnet werden."
 
 #: src/ui/file_opener.cpp
 msgid "Open Anyway"

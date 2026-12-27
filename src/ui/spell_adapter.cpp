@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// SpellAdapter's switches, and what edits, GtkSourceView and the checker change.
+// SpellAdapter's switches, and what edits, the highlighting and the checker change.
 
 #include "ui/spell_adapter.h"
 
 #include <utility>
 
 #include "ui/editor_text_view.h"
+#include "ui/text_colours.h"
 
 namespace vermilion::ui {
 
 // The tags and marks are the buffer's: created here and taken out again by the destructor.
-SpellAdapter::SpellAdapter(GtkSourceBuffer* buffer, GtkWidget* view, SpellChecker& checker,
+SpellAdapter::SpellAdapter(GtkTextBuffer* buffer, GtkWidget* view, SpellChecker& checker,
                            std::function<bool()> busy)
     : buffer_(buffer), view_(view), checker_(checker), busy_(std::move(busy)) {
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* text = buffer_;
     misspelt_ = gtk_text_buffer_create_tag(text, nullptr, nullptr);
     checked_ = gtk_text_buffer_create_tag(text, nullptr, nullptr);
     GtkTextIter first;
     gtk_text_buffer_get_start_iter(text, &first);
-    frontier_ = gtk_text_buffer_create_mark(text, nullptr, &first, TRUE);
     dirty_start_ = gtk_text_buffer_create_mark(text, nullptr, &first, TRUE);
     dirty_end_ = gtk_text_buffer_create_mark(text, nullptr, &first, FALSE);
     editor_text_view_set_underline(view_, misspelt_);
@@ -33,25 +33,8 @@ SpellAdapter::SpellAdapter(GtkSourceBuffer* buffer, GtkWidget* view, SpellChecke
     deleted_ = gtkx::connect_after<void(GtkTextBuffer*, GtkTextIter*, GtkTextIter*)>(
         buffer_, "delete-range",
         [this](GtkTextBuffer*, GtkTextIter* from, GtkTextIter* to) { note_edit(*from, *to); });
-    language_changed_ = gtkx::connect<void(GObject*, GParamSpec*)>(
-        buffer_, "notify::language", [this](GObject*, GParamSpec*) { reset(); });
-    highlighted_ = gtkx::connect<void(GtkSourceBuffer*, GtkTextIter*, GtkTextIter*)>(
-        buffer_, "highlight-updated", [this](GtkSourceBuffer*, GtkTextIter* from, GtkTextIter* to) {
-            if (!on_) {
-                return;
-            }
-            GtkTextIter frontier;
-            gtk_text_buffer_get_iter_at_mark(GTK_TEXT_BUFFER(buffer_), &frontier, frontier_);
-            if (gtk_text_iter_compare(from, &frontier) <= 0 &&
-                gtk_text_iter_compare(to, &frontier) > 0) {
-                gtk_text_buffer_move_mark(GTK_TEXT_BUFFER(buffer_), frontier_, to);
-            }
-            if (piece_.has_value() && touches_piece(*from, *to)) {
-                piece_->touched = true;
-            }
-            uncheck_lines(*from, *to);
-            schedule(0);
-        });
+    TextColours::of(buffer_).listen([this] { reset(); },
+                                    [this](int first, int last) { lines_reread(first, last); });
     listener_ = checker_.listen([this](const std::string& word) { on_checker(word); });
     if (checking()) {
         start();
@@ -60,15 +43,31 @@ SpellAdapter::SpellAdapter(GtkSourceBuffer* buffer, GtkWidget* view, SpellChecke
 
 SpellAdapter::~SpellAdapter() {
     checker_.forget(listener_);
+    TextColours::of(buffer_).listen(nullptr, nullptr);
     end_piece();
     editor_text_view_set_underline(view_, nullptr);
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* text = buffer_;
     GtkTextTagTable* table = gtk_text_buffer_get_tag_table(text); // borrowed
     gtk_text_tag_table_remove(table, misspelt_);
     gtk_text_tag_table_remove(table, checked_);
-    gtk_text_buffer_delete_mark(text, frontier_);
     gtk_text_buffer_delete_mark(text, dirty_start_);
     gtk_text_buffer_delete_mark(text, dirty_end_);
+}
+
+// An edit further up has made something else of these lines: a comment, or none any more.
+void SpellAdapter::lines_reread(int first, int last) {
+    if (!on_) {
+        return;
+    }
+    GtkTextIter from;
+    GtkTextIter to;
+    gtk_text_buffer_get_iter_at_line(buffer_, &from, first);
+    gtk_text_buffer_get_iter_at_line(buffer_, &to, last - 1);
+    if (piece_.has_value() && touches_piece(from, to)) {
+        piece_->touched = true;
+    }
+    uncheck_lines(from, to);
+    schedule(0);
 }
 
 bool SpellAdapter::checking() const {
@@ -110,7 +109,7 @@ void SpellAdapter::stop() {
     step_timer_.stop();
     dirty_ = false;
     settled_ = false;
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* text = buffer_;
     GtkTextIter start;
     GtkTextIter end;
     gtk_text_buffer_get_bounds(text, &start, &end);
@@ -120,19 +119,18 @@ void SpellAdapter::stop() {
 }
 
 // Every piece is checked again; the marks stay until their piece's new result replaces them, so
-// nothing flickers. The frontier goes back to the start (a new language has new classes).
+// nothing flickers.
 void SpellAdapter::reset() {
     if (!on_) {
         return;
     }
     ++generation_;
     settled_ = false;
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* text = buffer_;
     GtkTextIter start;
     GtkTextIter end;
     gtk_text_buffer_get_bounds(text, &start, &end);
     gtk_text_buffer_remove_tag(text, checked_, &start, &end);
-    gtk_text_buffer_move_mark(text, frontier_, &start);
     schedule(0);
 }
 
@@ -158,8 +156,7 @@ void SpellAdapter::note_edit(const GtkTextIter& from, const GtkTextIter& to) {
     if (piece_.has_value() && touches_piece(from, to)) {
         piece_->touched = true;
     }
-    move_frontier_back(from);
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* text = buffer_;
     if (!dirty_) {
         gtk_text_buffer_move_mark(text, dirty_start_, &from);
         gtk_text_buffer_move_mark(text, dirty_end_, &to);
@@ -185,8 +182,8 @@ void SpellAdapter::after_pause() {
     if (dirty_) {
         GtkTextIter start;
         GtkTextIter end;
-        gtk_text_buffer_get_iter_at_mark(GTK_TEXT_BUFFER(buffer_), &start, dirty_start_);
-        gtk_text_buffer_get_iter_at_mark(GTK_TEXT_BUFFER(buffer_), &end, dirty_end_);
+        gtk_text_buffer_get_iter_at_mark(buffer_, &start, dirty_start_);
+        gtk_text_buffer_get_iter_at_mark(buffer_, &end, dirty_end_);
         dirty_ = false;
         uncheck_lines(start, end);
     }
@@ -201,35 +198,15 @@ void SpellAdapter::uncheck_lines(const GtkTextIter& from, const GtkTextIter& to)
         gtk_text_iter_forward_to_line_end(&end);
     }
     gtk_text_iter_forward_char(&end); // the line feed too
-    gtk_text_buffer_remove_tag(GTK_TEXT_BUFFER(buffer_), checked_, &start, &end);
+    gtk_text_buffer_remove_tag(buffer_, checked_, &start, &end);
     settled_ = false;
-}
-
-// GtkSourceView works an edited part through again from the edit's line: the frontier goes back
-// to the start of the line before it.
-void SpellAdapter::move_frontier_back(const GtkTextIter& to) {
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
-    GtkTextIter frontier;
-    gtk_text_buffer_get_iter_at_mark(text, &frontier, frontier_);
-    GtkTextIter back = to;
-    gtk_text_iter_set_line_offset(&back, 0);
-    gtk_text_iter_backward_line(&back);
-    if (gtk_text_iter_compare(&back, &frontier) < 0) {
-        gtk_text_buffer_move_mark(text, frontier_, &back);
-    }
-}
-
-int SpellAdapter::frontier() const {
-    GtkTextIter at;
-    gtk_text_buffer_get_iter_at_mark(GTK_TEXT_BUFFER(buffer_), &at, frontier_);
-    return gtk_text_iter_get_offset(&at);
 }
 
 bool SpellAdapter::touches_piece(const GtkTextIter& from, const GtkTextIter& to) const {
     GtkTextIter start;
     GtkTextIter end;
-    gtk_text_buffer_get_iter_at_mark(GTK_TEXT_BUFFER(buffer_), &start, piece_->start);
-    gtk_text_buffer_get_iter_at_mark(GTK_TEXT_BUFFER(buffer_), &end, piece_->end);
+    gtk_text_buffer_get_iter_at_mark(buffer_, &start, piece_->start);
+    gtk_text_buffer_get_iter_at_mark(buffer_, &end, piece_->end);
     return gtk_text_iter_compare(&from, &end) <= 0 && gtk_text_iter_compare(&to, &start) >= 0;
 }
 

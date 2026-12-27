@@ -6,7 +6,6 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <cstdint>
 #include <filesystem>
@@ -28,6 +27,7 @@
 #include "ui/editor_page.h"
 #include "ui/font_style.h"
 #include "ui/style.h"
+#include "ui/text_colours.h"
 
 namespace {
 
@@ -71,7 +71,6 @@ protected:
         }
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }
@@ -107,9 +106,9 @@ protected:
     }
 
     static std::string scheme_id(const vermilion::ui::EditorPage& page) {
-        GtkSourceStyleScheme* scheme =
-            gtk_source_buffer_get_style_scheme(page.buffer()); // borrowed
-        return scheme != nullptr ? gtk_source_style_scheme_get_id(scheme) : "";
+        const vermilion::StyleScheme* scheme =
+            vermilion::ui::TextColours::of(page.buffer()).scheme();
+        return scheme != nullptr ? scheme->id() : "";
     }
 
     static EditorLook dark_look() {

@@ -29,7 +29,7 @@ struct LineEndingCounts {
     std::uint64_t cr = 0;
 };
 
-// Charset name for GLib and GtkSourceView: "UTF-8", "UTF-16LE", "UTF-16BE", "WINDOWS-1252",
+// Charset name for GLib: "UTF-8", "UTF-16LE", "UTF-16BE", "WINDOWS-1252",
 // "ISO-8859-1".
 const char* charset_name(TextEncoding encoding);
 

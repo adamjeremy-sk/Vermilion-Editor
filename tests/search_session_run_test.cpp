@@ -4,7 +4,7 @@
 
 #include <glib.h>
 #include <gtest/gtest.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -39,10 +39,8 @@ SearchOptions regex_of(const std::string& text) {
 
 class SearchSessionRunTest : public ::testing::Test {
 protected:
-    static void SetUpTestSuite() { gtk_source_init(); }
-
     void SetUp() override {
-        buffer_ = ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
+        buffer_ = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
     }
 
     GtkTextBuffer* text_buffer() const { return GTK_TEXT_BUFFER(buffer_.get()); }
@@ -96,7 +94,7 @@ protected:
         return result;
     }
 
-    ObjectPtr<GtkSourceBuffer> buffer_;
+    ObjectPtr<GtkTextBuffer> buffer_;
 };
 
 TEST_F(SearchSessionRunTest, ARunReplacesEveryMatchInSlices) {

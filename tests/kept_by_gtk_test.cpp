@@ -6,7 +6,7 @@
 #include "ui/kept_by_gtk.h"
 
 #include <gtest/gtest.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <string>
 
@@ -20,19 +20,13 @@ bool g_display = false;
 
 class KeptByGtkTest : public ::testing::Test {
 protected:
-    static void SetUpTestSuite() {
-        g_display = gtk_init_check();
-        if (g_display) {
-            gtk_source_init();
-        }
-    }
+    static void SetUpTestSuite() { g_display = gtk_init_check(); }
 
     void SetUp() override {
         if (!g_display) {
             GTEST_SKIP() << "no display";
         }
-        buffer_ =
-            vermilion::gtkx::ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
+        buffer_ = vermilion::gtkx::ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
         gtk_text_buffer_set_text(text(), "one two three", -1);
     }
 
@@ -98,7 +92,7 @@ protected:
         return found;
     }
 
-    vermilion::gtkx::ObjectPtr<GtkSourceBuffer> buffer_;
+    vermilion::gtkx::ObjectPtr<GtkTextBuffer> buffer_;
     GtkWidget* window_ = nullptr;
     GtkWidget* entry_ = nullptr;
     GtkTextView* view_ = nullptr;

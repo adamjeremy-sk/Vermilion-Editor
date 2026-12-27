@@ -34,11 +34,9 @@ void DocumentTabs::on_load_progress(DocumentId id, int percent) {
     }
 }
 
-// A failed load closes its tab; a load with bytes that cannot be shown leaves it read-only. Every
-// load is of checked bytes and brings its baseline (F1), which is reported at the end without
-// reading the file.
-void DocumentTabs::on_loaded(DocumentId id, DocumentLoader::Outcome outcome,
-                             const std::string& error) {
+// A load with bytes that cannot be shown leaves its tab read-only. Every load is of checked bytes
+// and brings its baseline (F1), which is reported at the end without reading the file.
+void DocumentTabs::on_loaded(DocumentId id, DocumentLoader::Outcome outcome) {
     Page* page = find_page(id);
     const DocumentRecord* record = list_.find(id);
     if (page == nullptr || record == nullptr) {
@@ -46,13 +44,6 @@ void DocumentTabs::on_loaded(DocumentId id, DocumentLoader::Outcome outcome,
     }
     const bool first_load = page->first_load;
     page->first_load = false;
-    if (outcome == DocumentLoader::Outcome::Failed) {
-        std::string title = record->title;
-        close(id);
-        callbacks_.message(fill(tr("Could not open “{title}”."), {{"title", title}}));
-        callbacks_.load_failed(fill(tr("Could not open “{title}”"), {{"title", title}}), error);
-        return;
-    }
     if (outcome == DocumentLoader::Outcome::LoadedWithInvalidBytes) {
         list_.set_read_only(id, true);
     }

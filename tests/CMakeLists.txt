@@ -91,7 +91,7 @@ target_link_libraries(vermilion_recovery_prompt_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_recovery_prompt_tests)
 
-# The search session on a real GtkSourceBuffer with no window and no display (GtkSourceView 5 is
+# The search session on a real GtkTextBuffer with no window and no display (GTK is
 # linked for the buffer and the search context; no widget is created).
 add_executable(vermilion_search_session_tests search_session_test.cpp
     search_session_replace_test.cpp
@@ -101,8 +101,7 @@ target_link_libraries(vermilion_search_session_tests PRIVATE
     vermilion_editor
     vermilion_core
     vermilion_gtkx
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_search_session_tests)
 # A search that gives up on a costly pattern: the session, the status line and Replace All, on a
 # real buffer with no display.
@@ -112,8 +111,7 @@ target_link_libraries(vermilion_search_gave_up_tests PRIVATE
     vermilion_editor
     vermilion_core
     vermilion_gtkx
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_search_gave_up_tests)
 # The GLib debounce timer on a real main loop, no window and no display.
 add_executable(vermilion_glib_timer_tests glib_timer_test.cpp)
@@ -210,8 +208,7 @@ target_link_libraries(vermilion_search_controller_tests PRIVATE
     vermilion_editor
     vermilion_core
     vermilion_gtkx
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_search_controller_tests)
 
 # The replace controller on real buffers with no window and no display (the libraries of the
@@ -223,8 +220,7 @@ target_link_libraries(vermilion_replace_controller_tests PRIVATE
     vermilion_editor
     vermilion_core
     vermilion_gtkx
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_replace_controller_tests)
 
 # Go to Line on real buffers with no window and no display (the libraries of the search session;
@@ -235,46 +231,34 @@ target_link_libraries(vermilion_line_jump_tests PRIVATE
     vermilion_editor
     vermilion_core
     vermilion_gtkx
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_line_jump_tests)
 
-# The editor's style scheme, found in the program's resources through GtkSourceView's scheme
-# manager (no window and no display).
-add_executable(vermilion_editor_scheme_tests editor_scheme_test.cpp)
-target_link_libraries(vermilion_editor_scheme_tests PRIVATE
+# The editor's colour schemes and languages, in the program's resources, and the palettes of its
+# windows (no window and no display).
+add_executable(vermilion_colour_resources_tests editor_scheme_test.cpp languages_test.cpp
+    palette_test.cpp)
+target_link_libraries(vermilion_colour_resources_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
     vermilion_core
     vermilion_gtkx
     vermilion_resources
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
-gtest_discover_tests(vermilion_editor_scheme_tests)
+    vermilion_warnings)
+gtest_discover_tests(vermilion_colour_resources_tests)
 
-# The dark editor scheme and the dark palette sheet (a separate program because the scheme code
-# keeps its folder in a static; each program sets its own XDG_CACHE_HOME).
-add_executable(vermilion_editor_scheme_dark_tests editor_scheme_dark_test.cpp)
-target_link_libraries(vermilion_editor_scheme_dark_tests PRIVATE
+# The code view and what belongs to it: colours, keys, edits, numbers (the tests that need a display
+# skip without one).
+add_executable(vermilion_code_view_tests text_colours_test.cpp code_edit_test.cpp
+    word_moves_test.cpp bracket_match_test.cpp code_view_test.cpp spell_regions_test.cpp)
+target_link_libraries(vermilion_code_view_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
     vermilion_core
     vermilion_gtkx
     vermilion_resources
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
-gtest_discover_tests(vermilion_editor_scheme_dark_tests)
-
-# The language of a text guessed from its file's name, for the editor and the diff panes (no window
-# and no display).
-add_executable(vermilion_source_language_tests source_language_test.cpp)
-target_include_directories(vermilion_source_language_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(vermilion_source_language_tests PRIVATE
-    GTest::gtest_main
-    vermilion_editor
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
-gtest_discover_tests(vermilion_source_language_tests)
+    vermilion_warnings)
+gtest_discover_tests(vermilion_code_view_tests)
 
 # Style on a real display (the tests skip without one): the palettes, the prefer-dark flag, the
 # parsing of the stylesheets.
@@ -330,8 +314,7 @@ target_link_libraries(vermilion_page_look_tests PRIVATE
     vermilion_core
     vermilion_gtkx
     vermilion_resources
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_page_look_tests)
 
 # The host of the appearance controller on real parts (style, font, tabs; the tests skip without a
@@ -343,8 +326,7 @@ target_link_libraries(vermilion_appearance_host_tests PRIVATE
     vermilion_core
     vermilion_gtkx
     vermilion_resources
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_appearance_host_tests)
 
 # SystemTheme: the portal's value and the theme name on a real display (the tests skip without one).
@@ -511,8 +493,7 @@ target_link_libraries(vermilion_print_tests PRIVATE
     vermilion_core
     vermilion_gtkx
     vermilion_resources
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_print_tests)
 
 # SaveController's look before a close or a quit, with its time limit, on a real display (the tests
@@ -529,8 +510,7 @@ target_link_libraries(vermilion_save_look_tests PRIVATE
     vermilion_core
     vermilion_gtkx
     vermilion_resources
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_save_look_tests)
 
 # DocumentLoader on bytes already read, on a real display (the tests skip without one): the text is
@@ -540,8 +520,7 @@ target_link_libraries(vermilion_document_loader_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
     vermilion_gtkx
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_document_loader_tests)
 
 # The lines of a file's open (OpenReport) on a real display (the tests skip without one).
@@ -594,8 +573,7 @@ target_link_libraries(vermilion_spell_display_tests PRIVATE
     vermilion_editor
     vermilion_core
     vermilion_gtkx
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_spell_display_tests)
 
 add_executable(vermilion_ui_tests ui_resources_test.cpp manual_resources_test.cpp)
@@ -697,8 +675,7 @@ target_link_libraries(vermilion_diff_text_view_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
     vermilion_core
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_diff_text_view_tests)
 
 # The colours of the diff rows from the style schemes (no display needed).
@@ -709,8 +686,7 @@ target_link_libraries(vermilion_diff_colours_tests PRIVATE
     vermilion_core
     vermilion_gtkx
     vermilion_resources
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_diff_colours_tests)
 
 # The diff pane on a real display (the tests skip without one): its view, its buffers, the fill
@@ -725,8 +701,7 @@ target_link_libraries(vermilion_diff_pane_tests PRIVATE
     vermilion_core
     vermilion_gtkx
     vermilion_resources
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_diff_pane_tests)
 
 # The diff view on a real display (the tests skip without one): the two panes under their titles,
@@ -740,8 +715,7 @@ target_link_libraries(vermilion_diff_view_tests PRIVATE
     vermilion_core
     vermilion_gtkx
     vermilion_resources
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_diff_view_tests)
 
 # The diff window on a real display (the tests skip without one): its kind, its bar, Previous and
@@ -754,8 +728,7 @@ target_link_libraries(vermilion_diff_window_tests PRIVATE
     vermilion_core
     vermilion_gtkx
     vermilion_resources
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_diff_window_tests)
 
 # Find in the diff window on a real display (the tests skip without one): the pane it searches,
@@ -769,8 +742,7 @@ target_link_libraries(vermilion_diff_find_tests PRIVATE
     vermilion_core
     vermilion_gtkx
     vermilion_resources
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_diff_find_tests)
 
 # The diff launcher on a real display (the tests skip without one): the one diff window and the
@@ -783,8 +755,7 @@ target_link_libraries(vermilion_diff_launcher_tests PRIVATE
     vermilion_core
     vermilion_gtkx
     vermilion_resources
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_diff_launcher_tests)
 
 # The diff window's own look on a real display (the tests skip without one): the settings and the
@@ -796,8 +767,7 @@ target_link_libraries(vermilion_diff_appearance_tests PRIVATE
     vermilion_core
     vermilion_gtkx
     vermilion_resources
-    vermilion_warnings
-    PkgConfig::GTKSOURCEVIEW5)
+    vermilion_warnings)
 gtest_discover_tests(vermilion_diff_appearance_tests)
 
 # The linked scrolling of two text views on a real display (the tests skip without one): by row up

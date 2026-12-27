@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Ways around what GTK 4.14 and GtkSourceView 5.12 keep until the program ends, or give up too
-// soon.
+// Ways around what GTK 4.14 keeps until the program ends, or gives up too soon.
 
 #pragma once
 
 #include <gtk/gtk.h>
 
+#include "ui/gtkx/object_ptr.h"
+
 namespace vermilion::ui {
 
-// Empties a text whose view goes: GtkSourceView keeps the buffer of every view that showed line
-// numbers, so what it keeps is to be empty. It is no edit: nobody hears of it.
+// Empties a text whose view goes, so that whatever still holds on to it holds on to nothing large.
+// It is no edit: nobody hears of it.
 void release_text(GtkTextBuffer* buffer);
 
 // Makes Copy and Cut of a class of text views put the selected text on the clipboard as plain text,
@@ -37,6 +38,24 @@ private:
     GtkWidget* entry_;
     int insert_ = 0;
     int bound_ = 0;
+};
+
+// While this lives, the desktop is not told what is selected in the text of a code view; at the end
+// it is told once, as the selection is then. GTK tells it at every deletion and every place of the
+// cursor, and on X11 asks the server for the time each time: Shift+Tab on 24,000 selected lines
+// took ten seconds, and its Undo thirty. For every step of many edits; one may be inside another.
+class QuietSelection {
+public:
+    explicit QuietSelection(GtkTextBuffer* buffer); // borrowed; it must outlive this object
+    ~QuietSelection();
+
+    QuietSelection(const QuietSelection&) = delete;
+    QuietSelection& operator=(const QuietSelection&) = delete;
+
+private:
+    GtkTextBuffer* buffer_;
+    GdkClipboard* primary_ = nullptr;             // borrowed; null when there is nothing to do
+    gtkx::ObjectPtr<GdkContentProvider> content_; // what it held, while its word is stopped
 };
 
 } // namespace vermilion::ui

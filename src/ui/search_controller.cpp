@@ -16,7 +16,7 @@ namespace vermilion::ui {
 SearchController::SearchController(std::unique_ptr<DebounceTimer> timer)
     : timer_(std::move(timer)) {}
 
-void SearchController::set_buffer(GtkSourceBuffer* buffer) {
+void SearchController::set_buffer(GtkTextBuffer* buffer) {
     if (buffer == buffer_) {
         return;
     }

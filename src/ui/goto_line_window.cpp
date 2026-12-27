@@ -5,12 +5,12 @@
 #include "ui/goto_line_window.h"
 
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <string>
 #include <utility>
 
 #include "core/translate.h"
+#include "ui/code_view.h"
 #include "ui/kept_by_gtk.h"
 #include "ui/line_jump.h"
 
@@ -157,7 +157,7 @@ void GotoLineWindow::go() {
         return;
     }
     GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-    const unsigned tab_width = gtk_source_view_get_tab_width(GTK_SOURCE_VIEW(view));
+    const unsigned tab_width = static_cast<unsigned>(CodeView::of(GTK_WIDGET(view)).tab_width());
     const std::string typed = gtk_editable_get_text(GTK_EDITABLE(entry_)); // borrowed; copied
     JumpResult result = jump_to_line(buffer, tab_width, typed);
     if (result.kind == JumpKind::Invalid) {

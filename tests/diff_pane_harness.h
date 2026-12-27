@@ -17,6 +17,7 @@
 #include "core/diff_job.h"
 #include "diff_pixels.h"
 #include "ui/diff_pane.h"
+#include "ui/text_colours.h"
 
 namespace diff_pane_harness {
 
@@ -49,9 +50,9 @@ inline GtkTextBuffer* buffer_of(const vermilion::ui::DiffPane& pane) {
 
 // The id of the language of the buffer that the pane's view shows ("cpp"); empty for none.
 inline std::string language_of(const vermilion::ui::DiffPane& pane) {
-    GtkSourceLanguage* language = // borrowed: the language manager owns it
-        gtk_source_buffer_get_language(GTK_SOURCE_BUFFER(buffer_of(pane)));
-    return language != nullptr ? gtk_source_language_get_id(language) : "";
+    const vermilion::LanguageInfo* language =
+        vermilion::ui::TextColours::of(buffer_of(pane)).language();
+    return language != nullptr ? language->id : "";
 }
 
 inline std::string text_of(GtkTextBuffer* buffer) {

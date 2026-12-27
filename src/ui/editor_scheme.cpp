@@ -1,98 +1,115 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Writes the editor's style scheme files from the program's resources and finds the schemes.
+// Reads the editor's two schemes from the program's resources and turns them into CSS.
 
 #include "ui/editor_scheme.h"
 
-#include <gio/gio.h>
-#include <glib.h>
-#include <glib/gstdio.h>
-#include <gtksourceview/gtksource.h>
+#include <set>
 
-#include <fstream>
-#include <iterator>
-#include <memory>
-#include <string>
-
-#include "core/editor_program.h"
+#include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/string.h"
+#include "ui/languages.h"
 
 namespace vermilion::ui {
 
 namespace {
 
-constexpr char kLightResource[] = "/io/github/adamjeremy_sk/Vermilion/styles/vermilion-classic.xml";
-constexpr char kDarkResource[] =
-    "/io/github/adamjeremy_sk/Vermilion/styles/vermilion-classic-dark.xml";
-constexpr char kLightFile[] = "vermilion-classic.xml";
-constexpr char kDarkFile[] = "vermilion-classic-dark.xml";
-constexpr char kLightId[] = "vermilion-classic";
-constexpr char kDarkId[] = "vermilion-classic-dark";
-constexpr char kLightParentId[] = "classic";
-constexpr char kDarkParentId[] = "classic-dark";
+constexpr char kFolder[] = "/io/github/adamjeremy_sk/Vermilion/schemes/";
+constexpr char kNothing[] = "<style-scheme id=\"nothing\"/>";
 
-std::string read_file(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
-    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+std::shared_ptr<const StyleScheme> read_scheme(const std::string& file,
+                                               std::shared_ptr<const StyleScheme> parent) {
+    register_colour_resources();
+    const std::unique_ptr<GBytes, decltype(&g_bytes_unref)> bytes(
+        g_resources_lookup_data((kFolder + file).c_str(), G_RESOURCE_LOOKUP_FLAGS_NONE, nullptr),
+        &g_bytes_unref);
+    gsize size = 0;
+    const char* data =
+        bytes ? static_cast<const char*>(g_bytes_get_data(bytes.get(), &size)) : nullptr;
+    auto scheme = StyleScheme::read(data != nullptr ? std::string_view(data, size) : "", parent);
+    if (!scheme.is_ok()) {
+        g_warning("Vermilion: the colour scheme %s: %s", file.c_str(),
+                  scheme.error().message.c_str());
+        return parent != nullptr ? parent : StyleScheme::read(kNothing, nullptr).value();
+    }
+    return scheme.value();
 }
 
-bool write_one(const char* resource, const std::string& folder, const char* file) {
-    std::unique_ptr<GBytes, decltype(&g_bytes_unref)> bytes(
-        g_resources_lookup_data(resource, G_RESOURCE_LOOKUP_FLAGS_NONE, nullptr), &g_bytes_unref);
-    if (!bytes) {
-        return false;
+std::string rgba_text(const GdkRGBA& colour) {
+    return gtkx::take_string(gdk_rgba_to_string(&colour));
+}
+
+bool parse(const std::optional<std::string>& text, GdkRGBA* colour) {
+    return text.has_value() && gdk_rgba_parse(colour, text->c_str()) != FALSE;
+}
+
+// The rule that gives `selector` the two colours of a style, or nothing.
+std::string rule(const std::string& selector, const TextStyle* style) {
+    GdkRGBA colour{};
+    std::string inside;
+    if (style != nullptr && parse(style->background, &colour)) {
+        inside += "background-color: " + rgba_text(colour) + "; ";
     }
-    gsize size = 0;
-    const char* data = static_cast<const char*>(g_bytes_get_data(bytes.get(), &size));
-    const std::string wanted(data, size);
-    if (g_mkdir_with_parents(folder.c_str(), 0700) != 0) {
-        return false;
+    if (style != nullptr && parse(style->foreground, &colour)) {
+        inside += "color: " + rgba_text(colour) + "; ";
     }
-    const std::string path = gtkx::take_string(g_build_filename(folder.c_str(), file, nullptr));
-    if (read_file(path) == wanted) {
-        return true;
-    }
-    GError* raw = nullptr;
-    const gboolean written =
-        g_file_set_contents(path.c_str(), wanted.data(), static_cast<gssize>(wanted.size()), &raw);
-    std::unique_ptr<GError, decltype(&g_error_free)> error(raw, &g_error_free);
-    return written != FALSE;
+    return inside.empty() ? std::string() : selector + " { " + inside + "}\n";
 }
 
 } // namespace
 
-std::string scheme_folder() {
-    return gtkx::take_string(
-        g_build_filename(g_get_user_cache_dir(), program().folder.c_str(), "styles", nullptr));
+std::shared_ptr<const StyleScheme> editor_scheme(bool dark) {
+    static const auto light_scheme =
+        read_scheme("vermilion-classic.xml", read_scheme("classic.xml", nullptr));
+    static const auto dark_scheme =
+        read_scheme("vermilion-classic-dark.xml", read_scheme("classic-dark.xml", nullptr));
+    return dark ? dark_scheme : light_scheme;
 }
 
-bool write_scheme_files(const std::string& folder) {
-    const bool light = write_one(kLightResource, folder, kLightFile);
-    const bool dark = write_one(kDarkResource, folder, kDarkFile);
-    return light && dark;
+GdkRGBA scheme_colour(const StyleScheme* scheme, const char* name,
+                      std::optional<std::string> TextStyle::*which, const GdkRGBA& fallback) {
+    const TextStyle* style = scheme != nullptr && name != nullptr ? scheme->find(name) : nullptr;
+    GdkRGBA colour{};
+    return style != nullptr && parse(style->*which, &colour) ? colour : fallback;
 }
 
-GtkSourceStyleScheme* editor_scheme(bool dark) {
-    GtkSourceStyleSchemeManager* manager = gtk_source_style_scheme_manager_get_default();
-    static const bool ready = [manager] {
-        const std::string folder = scheme_folder();
-        if (!write_scheme_files(folder)) {
-            g_warning("Vermilion: could not write the editor style schemes to %s; using the "
-                      "classic schemes.",
-                      folder.c_str());
-            return false;
-        }
-        gtk_source_style_scheme_manager_append_search_path(manager, folder.c_str());
-        return true;
-    }();
-    (void)ready;
-    GtkSourceStyleScheme* scheme =
-        gtk_source_style_scheme_manager_get_scheme(manager, dark ? kDarkId : kLightId);
-    if (scheme == nullptr) {
-        scheme = gtk_source_style_scheme_manager_get_scheme(manager,
-                                                            dark ? kDarkParentId : kLightParentId);
+std::string scheme_class(const StyleScheme& scheme) {
+    return "vm-scheme-" + scheme.id();
+}
+
+std::string scheme_css(const StyleScheme& scheme) {
+    const std::string view = "textview." + scheme_class(scheme);
+    const TextStyle* text = scheme.find("text");
+    const TextStyle* selected = scheme.find("selection");
+    const TextStyle* unfocused = scheme.find("selection-unfocused");
+    std::string css = rule(view, text) + rule(view + " text", text) +
+                      rule(view + ":focus text selection", selected) +
+                      rule(view + " text selection", unfocused != nullptr ? unfocused : selected) +
+                      rule(view + " border gutter", scheme.find("line-numbers"));
+    GdkRGBA cursor{};
+    const TextStyle* style = scheme.find("cursor");
+    if (style != nullptr && parse(style->foreground, &cursor)) {
+        css += view + " { caret-color: " + rgba_text(cursor) + "; ";
+        cursor.alpha *= 0.5F; // in a text of both directions the second place of the cursor
+        css += "-gtk-secondary-caret-color: " + rgba_text(cursor) + "; }\n";
     }
-    return scheme;
+    return css;
+}
+
+void set_scheme_class(GtkWidget* view, const StyleScheme* before, const StyleScheme& scheme) {
+    // Below the program's own style sheets, above those of the desktop.
+    constexpr guint kPriority = GTK_STYLE_PROVIDER_PRIORITY_APPLICATION - 2;
+    static std::set<std::string> known;
+    if (known.insert(scheme.id()).second) {
+        const auto provider = gtkx::ObjectPtr<GtkCssProvider>::adopt(gtk_css_provider_new());
+        gtk_css_provider_load_from_string(provider.get(), scheme_css(scheme).c_str());
+        gtk_style_context_add_provider_for_display(gtk_widget_get_display(view),
+                                                   GTK_STYLE_PROVIDER(provider.get()), kPriority);
+    }
+    if (before != nullptr) {
+        gtk_widget_remove_css_class(view, scheme_class(*before).c_str());
+    }
+    gtk_widget_add_css_class(view, scheme_class(scheme).c_str());
 }
 
 } // namespace vermilion::ui

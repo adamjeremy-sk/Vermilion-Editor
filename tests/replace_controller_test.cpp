@@ -4,7 +4,7 @@
 
 #include <glib.h>
 #include <gtest/gtest.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <cstdint>
 #include <functional>
@@ -92,10 +92,8 @@ std::string buffer_text(GtkTextBuffer* buffer) {
 
 class ReplaceControllerTest : public ::testing::Test {
 protected:
-    static void SetUpTestSuite() { gtk_source_init(); }
-
     void SetUp() override {
-        buffer_ = ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
+        buffer_ = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
         search_ = std::make_unique<SearchController>(std::make_unique<IdleTimer>());
         std::unique_ptr<FakeTimer> timer = std::make_unique<FakeTimer>();
         timer_ = timer.get();
@@ -152,7 +150,7 @@ protected:
         return replaced_;
     }
 
-    ObjectPtr<GtkSourceBuffer> buffer_;
+    ObjectPtr<GtkTextBuffer> buffer_;
     std::unique_ptr<SearchController> search_;
     FakeTimer* timer_ = nullptr; // borrowed; owned by replace_
     std::unique_ptr<ReplaceController> replace_;
@@ -474,8 +472,7 @@ TEST_F(ReplaceControllerTest, AnotherBufferDropsTheRange) {
     select(0, 4);
     replace_->capture_selection();
     EXPECT_EQ(replace_->scope(), ReplaceScope::SelectionOnly);
-    ObjectPtr<GtkSourceBuffer> other =
-        ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
+    ObjectPtr<GtkTextBuffer> other = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
     gtk_text_buffer_set_text(GTK_TEXT_BUFFER(other.get()), "ab ab", -1);
     select_range(GTK_TEXT_BUFFER(other.get()), 0, 0);
     search_->set_buffer(other.get());

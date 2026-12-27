@@ -24,7 +24,7 @@ public:
     // What the window needs from the main window.
     struct Host {
         // The text view of the active document (borrowed), or nullptr when no document is open.
-        // The view is a GtkSourceView; the window reads its tab width.
+        // The view is a code view (ui/code_view.h); the window reads its tab width.
         std::function<GtkTextView*()> active_view;
         // The window was closed (a jump, Esc, Cancel or the title bar): the main window gives the
         // keyboard focus back to the text. The window is already hidden when this is called.

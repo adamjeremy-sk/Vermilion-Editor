@@ -9,7 +9,6 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <filesystem>
 #include <memory>
@@ -24,6 +23,7 @@
 #include "ui/diff_colours.h"
 #include "ui/editor_scheme.h"
 #include "ui/gtkx/signal.h"
+#include "ui/text_colours.h"
 
 namespace {
 
@@ -56,7 +56,6 @@ protected:
         }
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }
@@ -100,10 +99,6 @@ std::vector<std::string> text_colours_at(const GtkTextIter& at) {
     return colours;
 }
 
-void count_criticals(const gchar*, GLogLevelFlags, const gchar*, gpointer data) {
-    ++*static_cast<int*>(data);
-}
-
 TEST_F(DiffPaneSyntaxTest, PlainTextUntilAFileIsGiven) {
     DiffPane pane(PaneSide::Left);
     fill(pane, "int main() {}\n");
@@ -134,15 +129,10 @@ TEST_F(DiffPaneSyntaxTest, ANameWithoutALanguageIsPlainText) {
     EXPECT_EQ(language_of(pane), "");
 }
 
-TEST_F(DiffPaneSyntaxTest, AnEmptyNameIsPlainTextWithoutACritical) {
+TEST_F(DiffPaneSyntaxTest, AnEmptyNameIsPlainText) {
     DiffPane pane(PaneSide::Left);
     pane.set_syntax_file("main.cpp");
-    int criticals = 0;
-    const guint handler =
-        g_log_set_handler("GtkSourceView", G_LOG_LEVEL_CRITICAL, &count_criticals, &criticals);
     pane.set_syntax_file("");
-    g_log_remove_handler("GtkSourceView", handler);
-    EXPECT_EQ(criticals, 0);
     fill(pane, "int main() {}\n");
     EXPECT_EQ(language_of(pane), "");
 }
@@ -196,12 +186,9 @@ TEST_F(DiffPaneSyntaxTest, MarkerRowsKeepTheirColourOverTheSyntaxColours) {
     ASSERT_TRUE(done);
     ASSERT_EQ(language_of(pane), "cpp");
     GtkTextBuffer* buffer = buffer_of(pane);
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_bounds(buffer, &start, &end);
-    gtk_source_buffer_ensure_highlight(GTK_SOURCE_BUFFER(buffer), &start, &end);
-    const std::string marker =
-        hex(vermilion::ui::diff_marker_text_colour(vermilion::ui::editor_scheme(false), false));
+    vermilion::ui::TextColours::of(buffer).finish(0, gtk_text_buffer_get_line_count(buffer) - 1);
+    const std::string marker = hex(
+        vermilion::ui::diff_marker_text_colour(vermilion::ui::editor_scheme(false).get(), false));
     // The marker row's text starts with a number, which C++ colours.
     GtkTextIter at;
     gtk_text_buffer_get_iter_at_line(buffer, &at, static_cast<int>(report.layout.folds[0].marker));

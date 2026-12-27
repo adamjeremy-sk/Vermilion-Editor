@@ -8,26 +8,26 @@
 
 #include <glib.h>
 #include <gtest/gtest.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <array>
 #include <cstddef>
 #include <cstdio>
-#include <filesystem>
-#include <fstream>
+#include <map>
 #include <memory>
 #include <string>
-#include <system_error>
 
 #include "core/diff_fill.h"
-#include "test_resource.h"
+#include "core/style_scheme.h"
 #include "ui/editor_scheme.h"
+#include "ui/languages.h"
 
 namespace {
 
-namespace fs = std::filesystem;
 using vermilion::kRowShadeCount;
 using vermilion::RowShade;
+using vermilion::StyleScheme;
+using vermilion::TextStyle;
 using vermilion::ui::diff_band_colours;
 using vermilion::ui::diff_band_fallback;
 using vermilion::ui::diff_band_style;
@@ -74,41 +74,35 @@ constexpr char kBandScheme[] = R"(<?xml version="1.0" encoding="UTF-8"?>
 </style-scheme>
 )";
 
-// The test's own folder: XDG_CACHE_HOME points into it before GLib is asked for the cache folder
-// (so the scheme files never go into the real cache), and the test schemes are written there.
-std::string& root() {
-    static std::string folder;
-    return folder;
-}
+class DiffColoursTest : public ::testing::Test {};
 
-class DiffColoursTest : public ::testing::Test {
-protected:
-    static void SetUpTestSuite() {
-        gchar* made = g_dir_make_tmp("vermilion-diff-colours-XXXXXX", nullptr);
-        std::unique_ptr<gchar, decltype(&g_free)> folder(made, &g_free);
-        ASSERT_TRUE(static_cast<bool>(folder));
-        root() = folder.get();
-        g_setenv("XDG_CACHE_HOME", (root() + "/cache").c_str(), TRUE);
-        gtk_source_init();
-        test_resource::register_once();
-        const std::string schemes = root() + "/schemes";
-        fs::create_directories(schemes);
-        std::ofstream(schemes + "/vermilion-diff-test.xml") << kTestScheme;
-        std::ofstream(schemes + "/vermilion-diff-test-child.xml") << kChildScheme;
-        std::ofstream(schemes + "/vermilion-diff-test-band.xml") << kBandScheme;
-        gtk_source_style_scheme_manager_append_search_path(
-            gtk_source_style_scheme_manager_get_default(), schemes.c_str());
+// One of the schemes above, or a parent of the program's own; each is read once.
+const StyleScheme* scheme(const std::string& id) {
+    static std::map<std::string, std::shared_ptr<const StyleScheme>> read;
+    if (read.empty()) {
+        const auto add = [](const std::string& text, const std::string& parent) {
+            const auto over = parent.empty() ? nullptr : read[parent];
+            const auto made = StyleScheme::read(text, over);
+            EXPECT_TRUE(made.is_ok());
+            read[made.value()->id()] = made.value();
+        };
+        add(kTestScheme, "");
+        add(kChildScheme, "vermilion-diff-test");
+        add(kBandScheme, "vermilion-diff-test");
+        vermilion::ui::register_colour_resources();
+        for (const std::string name : {"classic", "classic-dark"}) {
+            const std::unique_ptr<GBytes, decltype(&g_bytes_unref)> file(
+                g_resources_lookup_data(
+                    ("/io/github/adamjeremy_sk/Vermilion/schemes/" + name + ".xml").c_str(),
+                    G_RESOURCE_LOOKUP_FLAGS_NONE, nullptr),
+                &g_bytes_unref);
+            gsize size = 0;
+            const char* data = static_cast<const char*>(g_bytes_get_data(file.get(), &size));
+            add(std::string(data, size), "");
+        }
     }
-
-    static void TearDownTestSuite() {
-        std::error_code error;
-        fs::remove_all(root(), error);
-    }
-};
-
-GtkSourceStyleScheme* scheme(const char* id) {
-    return gtk_source_style_scheme_manager_get_scheme(gtk_source_style_scheme_manager_get_default(),
-                                                      id); // borrowed
+    const auto found = read.find(id);
+    return found != read.end() ? found->second.get() : nullptr;
 }
 
 // "#RRGGBBAA" of `colour`, each part rounded to a byte, so a failure shows the colour.
@@ -122,17 +116,14 @@ std::string hex(const GdkRGBA& colour) {
 
 // The line background that the scheme's style sets, parsed; "(no style)" when the scheme has no
 // such style and "(not set)" when the style sets no line background.
-std::string line_background(GtkSourceStyleScheme* in, const char* style_id) {
-    GtkSourceStyle* style = gtk_source_style_scheme_get_style(in, style_id); // borrowed
+std::string line_background(const StyleScheme* in, const char* style_id) {
+    const TextStyle* style = in->find(style_id);
     if (style == nullptr) {
         return "(no style)";
     }
-    gboolean is_set = FALSE;
-    gchar* raw = nullptr;
-    g_object_get(style, "line-background-set", &is_set, "line-background", &raw, nullptr);
-    std::unique_ptr<gchar, decltype(&g_free)> text(raw, &g_free);
     GdkRGBA colour{};
-    if (is_set == FALSE || !text || !gdk_rgba_parse(&colour, text.get())) {
+    if (!style->line_background.has_value() ||
+        !gdk_rgba_parse(&colour, style->line_background->c_str())) {
         return "(not set)";
     }
     return hex(colour);
@@ -140,17 +131,13 @@ std::string line_background(GtkSourceStyleScheme* in, const char* style_id) {
 
 // The text colour that the scheme's style sets, parsed; "(no style)" when the scheme has no such
 // style and "(not set)" when the style sets no text colour.
-std::string foreground(GtkSourceStyleScheme* in, const char* style_id) {
-    GtkSourceStyle* style = gtk_source_style_scheme_get_style(in, style_id); // borrowed
+std::string foreground(const StyleScheme* in, const char* style_id) {
+    const TextStyle* style = in->find(style_id);
     if (style == nullptr) {
         return "(no style)";
     }
-    gboolean is_set = FALSE;
-    gchar* raw = nullptr;
-    g_object_get(style, "foreground-set", &is_set, "foreground", &raw, nullptr);
-    std::unique_ptr<gchar, decltype(&g_free)> text(raw, &g_free);
     GdkRGBA colour{};
-    if (is_set == FALSE || !text || !gdk_rgba_parse(&colour, text.get())) {
+    if (!style->foreground.has_value() || !gdk_rgba_parse(&colour, style->foreground->c_str())) {
         return "(not set)";
     }
     return hex(colour);
@@ -180,10 +167,10 @@ TEST_F(DiffColoursTest, TheBuiltInColoursAreTheChosenOnes) {
 
 TEST_F(DiffColoursTest, TheBuiltInColoursEqualTheSchemeFiles) {
     for (const bool dark : {false, true}) {
-        GtkSourceStyleScheme* in_use = editor_scheme(dark);
+        const std::shared_ptr<const StyleScheme> kept = editor_scheme(dark);
+        const StyleScheme* in_use = kept.get();
         ASSERT_NE(in_use, nullptr);
-        ASSERT_STREQ(gtk_source_style_scheme_get_id(in_use),
-                     dark ? "vermilion-classic-dark" : "vermilion-classic");
+        ASSERT_EQ(in_use->id(), dark ? "vermilion-classic-dark" : "vermilion-classic");
         for (const RowShade shade : kShades) {
             const GdkRGBA built_in = diff_shade_fallback(shade, dark);
             EXPECT_EQ(line_background(in_use, diff_shade_style(shade)), hex(built_in))
@@ -196,7 +183,7 @@ TEST_F(DiffColoursTest, TheBuiltInColoursEqualTheSchemeFiles) {
 
 TEST_F(DiffColoursTest, TheClassicParentsHaveNoDiffStylesSoTheBuiltInColoursAreUsed) {
     for (const bool dark : {false, true}) {
-        GtkSourceStyleScheme* parent = scheme(dark ? "classic-dark" : "classic");
+        const StyleScheme* parent = scheme(dark ? "classic-dark" : "classic");
         ASSERT_NE(parent, nullptr);
         for (const RowShade shade : kShades) {
             EXPECT_EQ(line_background(parent, diff_shade_style(shade)), "(no style)");
@@ -215,7 +202,7 @@ TEST_F(DiffColoursTest, NoneIsClear) {
 }
 
 TEST_F(DiffColoursTest, AStyleThatSetsALineBackgroundGivesItsColourInBothModes) {
-    GtkSourceStyleScheme* test = scheme("vermilion-diff-test");
+    const StyleScheme* test = scheme("vermilion-diff-test");
     ASSERT_NE(test, nullptr);
     for (const bool dark : {false, true}) {
         EXPECT_EQ(hex(diff_shade_colour(test, RowShade::Removed, dark)), "#123456FF");
@@ -224,7 +211,7 @@ TEST_F(DiffColoursTest, AStyleThatSetsALineBackgroundGivesItsColourInBothModes) 
 }
 
 TEST_F(DiffColoursTest, AMissingStyleOrOneWithoutALineBackgroundGivesTheBuiltInColour) {
-    GtkSourceStyleScheme* test = scheme("vermilion-diff-test");
+    const StyleScheme* test = scheme("vermilion-diff-test");
     ASSERT_NE(test, nullptr);
     ASSERT_EQ(line_background(test, "vermilion:diff-added"), "(not set)");
     ASSERT_EQ(line_background(test, "vermilion:diff-changed"), "(no style)");
@@ -238,7 +225,7 @@ TEST_F(DiffColoursTest, AMissingStyleOrOneWithoutALineBackgroundGivesTheBuiltInC
 }
 
 TEST_F(DiffColoursTest, AStyleOfAParentSchemeCounts) {
-    GtkSourceStyleScheme* child = scheme("vermilion-diff-test-child");
+    const StyleScheme* child = scheme("vermilion-diff-test-child");
     ASSERT_NE(child, nullptr);
     EXPECT_EQ(hex(diff_shade_colour(child, RowShade::Changed, false)), "#0F0F0FFF");
     EXPECT_EQ(hex(diff_shade_colour(child, RowShade::Removed, false)), "#123456FF");
@@ -264,7 +251,8 @@ TEST_F(DiffColoursTest, TheColoursOfAPaintAreIndexedByTheShade) {
     EXPECT_EQ(hex(test[static_cast<std::size_t>(RowShade::Changed)]), "#FFEC9EFF");
     EXPECT_EQ(hex(test[static_cast<std::size_t>(RowShade::Filler)]), "#E2E2E2FF");
     EXPECT_EQ(hex(test[static_cast<std::size_t>(RowShade::Marker)]), "#654321FF");
-    const std::array<GdkRGBA, kRowShadeCount> dark = diff_shade_colours(editor_scheme(true), true);
+    const std::array<GdkRGBA, kRowShadeCount> dark =
+        diff_shade_colours(editor_scheme(true).get(), true);
     EXPECT_EQ(hex(dark[static_cast<std::size_t>(RowShade::None)]), "#00000000");
     EXPECT_EQ(hex(dark[static_cast<std::size_t>(RowShade::Removed)]), "#662B2BFF");
     EXPECT_EQ(hex(dark[static_cast<std::size_t>(RowShade::Added)]), "#245A2EFF");
@@ -299,7 +287,8 @@ TEST_F(DiffColoursTest, TheBuiltInBandColoursAreTheChosenOnes) {
 
 TEST_F(DiffColoursTest, TheBuiltInBandColoursEqualTheSchemeFiles) {
     for (const bool dark : {false, true}) {
-        GtkSourceStyleScheme* in_use = editor_scheme(dark);
+        const std::shared_ptr<const StyleScheme> kept = editor_scheme(dark);
+        const StyleScheme* in_use = kept.get();
         ASSERT_NE(in_use, nullptr);
         const std::array<GdkRGBA, kRowShadeCount> band = diff_band_colours(in_use, dark);
         for (const RowShade shade : kBandShades) {
@@ -313,7 +302,7 @@ TEST_F(DiffColoursTest, TheBuiltInBandColoursEqualTheSchemeFiles) {
 }
 
 TEST_F(DiffColoursTest, TheBandColoursOfASchemeAreItsBandStylesNotItsRowStyles) {
-    GtkSourceStyleScheme* band_scheme = scheme("vermilion-diff-test-band");
+    const StyleScheme* band_scheme = scheme("vermilion-diff-test-band");
     ASSERT_NE(band_scheme, nullptr);
     // The parent sets the row colours of removed and marker; they are not the band's.
     ASSERT_EQ(hex(diff_shade_colour(band_scheme, RowShade::Removed, false)), "#123456FF");
@@ -332,9 +321,9 @@ TEST_F(DiffColoursTest, TheBandColoursOfASchemeAreItsBandStylesNotItsRowStyles) 
 
 TEST_F(DiffColoursTest, WithoutBandStylesOrASchemeTheBandIsBuiltIn) {
     for (const bool dark : {false, true}) {
-        GtkSourceStyleScheme* parent = scheme(dark ? "classic-dark" : "classic");
+        const StyleScheme* parent = scheme(dark ? "classic-dark" : "classic");
         ASSERT_NE(parent, nullptr);
-        for (GtkSourceStyleScheme* from : {parent, static_cast<GtkSourceStyleScheme*>(nullptr)}) {
+        for (const StyleScheme* from : {parent, static_cast<const StyleScheme*>(nullptr)}) {
             const std::array<GdkRGBA, kRowShadeCount> band = diff_band_colours(from, dark);
             for (const RowShade shade : kBandShades) {
                 EXPECT_EQ(hex(band[static_cast<std::size_t>(shade)]),
@@ -344,7 +333,7 @@ TEST_F(DiffColoursTest, WithoutBandStylesOrASchemeTheBandIsBuiltIn) {
     }
     // The real scheme has a marker row colour, but the band has none.
     const std::array<GdkRGBA, kRowShadeCount> light =
-        diff_band_colours(editor_scheme(false), false);
+        diff_band_colours(editor_scheme(false).get(), false);
     EXPECT_EQ(hex(light[static_cast<std::size_t>(RowShade::Marker)]), "#00000000");
     EXPECT_EQ(hex(light[static_cast<std::size_t>(RowShade::None)]), "#00000000");
 }
@@ -356,7 +345,8 @@ TEST_F(DiffColoursTest, TheBuiltInMarkerTextColoursAreTheChosenOnes) {
 
 TEST_F(DiffColoursTest, TheBuiltInMarkerTextColoursEqualTheSchemeFiles) {
     for (const bool dark : {false, true}) {
-        GtkSourceStyleScheme* in_use = editor_scheme(dark);
+        const std::shared_ptr<const StyleScheme> kept = editor_scheme(dark);
+        const StyleScheme* in_use = kept.get();
         ASSERT_NE(in_use, nullptr);
         const std::string built_in = hex(diff_marker_text_fallback(dark));
         EXPECT_EQ(foreground(in_use, "vermilion:diff-marker"), built_in)
@@ -366,7 +356,7 @@ TEST_F(DiffColoursTest, TheBuiltInMarkerTextColoursEqualTheSchemeFiles) {
 }
 
 TEST_F(DiffColoursTest, AMarkerStyleWithATextColourGivesItInBothModes) {
-    GtkSourceStyleScheme* test = scheme("vermilion-diff-test");
+    const StyleScheme* test = scheme("vermilion-diff-test");
     ASSERT_NE(test, nullptr);
     for (const bool dark : {false, true}) {
         EXPECT_EQ(hex(diff_marker_text_colour(test, dark)), "#13579BFF");
@@ -376,7 +366,7 @@ TEST_F(DiffColoursTest, AMarkerStyleWithATextColourGivesItInBothModes) {
 }
 
 TEST_F(DiffColoursTest, WithoutAMarkerTextColourTheTextIsBuiltIn) {
-    GtkSourceStyleScheme* child = scheme("vermilion-diff-test-child");
+    const StyleScheme* child = scheme("vermilion-diff-test-child");
     ASSERT_NE(child, nullptr);
     ASSERT_EQ(foreground(child, "vermilion:diff-marker"), "(not set)");
     for (const bool dark : {false, true}) {

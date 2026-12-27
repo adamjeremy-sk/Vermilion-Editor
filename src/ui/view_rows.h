@@ -8,7 +8,19 @@
 
 #include <functional>
 
+#include "ui/gtkx/object_ptr.h"
+
 namespace vermilion::ui {
+
+// Makes `view` the one that view_of() gives for `buffer`, as long as it lives; draw_view_of() draws
+// it again, when there is one. For what belongs to a buffer and is seen in its view.
+void remember_view_of(GtkTextBuffer* buffer, GtkTextView* view);
+gtkx::ObjectPtr<GtkTextView> view_of(GtkTextBuffer* buffer);
+void draw_view_of(GtkTextBuffer* buffer);
+
+// Letters that are written from right to left: beside others in one row, characters that follow
+// each other need not stand beside each other.
+bool runs_to_the_left(gunichar c);
 
 // Where the character at `at` stands, in buffer coordinates; never a width below 0, which GTK gives
 // where the text runs from right to left.

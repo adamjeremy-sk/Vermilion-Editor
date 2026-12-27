@@ -7,7 +7,6 @@
 
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <filesystem>
 #include <memory>
@@ -21,8 +20,10 @@
 #include "test_environment.h"
 #include "ui/editor_text_view.h"
 #include "ui/gtkx/string.h"
+#include "ui/languages.h"
 #include "ui/spell_adapter.h"
 #include "ui/spell_checker.h"
+#include "ui/text_colours.h"
 
 namespace spell_test {
 
@@ -47,9 +48,6 @@ protected:
         test_environment::cache_folder();
         name_test_enchant();
         g_display = gtk_init_check();
-        if (g_display) {
-            gtk_source_init();
-        }
     }
 
     static void TearDownTestSuite() { test_environment::remove_cache_folder(); }
@@ -86,11 +84,10 @@ protected:
               bool attach = true) {
         window_ = gtk_window_new();
         gtk_window_set_default_size(GTK_WINDOW(window_), width, height);
-        buffer_ = gtk_source_buffer_new(nullptr);
+        buffer_ = gtk_text_buffer_new(nullptr);
         if (id != nullptr) {
-            gtk_source_buffer_set_language(buffer_,
-                                           gtk_source_language_manager_get_language(
-                                               gtk_source_language_manager_get_default(), id));
+            vermilion::ui::TextColours::of(buffer_).set_language(
+                vermilion::ui::languages().find(id));
         }
         gtk_text_buffer_set_text(GTK_TEXT_BUFFER(buffer_), text.c_str(),
                                  static_cast<int>(text.size()));
@@ -146,9 +143,9 @@ protected:
 
     std::string root_;
     std::unique_ptr<vermilion::ui::SpellChecker> checker_;
-    GtkWidget* window_ = nullptr;       // owned by GTK; destroyed by TearDown()
-    GtkSourceBuffer* buffer_ = nullptr; // owned by the view
-    GtkWidget* view_ = nullptr;         // owned by the window
+    GtkWidget* window_ = nullptr;     // owned by GTK; destroyed by TearDown()
+    GtkTextBuffer* buffer_ = nullptr; // owned by the view
+    GtkWidget* view_ = nullptr;       // owned by the window
     bool busy_ = false;
     std::unique_ptr<vermilion::ui::SpellAdapter> adapter_;
 };

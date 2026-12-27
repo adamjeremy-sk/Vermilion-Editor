@@ -245,6 +245,13 @@ window.vm-main text > selection {
     color: @vm_select_text;
 }
 
+/* A line of very many colours: see CodeView::mind_selection(). */
+window textview.vm-many-parts text > selection,
+window.vm-main textview.vm-many-parts text > selection {
+    background-color: alpha(@vm_select_bg, 0.4);
+    color: transparent;
+}
+
 /* Paned divider (side panels, from M3): a plain strip of chassis colour. */
 window.vm-main paned > separator {
     min-width: 4px;
@@ -298,10 +305,12 @@ window.vm-main notebook > header > tabs > tab.vm-last-tab {
 }
 
 /* The list of words that finish the one being typed: an edge, for it lies on the text. */
-window.vm-main GtkSourceAssistant.completion {
-    background-color: @vm_field_bg; color: @vm_field_text; border: 1px solid @vm_dark_shadow; padding: 1px;
+window.vm-main popover.vm-words > contents {
+    background-color: @vm_field_bg; color: @vm_field_text; border: 1px solid @vm_dark_shadow; border-radius: 0;
+    background-clip: border-box; box-shadow: none; margin: 0; padding: 1px;
 }
-window.vm-main GtkSourceAssistant.completion row { padding: 0 6px; }
+window.vm-main popover.vm-words listview { background: transparent; color: inherit; }
+window.vm-main popover.vm-words row { padding: 0 6px; min-height: 0; border-radius: 0; }
 
 /* Help → About: GTK gives the keyboard focus to the program name, a selectable label, when the
    dialog opens, which selects all of it. Selected text there is drawn without a highlight. */

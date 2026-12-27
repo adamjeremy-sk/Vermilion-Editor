@@ -89,9 +89,9 @@ void DiffFind::buffer_changed() {
 }
 
 void DiffFind::follow() {
-    // The pane views only ever show GtkSourceBuffers: an empty one while they fill, then the
+    // The pane views only ever show GtkTextBuffers: an empty one while they fill, then the
     // filled one, so the cast is safe.
-    controller_.set_buffer(GTK_SOURCE_BUFFER(gtk_text_view_get_buffer(searched_)));
+    controller_.set_buffer(gtk_text_view_get_buffer(searched_));
 }
 
 void DiffFind::restart() {

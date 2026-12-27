@@ -8,7 +8,6 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <cstddef>
 #include <filesystem>
@@ -66,7 +65,6 @@ protected:
         }
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }
@@ -135,10 +133,12 @@ TEST_F(DiffPaneBandTest, TheLookGivesTheBandColoursOfItsScheme) {
     const DiffPaint* paint = diff_text_view_paint(pane.view());
     ASSERT_NE(paint, nullptr);
     pane.apply_look(look_of(true));
-    EXPECT_EQ(colours_of(paint->band), colours_of(diff_band_colours(editor_scheme(true), true)));
+    EXPECT_EQ(colours_of(paint->band),
+              colours_of(diff_band_colours(editor_scheme(true).get(), true)));
     EXPECT_EQ(hex(paint->band[static_cast<std::size_t>(RowShade::Added)]), "#318040FF");
     pane.apply_look(look_of(false));
-    EXPECT_EQ(colours_of(paint->band), colours_of(diff_band_colours(editor_scheme(false), false)));
+    EXPECT_EQ(colours_of(paint->band),
+              colours_of(diff_band_colours(editor_scheme(false).get(), false)));
     EXPECT_EQ(hex(paint->band[static_cast<std::size_t>(RowShade::Added)]), "#8CDC8CFF");
 }
 
@@ -195,34 +195,6 @@ TEST_F(DiffPaneBandTest, ShowAndClearTakeTheBandAway) {
     ASSERT_FALSE(no_band(paint));
     left.pane().clear();
     EXPECT_TRUE(no_band(paint));
-}
-
-TEST_F(DiffPaneBandTest, TheBandColoursComeFromTheSchemeInUseNotFromTheBuiltInCopy) {
-    ASSERT_NE(editor_scheme(false), nullptr);
-    // Written again here: a suite that ran before in this process removed them with its folder.
-    ASSERT_TRUE(vermilion::ui::write_scheme_files(vermilion::ui::scheme_folder()));
-    const std::string file = vermilion::ui::scheme_folder() + "/vermilion-classic.xml";
-    std::string text;
-    {
-        std::ifstream in(file, std::ios::binary);
-        text.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-    }
-    const std::size_t removed = text.find("#FF9494");
-    ASSERT_NE(removed, std::string::npos);
-    text.replace(removed, 7, "#123456");
-    std::ofstream(file, std::ios::binary | std::ios::trunc) << text;
-    GtkSourceStyleSchemeManager* manager = gtk_source_style_scheme_manager_get_default();
-    gtk_source_style_scheme_manager_force_rescan(manager);
-    {
-        DiffPane pane(PaneSide::Left);
-        pane.apply_look(look_of(false));
-        EXPECT_EQ(hex(diff_text_view_paint(pane.view())
-                          ->band[static_cast<std::size_t>(RowShade::Removed)]),
-                  "#123456FF");
-    }
-    // The scheme file as the program writes it, for the tests after this one.
-    ASSERT_TRUE(vermilion::ui::write_scheme_files(vermilion::ui::scheme_folder()));
-    gtk_source_style_scheme_manager_force_rescan(manager);
 }
 
 // Counts the frames the pane's window paints.

@@ -30,7 +30,7 @@ EditorPage::Callbacks counting(Told& told) {
                                  [](bool) {},
                                  [&told] { ++told.cursors; },
                                  [](int) {},
-                                 [](DocumentLoader::Outcome, const std::string&) {},
+                                 [](DocumentLoader::Outcome) {},
                                  [] {},
                                  [](DocumentSaver::Outcome, const std::string&) {},
                                  [&told] { ++told.edits; }};
@@ -40,7 +40,6 @@ TEST(PageHistoryTest, AnUndoAndARedoOfManyEditsAreToldOnce) {
     if (!gtk_init_check()) {
         GTEST_SKIP() << "no display";
     }
-    gtk_source_init();
     test_resource::register_once();
     Told told;
     EditorPage page(counting(told));
@@ -88,7 +87,6 @@ TEST(PageHistoryTest, AnUndoOfManyEditsNeedsNoMemoryOfItsOwn) {
     if (!gtk_init_check()) {
         GTEST_SKIP() << "no display";
     }
-    gtk_source_init();
     test_resource::register_once();
     Told told;
     EditorPage page(counting(told));

@@ -5,9 +5,8 @@
 #include "ui/diff_colours.h"
 
 #include <cstddef>
-#include <string>
 
-#include "ui/gtkx/string.h"
+#include "ui/editor_scheme.h"
 
 namespace vermilion::ui {
 
@@ -27,31 +26,6 @@ constexpr std::array<const char*, kRowShadeCount> kBandDark = {"",        "#9939
 // The colour of the text of a marker row as text, in the light and the dark scheme file.
 constexpr char kMarkerTextLight[] = "#505050";
 constexpr char kMarkerTextDark[] = "#B4B4B4";
-
-// The lookup that diff_shade_colour() does: the `attribute` of `name` in `scheme` or one of its
-// parents when the style sets one and its text parses as a colour; `fallback` otherwise (a null
-// scheme or name, no such style, a style that sets no `attribute`, an empty text, or one that is
-// not a colour).
-GdkRGBA colour_of(GtkSourceStyleScheme* scheme, const char* name, const char* attribute,
-                  const GdkRGBA& fallback) {
-    if (scheme == nullptr || name == nullptr) {
-        return fallback;
-    }
-    GtkSourceStyle* style = gtk_source_style_scheme_get_style(scheme, name); // borrowed
-    if (style == nullptr) {
-        return fallback;
-    }
-    const std::string flag = std::string(attribute) + "-set";
-    gboolean set = FALSE;
-    gchar* raw = nullptr;
-    g_object_get(style, flag.c_str(), &set, attribute, &raw, nullptr);
-    const std::string text = gtkx::take_string(raw);
-    GdkRGBA colour{};
-    if (set == FALSE || text.empty() || !gdk_rgba_parse(&colour, text.c_str())) {
-        return fallback;
-    }
-    return colour;
-}
 
 } // namespace
 
@@ -83,12 +57,12 @@ GdkRGBA diff_shade_fallback(RowShade shade, bool dark) {
     return colour;
 }
 
-GdkRGBA diff_shade_colour(GtkSourceStyleScheme* scheme, RowShade shade, bool dark) {
-    return colour_of(scheme, diff_shade_style(shade), "line-background",
-                     diff_shade_fallback(shade, dark));
+GdkRGBA diff_shade_colour(const StyleScheme* scheme, RowShade shade, bool dark) {
+    return scheme_colour(scheme, diff_shade_style(shade), &TextStyle::line_background,
+                         diff_shade_fallback(shade, dark));
 }
 
-std::array<GdkRGBA, kRowShadeCount> diff_shade_colours(GtkSourceStyleScheme* scheme, bool dark) {
+std::array<GdkRGBA, kRowShadeCount> diff_shade_colours(const StyleScheme* scheme, bool dark) {
     std::array<GdkRGBA, kRowShadeCount> colours{};
     for (std::size_t index = 0; index < kRowShadeCount; index++) {
         colours[index] = diff_shade_colour(scheme, static_cast<RowShade>(index), dark);
@@ -102,9 +76,9 @@ GdkRGBA diff_marker_text_fallback(bool dark) {
     return colour;
 }
 
-GdkRGBA diff_marker_text_colour(GtkSourceStyleScheme* scheme, bool dark) {
-    return colour_of(scheme, diff_shade_style(RowShade::Marker), "foreground",
-                     diff_marker_text_fallback(dark));
+GdkRGBA diff_marker_text_colour(const StyleScheme* scheme, bool dark) {
+    return scheme_colour(scheme, diff_shade_style(RowShade::Marker), &TextStyle::foreground,
+                         diff_marker_text_fallback(dark));
 }
 
 const char* diff_band_style(RowShade shade) {
@@ -135,12 +109,12 @@ GdkRGBA diff_band_fallback(RowShade shade, bool dark) {
     return colour;
 }
 
-std::array<GdkRGBA, kRowShadeCount> diff_band_colours(GtkSourceStyleScheme* scheme, bool dark) {
+std::array<GdkRGBA, kRowShadeCount> diff_band_colours(const StyleScheme* scheme, bool dark) {
     std::array<GdkRGBA, kRowShadeCount> colours{};
     for (std::size_t index = 0; index < kRowShadeCount; index++) {
         const RowShade shade = static_cast<RowShade>(index);
-        colours[index] = colour_of(scheme, diff_band_style(shade), "line-background",
-                                   diff_band_fallback(shade, dark));
+        colours[index] = scheme_colour(scheme, diff_band_style(shade), &TextStyle::line_background,
+                                       diff_band_fallback(shade, dark));
     }
     return colours;
 }

@@ -1,25 +1,27 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The editor text view: a final GtkSourceView subclass that dots the misspelt words in view.
+// The editor text view: a final subclass of the code view that dots the misspelt words in view.
 
 #include "ui/editor_text_view.h"
 
 #include <algorithm>
 
+#include "ui/code_view.h"
 #include "ui/kept_by_gtk.h"
 #include "ui/search_marks.h"
 #include "ui/view_rows.h"
 
 G_DECLARE_FINAL_TYPE(VermilionEditorTextView, vermilion_editor_text_view, VERMILION,
-                     EDITOR_TEXT_VIEW, GtkSourceView)
+                     EDITOR_TEXT_VIEW, VermilionCodeView)
 
 struct _VermilionEditorTextView {
-    GtkSourceView parent_instance;
+    VermilionCodeView parent_instance;
     GtkTextTag* underline; // borrowed from the buffer's tag table; null underlines nothing
     GdkRGBA colour;
 };
 
-G_DEFINE_FINAL_TYPE(VermilionEditorTextView, vermilion_editor_text_view, GTK_SOURCE_TYPE_VIEW)
+G_DEFINE_FINAL_TYPE(VermilionEditorTextView, vermilion_editor_text_view,
+                    vermilion_code_view_get_type())
 
 namespace {
 
@@ -81,8 +83,28 @@ void dot_part(GtkTextView* view, GtkTextTag* tag, const GdkRGBA& colour, GtkSnap
     }
 }
 
+// Whether anything that is in view may have the tag: GTK finds the next place of it at once, and
+// the rows are looked at with each blinking of the cursor.
+bool in_view(GtkTextView* view, GtkTextTag* tag) {
+    GdkRectangle visible;
+    gtk_text_view_get_visible_rect(view, &visible);
+    GtkTextIter at;
+    gtk_text_view_get_line_at_y(view, &at, visible.y, nullptr);
+    if (gtk_text_iter_has_tag(&at, tag) != FALSE) {
+        return true;
+    }
+    GtkTextIter last;
+    gtk_text_view_get_line_at_y(view, &last, visible.y + visible.height, nullptr);
+    gtk_text_iter_forward_line(&last);
+    return gtk_text_iter_forward_to_tag_toggle(&at, tag) != FALSE &&
+           gtk_text_iter_compare(&at, &last) <= 0;
+}
+
 // Every range of `tag` that is in view, row by row.
 void dot_tag(GtkTextView* view, GtkTextTag* tag, const GdkRGBA& colour, GtkSnapshot* snapshot) {
+    if (!in_view(view, tag)) {
+        return;
+    }
     vermilion::ui::for_rows_in_view(
         view, [&](const GtkTextIter& from, const GtkTextIter& to, const GdkRectangle& visible) {
             dot_part(view, tag, colour, snapshot, from, to, visible);
@@ -115,11 +137,9 @@ static void vermilion_editor_text_view_init(VermilionEditorTextView* self) {
 
 namespace vermilion::ui {
 
-GtkWidget* editor_text_view_new(GtkSourceBuffer* buffer) {
-    auto* view =
-        GTK_WIDGET(g_object_new(vermilion_editor_text_view_get_type(), "buffer", buffer, nullptr));
-    remember_view_of(GTK_TEXT_BUFFER(buffer), GTK_TEXT_VIEW(view));
-    return view;
+GtkWidget* editor_text_view_new(GtkTextBuffer* buffer) {
+    return GTK_WIDGET(
+        g_object_new(vermilion_editor_text_view_get_type(), "buffer", buffer, nullptr));
 }
 
 void editor_text_view_set_underline(GtkWidget* view, GtkTextTag* tag) {

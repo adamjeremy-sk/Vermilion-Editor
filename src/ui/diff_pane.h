@@ -5,7 +5,6 @@
 #pragma once
 
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -19,6 +18,8 @@
 #include "core/diff_job.h"
 #include "core/diff_rows.h"
 #include "core/editor_look.h"
+#include "core/language_list.h"
+#include "core/style_scheme.h"
 #include "ui/diff_folds.h"
 #include "ui/diff_gutter.h"
 #include "ui/diff_text_view.h"
@@ -35,9 +36,9 @@ inline constexpr char kDiffPaneMotionController[] = "diff-pane-motion";
 // shows one pane text of a DiffReport (core/diff_job.h) with the colours of its rows. The view is
 // read-only with no visible cursor, never wraps, has a gutter of its own with the numbers of its
 // side's lines and, when they are shown, the buttons of the choices (ui/diff_gutter.h), but not
-// GtkSourceView's line numbers, which would count the rows, and no current-line band,
+// the view's own line numbers, which would count the rows, and no current-line band,
 // and carries the class kEditorFontClass (ui/font_css.h), so it has the editor's font. Every
-// buffer of the pane is a GtkSourceBuffer without bracket matching and without undo. The text is
+// buffer of the pane is a GtkTextBuffer without undo. The text is
 // filled on the main loop in slices (next_slice_end() of kDiffFillSlice bytes, one slice per idle
 // call, below GTK's redraw priority) into a buffer that no view holds, while the view shows an
 // empty buffer; the filled buffer is then attached, so the fill costs no layout. Main loop only.
@@ -86,8 +87,8 @@ public:
     // never shade brackets), nor its font (the class gives it).
     void apply_look(const EditorLook& look);
 
-    // The language of the texts shown from the next show() on: guess_source_language(file)
-    // (ui/source_language.h, as the editor guesses it), none (plain text) when nothing matches or
+    // The language of the texts shown from the next show() on: language_of_file(file)
+    // (ui/languages.h, as the editor guesses it), none (plain text) when nothing matches or
     // `file` is empty. The text shown now keeps its language.
     void set_syntax_file(const std::string& file);
 
@@ -195,7 +196,7 @@ private:
     void set_buffer(GtkTextBuffer* buffer);
     void show_empty();
     // A new buffer: no bracket matching, no undo, the scheme of apply_look() when there is one.
-    gtkx::ObjectPtr<GtkSourceBuffer> make_buffer() const;
+    gtkx::ObjectPtr<GtkTextBuffer> make_buffer() const;
     // The fold at (`x`, `y`) in the view's widget coordinates when the row there is the marker row
     // of a closed fold; fold_count() otherwise.
     std::size_t closed_marker_at(double x, double y) const;
@@ -204,31 +205,31 @@ private:
 
     PaneSide side_;
     gtkx::ObjectPtr<GtkWidget> scrolled_;
-    GtkWidget* view_ = nullptr;                    // owned by scrolled_
-    gtkx::ObjectPtr<GtkSourceStyleScheme> scheme_; // the look's; null before apply_look()
-    gtkx::ObjectPtr<GtkSourceLanguage> language_;  // of set_syntax_file(); null: plain text
-    gtkx::ObjectPtr<GtkSourceBuffer> empty_;       // empty: shown during a fill and after clear()
-    gtkx::ObjectPtr<GtkSourceBuffer> shown_;       // the filled buffer the view shows, or null
-    gtkx::ObjectPtr<GtkSourceBuffer> next_;        // the buffer being filled, or null
-    std::string text_;                             // the text being filled
-    std::size_t offset_ = 0;                       // the bytes of text_ already in next_
-    std::vector<ShadeRun> runs_;                   // the runs of the text being filled
-    std::function<void()> done_;                   // the fill's done
-    guint fill_source_ = 0;                        // the fill's idle source, or 0
-    std::size_t scroll_row_ = 0;                   // the row of the scroll that waits
-    guint scroll_source_ = 0;                      // its idle source, or 0
-    DiffPaint paint_;                              // borrowed by the view
-    GdkRGBA marker_text_{};                        // the marker text colour of the look
-    FoldTags next_tags_;                           // the fold tags of next_
-    std::vector<DiffFold> folds_;                  // the folds of the text being filled
-    std::size_t folds_tagged_ = 0;                 // how many of folds_ are tagged in next_
-    std::vector<RowMark> marks_;                   // the marks of the text being filled
-    std::size_t marks_tagged_ = 0;                 // how many of them are tagged in next_
-    GtkTextTag* next_word_ = nullptr;              // borrowed: the tag of the marks in next_
-    GtkTextTag* shown_word_ = nullptr;             // and in shown_
-    GdkRGBA word_{};                               // its colour, of the look
-    std::vector<std::uint32_t> numbers_;           // the line numbers of the text being filled
-    bool behind_ = false;                          // the fill waits for attach() once it is in
+    GtkWidget* view_ = nullptr;                 // owned by scrolled_
+    std::shared_ptr<const StyleScheme> scheme_; // the look's; null before apply_look()
+    const LanguageInfo* language_ = nullptr;    // of set_syntax_file(); null: plain text
+    gtkx::ObjectPtr<GtkTextBuffer> empty_;      // empty: shown during a fill and after clear()
+    gtkx::ObjectPtr<GtkTextBuffer> shown_;      // the filled buffer the view shows, or null
+    gtkx::ObjectPtr<GtkTextBuffer> next_;       // the buffer being filled, or null
+    std::string text_;                          // the text being filled
+    std::size_t offset_ = 0;                    // the bytes of text_ already in next_
+    std::vector<ShadeRun> runs_;                // the runs of the text being filled
+    std::function<void()> done_;                // the fill's done
+    guint fill_source_ = 0;                     // the fill's idle source, or 0
+    std::size_t scroll_row_ = 0;                // the row of the scroll that waits
+    guint scroll_source_ = 0;                   // its idle source, or 0
+    DiffPaint paint_;                           // borrowed by the view
+    GdkRGBA marker_text_{};                     // the marker text colour of the look
+    FoldTags next_tags_;                        // the fold tags of next_
+    std::vector<DiffFold> folds_;               // the folds of the text being filled
+    std::size_t folds_tagged_ = 0;              // how many of folds_ are tagged in next_
+    std::vector<RowMark> marks_;                // the marks of the text being filled
+    std::size_t marks_tagged_ = 0;              // how many of them are tagged in next_
+    GtkTextTag* next_word_ = nullptr;           // borrowed: the tag of the marks in next_
+    GtkTextTag* shown_word_ = nullptr;          // and in shown_
+    GdkRGBA word_{};                            // its colour, of the look
+    std::vector<std::uint32_t> numbers_;        // the line numbers of the text being filled
+    bool behind_ = false;                       // the fill waits for attach() once it is in
     std::unique_ptr<DiffGutter> gutter_;
     FoldTags shown_tags_;               // the fold tags of shown_
     std::vector<DiffFold> shown_folds_; // the folds of the text shown

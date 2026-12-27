@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <cstddef>
 #include <memory>
@@ -34,7 +34,7 @@ struct PrintPart {
 class PrintText {
 public:
     // Copies the text of `document` and remembers what is selected in it.
-    explicit PrintText(GtkSourceBuffer* document);
+    explicit PrintText(GtkTextBuffer* document);
 
     PrintText(const PrintText&) = delete;
     PrintText& operator=(const PrintText&) = delete;
@@ -50,8 +50,8 @@ public:
     // line as is in the part.
     std::string line(const PrintPart& part, std::size_t index) const;
 
-    // Works out the colours of `count` lines from `index` on. GtkSourceView colours a text from
-    // its start, so call this for the lines in their order.
+    // Works out the colours of `count` lines from `index` on. A text is read from its start for
+    // that, so call this for the lines in their order.
     void colour_lines(const PrintPart& part, std::size_t index, std::size_t count);
 
     // The colours, the weight and the slant of the bytes `begin` to `end` of line(part, index), for
@@ -75,8 +75,8 @@ private:
                      GtkTextIter* end) const;
     void add_run(PangoAttrList* list, const GtkTextIter& at, std::size_t begin, std::size_t end);
 
-    gtkx::ObjectPtr<GtkSourceBuffer> copy_; // full reference
-    int selection_begin_ = 0;               // character offsets
+    gtkx::ObjectPtr<GtkTextBuffer> copy_; // full reference
+    int selection_begin_ = 0;             // character offsets
     int selection_end_ = 0;
     std::unordered_map<GtkTextTag*, Look> looks_;
 };

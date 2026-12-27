@@ -93,6 +93,7 @@ protected:
         };
         host.apply = [this](const EditorSettings& settings) { applied_.push_back(settings); };
         host.closed = [this] { ++closed_; };
+        host.confirmed = [this] { ++confirmed_; };
         window_ = std::make_unique<SettingsWindow>(parent_, std::move(host));
         auto page = std::make_unique<FakePage>();
         page_ = page.get(); // borrowed; the window owns the page
@@ -119,6 +120,7 @@ protected:
     std::vector<EditorSettings> applied_;
     int reads_ = 0;
     int closed_ = 0;
+    int confirmed_ = 0;
 };
 
 TEST_F(SettingsWindowTest, ItIsHiddenModalAndTransientAtFirst) {
@@ -184,6 +186,22 @@ TEST_F(SettingsWindowTest, AValueThatNormalisesToTheOldOneIsNoChange) {
     page_->type("x");
     EXPECT_EQ(window_->working().tab_width, 4);
     EXPECT_FALSE(apply_enabled());
+}
+
+// The language files of one's own may be other ones although no setting changed.
+TEST_F(SettingsWindowTest, OkWithoutAChangeSaysSo) {
+    window_->open();
+    window_->ok();
+    EXPECT_EQ(confirmed_, 1);
+    EXPECT_TRUE(applied_.empty());
+    window_->open();
+    page_->toggle();
+    window_->ok();
+    EXPECT_EQ(confirmed_, 1); // applied instead
+    EXPECT_EQ(applied_.size(), 1u);
+    window_->open();
+    window_->cancel();
+    EXPECT_EQ(confirmed_, 1);
 }
 
 TEST_F(SettingsWindowTest, ApplyGivesTheWorkingCopyToTheHostAndStaysOpen) {

@@ -3,12 +3,12 @@
 // Tests of the diff launcher on a real display (the tests skip without one): the one diff window
 // and the comparisons shown in it, run on a worker thread.
 
+#include "ui/code_view.h"
 #include "ui/diff_launcher.h"
 
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <filesystem>
 #include <functional>
@@ -94,7 +94,6 @@ protected:
         }
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }
@@ -591,22 +590,22 @@ TEST_F(DiffLauncherTest, TheLookReachesBothPanesBeforeAndAfterTheWindowOpens) {
     dark.tab_width = 8;
     launcher_->apply_look(dark);
     launcher_->compare(text_request("a\n", "b\n"));
-    const std::string dark_colours =
-        colours_of(vermilion::ui::diff_shade_colours(vermilion::ui::editor_scheme(true), true));
+    const std::string dark_colours = colours_of(
+        vermilion::ui::diff_shade_colours(vermilion::ui::editor_scheme(true).get(), true));
     for (DiffPane* pane :
          {&launcher_->window()->view().left(), &launcher_->window()->view().right()}) {
-        EXPECT_EQ(gtk_source_view_get_tab_width(GTK_SOURCE_VIEW(pane->view())), 8u);
+        EXPECT_EQ(vermilion::ui::CodeView::of(pane->view()).tab_width(), 8);
         EXPECT_EQ(colours_of(vermilion::ui::diff_text_view_paint(pane->view())->colours),
                   dark_colours);
     }
     EditorLook light;
     light.tab_width = 4;
     launcher_->apply_look(light);
-    const std::string light_colours =
-        colours_of(vermilion::ui::diff_shade_colours(vermilion::ui::editor_scheme(false), false));
+    const std::string light_colours = colours_of(
+        vermilion::ui::diff_shade_colours(vermilion::ui::editor_scheme(false).get(), false));
     for (DiffPane* pane :
          {&launcher_->window()->view().left(), &launcher_->window()->view().right()}) {
-        EXPECT_EQ(gtk_source_view_get_tab_width(GTK_SOURCE_VIEW(pane->view())), 4u);
+        EXPECT_EQ(vermilion::ui::CodeView::of(pane->view()).tab_width(), 4);
         EXPECT_EQ(colours_of(vermilion::ui::diff_text_view_paint(pane->view())->colours),
                   light_colours);
     }

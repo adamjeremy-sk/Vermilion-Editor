@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <cstdint>
 #include <functional>
@@ -26,6 +26,7 @@
 #include "core/text_scan.h"
 #include "ui/background_task.h"
 #include "ui/banner_offer.h"
+#include "ui/bracket_match.h"
 #include "ui/change_banner.h"
 #include "ui/document_loader.h"
 #include "ui/document_saver.h"
@@ -33,6 +34,7 @@
 #include "ui/gtkx/async_guard.h"
 #include "ui/gtkx/object_ptr.h"
 #include "ui/gtkx/signal.h"
+#include "ui/kept_by_gtk.h"
 #include "ui/merge_places.h"
 #include "ui/status_bar.h"
 #include "ui/tab_label.h"
@@ -56,8 +58,8 @@ public:
         std::function<void(bool)> modified;     // the buffer's modified flag changed
         std::function<void()> cursor;           // the cursor moved or the mode was toggled
         std::function<void(int)> load_progress; // percent loaded, only when it changes
-        // The load ended; runs last and may destroy this page. The error text when Failed.
-        std::function<void(DocumentLoader::Outcome, const std::string&)> loaded;
+        // The load ended; runs last and may destroy this page.
+        std::function<void(DocumentLoader::Outcome)> loaded;
         std::function<void()> save_begun; // the writing begins
         // The save ended; runs last and may destroy this page. The error text when Failed.
         std::function<void(DocumentSaver::Outcome, const std::string&)> saved;
@@ -86,7 +88,9 @@ public:
     GtkWidget* tab() const { return label_->widget(); }
     GtkWidget* view() const { return GTK_WIDGET(view_); }
     // The document's text buffer (borrowed); the search runs on it.
-    GtkSourceBuffer* buffer() const { return buffer_; }
+    GtkTextBuffer* buffer() const { return buffer_; }
+    // Whether the pair of the bracket at the cursor is shaded.
+    bool shades_brackets() const { return brackets_->on(); }
 
     // The strip above the text (ui/change_banner.h). show_banner() shows the offer's text with its
     // buttons (the third only when its label is not empty) and replaces a banner that is already
@@ -349,7 +353,7 @@ private:
     void begin_load(const std::string& path, const ScanResult& scan, TextEncoding encoding);
     void take_format(const EditorText& read);
     DocumentLoader::Callbacks loader_callbacks();
-    void on_loaded(DocumentLoader::Outcome outcome, const std::string& error);
+    void on_loaded(DocumentLoader::Outcome outcome);
     void on_saved(DocumentSaver::Outcome outcome, const std::string& error);
     void check_file(const std::string& path, const std::string& written, const TextFormat& format,
                     bool overwrite_changes);
@@ -382,9 +386,10 @@ private:
     Callbacks callbacks_;
     gtkx::ObjectPtr<GtkWidget> root_;     // the notebook page; the notebook holds a reference too
     gtkx::ObjectPtr<GtkWidget> scrolled_; // the text view's scrolled window, a child of root_
-    GtkSourceView* view_ = nullptr;       // borrowed; owned by scrolled_
-    GtkSourceBuffer* buffer_ = nullptr;   // borrowed; the view holds its reference
-    gtkx::ObjectPtr<GtkSourceFile> file_; // files only; also used for saving
+    GtkTextView* view_ = nullptr;         // borrowed; a code view (ui/code_view.h) in scrolled_
+    GtkTextBuffer* buffer_ = nullptr;     // borrowed; the view holds its reference
+    std::unique_ptr<BracketShade> brackets_;
+    gtkx::ObjectPtr<GFile> location_; // of its file; null for a document without one
     std::unique_ptr<TypewriterScroll> typewriter_;
     std::unique_ptr<ViewPlace> view_place_;
     std::unique_ptr<TabLabel> label_;
@@ -479,6 +484,7 @@ private:
     // merge); it does not lock the page. And whether the text was modified before it.
     HeldEvents in_history_;
     bool modified_before_history_ = false;
+    std::unique_ptr<QuietSelection> quiet_; // while one runs
     // The text that the page's file holds, or that a new document starts with: an Undo or a Redo
     // that comes to it makes the document unmodified. None while the file holds something else: a
     // recovered text, a save that went wrong, Keep mine, a merge, another format to save in.

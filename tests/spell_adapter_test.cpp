@@ -9,7 +9,9 @@
 #include <vector>
 
 #include "spell_test_util.h"
+#include "ui/languages.h"
 #include "ui/spell_regions.h"
+#include "ui/text_colours.h"
 
 namespace {
 
@@ -58,13 +60,11 @@ TEST_F(SpellAdapterTest, PlainTextIsAllCheckedByTheTextRules) {
 TEST_F(SpellAdapterTest, TheRulesFollowTheLanguagesSection) {
     show("x", nullptr);
     EXPECT_EQ(vermilion::ui::spell_rules_of(buffer_), SpellRules::Text);
-    GtkSourceLanguageManager* languages = gtk_source_language_manager_get_default();
     const std::vector<std::pair<const char*, SpellRules>> cases = {
         {"c", SpellRules::Code},        {"python", SpellRules::Code}, {"sh", SpellRules::Code},
         {"markdown", SpellRules::Text}, {"json", SpellRules::Text},   {"xml", SpellRules::Text}};
     for (const auto& [id, rules] : cases) {
-        gtk_source_buffer_set_language(buffer_,
-                                       gtk_source_language_manager_get_language(languages, id));
+        vermilion::ui::TextColours::of(buffer_).set_language(vermilion::ui::languages().find(id));
         EXPECT_EQ(vermilion::ui::spell_rules_of(buffer_), rules) << id;
     }
 }
@@ -91,7 +91,8 @@ TEST_F(SpellAdapterTest, AResultForTextThatChangedSinceIsDropped) {
 TEST_F(SpellAdapterTest, AResultOfAnOldLanguageIsDropped) {
     show("// a coment\n", "c");
     ASSERT_TRUE(diff_pixels::spin_until([this] { return adapter_->sending(); }));
-    gtk_source_buffer_set_language(buffer_, nullptr); // now plain text: "a" is checked too
+    vermilion::ui::TextColours::of(buffer_).set_language(
+        nullptr); // now plain text: "a" is checked too
     ASSERT_TRUE(settle());
     EXPECT_EQ(marked(), Words{"coment"});
     EXPECT_EQ(adapter_->language(), "en_US");

@@ -16,10 +16,12 @@
 
 #include "core/diff_source.h"
 #include "core/text_codec.h"
+#include "ui/code_view.h"
 #include "ui/editor_text_view.h"
 #include "ui/gtkx/string.h"
+#include "ui/languages.h"
 #include "ui/reader_name.h"
-#include "ui/source_language.h"
+#include "ui/text_colours.h"
 
 namespace vermilion::ui {
 
@@ -44,14 +46,13 @@ EditorPage::EditorPage(Callbacks callbacks)
     : callbacks_(std::move(callbacks)),
       root_(gtkx::ObjectPtr<GtkWidget>::adopt_floating(gtk_box_new(GTK_ORIENTATION_VERTICAL, 0))),
       scrolled_(gtkx::ObjectPtr<GtkWidget>::adopt_floating(gtk_scrolled_window_new())) {
-    auto buffer = gtkx::ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
-    gtk_source_buffer_set_implicit_trailing_newline(buffer.get(), FALSE);
+    auto buffer = gtkx::ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
     GtkWidget* view = editor_text_view_new(buffer.get()); // underlines misspelt words (LB-34)
-    gtk_source_view_set_show_line_numbers(GTK_SOURCE_VIEW(view), TRUE);
+    CodeView::of(view).set_line_numbers(true);
     gtk_text_view_set_monospace(GTK_TEXT_VIEW(view), TRUE);
     gtk_widget_add_css_class(scrolled_.get(), "vm-editor-well");
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolled_.get()), view);
-    view_ = GTK_SOURCE_VIEW(view);
+    view_ = GTK_TEXT_VIEW(view);
     typewriter_ = std::make_unique<TypewriterScroll>(GTK_TEXT_VIEW(view));
     view_place_ =
         std::make_unique<ViewPlace>(GTK_TEXT_VIEW(view), GTK_SCROLLED_WINDOW(scrolled_.get()));
@@ -85,7 +86,8 @@ EditorPage::EditorPage(Callbacks callbacks)
     gtk_box_append(GTK_BOX(root_.get()), banner_->widget());
     gtk_box_append(GTK_BOX(root_.get()), scrolled_.get());
     buffer_ = buffer.get();
-    places_ = std::make_unique<MergePlaces>(GTK_TEXT_BUFFER(buffer_));
+    brackets_ = std::make_unique<BracketShade>(buffer_);
+    places_ = std::make_unique<MergePlaces>(buffer_);
     file_text_ = text_mark(); // a new document's: none
     label_ = std::make_unique<TabLabel>(TabLabel::Callbacks{
         [this] { callbacks_.close(); }, [this](int step) { callbacks_.scroll_tabs(step); }});
@@ -228,7 +230,7 @@ bool EditorPage::contains_close_button(GtkWidget* widget) const {
 // The language from the file's name, as the diff panes guess it (amendment A16); null (no match)
 // means plain text.
 void EditorPage::guess_language(const std::string& path) {
-    gtk_source_buffer_set_language(buffer_, guess_source_language(path));
+    TextColours::of(buffer_).set_language(language_of_file(path));
     look_at_indent();
 }
 
@@ -236,16 +238,16 @@ void EditorPage::mark_modified() {
     file_text_.reset(); // the text may be the file's, but the next save has something to write
     other_format_ = true;
     format_during_save_ = true;
-    gtk_text_buffer_set_modified(GTK_TEXT_BUFFER(buffer_), TRUE);
+    gtk_text_buffer_set_modified(buffer_, TRUE);
     if (!loading()) {
         callbacks_.edited();
     }
 }
 
-// One insert: GtkSourceView's undo history stays empty, so Undo cannot take the text away. The
+// One insert: the undo history stays empty, so Undo cannot take the text away. The
 // insert is not an edit (clearing_), but the buffer's modified flag is set whatever the text.
 void EditorPage::restore_text(const std::string& copied) {
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* buffer = buffer_;
     const std::string text = lf_endings(copied);
     clearing_ = true;
     gtk_text_buffer_begin_irreversible_action(buffer);
@@ -281,7 +283,7 @@ void EditorPage::set_locked(bool locked) {
     if (locked == held_.holding()) {
         return;
     }
-    GtkTextView* text_view = GTK_TEXT_VIEW(view_);
+    GtkTextView* text_view = view_;
     if (locked) {
         if (busy()) {
             return;
@@ -332,32 +334,33 @@ void EditorPage::restore_view_position(const ViewPosition& position) {
 }
 
 void EditorPage::set_wrap(bool wrap) {
-    gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(view_), wrap ? GTK_WRAP_WORD_CHAR : GTK_WRAP_NONE);
+    gtk_text_view_set_wrap_mode(view_, wrap ? GTK_WRAP_WORD_CHAR : GTK_WRAP_NONE);
 }
 
 bool EditorPage::wraps() const {
-    return gtk_text_view_get_wrap_mode(GTK_TEXT_VIEW(view_)) != GTK_WRAP_NONE;
+    return gtk_text_view_get_wrap_mode(view_) != GTK_WRAP_NONE;
 }
 
 CursorStatus EditorPage::status() const {
-    GtkTextBuffer* text = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* text = buffer_;
     GtkTextIter iter;
     gtk_text_buffer_get_iter_at_mark(text, &iter, gtk_text_buffer_get_insert(text));
     CursorStatus status;
     status.line = gtk_text_iter_get_line(&iter) + 1;
-    status.column = static_cast<int>(gtk_source_view_get_visual_column(view_, &iter)) + 1;
-    status.overwrite = gtk_text_view_get_overwrite(GTK_TEXT_VIEW(view_)) != FALSE;
-    status.tab_width = gtk_source_view_get_tab_width(view_);
-    status.tabs = gtk_source_view_get_insert_spaces_instead_of_tabs(view_) == FALSE;
-    GtkSourceLanguage* language = gtk_source_buffer_get_language(buffer_); // borrowed
+    const CodeView& code = CodeView::of(GTK_WIDGET(view_));
+    status.column = code.column_of(iter) + 1;
+    status.overwrite = gtk_text_view_get_overwrite(view_) != FALSE;
+    status.tab_width = static_cast<unsigned>(code.tab_width());
+    status.tabs = !code.types_spaces();
+    const LanguageInfo* language = TextColours::of(buffer_).language();
     if (language != nullptr) {
-        status.language = gtkx::from_utf8(gtk_source_language_get_name(language));
+        status.language = language->name;
     }
     return status;
 }
 
 std::string EditorPage::text() const {
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* buffer = buffer_;
     GtkTextIter start;
     GtkTextIter end;
     gtk_text_buffer_get_bounds(buffer, &start, &end);
@@ -366,7 +369,7 @@ std::string EditorPage::text() const {
 
 // GtkTextBuffer counts characters in an int, so the count is never negative.
 std::uint64_t EditorPage::char_count() const {
-    int count = gtk_text_buffer_get_char_count(GTK_TEXT_BUFFER(buffer_));
+    int count = gtk_text_buffer_get_char_count(buffer_);
     return count > 0 ? static_cast<std::uint64_t>(count) : 0;
 }
 

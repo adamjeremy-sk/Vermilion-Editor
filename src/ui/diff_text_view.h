@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The text view of a diff pane: a GtkSourceView that paints each row's colour below its text.
+// The text view of a diff pane: a code view that paints each row's colour below its text.
 
 #pragma once
 
@@ -27,13 +27,12 @@ struct DiffPaint {
 };
 
 // A new diff text view, as a floating reference like any new widget: a final subclass of
-// GtkSourceView (amendment A11). GTK paints no line background on an empty line, so this view
-// paints the rows itself. In the layer below the text it walks the rows in view from top to
-// bottom; a row whose shade in the paint (shade_at() of its line number, row r being line r of
+// the code view (ui/code_view.h; amendment A11). GTK paints no line background on an empty line, so
+// this view paints the rows itself. In the layer below the text it walks the rows in view from top
+// to bottom; a row whose shade in the paint (shade_at() of its line number, row r being line r of
 // the buffer) is not None gets a rectangle of the colour of that shade (from the band's colours
-// for a row of the band), the visible width wide and the row's height high, painted before
-// GtkSourceView paints its own part of the layer. Hidden (invisible) rows have no height, so they
-// are passed over. Everything else is a plain GtkSourceView.
+// for a row of the band), the visible width wide and the row's height high. Hidden (invisible) rows
+// have no height, so they are passed over. Everything else is a plain code view.
 GtkWidget* diff_text_view_new();
 
 // Sets the paint of `view` (made by diff_text_view_new()) and redraws it; nullptr paints nothing.

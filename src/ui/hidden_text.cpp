@@ -18,6 +18,8 @@ GtkTextIter at_offset(GtkTextBuffer* buffer, int offset) {
     return at;
 }
 
+} // namespace
+
 // Whether the text at `at` is hidden: the tag that counts most, of those that say, decides.
 bool is_hidden(const GtkTextIter& at) {
     const std::unique_ptr<GSList, decltype(&g_slist_free)> tags(gtk_text_iter_get_tags(&at),
@@ -32,8 +34,6 @@ bool is_hidden(const GtkTextIter& at) {
     }
     return hidden != FALSE;
 }
-
-} // namespace
 
 std::vector<TextMatch> hidden_ranges(GtkTextBuffer* buffer) {
     std::vector<GtkTextTag*> hiding; // borrowed

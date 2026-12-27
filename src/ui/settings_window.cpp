@@ -139,7 +139,11 @@ void SettingsWindow::on_page_changed() {
 }
 
 void SettingsWindow::ok() {
-    apply();
+    if (working_ != applied_) {
+        apply();
+    } else if (is_open() && host_.confirmed) {
+        host_.confirmed();
+    }
     close();
 }
 

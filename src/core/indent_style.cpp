@@ -15,7 +15,7 @@ namespace {
 
 constexpr const char* kSpacesId = "spaces";
 constexpr const char* kTabsId = "tabs";
-// GtkSourceView's ids of the two languages of makefiles.
+// The ids of the two languages of makefiles (res/languages).
 constexpr const char* kMakefiles[] = {"makefile", "automake"};
 
 // What one line begins with.

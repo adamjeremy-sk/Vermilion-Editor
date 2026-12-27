@@ -16,10 +16,6 @@ namespace vermilion::ui {
 // the view of `buffer`, and draws it again. Call it after every change of them, too.
 void show_search_marks(GtkTextBuffer* buffer, const std::vector<TextMatch>* matches);
 
-// Makes `view` the one that show_search_marks() draws again for its buffer. For the makers of the
-// views, and whenever a view gets another buffer.
-void remember_view_of(GtkTextBuffer* buffer, GtkTextView* view);
-
 // Draws the highlights of the view's buffer that are in view, in the colour of its style scheme.
 // For snapshot_layer, below the text. Only what is in view costs anything, whatever the number of
 // the matches; the text itself knows nothing of them, so none of it is laid out again.

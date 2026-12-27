@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -25,23 +25,18 @@
 namespace vermilion::ui {
 
 // The text is checked in pieces of about kPieceChars characters (whole lines, or a long line cut
-// at a blank). A piece goes through two halves. On the main thread: GtkSourceView's highlighting
-// is made sure of for it (so its context classes are known), its regions without no-spell-check
-// are found, and its text copied; then on a worker thread (BackgroundScope) its words are asked
-// of a dictionary lent by the checker's pool. Back on the main loop the misspelt words get the
-// tag `misspelt_tag()`, which the editor text view dots, and the piece the tag of checked text.
-// The next piece is the first unchecked text in view, else after the view, else before it.
-//
-// GtkSourceView can only find the classes of a part once it has worked through everything before
-// it, which for a part far into a long file takes seconds: so the adapter keeps a frontier, the
-// end of the text known to be worked through (GtkSourceView's "highlight-updated" moves it, an
-// edit takes it back to the line before the edit), and works the frontier forward a piece at a
-// time (for about 8 ms a step) before it checks text beyond it.
+// at a blank). A piece goes through two halves. On the main thread the text is read as far as the
+// piece's end (ui/text_colours.h), for about 8 ms a step, because only then its classes are known;
+// its regions without no-spell-check are found, and its text copied. Then on a worker thread
+// (BackgroundScope) its words are asked of a dictionary lent by the checker's pool. Back on the
+// main loop the misspelt words get the tag `misspelt_tag()`, which the editor text view dots, and
+// the piece the tag of checked text. The next piece is the first unchecked text in view, else after
+// the view, else before it.
 //
 // An edit marks the touched lines; once edits pause for kEditPauseMs, those lines lose the checked
 // tag and are checked again. A piece's result is dropped when an edit touched it, or anything else
-// changed (its stamp, generation_, is old): the piece stays unchecked and is checked again. A
-// change of "highlight-updated" (the classes of a part changed) does the same for its lines.
+// changed (its stamp, generation_, is old): the piece stays unchecked and is checked again. Lines
+// whose classes changed because of an edit further up are treated in the same way.
 //
 // Main thread only. Not copyable.
 class SpellAdapter {
@@ -49,7 +44,7 @@ public:
     // `buffer` is the page's buffer and `view` its editor text view (ui/editor_text_view.h);
     // `checker` the window's. All three are borrowed and outlive the adapter. `busy` is asked at
     // each step: while it says true (the page loads or is locked), the checking waits.
-    SpellAdapter(GtkSourceBuffer* buffer, GtkWidget* view, SpellChecker& checker,
+    SpellAdapter(GtkTextBuffer* buffer, GtkWidget* view, SpellChecker& checker,
                  std::function<bool()> busy);
     ~SpellAdapter();
 
@@ -88,9 +83,6 @@ public:
     bool sending() const { return piece_.has_value(); }
     std::size_t received() const { return received_; }
 
-    // The character offset of the frontier (for the tests).
-    int frontier() const;
-
     // The most processor time one step took on the main thread so far, in microseconds: what a
     // step costs the main loop on a machine that is not busy with other work (the notes' stall
     // figures and the tests, which a loaded machine would otherwise fail).
@@ -124,7 +116,7 @@ private:
     void note_edit(const GtkTextIter& from, const GtkTextIter& to);
     void after_pause();
     void uncheck_lines(const GtkTextIter& from, const GtkTextIter& to);
-    void move_frontier_back(const GtkTextIter& to);
+    void lines_reread(int first, int last);
     bool touches_piece(const GtkTextIter& from, const GtkTextIter& to) const;
 
     // spell_adapter_marks.cpp (with the queries above): a word's marks taken away.
@@ -135,20 +127,18 @@ private:
     void step();
     bool next_piece(GtkTextIter* start) const;
     void cut_piece(const GtkTextIter& start, GtkTextIter* end) const;
-    bool work_frontier(const GtkTextIter& start);
     void send(const GtkTextIter& start, const GtkTextIter& end);
     void receive(Found found);
     bool in_view(const GtkTextIter& start, const GtkTextIter& end) const;
     void end_piece();
     void note_step(std::int64_t began);
 
-    GtkSourceBuffer* buffer_; // borrowed; the page owns it
-    GtkWidget* view_;         // borrowed; the page owns it
-    SpellChecker& checker_;   // borrowed; the window owns it
+    GtkTextBuffer* buffer_; // borrowed; the page owns it
+    GtkWidget* view_;       // borrowed; the page owns it
+    SpellChecker& checker_; // borrowed; the window owns it
     std::function<bool()> busy_;
-    GtkTextTag* misspelt_ = nullptr;  // owned by the buffer's tag table; removed by the destructor
-    GtkTextTag* checked_ = nullptr;   // as misspelt_: the text checked for the stamp in use
-    GtkTextMark* frontier_ = nullptr; // owned by the buffer; see the class comment
+    GtkTextTag* misspelt_ = nullptr; // owned by the buffer's tag table; removed by the destructor
+    GtkTextTag* checked_ = nullptr;  // as misspelt_: the text checked for the stamp in use
     GtkTextMark* dirty_start_ = nullptr; // owned by the buffer: the edits since the last pause
     GtkTextMark* dirty_end_ = nullptr;
     bool dirty_ = false;
@@ -165,8 +155,6 @@ private:
     GlibTimer step_timer_;
     gtkx::SignalConnection inserted_;
     gtkx::SignalConnection deleted_;
-    gtkx::SignalConnection language_changed_;
-    gtkx::SignalConnection highlighted_;
     BackgroundScope jobs_; // last: goes first, so no answer reaches a half-destroyed adapter
 };
 

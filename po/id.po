@@ -305,8 +305,7 @@ msgstr "{program} tidak memiliki {option}."
 msgid "A native Linux text and code editor."
 msgstr "Editor teks dan kode asli untuk Linux."
 
-#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp
-#: src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/core/encrypted_messages.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
 #, python-brace-format
 msgid "Could not open “{title}”"
 msgstr "Tidak dapat membuka “{title}”"
@@ -1466,7 +1465,7 @@ msgstr "Baris {line} berisi karakter “{character}”, yang tidak ada di {encod
 msgid "The text cannot be written as {encoding}. The file was not changed."
 msgstr "Teks tidak dapat ditulis sebagai {encoding}. Berkas tidak diubah."
 
-#: src/ui/ask_missing.cpp src/ui/document_loader.cpp src/ui/print_job.cpp
+#: src/ui/ask_missing.cpp src/ui/print_job.cpp
 msgid "unknown error"
 msgstr "galat tidak dikenal"
 
@@ -1598,11 +1597,6 @@ msgstr "Campuran"
 msgid "Last tab: Rearview Diff compares with this one"
 msgstr "Tab terakhir: Banding Kaca Spion membandingkan dengan tab ini"
 
-#: src/ui/document_tabs_events.cpp src/ui/file_opener.cpp
-#, python-brace-format
-msgid "Could not open “{title}”."
-msgstr "Tidak dapat membuka “{title}”."
-
 #: src/ui/document_tabs_reopen.cpp
 #, python-brace-format
 msgid "Could not reopen “{title}”."
@@ -1660,6 +1654,11 @@ msgstr "Hanya berkas di komputer ini yang dapat dibuka."
 #: src/ui/file_opener.cpp
 msgid "Open"
 msgstr "Buka"
+
+#: src/ui/file_opener.cpp
+#, python-brace-format
+msgid "Could not open “{title}”."
+msgstr "Tidak dapat membuka “{title}”."
 
 #: src/ui/file_opener.cpp
 msgid "Open Anyway"

@@ -28,12 +28,12 @@ void EditorPage::decide_all() {
 }
 
 bool EditorPage::editable() const {
-    return !loading() && !locked() && gtk_text_view_get_editable(GTK_TEXT_VIEW(view_)) != FALSE;
+    return !loading() && !locked() && gtk_text_view_get_editable(view_) != FALSE;
 }
 
 // Gives the edit that puts back what was there.
 TextEdit EditorPage::change_text(const TextEdit& edit) {
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* buffer = buffer_;
     GtkTextIter begin;
     GtkTextIter end;
     gtk_text_buffer_get_iter_at_offset(buffer, &begin, static_cast<int>(edit.begin));

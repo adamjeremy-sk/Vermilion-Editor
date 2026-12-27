@@ -30,7 +30,7 @@ void DocumentTabs::close(DocumentId id) {
     close_press_.reset();
     reloads_.erase(id);
     reopens_.erase(id);
-    const auto text = gtkx::ObjectPtr<GtkSourceBuffer>::ref((*it)->editor.buffer());
+    const auto text = gtkx::ObjectPtr<GtkTextBuffer>::ref((*it)->editor.buffer());
     // The page's load, connections and label go first, then the notebook page itself.
     pages_.erase(it);
     list_.close(id);

@@ -298,8 +298,7 @@ msgstr ""
 msgid "A native Linux text and code editor."
 msgstr ""
 
-#: src/core/encrypted_messages.cpp src/ui/document_tabs_events.cpp
-#: src/ui/file_drop.cpp src/ui/file_opener.cpp
+#: src/core/encrypted_messages.cpp src/ui/file_drop.cpp src/ui/file_opener.cpp
 #, python-brace-format
 msgid "Could not open “{title}”"
 msgstr ""
@@ -1480,7 +1479,7 @@ msgstr ""
 msgid "The text cannot be written as {encoding}. The file was not changed."
 msgstr ""
 
-#: src/ui/ask_missing.cpp src/ui/document_loader.cpp src/ui/print_job.cpp
+#: src/ui/ask_missing.cpp src/ui/print_job.cpp
 msgid "unknown error"
 msgstr ""
 
@@ -1612,11 +1611,6 @@ msgstr ""
 msgid "Last tab: Rearview Diff compares with this one"
 msgstr ""
 
-#: src/ui/document_tabs_events.cpp src/ui/file_opener.cpp
-#, python-brace-format
-msgid "Could not open “{title}”."
-msgstr ""
-
 #: src/ui/document_tabs_reopen.cpp
 #, python-brace-format
 msgid "Could not reopen “{title}”."
@@ -1674,6 +1668,11 @@ msgstr ""
 
 #: src/ui/file_opener.cpp
 msgid "Open"
+msgstr ""
+
+#: src/ui/file_opener.cpp
+#, python-brace-format
+msgid "Could not open “{title}”."
 msgstr ""
 
 #: src/ui/file_opener.cpp

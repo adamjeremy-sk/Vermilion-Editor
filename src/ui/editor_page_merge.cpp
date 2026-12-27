@@ -10,6 +10,7 @@
 
 #include "core/diff_source.h"
 #include "ui/editor_page.h"
+#include "ui/kept_by_gtk.h"
 
 namespace vermilion::ui {
 
@@ -36,13 +37,14 @@ void EditorPage::give_up_merge() {
 
 // From the last edit to the first, so that the places of those before it stay as they are.
 void EditorPage::make_edits(const GatheredEdits& gathered) {
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(buffer_);
+    GtkTextBuffer* buffer = buffer_;
     GtkTextIter cursor;
     GtkTextIter bound;
     gtk_text_buffer_get_iter_at_mark(buffer, &cursor, gtk_text_buffer_get_insert(buffer));
     gtk_text_buffer_get_iter_at_mark(buffer, &bound, gtk_text_buffer_get_selection_bound(buffer));
     const auto cursor_at = static_cast<std::size_t>(gtk_text_iter_get_offset(&cursor));
     const auto bound_at = static_cast<std::size_t>(gtk_text_iter_get_offset(&bound));
+    const QuietSelection quiet(buffer);
     gtk_text_buffer_begin_user_action(buffer);
     for (auto edit = gathered.edits.rbegin(); edit != gathered.edits.rend(); ++edit) {
         GtkTextIter begin;
@@ -62,14 +64,14 @@ void EditorPage::make_edits(const GatheredEdits& gathered) {
     gtk_text_buffer_get_iter_at_offset(buffer, &bound,
                                        static_cast<int>(moved_offset(gathered.moves, bound_at)));
     gtk_text_buffer_select_range(buffer, &cursor, &bound);
-    show_cursor(GTK_TEXT_VIEW(view_));
+    show_cursor(view_);
 }
 
 // The next edits are a step of their own in the undo history: without this empty one, GTK would
 // join them with the edit before when that has been undone and made again.
 void EditorPage::begin_own_step() {
-    gtk_text_buffer_begin_user_action(GTK_TEXT_BUFFER(buffer_));
-    gtk_text_buffer_end_user_action(GTK_TEXT_BUFFER(buffer_));
+    gtk_text_buffer_begin_user_action(buffer_);
+    gtk_text_buffer_end_user_action(buffer_);
 }
 
 // The page is unlocked last: until then its edits are held back, and told once.

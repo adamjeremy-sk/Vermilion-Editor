@@ -7,7 +7,6 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <filesystem>
 #include <memory>
@@ -56,7 +55,6 @@ protected:
         }
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             test_resource::register_once();
         }
     }
@@ -76,7 +74,7 @@ protected:
         return EditorPage::Callbacks{
             [] {},       [](int) {},
             [](bool) {}, [] {},
-            [](int) {},  [](vermilion::ui::DocumentLoader::Outcome, const std::string&) {},
+            [](int) {},  [](vermilion::ui::DocumentLoader::Outcome) {},
             [] {},       [](vermilion::ui::DocumentSaver::Outcome, const std::string&) {},
             [] {}};
     }

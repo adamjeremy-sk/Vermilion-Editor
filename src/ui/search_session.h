@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <cstdint>
 #include <functional>
@@ -71,7 +71,7 @@ class SearchSession {
 public:
     // The buffer is borrowed: the session takes a reference of its own and keeps the buffer alive
     // for as long as it lives. The search starts switched off (empty text).
-    explicit SearchSession(GtkSourceBuffer* buffer);
+    explicit SearchSession(GtkTextBuffer* buffer);
     // Ends a Replace All run that is still active exactly as end_replace_run() does.
     ~SearchSession();
 
@@ -223,7 +223,7 @@ private:
     void count_changed();
     void on_edit(int at, int removed, int added);
 
-    gtkx::ObjectPtr<GtkSourceBuffer> buffer_;
+    gtkx::ObjectPtr<GtkTextBuffer> buffer_;
     gtkx::SignalConnection inserting_;
     gtkx::SignalConnection deleting_;
     SearchOptions options_;

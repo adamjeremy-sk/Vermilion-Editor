@@ -29,7 +29,7 @@ class CompareWatch {
 public:
     CompareWatch(std::function<void(const std::string&)> changed) : changed_(std::move(changed)) {}
 
-    void follow_text(GtkSourceBuffer* buffer, std::string_view name) {
+    void follow_text(GtkTextBuffer* buffer, std::string_view name) {
         texts_.push_back(gtkx::connect<void(GtkTextBuffer*)>(
             buffer, "changed",
             [this, note = changed_note(name)](GtkTextBuffer*) { changed_(note); }));

@@ -202,9 +202,7 @@ DocumentTabs::Page& DocumentTabs::create_page(DocumentId id, std::optional<std::
             [this, id](bool modified) { on_modified(id, modified); },
             [this, id] { notify_if_active(id); },
             [this, id](int percent) { on_load_progress(id, percent); },
-            [this, id](DocumentLoader::Outcome outcome, const std::string& error) {
-                on_loaded(id, outcome, error);
-            },
+            [this, id](DocumentLoader::Outcome outcome) { on_loaded(id, outcome); },
             [this, id] { on_save_begun(id); },
             [this, id](DocumentSaver::Outcome outcome, const std::string& error) {
                 on_saved(id, outcome, error);

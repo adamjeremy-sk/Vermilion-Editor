@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// The text view of an editor page: a GtkSourceView that draws a dotted line under misspelt words.
+// The text view of an editor page: a code view that draws a dotted line under misspelt words.
 
 #pragma once
 
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 namespace vermilion::ui {
 
@@ -20,12 +19,12 @@ inline constexpr int kMisspeltDot = 2;
 inline constexpr int kMisspeltPeriod = 4;
 
 // A new editor text view showing `buffer`, as a floating reference like any new widget: a final
-// subclass of GtkSourceView. In the layer above the text it draws, under every range of the tag
-// set by editor_text_view_set_underline() that is in view, a row of kMisspeltDot-pixel dots every
-// kMisspeltPeriod pixels at the bottom of each display line the range covers, in the colour of
-// editor_text_view_set_underline_colour() (kMisspeltLight until it is set). Everything else is a
-// plain GtkSourceView.
-GtkWidget* editor_text_view_new(GtkSourceBuffer* buffer);
+// subclass of the code view (ui/code_view.h). In the layer above the text it draws, under every
+// range of the tag set by editor_text_view_set_underline() that is in view, a row of
+// kMisspeltDot-pixel dots every kMisspeltPeriod pixels at the bottom of each display line the range
+// covers, in the colour of editor_text_view_set_underline_colour() (kMisspeltLight until it is
+// set). Everything else is a plain code view.
+GtkWidget* editor_text_view_new(GtkTextBuffer* buffer);
 
 // The tag whose ranges are underlined (a tag of the view's buffer, borrowed: its table keeps it);
 // nullptr underlines nothing. Redraws the view.

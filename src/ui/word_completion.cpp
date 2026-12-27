@@ -1,188 +1,181 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// WordCompletion, and its provider and proposals for GtkSourceView's list.
+// WordCompletion, and what each view's list has to follow.
 
 #include "ui/word_completion.h"
 
 #include <algorithm>
 #include <utility>
 
+#include "ui/code_view.h"
+#include "ui/glib_timer.h"
 #include "ui/gtkx/string.h"
-
-// One word in the list.
-G_DECLARE_FINAL_TYPE(VermilionWord, vermilion_word, VERMILION, WORD, GObject)
-struct _VermilionWord {
-    GObject parent_instance;
-    char* text;
-};
-
-static void vermilion_word_proposal_init(GtkSourceCompletionProposalInterface* iface) {
-    iface->get_typed_text = [](GtkSourceCompletionProposal* proposal) {
-        return g_strdup(VERMILION_WORD(proposal)->text);
-    };
-}
-
-G_DEFINE_FINAL_TYPE_WITH_CODE(VermilionWord, vermilion_word, G_TYPE_OBJECT,
-                              G_IMPLEMENT_INTERFACE(GTK_SOURCE_TYPE_COMPLETION_PROPOSAL,
-                                                    vermilion_word_proposal_init))
-
-static void vermilion_word_finalize(GObject* object) {
-    g_free(VERMILION_WORD(object)->text);
-    G_OBJECT_CLASS(vermilion_word_parent_class)->finalize(object);
-}
-static void vermilion_word_class_init(VermilionWordClass* klass) {
-    G_OBJECT_CLASS(klass)->finalize = vermilion_word_finalize;
-}
-static void vermilion_word_init(VermilionWord* self) {
-    self->text = nullptr;
-}
-
-// The provider: every view's list asks it.
-G_DECLARE_FINAL_TYPE(VermilionWords, vermilion_words, VERMILION, WORDS, GObject)
-struct _VermilionWords {
-    GObject parent_instance;
-    vermilion::ui::WordCompletion* owner; // null once it has gone
-};
-
-namespace {
-
-using vermilion::gtkx::ObjectPtr;
-using vermilion::ui::WordCompletion;
-
-ObjectPtr<GListModel> list_of(const std::vector<std::string>& words) {
-    GListStore* store = g_list_store_new(vermilion_word_get_type());
-    for (const std::string& word : words) {
-        auto* one = VERMILION_WORD(g_object_new(vermilion_word_get_type(), nullptr));
-        one->text = g_strdup(word.c_str());
-        g_list_store_append(store, one);
-        g_object_unref(one);
-    }
-    return ObjectPtr<GListModel>::adopt(G_LIST_MODEL(store));
-}
-
-bool opens_by_itself(GtkSourceCompletionContext* context) {
-    return gtk_source_completion_context_get_activation(context) ==
-           GTK_SOURCE_COMPLETION_ACTIVATION_INTERACTIVE;
-}
-
-// What of a word stands before the cursor of the context's text, when it is to be finished there.
-std::string wanted(const WordCompletion& owner, GtkSourceCompletionContext* context) {
-    GtkSourceView* view = gtk_source_completion_context_get_view(context); // borrowed
-    if (view == nullptr || !gtk_text_view_get_editable(GTK_TEXT_VIEW(view))) {
-        return {};
-    }
-    GtkTextIter start;
-    GtkTextIter cursor;
-    std::string begun =
-        WordCompletion::begun_word(gtk_text_view_get_buffer(GTK_TEXT_VIEW(view)), &start, &cursor);
-    return opens_by_itself(context) && !owner.while_typing() ? std::string() : begun;
-}
-
-// The words are looked up from the first letter on, and shown from the second: GtkSourceView asks
-// once for a word, and has the answer narrowed down after each letter.
-bool too_short(const std::string& begun, GtkSourceCompletionContext* context) {
-    return opens_by_itself(context) &&
-           g_utf8_strlen(begun.c_str(), -1) < WordCompletion::kLettersTyped;
-}
-
-void populate_async(GtkSourceCompletionProvider* self, GtkSourceCompletionContext* context,
-                    GCancellable* cancellable, GAsyncReadyCallback callback, gpointer data) {
-    GTask* task = g_task_new(self, cancellable, callback, data);
-    WordCompletion* owner = VERMILION_WORDS(self)->owner;
-    const std::string begun = owner != nullptr ? wanted(*owner, context) : std::string();
-    const bool none = too_short(begun, context);
-    const auto done = [task, none](const std::vector<std::string>& words) {
-        g_task_return_pointer(task, list_of(none ? std::vector<std::string>() : words).release(),
-                              g_object_unref);
-        g_object_unref(task);
-    };
-    if (begun.empty()) {
-        done({});
-        return;
-    }
-    owner->find(begun, done);
-}
-
-GListModel* populate_finish(GtkSourceCompletionProvider*, GAsyncResult* result, GError** error) {
-    return G_LIST_MODEL(g_task_propagate_pointer(G_TASK(result), error));
-}
-
-// One more letter, or one less, in the same word.
-void refilter(GtkSourceCompletionProvider* self, GtkSourceCompletionContext* context, GListModel*) {
-    WordCompletion* owner = VERMILION_WORDS(self)->owner;
-    const std::string begun = owner != nullptr ? wanted(*owner, context) : std::string();
-    const ObjectPtr<GListModel> list =
-        list_of(begun.empty() || too_short(begun, context) ? std::vector<std::string>()
-                                                           : owner->narrowed(begun));
-    gtk_source_completion_context_set_proposals_for_provider(context, self, list.get());
-}
-
-void display(GtkSourceCompletionProvider* self, GtkSourceCompletionContext* context,
-             GtkSourceCompletionProposal* proposal, GtkSourceCompletionCell* cell) {
-    if (gtk_source_completion_cell_get_column(cell) == GTK_SOURCE_COMPLETION_COLUMN_TYPED_TEXT) {
-        const WordCompletion* owner = VERMILION_WORDS(self)->owner;
-        const std::string begun = owner != nullptr ? wanted(*owner, context) : std::string();
-        PangoAttrList* bold =
-            gtk_source_completion_fuzzy_highlight(VERMILION_WORD(proposal)->text, begun.c_str());
-        gtk_source_completion_cell_set_text_with_attributes(cell, VERMILION_WORD(proposal)->text,
-                                                            bold);
-        if (bold != nullptr) {
-            pango_attr_list_unref(bold);
-        }
-    } else {
-        gtk_source_completion_cell_set_text(cell, nullptr);
-    }
-}
-
-// The word takes the place of what was typed of it: one Undo brings that back.
-void activate(GtkSourceCompletionProvider*, GtkSourceCompletionContext* context,
-              GtkSourceCompletionProposal* proposal) {
-    GtkTextBuffer* buffer =
-        GTK_TEXT_BUFFER(gtk_source_completion_context_get_buffer(context)); // borrowed
-    GtkTextIter start;
-    GtkTextIter cursor;
-    WordCompletion::begun_word(buffer, &start, &cursor);
-    gtk_text_buffer_begin_user_action(buffer);
-    gtk_text_buffer_delete(buffer, &start, &cursor);
-    gtk_text_buffer_insert(buffer, &start, VERMILION_WORD(proposal)->text, -1);
-    gtk_text_buffer_end_user_action(buffer);
-}
-
-} // namespace
-
-static void vermilion_words_provider_init(GtkSourceCompletionProviderInterface* iface) {
-    iface->get_priority = [](GtkSourceCompletionProvider*, GtkSourceCompletionContext*) {
-        return 0;
-    };
-    iface->populate_async = populate_async;
-    iface->populate_finish = populate_finish;
-    iface->refilter = refilter;
-    iface->display = display;
-    iface->activate = activate;
-}
-
-G_DEFINE_FINAL_TYPE_WITH_CODE(VermilionWords, vermilion_words, G_TYPE_OBJECT,
-                              G_IMPLEMENT_INTERFACE(GTK_SOURCE_TYPE_COMPLETION_PROVIDER,
-                                                    vermilion_words_provider_init))
-
-static void vermilion_words_class_init(VermilionWordsClass*) {}
-static void vermilion_words_init(VermilionWords* self) {
-    self->owner = nullptr;
-}
+#include "ui/word_list.h"
 
 namespace vermilion::ui {
 
-WordCompletion::WordCompletion(std::function<std::vector<Source>()> sources)
-    : sources_(std::move(sources)),
-      provider_(gtkx::ObjectPtr<GtkSourceCompletionProvider>::adopt(
-          GTK_SOURCE_COMPLETION_PROVIDER(g_object_new(vermilion_words_get_type(), nullptr)))) {
-    VERMILION_WORDS(provider_.get())->owner = this;
-}
+// The list of one view. It is about a word from the moment it was asked for, or its first letter
+// was typed, until the word ends or the cursor leaves it: open, or without anything to show yet.
+class WordCompletion::Follower {
+public:
+    Follower(WordCompletion& owner, GtkTextView* view)
+        : owner_(owner), view_(view),
+          list_(view, [this](const std::string& word) { take(word); }, [this] { leave(); }) {
+        GtkTextBuffer* buffer = gtk_text_view_get_buffer(view_); // borrowed
+        inserted_ = gtkx::connect_after<void(GtkTextBuffer*, GtkTextIter*, gchar*, gint)>(
+            buffer, "insert-text", [this](GtkTextBuffer*, GtkTextIter*, gchar* text, gint size) {
+                typed(g_utf8_strlen(text, size) == 1);
+            });
+        deleted_ = gtkx::connect_after<void(GtkTextBuffer*, GtkTextIter*, GtkTextIter*)>(
+            buffer, "delete-range",
+            [this](GtkTextBuffer*, GtkTextIter*, GtkTextIter*) { deleted(); });
+        moved_ = gtkx::connect<void(GObject*, GParamSpec*)>(
+            buffer, "notify::cursor-position", [this](GObject*, GParamSpec*) { cursor_moved(); });
+        CodeView::of(GTK_WIDGET(view_)).set_completion([this] { ask(); });
+    }
 
+    ~Follower() {
+        CodeView& code = CodeView::of(GTK_WIDGET(view_));
+        code.set_completion(nullptr);
+        code.set_going(nullptr);
+    }
+
+    Follower(const Follower&) = delete;
+    Follower& operator=(const Follower&) = delete;
+
+private:
+    // Ctrl+Space.
+    void ask() {
+        leave();
+        asked_for_ = true;
+        begin();
+    }
+
+    void begin() {
+        const std::string begun = word();
+        if (begun.empty()) {
+            leave();
+            return;
+        }
+        about_a_word_ = true;
+        start_ = gtk_text_iter_get_offset(&word_start_);
+        waiting_ = true;
+        // The word may have grown while the others were collected.
+        // This object may be gone by then, with its view.
+        owner_.find(begun, [this, number = ++number_, here = std::weak_ptr<const bool>(here_)](
+                               const std::vector<std::string>& /*words*/) {
+            if (!here.expired() && number == number_ && about_a_word_) {
+                waiting_ = false;
+                refresh();
+            }
+        });
+    }
+
+    void refresh() {
+        const std::string begun = word();
+        if (begun.empty() || gtk_text_iter_get_offset(&word_start_) != start_) {
+            leave();
+            return;
+        }
+        const auto letters = static_cast<int>(g_utf8_strlen(begun.c_str(), -1));
+        if (!waiting_) {
+            list_.show(asked_for_ || letters >= kLettersTyped ? owner_.narrowed(begun)
+                                                              : std::vector<std::string>(),
+                       letters, word_start_);
+        }
+    }
+
+    // What of a word stands before the cursor, when it is to be finished there; sets word_start_.
+    std::string word() {
+        if (gtk_text_view_get_editable(view_) == FALSE) {
+            return {};
+        }
+        GtkTextIter cursor;
+        return begun_word(gtk_text_view_get_buffer(view_), &word_start_, &cursor);
+    }
+
+    void typed(bool one_character) {
+        later_.stop();
+        // Replace writes into the text too, with the focus in its window.
+        const bool elsewhere =
+            gtk_widget_has_focus(GTK_WIDGET(view_)) == FALSE ||
+            gtk_text_buffer_get_has_selection(gtk_text_view_get_buffer(view_)) != FALSE;
+        if (taking_ || !one_character || elsewhere || word().empty()) {
+            leave();
+        } else if (about_a_word_) {
+            refresh();
+        } else if (owner_.while_typing()) {
+            begin();
+        }
+    }
+
+    // A key that is held down deletes many letters: the list follows once there is a moment.
+    void deleted() {
+        constexpr unsigned kMomentMs = 34;
+        if (!about_a_word_ || taking_) {
+            return;
+        }
+        if (word().empty()) {
+            leave();
+        } else {
+            later_.start(kMomentMs, [this] { refresh(); });
+        }
+    }
+
+    // While a letter goes in, the cursor comes before the news of the letter.
+    void cursor_moved() {
+        if (about_a_word_ && (word().empty() || gtk_text_iter_get_offset(&word_start_) != start_)) {
+            leave();
+        }
+    }
+
+    void leave() {
+        about_a_word_ = false;
+        asked_for_ = false;
+        waiting_ = false;
+        later_.stop();
+        list_.close();
+    }
+
+    // The word takes the place of what was typed of it: one Undo brings that back.
+    void take(const std::string& word) {
+        GtkTextBuffer* buffer = gtk_text_view_get_buffer(view_); // borrowed
+        GtkTextIter start;
+        GtkTextIter cursor;
+        begun_word(buffer, &start, &cursor);
+        taking_ = true;
+        gtk_text_buffer_begin_user_action(buffer);
+        gtk_text_buffer_delete(buffer, &start, &cursor);
+        gtk_text_buffer_insert(buffer, &start, word.c_str(), -1);
+        gtk_text_buffer_end_user_action(buffer);
+        taking_ = false;
+        leave();
+    }
+
+    WordCompletion& owner_;
+    GtkTextView* view_; // borrowed: this object goes before it does
+    WordList list_;
+    GtkTextIter word_start_{}; // set by word()
+    int start_ = 0;            // of the word that it is about
+    bool about_a_word_ = false;
+    bool asked_for_ = false; // with Ctrl+Space
+    bool waiting_ = false;   // for the words of the documents
+    bool taking_ = false;
+    std::uint64_t number_ = 0; // of the last question
+    std::shared_ptr<const bool> here_ = std::make_shared<const bool>(true);
+    GlibTimer later_;
+    gtkx::SignalConnection inserted_;
+    gtkx::SignalConnection deleted_;
+    gtkx::SignalConnection moved_;
+};
+
+WordCompletion::WordCompletion(std::function<std::vector<Source>()> sources)
+    : sources_(std::move(sources)) {}
+
+// The views may live on.
 WordCompletion::~WordCompletion() {
     scope_.reset();
-    answer({});
-    VERMILION_WORDS(provider_.get())->owner = nullptr; // a view may outlive this object
+    waiting_ = nullptr;
 }
 
 void WordCompletion::answer(std::vector<std::string> words) {
@@ -192,14 +185,12 @@ void WordCompletion::answer(std::vector<std::string> words) {
     }
 }
 
-void WordCompletion::add_to(GtkSourceView* view) {
-    constexpr const char* kHasIt = "vermilion-word-completion";
-    if (g_object_get_data(G_OBJECT(view), kHasIt) != nullptr) {
+void WordCompletion::add_to(GtkWidget* view) {
+    if (followers_.count(view) != 0) {
         return;
     }
-    g_object_set_data(G_OBJECT(view), kHasIt, this);
-    GtkSourceCompletion* list = gtk_source_view_get_completion(view); // borrowed
-    gtk_source_completion_add_provider(list, provider_.get());
+    followers_.emplace(view, std::make_unique<Follower>(*this, GTK_TEXT_VIEW(view)));
+    CodeView::of(view).set_going([this, view] { followers_.erase(view); });
 }
 
 std::string WordCompletion::begun_word(GtkTextBuffer* buffer, GtkTextIter* start,

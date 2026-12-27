@@ -15,7 +15,8 @@
   ("Loading “name”… 40%"), without reading the file a second time: the tab shows exactly the text that was checked, and
   a change made to the file meanwhile is noticed later like any other (see [Files changed on
   disk](files-changed-on-disk.md)). The tab is not editable until the load ends, and syntax colouring begins
-  afterwards, which keeps enormous files responsive.
+  afterwards, which keeps enormous files responsive. In one enormous line, only the first 2,000 coloured parts
+  have their colours, and a line that takes longer than a fifth of a second to examine keeps those found until then.
 - A file larger than 100 MB (Large file limit, a setting; see [Settings](settings.md)) can take several times its size
   in memory, so Vermilion asks "Open Anyway" or "Cancel" before it reads such a file at all, and Cancel leaves it
   unread. Lines need memory too, however short they are, so a smaller file with millions of them asks once it is

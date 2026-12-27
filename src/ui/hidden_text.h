@@ -16,4 +16,7 @@ namespace vermilion::ui {
 // that stand for them once they are shown again.
 std::vector<TextMatch> hidden_ranges(GtkTextBuffer* buffer);
 
+// Whether a tag takes the character at `at` out of view now.
+bool is_hidden(const GtkTextIter& at);
+
 } // namespace vermilion::ui

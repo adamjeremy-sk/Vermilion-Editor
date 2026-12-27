@@ -5,7 +5,7 @@
 #pragma once
 
 #include <cairo.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -15,8 +15,10 @@
 #include <vector>
 
 #include "ui/gtkx/object_ptr.h"
+#include "ui/languages.h"
 #include "ui/print_layout.h"
 #include "ui/print_text.h"
+#include "ui/text_colours.h"
 
 namespace print_test {
 
@@ -43,17 +45,16 @@ inline bool pump_until(const std::function<bool()>& done, int seconds = 20) {
 }
 
 // A document in the language with this id ("" for none).
-inline ObjectPtr<GtkSourceBuffer> document(const std::string& text, const char* language = "") {
-    auto buffer = ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
-    gtk_source_buffer_set_language(buffer.get(),
-                                   gtk_source_language_manager_get_language(
-                                       gtk_source_language_manager_get_default(), language));
+inline ObjectPtr<GtkTextBuffer> document(const std::string& text, const char* language = "") {
+    auto buffer = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
+    vermilion::ui::TextColours::of(buffer.get())
+        .set_language(vermilion::ui::languages().find(language));
     gtk_text_buffer_set_text(GTK_TEXT_BUFFER(buffer.get()), text.c_str(),
                              static_cast<int>(text.size()));
     return buffer;
 }
 
-inline void select(GtkSourceBuffer* buffer, int begin, int end) {
+inline void select(GtkTextBuffer* buffer, int begin, int end) {
     GtkTextIter from;
     GtkTextIter to;
     gtk_text_buffer_get_iter_at_offset(GTK_TEXT_BUFFER(buffer), &from, begin);

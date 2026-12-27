@@ -39,6 +39,9 @@ public:
         std::function<void(const EditorSettings&)> apply;
         // The window was closed (OK, Cancel, Esc or the title bar). It is already hidden.
         std::function<void()> closed;
+        // OK without a changed setting. The language files of one's own are read again then: they
+        // are files, and may be other ones although no setting is. May be empty.
+        std::function<void()> confirmed = {};
     };
 
     // Builds the window, hidden, as a modal transient child of parent (borrowed; the window is
@@ -71,9 +74,10 @@ public:
     void open();
 
     // What the buttons do. Each is also a public function so that the tests can call it.
-    // OK: apply(), then closes. Apply: when the working copy differs from the applied settings,
-    // calls Host::apply with it, makes it the applied settings and disables Apply; the window
-    // stays open. Cancel: closes without applying; the changes are lost.
+    // OK: apply(), or Host::confirmed when there is nothing to apply; then closes. Apply: when the
+    // working copy differs from the applied settings, calls Host::apply with it, makes it the
+    // applied settings and disables Apply; the window stays open. Cancel: closes without applying;
+    // the changes are lost.
     void ok();
     void apply();
     void cancel();

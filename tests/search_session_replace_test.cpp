@@ -4,7 +4,7 @@
 
 #include <glib.h>
 #include <gtest/gtest.h>
-#include <gtksourceview/gtksource.h>
+#include <gtk/gtk.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -52,10 +52,8 @@ void wait_for_count(const SearchSession& session, int expected) {
 
 class SearchSessionReplaceTest : public ::testing::Test {
 protected:
-    static void SetUpTestSuite() { gtk_source_init(); }
-
     void SetUp() override {
-        buffer_ = ObjectPtr<GtkSourceBuffer>::adopt(gtk_source_buffer_new(nullptr));
+        buffer_ = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
     }
 
     GtkTextBuffer* text_buffer() const { return GTK_TEXT_BUFFER(buffer_.get()); }
@@ -119,7 +117,7 @@ protected:
                              gtk_text_buffer_get_char_count(text_buffer()));
     }
 
-    ObjectPtr<GtkSourceBuffer> buffer_;
+    ObjectPtr<GtkTextBuffer> buffer_;
 };
 
 // No wait for the scan in the first tests: Replace has to work before the count is known.

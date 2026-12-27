@@ -6,6 +6,8 @@
 
 #include <memory>
 
+#include "ui/view_rows.h"
+
 namespace vermilion::ui {
 
 namespace {
@@ -44,6 +46,44 @@ void copy_plain_text(GtkTextViewClass* klass) {
             gtk_text_view_scroll_mark_onscreen(view, gtk_text_buffer_get_insert(buffer));
         }
     };
+}
+
+namespace {
+
+void stop_word(GdkContentProvider* content, GdkClipboard* clipboard, bool stop) {
+    const guint id = g_signal_lookup("content-changed", GDK_TYPE_CONTENT_PROVIDER);
+    const auto match = static_cast<GSignalMatchType>(G_SIGNAL_MATCH_ID | G_SIGNAL_MATCH_DATA);
+    (stop ? g_signal_handlers_block_matched
+          : g_signal_handlers_unblock_matched)(content, match, id, 0, nullptr, nullptr, clipboard);
+}
+
+} // namespace
+
+// The content that the clipboard has is not heard. The buffer keeps the clipboard: taken from it,
+// GTK gives the selection up, and on X11 the news of that comes after it was taken again.
+QuietSelection::QuietSelection(GtkTextBuffer* buffer) : buffer_(buffer) {
+    const auto view = view_of(buffer);
+    if (!view || gtk_widget_get_realized(GTK_WIDGET(view.get())) == FALSE) {
+        return;
+    }
+    GdkClipboard* primary = gtk_widget_get_primary_clipboard(GTK_WIDGET(view.get())); // borrowed
+    GdkContentProvider* content = gdk_clipboard_get_content(primary);                 // borrowed
+    if (content != nullptr) {
+        primary_ = primary;
+        content_ = gtkx::ObjectPtr<GdkContentProvider>::ref(content);
+        stop_word(content, primary, true);
+    }
+}
+
+QuietSelection::~QuietSelection() {
+    if (primary_ == nullptr) {
+        return;
+    }
+    stop_word(content_.get(), primary_, false);
+    if (gdk_clipboard_get_content(primary_) == content_.get() &&
+        gtk_text_buffer_get_has_selection(buffer_) != FALSE) {
+        gdk_content_provider_content_changed(content_.get());
+    }
 }
 
 KeepSelection::KeepSelection(GtkTextView* view, GtkWidget* entry) : view_(view), entry_(entry) {

@@ -9,7 +9,6 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
-#include <gtksourceview/gtksource.h>
 
 #include <cstddef>
 #include <initializer_list>
@@ -57,7 +56,6 @@ protected:
         test_app::name_program();
         g_display = gtk_init_check();
         if (g_display) {
-            gtk_source_init();
             // A small font in the panes, so the window opens far smaller than any screen: a
             // window manager makes a window that does not fit smaller than it asked to be.
             auto small = ObjectPtr<GtkCssProvider>::adopt(gtk_css_provider_new());

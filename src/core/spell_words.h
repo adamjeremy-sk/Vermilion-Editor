@@ -11,7 +11,7 @@
 namespace vermilion {
 
 // Which rules split a text: Code for the comments and strings of a programming language (the
-// "Source" and "Script" sections of GtkSourceView's languages), Text for prose (plain text and
+// languages of the sections "Source" and "Script"), Text for prose (plain text and
 // the other sections, Markdown among them).
 enum class SpellRules { Code, Text };
 

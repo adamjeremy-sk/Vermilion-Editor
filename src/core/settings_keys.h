@@ -47,7 +47,7 @@ inline constexpr int kTabWidthDefault = 4;
 inline constexpr const char* kIndentWith = "indent_with";
 inline constexpr const char* kIndentWithDefault = "spaces";
 
-// A new line starts with the indentation of the line above (GtkSourceView's auto-indent). Boolean.
+// A new line starts with the indentation of the line above. Boolean.
 inline constexpr const char* kAutoIndent = "auto_indent";
 inline constexpr bool kAutoIndentDefault = true;
 
