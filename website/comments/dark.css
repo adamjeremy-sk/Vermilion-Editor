@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) */
+/* The comments in the look Dark: the colours for all.css, the same as in style.css. */
+@import url("all.css");
+
+:root {
+  --font: "Adwaita Sans", Cantarell, "Noto Sans", "Open Sans", "DejaVu Sans", sans-serif;
+  --round: 9px;
+  --sheet: #353535;
+  --text: #eeeeec;
+  --muted: #c9c9c7;
+  --link: #7fb2f5;
+  --line: #5c5c5c;
+  --code: #2d2d2d;
+  --in: #26334a;
+  --in-line: #40567a;
+  --owner: #a32c20;
+  --owner-text: #ff9d90;
+  --owner-back: #402c27;
+  --owner-line: #7d4a3d;
+  --go: #35692a;
+  --go-back: #27352a;
+  --go-line: #4d7343;
+  --button: #3e3e3e;
+  --button-over: #4a4a4a;
+  --button-text: #eeeeec;
+  --button-line: #5c5c5c;
+}

@@ -6,171 +6,276 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Download - Vermilion Editor</title>
-<meta name="description" content="Install Vermilion Editor on Ubuntu from its PPA or from the .tar.gz with its install script, check the files' signed checksums, or build it from source.">
+<meta name="description" content="Vermilion Editor for Ubuntu, Debian, Fedora, RHEL and openSUSE, from a repository or as a package, and for other Linux systems as a folder.">
 <link rel="canonical" href="https://www.vermilioneditor.org/download.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Vermilion Editor">
 <meta property="og:title" content="Download">
-<meta property="og:description" content="Install Vermilion Editor on Ubuntu from its PPA or from the .tar.gz with its install script, check the files' signed checksums, or build it from source.">
+<meta property="og:description" content="Vermilion Editor for Ubuntu, Debian, Fedora, RHEL and openSUSE, from a repository or as a package, and for other Linux systems as a folder.">
 <meta property="og:url" content="https://www.vermilioneditor.org/download.html">
-<meta property="og:image" content="https://www.vermilioneditor.org/images/main-window.png">
+<meta property="og:image" content="https://www.vermilioneditor.org/images/main-window-gtk.png">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <script>
-// The dark palette and the classic look, when this browser chose them with the switches
-// (site.js), before the page is drawn.
-try {
-  if (localStorage.getItem("vermilion-theme") === "dark") {
-    document.documentElement.classList.add("dark");
-  }
-  if (localStorage.getItem("vermilion-look") === "classic") {
-    document.documentElement.classList.remove("gtk");
-  }
-} catch (e) {}
+// The look, before the page is drawn: this browser's own choice (site.js), and otherwise light or
+// dark as the visitor's system is.
+(function (root) {
+  let theme = null, look = null;
+  try {
+    theme = localStorage.getItem("vermilion-theme");
+    look = localStorage.getItem("vermilion-look");
+  } catch (e) {}
+  root.classList.toggle("dark", theme ? theme === "dark"
+    : matchMedia("(prefers-color-scheme: dark)").matches);
+  root.classList.toggle("gtk", look !== "classic");
+})(document.documentElement);
 </script>
 <link rel="alternate" type="application/atom+xml" title="Vermilion Editor blog" href="feed.xml">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page's text</a>
+<div class="sheet">
 <header class="top">
-<div class="wide">
-<a class="name" href="index.html"><img src="images/vermilion-icon.svg" alt="" width="38" height="38"><span>Vermilion Editor</span></a>
-<nav class="strip" aria-label="Site">
-<ul>
-<li><a href="download.html" aria-current="page">Download</a></li>
-<li><a href="features.html">Features</a></li>
-<li data-only="en"><a href="manual/">Manual</a></li>
-<li data-only="en"><a href="blog/">Blog</a></li>
-<li data-only="en"><a href="roadmap.html">What’s next</a></li>
-<li data-only="translated"><a href="../">More in English</a></li>
-</ul>
-</nav>
+<div class="disc"><img src="images/vermilion-icon.svg" alt="" width="52" height="52"></div>
+<div>
+<p class="name"><a href="index.html">Vermilion Editor</a></p>
+<p class="tagline"><span>All of the editor,</span> <span>none of the platform</span></p>
+</div>
+<div class="tools">
 <!-- languages -->
 <div class="modes" hidden>
-<button type="button" class="mode" role="switch" data-mode="dark"><span>Dark</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
-<button type="button" class="mode" role="switch" data-mode="classic"><span>Classic</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
+<button type="button" class="mode" role="switch" data-mode="dark"><span>Dark mode</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
+<button type="button" class="mode" role="switch" data-mode="classic"><span>Classic style</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
 </div>
 </div>
 </header>
+<nav class="strip" aria-label="Site">
+<ul>
+<li><a href="index.html">Home</a></li>
+<li><a href="download.html" aria-current="page">Download</a></li>
+<li><a href="features.html">Features</a></li>
+<li data-only="en"><a href="screenshots.html">Screenshots</a></li>
+<li data-only="en"><a href="news.html">News</a></li>
+<li data-only="en"><a href="blog/">Blog</a></li>
+<li data-only="en"><a href="manual/">Manual</a></li>
+<li data-only="translated"><a href="../">More in English</a></li>
+</ul>
+</nav>
+<div class="cols">
 <main id="main">
+<section class="stack">
 <h1>Download</h1>
-<p>Version 0.9.2 is for 64-bit PCs. Find your system below. The first commands add our repository, so that new versions come with your other updates. If you want this one version alone, take the second ones.</p>
+<p class="lead">Version 0.9.2, for 64-bit PCs. Pick your system, and copy the commands into a terminal.</p>
+<div class="pick" role="group" aria-label="Your system" hidden>
+<button type="button" data-system="ubuntu">Ubuntu</button>
+<button type="button" data-system="debian">Debian</button>
+<button type="button" data-system="fedora">Fedora</button>
+<button type="button" data-system="rhel">RHEL</button>
+<button type="button" data-system="opensuse-leap">openSUSE Leap</button>
+<button type="button" data-system="opensuse-tumbleweed">Tumbleweed</button>
+<button type="button" data-system="another-linux">Another Linux</button>
+</div>
+<section class="sys" id="ubuntu">
 <h2>Ubuntu 24.04, 26.04 and 26.10</h2>
+<div class="in">
+<div>
 <p>With updates:</p>
 <div class="cmd"><pre>sudo add-apt-repository ppa:adamjeremy-sk/vermilion
 sudo apt install vermilion</pre></div>
+</div>
+<div>
 <p>This version alone. The package asks whether it should add the repository after all:</p>
 <div class="cmd"><pre>wget https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-amd64.deb
 sudo apt install ./vermilion-0.9.2-amd64.deb</pre></div>
+</div>
+</div>
+</section>
+<section class="sys" id="debian">
 <h2>Debian 13</h2>
+<div class="in">
+<div>
 <p>With updates:</p>
 <div class="cmd"><pre>sudo wget -O /etc/apt/keyrings/vermilion.asc https://download.opensuse.org/repositories/home:/adamjeremy-sk:/vermilion/Debian_13/Release.key
 echo "deb [signed-by=/etc/apt/keyrings/vermilion.asc] https://download.opensuse.org/repositories/home:/adamjeremy-sk:/vermilion/Debian_13/ ./" | sudo tee /etc/apt/sources.list.d/vermilion.list
 sudo apt update
 sudo apt install vermilion</pre></div>
+</div>
+<div>
 <p>This version alone:</p>
 <div class="cmd"><pre>wget https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-debian13-amd64.deb
 sudo apt install ./vermilion-0.9.2-debian13-amd64.deb</pre></div>
+</div>
+</div>
+</section>
+<section class="sys" id="fedora">
 <h2>Fedora 44 and 45</h2>
+<div class="in">
+<div>
 <p>With updates:</p>
 <div class="cmd"><pre>sudo dnf copr enable adamjeremy-sk/vermilion
 sudo dnf install vermilion</pre></div>
+</div>
+<div>
 <p>This version alone, on Fedora 45. On Fedora 44, write <code>fedora44</code> instead:</p>
 <div class="cmd"><pre>wget https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-fedora45-x86_64.rpm
 sudo dnf install ./vermilion-0.9.2-fedora45-x86_64.rpm</pre></div>
+</div>
+<p>The first time, you’re asked whether you trust the key that signs our packages. This is its fingerprint: <code>28D429B9B2CC25DE1416C05833AB28004F7BBD27</code></p>
+</div>
+</section>
+<section class="sys" id="rhel">
 <h2>RHEL 10 and Rocky Linux 10</h2>
+<div class="in">
+<div>
 <p>With updates:</p>
 <div class="cmd"><pre>sudo dnf install dnf-plugins-core
 sudo dnf copr enable adamjeremy-sk/vermilion
 sudo dnf install vermilion</pre></div>
+</div>
+<div>
 <p>This version alone:</p>
 <div class="cmd"><pre>wget https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-rhel10-x86_64.rpm
 sudo dnf install ./vermilion-0.9.2-rhel10-x86_64.rpm</pre></div>
+</div>
+<p>The first time, you’re asked whether you trust the key that signs our packages. This is its fingerprint: <code>28D429B9B2CC25DE1416C05833AB28004F7BBD27</code></p>
+</div>
+</section>
+<section class="sys" id="opensuse-leap">
 <h2>openSUSE Leap 16</h2>
+<div class="in">
+<div>
 <p>With updates:</p>
 <div class="cmd"><pre>sudo zypper addrepo https://download.opensuse.org/repositories/home:/adamjeremy-sk:/vermilion/openSUSE_Leap_16.0/home:adamjeremy-sk:vermilion.repo
 sudo zypper install vermilion</pre></div>
+</div>
+<div>
 <p>This version alone. The package carries no signature of its own, so zypper needs to be told that this is fine:</p>
 <div class="cmd"><pre>wget https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-opensuse-leap16-x86_64.rpm
 sudo zypper install --allow-unsigned-rpm ./vermilion-0.9.2-opensuse-leap16-x86_64.rpm</pre></div>
+</div>
+<p>The first time, you’re asked whether you trust the key that signs our packages. This is its fingerprint: <code>2BF8E475DC705168FFF174F52768318B4C4DB4FA</code></p>
+</div>
+</section>
+<section class="sys" id="opensuse-tumbleweed">
 <h2>openSUSE Tumbleweed</h2>
+<div class="in">
+<div>
 <p>Tumbleweed changes every few days, so there it comes with updates only:</p>
 <div class="cmd"><pre>sudo zypper addrepo https://download.opensuse.org/repositories/home:/adamjeremy-sk:/vermilion/openSUSE_Tumbleweed/home:adamjeremy-sk:vermilion.repo
 sudo zypper install vermilion</pre></div>
-<h2>The first time, you’re asked about a key</h2>
-<p>dnf and zypper show you the key that signs our packages, and ask whether you trust it. These are its fingerprints.</p>
-<ul>
-<li>openSUSE: <code>2BF8E475DC705168FFF174F52768318B4C4DB4FA</code></li>
-<li>Fedora, RHEL and Rocky Linux: <code>28D429B9B2CC25DE1416C05833AB28004F7BBD27</code></li>
-</ul>
+</div>
+<p>The first time, you’re asked whether you trust the key that signs our packages. This is its fingerprint: <code>2BF8E475DC705168FFF174F52768318B4C4DB4FA</code></p>
+</div>
+</section>
+<section class="sys" id="another-linux">
 <h2>On another Linux</h2>
+<div class="in">
+<div>
 <p>This takes the program as a folder, and runs the installer inside. It first checks
 that Vermilion runs on your system, and tells you what’s missing if it doesn’t. Then it copies
 everything into your home folder. It needs no password.</p>
 <div class="cmd"><pre>wget https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-linux-x86_64.tar.gz
 tar -xzf vermilion-0.9.2-linux-x86_64.tar.gz
 vermilion-0.9.2/install.sh</pre></div>
+</div>
 <p>There are no automatic updates this way. A newer version goes in the same way, over the old one.
 To remove it, run <code>~/.local/share/vermilion/install.sh --uninstall</code>.</p>
+</div>
+</section>
+</section>
+<section>
 <h2>Make it your text editor</h2>
-<p>The first command opens your text files in Vermilion from now on. The second gives you your old
-choice back.</p>
+<p>The first command opens your text files in Vermilion from now on. The second gives you your old choice back.</p>
 <div class="cmd"><pre>vermilion --make-default
 vermilion --revert-default</pre></div>
+</section>
+</main>
+<aside>
+<section class="box status">
+<h2>Status</h2>
+<div class="body">
+<dl>
+<dt>Version</dt><dd><a href="news/v0.9.2.html">0.9.2</a></dd>
+<dt>Released</dt><dd>26 December 2026</dd>
+<dt>Stage</dt><dd>beta</dd>
+</dl>
+<div class="badges">
+<a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests"><img src="https://img.shields.io/badge/Tests-3305-brightgreen" alt="Tests: 3305" height="20"></a>
+<a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml"><img src="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" height="20"></a>
+</div>
+</div>
+</section>
+<section class="box">
+<h2>Supported releases</h2>
+<div class="body">
+<p><strong>Ubuntu</strong> 24.04, 26.04, 26.10</p>
+<p><strong>Debian</strong> 13</p>
+<p><strong>Fedora</strong> 44, 45</p>
+<p><strong>RHEL</strong> and <strong>Rocky Linux</strong> 10</p>
+<p><strong>openSUSE</strong> Leap 16, Tumbleweed</p>
+<p>Arch Linux and NixOS come next.</p>
+</div>
+</section>
+<section class="box">
+<h2>Older versions</h2>
+<div class="body">
+<p>They’re all <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases">on GitHub</a>.</p>
+</div>
+</section>
+<section class="box kofi">
+<h2>Support</h2>
+<div class="body">
+<p>If Vermilion helps your work, you can support its development on <a href="https://ko-fi.com/adamjeremy">Ko-fi</a>.</p>
+</div>
+</section>
+</aside>
+</div>
+<div class="lower">
+<section>
 <h2>The files of version 0.9.2</h2>
 <table class="files" data-release="v0.9.2">
-<thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">What it is</th></tr></thead>
+<thead><tr><th scope="col">File</th><th scope="col">What it is</th><th scope="col">Size</th></tr></thead>
 <tbody>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-linux-x86_64.tar.gz">vermilion-0.9.2-linux-x86_64.tar.gz</a></td><td class="size"><span data-size-of="vermilion-0.9.2-linux-x86_64.tar.gz">&ndash;</span><span class="note">program <span data-program-size-of="vermilion-0.9.2-linux-x86_64.tar.gz">&ndash;</span> once extracted</span></td><td>The program, and its installer</td></tr>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-amd64.deb">vermilion-0.9.2-amd64.deb</a></td><td class="size"><span data-size-of="vermilion-0.9.2-amd64.deb">&ndash;</span></td><td>The Ubuntu package. It offers to add the PPA</td></tr>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-debian13-amd64.deb">vermilion-0.9.2-debian13-amd64.deb</a></td><td class="size"><span data-size-of="vermilion-0.9.2-debian13-amd64.deb">&ndash;</span></td><td>The Debian 13 package</td></tr>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-fedora44-x86_64.rpm">vermilion-0.9.2-fedora44-x86_64.rpm</a></td><td class="size"><span data-size-of="vermilion-0.9.2-fedora44-x86_64.rpm">&ndash;</span></td><td>The Fedora 44 package</td></tr>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-fedora45-x86_64.rpm">vermilion-0.9.2-fedora45-x86_64.rpm</a></td><td class="size"><span data-size-of="vermilion-0.9.2-fedora45-x86_64.rpm">&ndash;</span></td><td>The Fedora 45 package</td></tr>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-rhel10-x86_64.rpm">vermilion-0.9.2-rhel10-x86_64.rpm</a></td><td class="size"><span data-size-of="vermilion-0.9.2-rhel10-x86_64.rpm">&ndash;</span></td><td>The package for RHEL 10 and Rocky Linux 10</td></tr>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-opensuse-leap16-x86_64.rpm">vermilion-0.9.2-opensuse-leap16-x86_64.rpm</a></td><td class="size"><span data-size-of="vermilion-0.9.2-opensuse-leap16-x86_64.rpm">&ndash;</span></td><td>The openSUSE Leap 16 package</td></tr>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-source.tar.gz">vermilion-0.9.2-source.tar.gz</a></td><td class="size"><span data-size-of="vermilion-0.9.2-source.tar.gz">&ndash;</span></td><td>The source code</td></tr>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/SHA256SUMS">SHA256SUMS</a></td><td class="size"><span data-size-of="SHA256SUMS">&ndash;</span></td><td>The checksums of all the files above</td></tr>
-<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/SHA256SUMS.asc">SHA256SUMS.asc</a></td><td class="size"><span data-size-of="SHA256SUMS.asc">&ndash;</span></td><td>Adam’s signature of the checksums</td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-linux-x86_64.tar.gz">vermilion-0.9.2-linux-x86_64.tar.gz</a></td><td>The program, and its installer</td><td class="size"><span data-size-of="vermilion-0.9.2-linux-x86_64.tar.gz">&ndash;</span></td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-amd64.deb">vermilion-0.9.2-amd64.deb</a></td><td>Ubuntu</td><td class="size"><span data-size-of="vermilion-0.9.2-amd64.deb">&ndash;</span></td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-debian13-amd64.deb">vermilion-0.9.2-debian13-amd64.deb</a></td><td>Debian 13</td><td class="size"><span data-size-of="vermilion-0.9.2-debian13-amd64.deb">&ndash;</span></td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-fedora44-x86_64.rpm">vermilion-0.9.2-fedora44-x86_64.rpm</a></td><td>Fedora 44</td><td class="size"><span data-size-of="vermilion-0.9.2-fedora44-x86_64.rpm">&ndash;</span></td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-fedora45-x86_64.rpm">vermilion-0.9.2-fedora45-x86_64.rpm</a></td><td>Fedora 45</td><td class="size"><span data-size-of="vermilion-0.9.2-fedora45-x86_64.rpm">&ndash;</span></td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-rhel10-x86_64.rpm">vermilion-0.9.2-rhel10-x86_64.rpm</a></td><td>RHEL 10 and Rocky Linux 10</td><td class="size"><span data-size-of="vermilion-0.9.2-rhel10-x86_64.rpm">&ndash;</span></td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-opensuse-leap16-x86_64.rpm">vermilion-0.9.2-opensuse-leap16-x86_64.rpm</a></td><td>openSUSE Leap 16</td><td class="size"><span data-size-of="vermilion-0.9.2-opensuse-leap16-x86_64.rpm">&ndash;</span></td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-source.tar.gz">vermilion-0.9.2-source.tar.gz</a></td><td>The source code</td><td class="size"><span data-size-of="vermilion-0.9.2-source.tar.gz">&ndash;</span></td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/SHA256SUMS">SHA256SUMS</a></td><td>The checksums of the files above</td><td class="size"><span data-size-of="SHA256SUMS">&ndash;</span></td></tr>
+<tr><td><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/SHA256SUMS.asc">SHA256SUMS.asc</a></td><td>Adam’s signature of the checksums</td><td class="size"><span data-size-of="SHA256SUMS.asc">&ndash;</span></td></tr>
 </tbody>
 </table>
-
-<p>Want to be sure that a download is whole? Run this in the folder it’s in:</p>
+</section>
+<div class="pairs halves">
+<section>
+<h2>Check a download</h2>
+<p>Want to be sure that it’s whole? Run this in the folder it’s in. The <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/tag/v0.9.2">release notes</a> also show how to check the signature.</p>
 <div class="cmd"><pre>sha256sum --check --ignore-missing SHA256SUMS</pre></div>
-<p>The <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/tag/v0.9.2">release notes</a> also show how to check the signature.
-Older versions are on <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases">GitHub</a>.</p>
+</section>
+<section>
 <h2>Build it yourself</h2>
-<p>On Ubuntu 24.04, this builds, tests and installs Vermilion:</p>
-<div class="cmd"><pre>sudo apt install git build-essential cmake pkg-config libgtk-4-dev libgtksourceview-5-dev \
-  libenchant-2-dev libpcre2-dev hunspell-en-us libgtest-dev librsvg2-bin clang-format gettext \
-  locales desktop-file-utils appstream
-git clone https://github.com/adamjeremy-sk/Vermilion-Editor.git
-cd Vermilion-Editor
-cmake -S . -B build
-cmake --build build
-ctest --test-dir build --output-on-failure
-cmake --install build --prefix ~/.local</pre></div>
-<p><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/building.md">Building</a> explains what the tests check.
-<a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/manual/installing-and-updating.md">Installing and updating</a>, in the
-manual, has everything else.</p>
-</main>
-<footer>
-<div class="wide">
-<ul>
-<li><a href="https://github.com/adamjeremy-sk/Vermilion-Editor">GitHub</a></li>
-<li data-only="en"><a href="news.html">News</a></li>
-<li data-only="en"><a href="changelog.html">Changelog</a></li>
-<li data-only="en"><a href="screenshots.html">Screenshots</a></li>
-<li data-only="en"><a href="contributing.html">Contributing</a></li>
-<li data-only="en"><a href="feed.xml">Feed</a></li>
-<li><a href="https://ko-fi.com/adamjeremy">Ko-fi</a></li>
-<li data-only="translated"><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/issues/new">Report a wrong translation</a></li>
-</ul>
-<section class="box status" aria-label="Status"><p>The newest version is <a href="news.html#v0.9.2">0.9.2</a>, a beta from 26 December 2026.</p></section>
-<p>© 2026 Adam Hainstock. Vermilion Editor is free software under the <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/LICENSE">GNU GPL</a>, version 3 or later.</p>
+<p>It takes a few commands on Ubuntu 24.04, and they build, test and install it.</p>
+<p><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/building.md">How to build Vermilion</a></p>
+</section>
 </div>
+</div>
+<footer>
+<div class="buttons">
+<a class="b80" href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/LICENSE"><span>GPL</span><span>v3+</span></a>
+<a class="b80 gtk4" href="https://www.gtk.org/"><span>GTK</span><span>4</span></a>
+<a class="b80 cpp" href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/coding-guidelines.md"><span>C++</span><span>17</span></a>
+<a class="b80 hub" href="https://hub.xerj.org/contributors/adamjeremy-sk"><span>XERJ</span><span>hub</span></a>
+<a class="b80 feed" href="feed.xml"><span>Atom</span><span>feed</span></a>
+</div>
+<p><a href="https://github.com/adamjeremy-sk/Vermilion-Editor">GitHub</a><span data-only="en"> · <a href="contributing.html">Contributing</a> · <a href="changelog.html">Changelog</a></span><span data-only="translated"> · <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/issues/new">Report a wrong translation</a></span></p>
+<p>Copyright © 2026 Adam Hainstock. Vermilion Editor is free software under the GNU General Public License, version 3 or later.</p>
 </footer>
+</div>
 <script src="site.js"></script>
 </body>
 </html>

@@ -6,61 +6,75 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>News - Vermilion Editor</title>
-<meta name="description" content="Every Vermilion Editor release in brief, newest first: what each version added and fixed, with a link to the full changelog.">
+<meta name="description" content="What’s new in each version of Vermilion Editor, newest first.">
 <link rel="canonical" href="https://www.vermilioneditor.org/news.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Vermilion Editor">
 <meta property="og:title" content="News">
-<meta property="og:description" content="Every Vermilion Editor release in brief, newest first: what each version added and fixed, with a link to the full changelog.">
+<meta property="og:description" content="What’s new in each version of Vermilion Editor, newest first.">
 <meta property="og:url" content="https://www.vermilioneditor.org/news.html">
-<meta property="og:image" content="https://www.vermilioneditor.org/images/main-window.png">
+<meta property="og:image" content="https://www.vermilioneditor.org/images/main-window-gtk.png">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <script>
-// The dark palette and the classic look, when this browser chose them with the switches
-// (site.js), before the page is drawn.
-try {
-  if (localStorage.getItem("vermilion-theme") === "dark") {
-    document.documentElement.classList.add("dark");
-  }
-  if (localStorage.getItem("vermilion-look") === "classic") {
-    document.documentElement.classList.remove("gtk");
-  }
-} catch (e) {}
+// The look, before the page is drawn: this browser's own choice (site.js), and otherwise light or
+// dark as the visitor's system is.
+(function (root) {
+  let theme = null, look = null;
+  try {
+    theme = localStorage.getItem("vermilion-theme");
+    look = localStorage.getItem("vermilion-look");
+  } catch (e) {}
+  root.classList.toggle("dark", theme ? theme === "dark"
+    : matchMedia("(prefers-color-scheme: dark)").matches);
+  root.classList.toggle("gtk", look !== "classic");
+})(document.documentElement);
 </script>
 <link rel="alternate" type="application/atom+xml" title="Vermilion Editor blog" href="feed.xml">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page's text</a>
+<div class="sheet">
 <header class="top">
-<div class="wide">
-<a class="name" href="index.html"><img src="images/vermilion-icon.svg" alt="" width="38" height="38"><span>Vermilion Editor</span></a>
-<nav class="strip" aria-label="Site">
-<ul>
-<li><a href="download.html">Download</a></li>
-<li><a href="features.html">Features</a></li>
-<li data-only="en"><a href="manual/">Manual</a></li>
-<li data-only="en"><a href="blog/">Blog</a></li>
-<li data-only="en"><a href="roadmap.html">What’s next</a></li>
-<li data-only="translated"><a href="../">More in English</a></li>
-</ul>
-</nav>
+<div class="disc"><img src="images/vermilion-icon.svg" alt="" width="52" height="52"></div>
+<div>
+<p class="name"><a href="index.html">Vermilion Editor</a></p>
+<p class="tagline"><span>All of the editor,</span> <span>none of the platform</span></p>
+</div>
+<div class="tools">
 <!-- languages -->
 <div class="modes" hidden>
-<button type="button" class="mode" role="switch" data-mode="dark"><span>Dark</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
-<button type="button" class="mode" role="switch" data-mode="classic"><span>Classic</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
+<button type="button" class="mode" role="switch" data-mode="dark"><span>Dark mode</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
+<button type="button" class="mode" role="switch" data-mode="classic"><span>Classic style</span><span class="track" aria-hidden="true"><span class="knob"></span></span></button>
 </div>
 </div>
 </header>
+<nav class="strip" aria-label="Site">
+<ul>
+<li><a href="index.html">Home</a></li>
+<li><a href="download.html">Download</a></li>
+<li><a href="features.html">Features</a></li>
+<li data-only="en"><a href="screenshots.html">Screenshots</a></li>
+<li data-only="en"><a href="news.html" aria-current="page">News</a></li>
+<li data-only="en"><a href="blog/">Blog</a></li>
+<li data-only="en"><a href="manual/">Manual</a></li>
+<li data-only="translated"><a href="../">More in English</a></li>
+</ul>
+</nav>
+<div class="cols">
+<!-- A release is an <article id="vVERSION"> with its heading, its date and its text. tools/site_docs.py
+makes a page of its own for each, with comments, and lists them here by their first paragraph. The
+line "teaser" is what the front page says about it. -->
 <main id="main">
+<div>
 <h1>News</h1>
-<p>Every change of every release, in full: the <a href="changelog.html">changelog</a>.</p>
-<p>Each release keeps its files and notes on GitHub, which also offers <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases.atom">a feed
-of the releases</a>, while the <a href="blog/">blog</a> tells the longer stories behind them.</p>
+<p class="lead">What’s new in each version. The <a href="changelog.html">changelog</a> has every change of every release, in full.</p>
+</div>
 <div class="news-full">
 <article id="v0.9.2">
+<!-- teaser: 47 bugs fixed. It counts and completes words, and your place stays put when a file reloads. -->
 <h2>Vermilion Editor 0.9.2</h2>
 <p class="date">2026-12-26</p>
 <p>We asked an AI to break 0.9.1 as well. It came back with 47 more bugs, most of them rare. This time we looked for what they had in common, and fixed that.</p>
@@ -70,6 +84,7 @@ of the releases</a>, while the <a href="blog/">blog</a> tells the longer stories
 <p><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/tag/v0.9.2">All the changes, and the files, on GitHub</a></p>
 </article>
 <article id="v0.9.1">
+<!-- teaser: 56 bugs fixed, and you can go on typing while a file is saved. -->
 <h2>Vermilion Editor 0.9.1</h2>
 <p class="date">2026-12-25</p>
 <p>We asked an AI to break 0.9.0, any way it could. After an evening it had 56 bugs for us. This version is the answer to all of them.</p>
@@ -79,6 +94,7 @@ of the releases</a>, while the <a href="blog/">blog</a> tells the longer stories
 <p><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/tag/v0.9.1">All the changes, and the files, on GitHub</a></p>
 </article>
 <article id="v0.9.0">
+<!-- teaser: A second look, typewriter mode, Merge, printing, zoom and six more languages. -->
 <h2>Vermilion Editor 0.9.0</h2>
 <p class="date">2026-12-24</p>
 <p>Why 0.9.0, right after 0.1.8? Because almost everything that the 1.0 needs is in it now.</p>
@@ -157,22 +173,34 @@ of the releases</a>, while the <a href="blog/">blog</a> tells the longer stories
 </article>
 </div>
 </main>
-<footer>
-<div class="wide">
-<ul>
-<li><a href="https://github.com/adamjeremy-sk/Vermilion-Editor">GitHub</a></li>
-<li data-only="en"><a href="news.html">News</a></li>
-<li data-only="en"><a href="changelog.html">Changelog</a></li>
-<li data-only="en"><a href="screenshots.html">Screenshots</a></li>
-<li data-only="en"><a href="contributing.html">Contributing</a></li>
-<li data-only="en"><a href="feed.xml">Feed</a></li>
-<li><a href="https://ko-fi.com/adamjeremy">Ko-fi</a></li>
-<li data-only="translated"><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/issues/new">Report a wrong translation</a></li>
-</ul>
-<section class="box status" aria-label="Status"><p>The newest version is <a href="news.html#v0.9.2">0.9.2</a>, a beta from 26 December 2026.</p></section>
-<p>© 2026 Adam Hainstock. Vermilion Editor is free software under the <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/LICENSE">GNU GPL</a>, version 3 or later.</p>
+<aside>
+<section class="box get">
+<h2>Download</h2>
+<div class="body">
+<p><a class="big" href="download.html">Vermilion Editor 0.9.2</a></p>
+<p>Free software, from a repository, as a package, or as a <code>.tar.gz</code>.</p>
 </div>
+</section>
+<section class="box">
+<h2>Follow the releases</h2>
+<div class="body">
+<p>GitHub has <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases.atom">a feed of them</a>. The <a href="blog/">blog</a> tells the longer stories behind them.</p>
+</div>
+</section>
+</aside>
+</div>
+<footer>
+<div class="buttons">
+<a class="b80" href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/LICENSE"><span>GPL</span><span>v3+</span></a>
+<a class="b80 gtk4" href="https://www.gtk.org/"><span>GTK</span><span>4</span></a>
+<a class="b80 cpp" href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/coding-guidelines.md"><span>C++</span><span>17</span></a>
+<a class="b80 hub" href="https://hub.xerj.org/contributors/adamjeremy-sk"><span>XERJ</span><span>hub</span></a>
+<a class="b80 feed" href="feed.xml"><span>Atom</span><span>feed</span></a>
+</div>
+<p><a href="https://github.com/adamjeremy-sk/Vermilion-Editor">GitHub</a><span data-only="en"> · <a href="contributing.html">Contributing</a> · <a href="changelog.html">Changelog</a></span><span data-only="translated"> · <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/issues/new">Report a wrong translation</a></span></p>
+<p>Copyright © 2026 Adam Hainstock. Vermilion Editor is free software under the GNU General Public License, version 3 or later.</p>
 </footer>
+</div>
 <script src="site.js"></script>
 </body>
 </html>
