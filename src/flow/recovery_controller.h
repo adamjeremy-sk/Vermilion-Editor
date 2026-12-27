@@ -39,7 +39,7 @@ public:
         std::function<std::optional<std::string>(DocumentId)> take_text;
         // A line for the status bar's message panel; called from the main loop.
         std::function<void(const std::string&)> message;
-        // May be empty. That line is true no more, and no other takes its place.
+        // May be empty. That line is true no more; another may take its place at once.
         std::function<void(const std::string&)> message_over = {};
     };
 
@@ -99,6 +99,7 @@ private:
 
     void clean(DocumentId id);
     void apply(const RecoveryEffects& effects);
+    void say(const char*& said, const char* now);
     Millis now_ms() const; // the time the schedule is given
     void arm();
     void disarm();
@@ -116,11 +117,15 @@ private:
     RecoveryStore store_;
     std::shared_ptr<RecoveryRun> run_; // whose copies the files are; after store_
     RecoveryTracker tracker_;
-    std::unique_ptr<GThreadPool, PoolDeleter> pool_;   // after store_ and run_: freed first
-    RecoveryClock own_clock_;                          // the real one, used unless given another
-    RecoveryClock* clock_;                             // own_clock_ or the one given (borrowed)
-    guint timer_ = 0;                                  // the clock's timer, 0 when not armed
-    std::optional<Millis> armed_for_;                  // the wake_at() the timer was set for
+    std::unique_ptr<GThreadPool, PoolDeleter> pool_; // after store_ and run_: freed first
+    RecoveryClock own_clock_;                        // the real one, used unless given another
+    RecoveryClock* clock_;                           // own_clock_ or the one given (borrowed)
+    guint timer_ = 0;                                // the clock's timer, 0 when not armed
+    std::optional<Millis> armed_for_;                // the wake_at() the timer was set for
+    // What was said last, while it is true: whether copies can be written, and whether a text is
+    // too large for one.
+    const char* writing_said_ = nullptr;
+    const char* size_said_ = nullptr;
     gtkx::AsyncGuard<RecoveryController> guard_{this}; // last member: it goes first
 };
 

@@ -37,6 +37,8 @@ struct RecoveryEffects {
     // The message of announce_failure is true no more, and nothing takes its place: the last
     // document without a copy needs none now (saved, undone or closed). Take that message away.
     bool failure_over = false;
+    // No text is too large any more: the message of announce_too_large is over.
+    bool too_large_over = false;
 };
 
 // One copy to write: the document, the id of its file, and the header for it. header.length is 0:
@@ -156,6 +158,7 @@ private:
 
     // No more copies for the document: not pending, and its existing copy is to be deleted.
     RecoveryEffects stop_copies(DocumentId id);
+    bool small_again(Entry& entry);
     RecoveryHeader header_of(const DocumentRecord& record, const Entry& entry,
                              std::int64_t copied_us) const;
 

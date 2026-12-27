@@ -177,4 +177,17 @@ TEST_F(RecoveryTrackerTest, ACopyThatIsBeingWrittenStaysWhenTheDocumentGoesOverT
     }
 }
 
+// It stayed in the status bar when the text was small again, and beside the other one of the two.
+TEST_F(RecoveryTrackerTest, TooLargeIsOverWithTheLastSuchText) {
+    const DocumentId one = edited_untitled(0);
+    const DocumentId two = edited_untitled(1);
+    tracker_.note_edit(one, kCeiling + 1, 10);
+    tracker_.note_edit(two, kCeiling + 1, 20);
+    EXPECT_FALSE(tracker_.note_edit(one, 5, 30).too_large_over);
+    EXPECT_TRUE(tracker_.note_clean(two).too_large_over);
+    EXPECT_FALSE(tracker_.note_closed(two).too_large_over);
+    tracker_.note_edit(one, kCeiling + 1, 40);
+    EXPECT_TRUE(tracker_.note_closed(one).too_large_over);
+}
+
 } // namespace

@@ -189,16 +189,28 @@ void RecoveryController::apply(const RecoveryEffects& effects) {
         push(std::move(task));
     }
     if (effects.announce_too_large) {
-        callbacks_.message(tr(effects.last_copy_stays ? kLastCopyMessage : kTooLargeMessage));
+        say(size_said_, effects.last_copy_stays ? kLastCopyMessage : kTooLargeMessage);
+    } else if (effects.too_large_over) {
+        say(size_said_, nullptr);
     }
     if (effects.announce_failure) {
-        callbacks_.message(tr(kFailedMessage));
+        say(writing_said_, kFailedMessage);
+    } else if (effects.announce_working) {
+        say(writing_said_, kWorkingAgainMessage);
+    } else if (effects.failure_over) {
+        say(writing_said_, nullptr);
     }
-    if (effects.failure_over && callbacks_.message_over) {
-        callbacks_.message_over(tr(kFailedMessage));
+}
+
+// What was said last of the same thing is true no more, so it goes: the messages tell how it
+// stands, not what has happened. Null when there is nothing to tell.
+void RecoveryController::say(const char*& said, const char* now) {
+    if (said != nullptr && callbacks_.message_over) {
+        callbacks_.message_over(tr(said));
     }
-    if (effects.announce_working) {
-        callbacks_.message(tr(kWorkingAgainMessage));
+    said = now;
+    if (now != nullptr) {
+        callbacks_.message(tr(now));
     }
 }
 
