@@ -111,6 +111,9 @@ void DocumentEvents::on_save_begun(DocumentId id) {
 
 // The length is read here, once per edit: the buffer keeps its character count.
 void DocumentEvents::on_edited(DocumentId id) {
+    if (callbacks_.edited) {
+        callbacks_.edited();
+    }
     const std::optional<DocumentPages::Page> page = pages_.page(id);
     if (page && observer_ != nullptr) {
         observer_->document_edited(id, page->characters);

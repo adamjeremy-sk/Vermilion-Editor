@@ -63,6 +63,8 @@ public:
         // As DocumentEvents::Callbacks::may_reopen. May be empty.
         std::function<void(DocumentId, const ScanResult&, std::function<void(bool)>)> may_reopen =
             {};
+        // Somebody changes a text. May be empty.
+        std::function<void()> edited = {};
     };
 
     // list must outlive this object.

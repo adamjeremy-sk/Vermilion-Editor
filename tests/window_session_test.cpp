@@ -288,6 +288,27 @@ TEST_F(WindowSessionTest, ALongRowLeavesTheTabWhereThePersonHasTyped) {
     EXPECT_EQ(list_.find(*list_.active())->title, typed_in);
 }
 
+// Each file of a short row came to the front, and took the letter that was on its way.
+TEST_F(WindowSessionTest, WhoeverTypesInAShortRowStaysWhereTheyType) {
+    const DocumentId mine = list_.add_file(file("mine.txt"), "mine.txt", {}, false);
+    pages_[mine] = WindowSession::Page{};
+    session_->typed();
+    session_->open_command_line({file("a.txt"), file("b.txt")}, {}, true);
+    ASSERT_TRUE(wait_idle(1));
+    EXPECT_EQ(did_, (std::vector<std::string>{"open a.txt", "open b.txt"}));
+    EXPECT_EQ(list_.active(), std::optional<DocumentId>(mine));
+    session_->open_command_line({}, {"said"}, true);
+    opened = [this](const std::string& title) {
+        if (title == "c.txt") {
+            session_->typed(); // in c.txt, which has just come
+        }
+    };
+    g_usleep(static_cast<gulong>(WindowSession::kTypingUs));
+    session_->open_command_line({file("c.txt"), file("d.txt")}, {}, true);
+    ASSERT_TRUE(wait_idle(2));
+    EXPECT_EQ(list_.find(*list_.active())->title, "c.txt");
+}
+
 TEST_F(WindowSessionTest, ALongRowLeavesATabThatThePersonHasChosen) {
     opener_->make_rows_long();
     opened = [this](const std::string& title) {

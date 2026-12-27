@@ -5,6 +5,8 @@
 
 #include "flow/window_session.h"
 
+#include <glib.h>
+
 #include <utility>
 
 #include "core/editor_program.h"
@@ -102,11 +104,13 @@ void WindowSession::opens_behind() {
 // text or the tab since.
 bool WindowSession::end_long_row() {
     const std::optional<DocumentId> front = std::exchange(row_front_, std::nullopt);
+    from_launch_ = false;
+    const bool typed = std::exchange(typed_in_row_, false);
     if (!front) {
-        return true; // no long row
+        return !typed; // no long row
     }
     const DocumentRecord* record = list_.find(*front);
-    if (record == nullptr || list_.active() != front || record->modified) {
+    if (record == nullptr || list_.active() != front || typed || record->modified) {
         return false;
     }
     if (const DocumentRecord* last = list_.find_by_path(opener_.last_of_long_row())) {
@@ -176,6 +180,7 @@ void WindowSession::open_command_line(const std::vector<std::string>& paths,
         }
         return;
     }
+    from_launch_ = true;
     // The files open one after the other; the opening and the checking show their own
     // lines, so what was refused waits until the queue is empty.
     if (!text.empty()) {
@@ -197,6 +202,18 @@ void WindowSession::before_file_opens() {
     if (close_blank_on_open_) {
         close_blank_on_open_ = false;
         close_blank();
+    }
+    if (from_launch_ && typed_us_ != 0 && g_get_monotonic_time() - typed_us_ < kTypingUs) {
+        typed_in_row_ = true;
+        opener_.open_behind();
+    }
+}
+
+void WindowSession::typed() {
+    typed_us_ = g_get_monotonic_time();
+    if (opener_.busy()) {
+        typed_in_row_ = true;
+        opener_.open_behind();
     }
 }
 

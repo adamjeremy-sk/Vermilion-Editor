@@ -122,6 +122,8 @@ public:
     // in front by then, for what is typed goes there. When the row is done, last_of_long_row() is
     // the one that would have been in front; empty without a long row, and after Callbacks::idle.
     bool long_row() const { return long_row_; }
+    // The rest of the row opens behind, long or not. Nothing without a row.
+    void open_behind() { long_row_ = long_row_ || busy(); }
     const std::string& last_of_long_row() const { return last_of_long_row_; }
     static constexpr unsigned kFrontMs = 1000;
 

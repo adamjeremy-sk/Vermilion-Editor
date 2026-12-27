@@ -97,7 +97,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                 [this](DocumentId id) { external_->check(id); },
                 [this](DocumentId id, const ScanResult& scan, std::function<void(bool)> go_on) {
                     formats_.may_reopen(id, scan, std::move(go_on));
-                }}),
+                },
+                [this] { session_.typed(); }}),
       opener_(FileOpener::Callbacks{
                   [this](const std::string& message) { status_.show_message(message); },
                   [this](const std::string& message, const std::string& detail) {

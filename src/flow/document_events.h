@@ -78,6 +78,7 @@ public:
         // function goes on (true) or leaves the document as it is (false). Empty: it goes on.
         std::function<void(DocumentId, const ScanResult&, std::function<void(bool)>)> may_reopen =
             {};
+        std::function<void()> edited = {}; // somebody changes a text; may be empty
     };
 
     // list and pages are borrowed and must outlive this object.

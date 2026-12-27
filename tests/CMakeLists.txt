@@ -466,7 +466,7 @@ gtest_discover_tests(vermilion_save_controller_tests)
 
 # The window's side of saving and opening on a real display (the tests skip without one): the pages,
 # and the dialogs that are answered, dismissed or still open when their owners go.
-add_executable(vermilion_save_host_tests tabs_save_host_test.cpp clipboard_reader_test.cpp)
+add_executable(vermilion_save_host_tests tabs_save_host_test.cpp clipboard_reader_test.cpp early_keys_test.cpp)
 target_link_libraries(vermilion_save_host_tests PRIVATE
     GTest::gtest_main
     vermilion_editor

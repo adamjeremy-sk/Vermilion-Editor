@@ -76,6 +76,10 @@ public:
     // It opens behind, since it is one of a long row (FileOpener::long_row).
     void opens_behind();
     void on_opener_idle();
+    // Somebody types in a document. What they type stays there: the files that are being opened
+    // then stay behind, and so do those of a launch that comes in the middle of it.
+    void typed();
+    static constexpr std::int64_t kTypingUs = 1000000; // how long one key counts as typing
 
     // The tabs changed, or a load ended: what waits to be said may be due.
     void show_pending_messages();
@@ -113,6 +117,9 @@ private:
     bool reopen_on_start_ = false; // the tabs open once the recovery question has ended
     // The tabs of the last quit while they open, until the last late one has come.
     std::optional<ReopenPlan> reopen_;
+    std::int64_t typed_us_ = 0;           // when, last
+    bool typed_in_row_ = false;           // while files were being opened
+    bool from_launch_ = false;            // they are a launch's, not chosen in this window
     std::optional<DocumentId> row_front_; // the tab in front of a long row of files
     GlibTimer messages_timer_;            // shows the pending messages from the main loop
 };

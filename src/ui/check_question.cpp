@@ -9,6 +9,7 @@
 
 #include "core/translate.h"
 #include "gtkx/signal.h"
+#include "ui/early_keys.h"
 #include "ui/window_title.h"
 
 namespace vermilion::ui {
@@ -169,6 +170,7 @@ void ask_with_check(GtkWindow* parent, const std::string& message, const std::st
 
     connect_answers(question, buttons);
     connect_escape(question);
+    ignore_early_keys(window);
     gtk_window_present(window);
 }
 

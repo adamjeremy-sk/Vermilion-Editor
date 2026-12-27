@@ -10,6 +10,7 @@
 #include "core/shown_name.h"
 #include "core/translate.h"
 #include "gtkx/object_ptr.h"
+#include "ui/early_keys.h"
 
 namespace vermilion::ui {
 
@@ -66,8 +67,12 @@ void ask(GtkWindow* parent, const std::string& message, const std::string& detai
     gtk_alert_dialog_set_default_button(dialog.get(), cancel);
     gtk_alert_dialog_set_modal(dialog.get(), TRUE);
     auto request = std::make_unique<Request>(parent, cancel, std::move(on_answer));
+    const NewWindows windows;
     // on_chosen always runs exactly once and takes the request back.
     gtk_alert_dialog_choose(dialog.get(), parent, nullptr, &on_chosen, request.release());
+    if (GtkWindow* shown = windows.over(parent)) {
+        ignore_early_keys(shown);
+    }
 }
 
 void ask_discard(GtkWindow* parent, const std::string& message, const std::string& detail,
