@@ -631,15 +631,15 @@ msgstr "Die Verknüpfung {path} konnte nicht gelesen werden: {reason}"
 msgid "Could not find the folder of {path}: {reason}"
 msgstr "Der Ordner von {path} wurde nicht gefunden: {reason}"
 
-#: src/core/file_rewrite.cpp src/core/file_save.cpp
-#, python-brace-format
-msgid "{path} is not a regular file"
-msgstr "{path} ist keine normale Datei"
-
 #: src/core/file_rewrite.cpp
 #, python-brace-format
 msgid "Could not keep the mode of {path}: {reason}"
 msgstr "Die Zugriffsrechte von {path} konnten nicht beibehalten werden: {reason}"
+
+#: src/core/file_rewrite.cpp src/core/file_save.cpp
+#, python-brace-format
+msgid "{path} is not a regular file"
+msgstr "{path} ist keine normale Datei"
 
 #: src/core/file_save.cpp
 #, python-brace-format

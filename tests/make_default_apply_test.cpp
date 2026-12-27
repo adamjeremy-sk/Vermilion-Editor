@@ -130,6 +130,16 @@ TEST(ApplyMakeDefault, TextThatIsNotAKeyFileIsRefused) {
     EXPECT_EQ(vermilion::apply_make_default("not [ a key file", kOwn), std::nullopt);
 }
 
+TEST(ApplyRevert, TextThatIsNotAKeyFileIsRefusedAlsoWithoutSteps) {
+    const std::string broken = std::string(kUsersFile) + "garbage\n";
+    const auto steps = vermilion::plan_revert({{"text/plain", "kate.desktop"}},
+                                              vermilion::read_default_choices(broken), kOwn,
+                                              [](const std::string&) { return true; });
+    EXPECT_TRUE(steps.empty());
+    EXPECT_FALSE(vermilion::apply_revert(broken, steps, kOwn).has_value());
+    EXPECT_EQ(vermilion::apply_revert("", steps, kOwn), "");
+}
+
 TEST(ApplyMakeDefault, TheRevertUndoesIt) {
     const vermilion::PreviousDefaults record = vermilion::record_before_make_default(
         {}, vermilion::read_default_choices(kUsersFile), kOwn);

@@ -102,34 +102,60 @@ bool RecentFiles::clear() {
     return true;
 }
 
-RecentFiles load_recent(const SettingsFile& file, const char* group) {
-    const std::vector<std::string> lines = split_lines(file.get_string(group, kStateRecent, ""));
+namespace {
+
+RecentFiles list_of(const std::string& text) {
     std::vector<std::string> paths;
-    for (const std::string& line : lines) {
-        const std::optional<std::string> path = recent_path(line);
-        if (!path.has_value()) {
-            continue;
+    for (const std::string& line : split_lines(text)) {
+        if (std::optional<std::string> path = recent_path(line)) {
+            paths.push_back(std::move(*path));
         }
-        paths.push_back(*path);
     }
     return RecentFiles(paths);
 }
 
-void store_recent(const RecentFiles& list, SettingsFile& file, const char* group) {
+std::string text_of(const RecentFiles& list) {
     std::string text;
-    std::size_t written = 0;
     for (const std::string& path : list.paths()) {
-        const std::optional<std::string> uri = uri_of_path(path);
-        if (!uri.has_value()) {
-            continue;
+        if (const std::optional<std::string> uri = uri_of_path(path)) {
+            text += text.empty() ? "" : "\n";
+            text += *uri;
         }
-        if (written > 0) {
-            text.push_back('\n');
-        }
-        text += *uri;
-        ++written;
     }
-    file.set_string(group, kStateRecent, text);
+    return text;
+}
+
+} // namespace
+
+RecentFiles load_recent(const SettingsFile& file, const char* group) {
+    return list_of(file.get_string(group, kStateRecent, ""));
+}
+
+void store_recent(const RecentFiles& list, SettingsFile& file, const char* group) {
+    file.set_string(group, kStateRecent, text_of(list));
+}
+
+RecentFiles RecentChanges::apply(RecentFiles list) const {
+    for (const auto& [kind, path] : changes_) {
+        switch (kind) {
+        case Kind::Add:
+            list.add(path);
+            break;
+        case Kind::Remove:
+            list.remove(path);
+            break;
+        case Kind::Clear:
+            list.clear();
+            break;
+        }
+    }
+    return list;
+}
+
+void store_recent(const RecentChanges& changes, SettingsFile& file, const char* group) {
+    file.change_string(group, kStateRecent, [changes](const std::string& old) {
+        return text_of(changes.apply(list_of(old)));
+    });
 }
 
 std::vector<RecentEntry> recent_entries(const RecentFiles& list) {

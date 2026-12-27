@@ -616,14 +616,14 @@ msgstr ""
 msgid "Could not find the folder of {path}: {reason}"
 msgstr ""
 
-#: src/core/file_rewrite.cpp src/core/file_save.cpp
-#, python-brace-format
-msgid "{path} is not a regular file"
-msgstr ""
-
 #: src/core/file_rewrite.cpp
 #, python-brace-format
 msgid "Could not keep the mode of {path}: {reason}"
+msgstr ""
+
+#: src/core/file_rewrite.cpp src/core/file_save.cpp
+#, python-brace-format
+msgid "{path} is not a regular file"
 msgstr ""
 
 #: src/core/file_save.cpp

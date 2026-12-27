@@ -23,6 +23,10 @@ namespace {
 
 using KeyFilePtr = std::unique_ptr<GKeyFile, decltype(&g_key_file_free)>;
 
+// What this program does not know stays in the file as it is: notes, and keys with a language.
+constexpr GKeyFileFlags kKeepAll =
+    static_cast<GKeyFileFlags>(G_KEY_FILE_KEEP_COMMENTS | G_KEY_FILE_KEEP_TRANSLATIONS);
+
 KeyFilePtr new_key_file() {
     return KeyFilePtr(g_key_file_new(), &g_key_file_free);
 }
@@ -55,7 +59,7 @@ SettingsLoad read_into(GKeyFile* keys, const std::string& path) {
     }
     text.resize(done);
     GError* raw = nullptr;
-    if (g_key_file_load_from_data(keys, text.data(), text.size(), G_KEY_FILE_KEEP_COMMENTS, &raw)) {
+    if (g_key_file_load_from_data(keys, text.data(), text.size(), kKeepAll, &raw)) {
         return SettingsLoad::Loaded;
     }
     g_error_free(raw);
@@ -138,14 +142,26 @@ void SettingsFile::set_string(const char* group, const char* key, const std::str
     remember(group, key, escaped != nullptr ? escaped : "");
 }
 
+void SettingsFile::change_string(const char* group, const char* key, TextChange change) {
+    g_key_file_set_string(keys_.get(), group, key,
+                          change(get_string(group, key, std::string())).c_str());
+    remember(group, key, "");
+    for (Change& one : changes_) {
+        if (one.group == group && one.key == key) {
+            one.change = std::move(change);
+        }
+    }
+}
+
 void SettingsFile::remember(const char* group, const char* key, const char* text) {
     for (Change& change : changes_) {
         if (change.group == group && change.key == key) {
             change.value = text;
+            change.change = nullptr;
             return;
         }
     }
-    changes_.push_back(Change{std::string(group), std::string(key), text});
+    changes_.push_back(Change{std::string(group), std::string(key), text, nullptr});
 }
 
 Status SettingsFile::save() {
@@ -196,6 +212,13 @@ Result<bool> SettingsFile::try_save(bool last) {
     }
 
     for (const Change& change : changes_) {
+        if (change.change) {
+            g_autofree char* old = g_key_file_get_string(merged.get(), change.group.c_str(),
+                                                         change.key.c_str(), nullptr);
+            g_key_file_set_string(merged.get(), change.group.c_str(), change.key.c_str(),
+                                  change.change(old != nullptr ? old : "").c_str());
+            continue;
+        }
         g_key_file_set_value(merged.get(), change.group.c_str(), change.key.c_str(),
                              change.value.c_str());
     }

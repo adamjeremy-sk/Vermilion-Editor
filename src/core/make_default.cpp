@@ -156,6 +156,9 @@ std::vector<RevertStep> plan_revert(const PreviousDefaults& record, const Defaul
 std::optional<std::string> apply_revert(const std::string& mimeapps_text,
                                         const std::vector<RevertStep>& steps,
                                         const std::string& own_id) {
+    if (!is_mimeapps_list(mimeapps_text)) { // there are no steps then: nothing below would notice
+        return std::nullopt;
+    }
     std::optional<std::string> text = mimeapps_text;
     for (const RevertStep& step : steps) {
         if (step.action == RevertStep::Action::PutBack) {

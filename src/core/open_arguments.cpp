@@ -8,8 +8,10 @@
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
 
+#include <algorithm>
 #include <cerrno>
 #include <cstddef>
+#include <cstdlib>
 #include <memory>
 #include <set>
 #include <string>
@@ -150,13 +152,48 @@ bool is_address(std::string_view argument) {
            (g_ascii_strcasecmp(scheme.c_str(), "file") == 0 && rest.substr(0, 1) == "/");
 }
 
+namespace {
+
+// The path without its "..", each taken as the system takes it: from the folder that a link leads
+// to, and not from where the link stands. A path without any asks the disk nothing.
+std::string without_steps_back(const std::string& path) {
+    if ((path + "/").find("/../") == std::string::npos) {
+        return path;
+    }
+    std::string done;
+    for (std::size_t at = 0; at < path.size();) {
+        const std::size_t end = std::min(path.find('/', at), path.size());
+        const std::string part = path.substr(at, end - at);
+        at = end + 1;
+        if (part == "..") {
+            struct stat found {};
+            if (::lstat(done.c_str(), &found) == 0 && S_ISLNK(found.st_mode)) {
+                const std::unique_ptr<char, decltype(&std::free)> real(
+                    ::realpath(done.c_str(), nullptr), &std::free);
+                done = real ? real.get() : done;
+            }
+            done.erase(std::min(done.rfind('/'), done.size()));
+        } else if (!part.empty() && part != ".") {
+            done += "/" + part;
+        }
+    }
+    return path.back() == '/' || done.empty() ? done + "/" : done;
+}
+
+} // namespace
+
 std::string path_of_argument(const std::string& name, const std::string& from) {
     if (name.empty() || (from.empty() && !g_path_is_absolute(name.c_str()))) {
         return {};
     }
-    g_autofree char* path =
-        g_canonicalize_filename(name.c_str(), from.empty() ? nullptr : from.c_str());
-    return path;
+    std::string whole = g_path_is_absolute(name.c_str()) ? name : from + "/" + name;
+    whole = without_steps_back(whole);
+    g_autofree char* path = g_canonicalize_filename(whole.c_str(), nullptr);
+    // "new/" is the name of a folder. Without its end it would be taken for that of a file, and one
+    // would be made.
+    const bool folder = whole.back() == '/' && std::string_view(path) != "/";
+    return folder && g_file_test(path, G_FILE_TEST_IS_DIR) == FALSE ? std::string(path) + "/"
+                                                                    : std::string(path);
 }
 
 ArgumentFile argument_file(const std::string& name, std::string path) {

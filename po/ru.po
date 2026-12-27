@@ -646,15 +646,15 @@ msgstr "Не удалось прочитать ссылку {path}: {reason}"
 msgid "Could not find the folder of {path}: {reason}"
 msgstr "Не удалось найти папку для {path}: {reason}"
 
-#: src/core/file_rewrite.cpp src/core/file_save.cpp
-#, python-brace-format
-msgid "{path} is not a regular file"
-msgstr "{path} — не обычный файл"
-
 #: src/core/file_rewrite.cpp
 #, python-brace-format
 msgid "Could not keep the mode of {path}: {reason}"
 msgstr "Не удалось сохранить права доступа {path}: {reason}"
+
+#: src/core/file_rewrite.cpp src/core/file_save.cpp
+#, python-brace-format
+msgid "{path} is not a regular file"
+msgstr "{path} — не обычный файл"
 
 #: src/core/file_save.cpp
 #, python-brace-format

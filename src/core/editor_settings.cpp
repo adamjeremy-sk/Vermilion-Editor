@@ -113,8 +113,12 @@ EditorSettings load_settings(const SettingsFile& file) {
 }
 
 void store_settings(const EditorSettings& settings, SettingsFile& file) {
-    const EditorSettings next = normalise_settings(settings);
-    const EditorSettings now = load_settings(file);
+    store_changes(load_settings(file), settings, file);
+}
+
+void store_changes(const EditorSettings& shown, const EditorSettings& chosen, SettingsFile& file) {
+    const EditorSettings next = normalise_settings(chosen);
+    const EditorSettings& now = shown;
     if (next.colour_mode != now.colour_mode) {
         file.set_string(settings::kAppearanceGroup, settings::kColourMode,
                         colour_mode_id(next.colour_mode));

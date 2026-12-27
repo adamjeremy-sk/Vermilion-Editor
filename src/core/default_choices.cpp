@@ -101,6 +101,10 @@ DefaultChoices read_default_choices(const std::string& mimeapps_text) {
     return choices;
 }
 
+bool is_mimeapps_list(const std::string& mimeapps_text) {
+    return load_key_file(mimeapps_text, G_KEY_FILE_NONE) != nullptr;
+}
+
 std::string first_choice(const DefaultChoices& choices, std::string_view type) {
     const auto it = choices.find(type);
     if (it == choices.end() || it->second.empty()) {

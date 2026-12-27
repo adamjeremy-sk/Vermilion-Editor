@@ -8,6 +8,7 @@
 #include <glib.h>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -83,6 +84,11 @@ public:
     // written, so get_string returns exactly `value` after a save() and a load().
     void set_string(const char* group, const char* key, const std::string& value);
 
+    // For a value that several programs add to: `change` makes the new text of the old one, now in
+    // memory and again at save() of what the file holds then.
+    using TextChange = std::function<std::string(const std::string&)>;
+    void change_string(const char* group, const char* key, TextChange change);
+
     // With nothing remembered (no set_ call since the last load() or save()) it does nothing and
     // returns ok: the file is neither created nor touched. Otherwise it writes the file: reads it
     // again from disk, applies the remembered changes, writes the result through a temporary file
@@ -108,6 +114,7 @@ private:
         std::string group;
         std::string key;
         std::string value; // the text written after the "="
+        TextChange change; // in its place, when there is one
     };
 
     std::string path_;

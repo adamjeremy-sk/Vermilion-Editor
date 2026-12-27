@@ -53,7 +53,9 @@ PathLook look_at_path_in(const std::string& path, const KernelView& kernel);
 bool is_address(std::string_view argument);
 
 // The absolute path of a file named on the command line, seen from the folder `from`, itself
-// absolute; empty when `from` is empty and the name is not absolute.
+// absolute; empty when `from` is empty and the name is not absolute. ".." is a step back from where
+// a link leads, as for every other command; only then is the disk asked. The name of a folder that
+// is not there ("new/") keeps its end.
 std::string path_of_argument(const std::string& name, const std::string& from);
 
 // A typed answer to the question about creating a missing file.

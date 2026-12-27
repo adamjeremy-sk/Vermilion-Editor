@@ -91,7 +91,10 @@ protected:
             ++reads_;
             return file_;
         };
-        host.apply = [this](const EditorSettings& settings) { applied_.push_back(settings); };
+        host.apply = [this](const EditorSettings& /*shown*/, const EditorSettings& settings) {
+            applied_.push_back(settings);
+            return settings;
+        };
         host.closed = [this] { ++closed_; };
         host.confirmed = [this] { ++confirmed_; };
         window_ = std::make_unique<SettingsWindow>(parent_, std::move(host));

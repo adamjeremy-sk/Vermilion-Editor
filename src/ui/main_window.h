@@ -327,6 +327,7 @@ private:
     // File > Open Recent: the section's entries and the list they show, newest first.
     RecentMenu recent_menu_;
     RecentFiles recent_;
+    RecentChanges recent_changes_; // not written yet
     // Set by the first failed write of the list: later failures are only logged.
     bool recent_write_failed_ = false;
     gint64 recent_kept_us_ = 0; // when keep_recent() last ran

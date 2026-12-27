@@ -4,6 +4,7 @@
 
 #include "core/recent_files.h"
 
+#include <glib/gstdio.h>
 #include <gtest/gtest.h>
 
 #include <cstddef>
@@ -348,6 +349,36 @@ TEST(RecentMessages, APathThatIsNotUtf8IsShownReadably) {
 TEST(RecentMessages, AFailedWriteSaysWhy) {
     EXPECT_EQ(vermilion::recent_write_failed_message("Permission denied"),
               std::string("Could not keep the recent files: Permission denied"));
+}
+
+// Two editors with one home: each wrote its own copy of the whole list over the other's.
+TEST(RecentChangesTest, TwoEditorsKeepOneList) {
+    g_autofree char* made = g_dir_make_tmp("vermilion-recent-XXXXXX", nullptr);
+    ASSERT_NE(made, nullptr);
+    const std::string path = std::string(made) + "/state.ini";
+    const auto keep = [&path](const vermilion::RecentChanges& changes) {
+        vermilion::SettingsFile file(path);
+        file.load();
+        store_recent(changes, file, "light");
+        EXPECT_TRUE(file.save().is_ok());
+        return vermilion::load_recent(file, "light").paths();
+    };
+    vermilion::RecentChanges one;
+    vermilion::RecentChanges two;
+    two.add("/b-private.txt");
+    keep(two);
+    two.forget();
+    one.add("/a1.txt");
+    EXPECT_EQ(keep(one), (std::vector<std::string>{"/a1.txt", "/b-private.txt"}));
+    one.clear();
+    EXPECT_TRUE(keep(one).empty());
+    two.add("/b2.txt");
+    EXPECT_EQ(keep(two), std::vector<std::string>{"/b2.txt"}) << "what was cleared stays so";
+    two.remove("/b2.txt");
+    two.add("/c.txt");
+    EXPECT_EQ(keep(two), std::vector<std::string>{"/c.txt"});
+    g_remove(path.c_str());
+    g_rmdir(made);
 }
 
 } // namespace

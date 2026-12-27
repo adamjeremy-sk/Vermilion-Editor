@@ -90,7 +90,7 @@ namespace {
 // Writes the text into a file of its own beside `target`, and gives it the name when `seen` still
 // holds. The text is on the disk before that (G_FILE_SET_CONTENTS_CONSISTENT).
 Result<bool> replace_as_seen(const std::string& target, const std::string& contents, int mode,
-                             const FileMark& seen) {
+                             bool keep_mode, const FileMark& seen) {
     std::string beside = target + ".XXXXXX";
     const int made = g_mkstemp_full(beside.data(), O_RDWR | O_CLOEXEC, 0600);
     if (made == -1) {
@@ -104,7 +104,27 @@ Result<bool> replace_as_seen(const std::string& target, const std::string& conte
         ::unlink(beside.c_str());
         return Result<bool>::err(Error{failure->message});
     }
-    const bool as_seen = FileMark::of(target) == seen;
+    // Its rights before its name: nothing is left that can fail once it is in its place.
+    if (keep_mode && ::chmod(beside.c_str(), static_cast<mode_t>(mode)) != 0) {
+        const std::string reason = g_strerror(errno);
+        ::unlink(beside.c_str());
+        return Result<bool>::err(Error{fill(tr("Could not keep the mode of {path}: {reason}"),
+                                            {{"path", target}, {"reason", reason}})});
+    }
+    bool as_seen = FileMark::of(target) == seen;
+    if (as_seen && keep_mode) {
+        // The two change places in one step, and what stood there is looked at again: a file that
+        // came in this very moment goes back.
+        if (::renameat2(AT_FDCWD, beside.c_str(), AT_FDCWD, target.c_str(), RENAME_EXCHANGE) == 0) {
+            as_seen = FileMark::of(beside) == seen;
+            if (!as_seen && ::renameat2(AT_FDCWD, beside.c_str(), AT_FDCWD, target.c_str(),
+                                        RENAME_EXCHANGE) != 0) {
+                return Result<bool>::ok(true); // theirs stays beside it: it is never deleted
+            }
+            ::unlink(beside.c_str());
+            return Result<bool>::ok(as_seen);
+        }
+    }
     if (as_seen && ::rename(beside.c_str(), target.c_str()) == 0) {
         return Result<bool>::ok(true);
     }
@@ -143,12 +163,12 @@ Result<bool> rewrite(const std::string& path, const std::string& contents, const
     const fs::perms kept = status.permissions() & fs::perms::all;
     const int mode = exists ? static_cast<int>(kept) : 0666;
     Result<bool> replaced = seen != nullptr
-                                ? replace_as_seen(target.string(), contents, mode, *seen)
+                                ? replace_as_seen(target.string(), contents, mode, exists, *seen)
                                 : replace_in_any_case(target.string(), contents, mode);
     if (!replaced || !replaced.value()) {
         return replaced;
     }
-    if (exists) {
+    if (exists && seen == nullptr) {
         // The temporary file was made with `mode` less the umask, so the bits are set back.
         fs::permissions(target, kept, fs::perm_options::replace, ec);
         if (ec) {

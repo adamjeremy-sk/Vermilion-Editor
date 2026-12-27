@@ -35,8 +35,11 @@ public:
         // shows the window; a missing function counts as nothing.
         std::function<std::optional<WindowSize>()> window_size;
         // The person applied these settings (Apply, or OK): the host saves them and brings the
-        // program up to date. Called only when they differ from what was applied last.
-        std::function<void(const EditorSettings&)> apply;
+        // program up to date. Called only when they differ from what was applied last, which comes
+        // first: it is what the person was shown. Returns what is in force now, with what another
+        // program has changed meanwhile.
+        std::function<EditorSettings(const EditorSettings& shown, const EditorSettings& chosen)>
+            apply;
         // The window was closed (OK, Cancel, Esc or the title bar). It is already hidden.
         std::function<void()> closed;
         // OK without a changed setting. The language files of one's own are read again then: they

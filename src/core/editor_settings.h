@@ -106,4 +106,8 @@ EditorSettings load_settings(const SettingsFile& file);
 // first. Nothing is remembered when nothing differs.
 void store_settings(const EditorSettings& settings, SettingsFile& file);
 
+// The same for the settings that differ between what a person was shown and what they chose: a
+// setting that another program has changed since is no choice of theirs, and stays.
+void store_changes(const EditorSettings& shown, const EditorSettings& chosen, SettingsFile& file);
+
 } // namespace vermilion
