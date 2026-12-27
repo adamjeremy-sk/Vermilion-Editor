@@ -12,11 +12,12 @@ set -u -o pipefail
 # place, in SITE_DIR's pages. It stops with a message, and changes nothing more, when:
 #   - the pages name no release, or more than one;
 #   - a download link of a page names another release, or a file the release does not hold;
-#   - a page's status box does not lead to the news of that release, two status boxes differ, or
-#     news.html has no item of that release;
+#   - a page has neither a Status box nor a Download box, a Status box does not lead to the news of
+#     that release, a Download box does not name it, two boxes of one kind differ, or news.html has
+#     no item of that release;
 #   - a size is left unfilled.
-# A translated page (tools/site_languages.py) has a status box in its own words: that one only has to
-# name the version, and its sizes are written the way its language writes them.
+# A translated page (tools/site_languages.py) has these boxes in its own words: they only have to name
+# the version, and its sizes are written the way its language writes them.
 # --names checks only that the pages name the release TAG in all these places, before it exists:
 # tools/release.sh runs it before a release starts, so a site not yet updated stops it there.
 # The release's files come from GitHub through `gh` (GH_TOKEN set). For a test, SITE_SIZES_ASSETS
@@ -67,29 +68,47 @@ while IFS= read -r link; do
   [ "$link_tag" = "$tag" ] || die "a link names the release $link_tag, not $tag: $link"
 done < <(download_links)
 
-# Every status box leads to the news of this release, all are the same, and the news has its item.
-# A page in a folder reaches the site's root through ../, and 404.html, which answers at any
+# Every page names this release in the boxes at its right: Status, which leads to the release's own
+# page (tools/site_docs.py makes it from news.html), or Download, or both. All boxes of one kind are
+# the same. A page in a folder reaches the site's root through ../, and 404.html, which answers at any
 # address, through /, so each box is compared without that.
+box_of() {
+  awk -v start="<section class=\"box $1\"" 'index($0, start), /<\/section>/' "$2" |
+    sed -E 's#(href|src)="(\.\./)+#\1="#g; s#(href|src)="/([^/])#\1="\2#g'
+}
 translated=()
 for page in "${pages[@]}"; do
   rel=${page#"$site"/}
-  box=$work/status.${rel//\//__}
   if ! grep -q '^<html lang="en"' "$page"; then
     translated+=("$page")
-    awk '/<section class="box status"/,/<\/section>/' "$page" | grep -qF "${tag#v}" ||
-      die "the status box of $rel does not name ${tag#v}"
-    continue
   fi
-  awk '/<section class="box status"/,/<\/section>/' "$page" |
-    sed -E 's#(href|src)="(\.\./)+#\1="#g; s#(href|src)="/([^/])#\1="\2#g' >"$box"
-  [ -s "$box" ] || die "$rel has no status box"
-  grep -q "href=\"news.html#$tag\"" "$box" ||
-    die "the status box of $rel does not lead to the news of $tag"
+  boxes=0
+  for kind in status get; do
+    box=$work/$kind.${rel//\//__}
+    box_of "$kind" "$page" >"$box"
+    if [ ! -s "$box" ]; then
+      rm "$box"
+      continue
+    fi
+    boxes=$((boxes + 1))
+    grep -qF "${tag#v}" "$box" || die "the $kind box of $rel does not name ${tag#v}"
+    if ! grep -q '^<html lang="en"' "$page"; then
+      rm "$box"
+    elif [ "$kind" = status ]; then
+      grep -qF "href=\"news/$tag.html\"" "$box" ||
+        die "the status box of $rel does not lead to the news of $tag"
+    fi
+  done
+  [ "$boxes" -gt 0 ] || die "$rel has no status box and no get box"
 done
-first=$(ls "$work"/status.* | head -n 1)
-for box in "$work"/status.*; do
-  cmp -s "$first" "$box" ||
-    die "the status boxes of $(basename "$first" | cut -d. -f2- | sed 's#__#/#g') and $(basename "$box" | cut -d. -f2- | sed 's#__#/#g') differ"
+for kind in status get; do
+  first=
+  for box in "$work/$kind".*; do
+    [ -e "$box" ] || die "no page has a $kind box"
+    [ -n "$first" ] || first=$box
+    cmp -s "$first" "$box" ||
+      die "the $kind boxes of $(basename "$first" | cut -d. -f2- | sed 's#__#/#g') and $(basename "$box" | cut -d. -f2- | sed 's#__#/#g') differ"
+  done
 done
 grep -q "id=\"$tag\"" "$site/news.html" 2>/dev/null || die "news.html has no item of $tag (id=\"$tag\")"
 

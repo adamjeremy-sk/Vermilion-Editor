@@ -1,0 +1,184 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) */
+/* The comments, which giscus (https://giscus.app) shows in a frame of its own: what is the same in
+   the four looks. giscus fetches light.css, dark.css, classic-light.css or classic-dark.css by its
+   address (site.js), and each of them takes this file in and adds its colours. The classes that begin
+   with gsc- are giscus's names; the others are too, and may change with it. After a change of giscus
+   a rule here can lose its effect, and the comments then look plainer but still work.
+   Blue marks the names of readers, red the project's owner, and green what you write with. */
+
+html {
+  font-size: 17px;
+}
+
+body {
+  background: var(--sheet);
+}
+
+main {
+  /* The names that giscus's own stylesheet asks for. */
+  --color-fg-default: var(--text);
+  --color-fg-muted: var(--muted);
+  --color-fg-subtle: var(--muted);
+  --color-accent-fg: var(--link);
+  --color-accent-emphasis: var(--link);
+  --color-accent-muted: var(--in-line);
+  --color-accent-subtle: var(--in);
+  --color-canvas-default: var(--sheet);
+  --color-canvas-overlay: var(--sheet);
+  --color-canvas-subtle: var(--code);
+  --color-canvas-inset: var(--sheet);
+  --color-border-default: var(--line);
+  --color-border-muted: var(--line);
+  --color-neutral-muted: var(--code);
+  --color-danger-fg: var(--owner-text);
+  --color-danger-muted: var(--owner-line);
+  --color-danger-subtle: var(--owner-back);
+  --color-attention-fg: var(--text);
+  --color-attention-muted: var(--line);
+  --color-attention-subtle: var(--code);
+  --color-success-fg: var(--go);
+  --color-btn-text: var(--button-text);
+  --color-btn-bg: var(--button);
+  --color-btn-border: var(--button-line);
+  --color-btn-shadow: 0 0 transparent;
+  --color-btn-inset-shadow: 0 0 transparent;
+  --color-btn-hover-bg: var(--button-over);
+  --color-btn-hover-border: var(--button-line);
+  --color-btn-active-bg: var(--button-over);
+  --color-btn-active-border: var(--button-line);
+  --color-btn-selected-bg: var(--in);
+  --color-btn-primary-text: #ffffff;
+  --color-btn-primary-bg: var(--go);
+  --color-btn-primary-border: var(--go);
+  --color-btn-primary-shadow: 0 0 transparent;
+  --color-btn-primary-inset-shadow: 0 0 transparent;
+  --color-btn-primary-hover-bg: var(--go);
+  --color-btn-primary-hover-border: var(--go);
+  --color-btn-primary-selected-bg: var(--go);
+  --color-btn-primary-selected-shadow: 0 0 transparent;
+  --color-btn-primary-disabled-text: #ffffff;
+  --color-btn-primary-disabled-bg: var(--go);
+  --color-btn-primary-disabled-border: var(--go);
+  --color-action-list-item-default-hover-bg: var(--in);
+  --color-segmented-control-bg: var(--code);
+  --color-segmented-control-button-bg: var(--in);
+  --color-segmented-control-button-selected-border: var(--in-line);
+  --color-social-reaction-bg-hover: var(--in);
+  --color-social-reaction-bg-reacted-hover: var(--in);
+  --color-primer-shadow-inset: 0 0 transparent;
+  font-family: var(--font);
+  color: var(--text);
+}
+
+main button,
+main textarea {
+  font-family: inherit;
+}
+
+main a:focus-visible,
+main button:focus-visible,
+main textarea:focus-visible {
+  outline: 3px solid #ffb200;
+  outline-offset: 1px;
+}
+
+/* A comment: a frame, with the reader's name on a pale blue ground. */
+main .gsc-comment > div {
+  overflow: hidden;
+  border-color: var(--in-line);
+}
+
+main .gsc-comment .gsc-comment-header {
+  padding: 8px 14px;
+  background: var(--in);
+  border-bottom: 1px solid var(--in-line);
+}
+
+main .gsc-comment .gsc-comment-content {
+  padding: 13px 14px;
+}
+
+main .gsc-comment .gsc-comment-footer {
+  margin: 0 0 12px;
+  padding: 0 4px;
+}
+
+main .gsc-comment .gsc-replies {
+  background: var(--sheet);
+  border-color: var(--in-line);
+}
+
+main .gsc-comment .gsc-reply-box {
+  background: var(--sheet);
+  border-color: var(--in-line);
+}
+
+/* giscus tells who somebody is to the project ("Owner", "Collaborator") beside the name. */
+main .color-box-border-info {
+  color: var(--text);
+  background: var(--in);
+  border-color: var(--in-line);
+}
+
+/* What the owner writes: red, so that a reader sees at once where the answer is. */
+main .gsc-reply:has(.gsc-reply-author a[href$="/adamjeremy-sk"]) {
+  background: var(--owner-back);
+}
+
+main .gsc-comment-header:has(.gsc-comment-author a[href$="/adamjeremy-sk"]) {
+  background: var(--owner-back);
+  border-color: var(--owner-line);
+}
+
+main .gsc-reply-author:has(a[href$="/adamjeremy-sk"]) .color-box-border-info,
+main .gsc-comment-author:has(a[href$="/adamjeremy-sk"]) .color-box-border-info {
+  color: #ffffff;
+  background: var(--owner);
+  border-color: var(--owner);
+}
+
+/* The box to write in: green, as everything here that does something. */
+main .gsc-comment-box:not(.gsc-comment-box-is-reply) {
+  overflow: hidden;
+  border-color: var(--go-line);
+}
+
+main .gsc-comment-box-tabs {
+  background: var(--go-back);
+  border-color: var(--go-line);
+  border-radius: 0;
+}
+
+main .btn,
+main .gsc-social-reaction-summary-item,
+main .gsc-comment-box-textarea,
+main .gsc-comment-box-textarea-extras,
+main .gsc-reply-box .form-control {
+  border-color: var(--button-line);
+}
+
+/* The corners, round or square as the look's are. giscus gives them classes that win otherwise. */
+main .btn,
+main .BtnGroup,
+main .BtnGroup-item,
+main .gsc-comment > div,
+main .gsc-comment-box,
+main .gsc-reply-box .form-control {
+  border-radius: calc(var(--round) * 0.7) !important;
+}
+
+main .gsc-comment-box-tabs button,
+main .gsc-comment-box-textarea {
+  border-radius: calc(var(--round) * 0.5) calc(var(--round) * 0.5) 0 0 !important;
+}
+
+main .gsc-comment-box-textarea-extras {
+  border-radius: 0 0 calc(var(--round) * 0.5) calc(var(--round) * 0.5) !important;
+}
+
+main .btn-primary {
+  min-height: 40px;
+  font-weight: bold;
+  border-color: var(--go);
+}

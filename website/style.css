@@ -1,85 +1,147 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) */
-/* Vermilion Editor's website: one stylesheet for every page. A light palette, and a dark one that
-   the class "dark" on <html> turns on. Every page has the class "gtk", which gives its buttons and
-   boxes the round corners of the program's Light and Dark looks; without it they are square and
-   raised, as in Classic Light and Classic Dark. site.js sets both. Nothing is loaded from another
-   server. */
+/* Vermilion Editor's website: one stylesheet for every page, which is one sheet with a coloured
+   header, a strip of links, a column of text and boxes at its right. Four looks, the program's own:
+   the class "gtk" on <html> gives the flat and round one, and without it the page is square and
+   raised, as in the Classic looks; the class "dark" turns on the dark palette of either. site.js
+   sets both. No font or picture here comes from another server. The comments have stylesheets of
+   their own (comments/), since they are in a frame. */
 
 :root {
   color-scheme: light;
-  --red: #c9382a; /* the icon's vermilion, a shade darker so white text on it stays readable */
-  --red-shade: #8e2318;
-  --ink: #1a0a08;
+  --header: #c9382a; /* the icon's vermilion, a shade darker so white text on it stays readable */
   --navy: #0a246a;
+  --page: #e5e5e5;
+  --sheet: #ffffff;
+  --text: #222222;
+  --muted: #555555;
+  --link: #0000cc;
+  --visited: #551a8b;
+  --line: #999999;
+  --rule: #cccccc;
+  --row: #dddddd;
+  --code: #f4f4f4;
+  --strip: #1a0a08;
   --desk: #3a6ea5;
-  --desk-shade: #244a73;
-  --page: #ffffff;
-  --band: #eceae5;
-  --band-shade: #cbc7bd;
-  --note: #d4d0c8;
-  --text: #1f1b1a;
-  --muted: #5a5350;
-  --link: #0a4a9e;
-  --visited: #6a3a8a;
-  --line: #bdb8ad;
-  --code: #f4f2ee;
-  --head: #eceae5;
-  --plain: #d4d0c8; /* a button, and the edge that raises it */
-  --plain-text: #1a0a08;
-  --plain-edge: 2px outset #ffffff;
-  --plain-on: #0a246a;
-  --plain-on-edge: 2px inset #ffffff;
-  --round: 0;
-  --round-box: 0;
+  --cmdbar: #e4e4e4;
+  --button: #d4d0c8;
+  --button-text: #000000;
+  --button-edge: 2px outset #ffffff;
+  --button-on: #0a246a;
+  --button-on-edge: 2px inset #ffffff;
+  /* The boxes: blue tells, green gets you the program, red is the project's own. */
+  --info: #0a246a;
+  --info-line: #999999;
+  --get: #3d7a2a;
+  --get-line: #99cc99;
+  --get-back: #eeffee;
+  --help: #c9382a;
+  --help-line: #e0b8a0;
+  --help-back: #fff3ea;
+  --round: 0px;
 }
 
 html.dark {
   color-scheme: dark;
-  --red: #a32c20;
-  --red-shade: #5e170f;
-  --navy: #14234f;
-  --desk: #274b70;
-  --desk-shade: #16304a;
-  --page: #1f1c1b;
-  --band: #2a2625;
-  --band-shade: #141211;
-  --note: #38332f;
-  --text: #e9e4e1;
-  --muted: #b3aaa6;
-  --link: #8fbaf5;
-  --visited: #c9a6ef;
-  --line: #57504c;
-  --code: #2a2625;
-  --head: #38332f;
+  --page: #151515;
+  --sheet: #242424;
+  --text: #dcdcdc;
+  --muted: #a8a8a8;
+  --link: #8cb4ff;
+  --visited: #c4a3ff;
+  --line: #5a5a5a;
+  --rule: #454545;
+  --row: #3a3a3a;
+  --code: #1b1b1b;
+  --desk: #1d3a5c;
+  --cmdbar: #303030;
+  --button: #4a4a4a;
+  --button-text: #f0f0f0;
+  --button-edge: 2px outset #7a7a7a;
+  --button-on-edge: 2px inset #7a7a7a;
+  --info-line: #5a5a5a;
+  --get: #35692a;
+  --get-line: #3f6b36;
+  --get-back: #1c2a19;
+  --help-line: #6b4535;
+  --help-back: #2d211c;
 }
 
 html.gtk {
-  --plain: #ffffff;
-  --plain-edge: 1px solid #ffffff;
-  --plain-on: #1a0a08;
-  --plain-on-edge: 1px solid #1a0a08;
-  --round: 7px;
-  --round-box: 10px;
-  /* The top corners of a screenshot of one window: a little more than the window's own, which hides
-     the desktop that shows behind them. */
-  --round-window: 9px 9px 0 0;
+  --navy: #1b6acb;
+  --page: #ebe8e6;
+  --text: #2e3436;
+  --muted: #5a5f61;
+  --link: #1b6acb;
+  --visited: #7a3fa0;
+  --line: #cdc7c2;
+  --rule: #d9d4d0;
+  --row: #e4e0dc;
+  --code: #f6f5f4;
+  --strip: #f6f5f4;
+  --strip-on: #ffffff;
+  --cmdbar: #ebe8e6;
+  --button: #fbfafa;
+  --button-text: #2e3436;
+  --button-edge: 1px solid #cdc7c2;
+  --button-on: #1b6acb;
+  --button-on-edge: 1px solid #1b6acb;
+  --info: #1b6acb;
+  --info-line: #cdc7c2;
+  --get-line: #a9cf9f;
+  --get-back: #f0f9ed;
+  --help-line: #e6b7a8;
+  --help-back: #fdf1ec;
+  --round: 9px;
 }
 
+html.gtk.dark {
+  --header: #a32c20;
+  --navy: #1d5aa6;
+  --page: #1e1e1e;
+  --sheet: #353535;
+  --text: #eeeeec;
+  --muted: #b2b2b0;
+  --link: #7fb2f5;
+  --visited: #c9a6ef;
+  --line: #1b1b1b;
+  --rule: #4a4a4a;
+  --row: #454545;
+  --code: #2d2d2d;
+  --strip: #2d2d2d;
+  --strip-on: #444444;
+  --cmdbar: #3a3a3a;
+  --button: #3e3e3e;
+  --button-text: #eeeeec;
+  --button-edge: 1px solid #5c5c5c;
+  --info: #1d5aa6;
+  --info-line: #4f4f4f;
+  --get-line: #4d7343;
+  --get-back: #29352a;
+  --help: #a32c20;
+  --help-line: #7d4a3d;
+  --help-back: #3b2d29;
+}
+
+/* The page and its text. */
 * {
   box-sizing: border-box;
-  min-width: 0;
 }
 
-html {
-  background: var(--page);
+[hidden] {
+  display: none !important;
 }
 
 body {
   margin: 0;
-  overflow-x: clip;
+  padding: 16px;
+  background: var(--page);
   color: var(--text);
   font: 16px/1.6 Verdana, "DejaVu Sans", "Bitstream Vera Sans", Geneva, sans-serif;
+}
+
+html.gtk body {
+  font-family: "Adwaita Sans", Cantarell, "Noto Sans", "Open Sans", "DejaVu Sans", sans-serif;
 }
 
 a {
@@ -90,38 +152,50 @@ a:visited {
   color: var(--visited);
 }
 
-a:hover {
-  color: var(--red);
-}
-
-html.dark a:hover {
-  color: #ff9a8a;
-}
-
-button {
-  font: inherit;
-  cursor: pointer;
-}
-
 a:focus-visible,
-button:focus-visible {
-  outline: 3px solid #ffd23f;
+button:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--link);
   outline-offset: 2px;
 }
 
 h1,
 h2,
-h3 {
-  text-wrap: balance;
-}
-
+h3,
 p,
-li {
-  text-wrap: pretty;
+ul,
+ol,
+figure,
+blockquote,
+pre {
+  margin: 0;
 }
 
-[hidden] {
-  display: none !important;
+p + p {
+  margin-top: 10px;
+}
+
+ul,
+ol {
+  padding-left: 22px;
+}
+
+li {
+  margin: 5px 0;
+}
+
+img {
+  max-width: 100%;
+}
+
+code,
+pre {
+  font-family: "DejaVu Sans Mono", "Courier New", monospace;
+}
+
+code {
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
 }
 
 .skip {
@@ -132,79 +206,187 @@ li {
 .skip:focus {
   left: 16px;
   top: 4px;
-  background: var(--page);
+  z-index: 3;
   padding: 2px 6px;
-  z-index: 5;
+  background: var(--sheet);
 }
 
-/* A line of the page's full width whose text keeps to the middle. */
-.wide {
-  max-width: 1180px;
+.sheet {
+  max-width: 1160px;
   margin: 0 auto;
+  background: var(--sheet);
+  border: 1px solid var(--line);
 }
 
-/* The header: the icon on a cream disc and the name, the links, and the switches of site.js. */
+html.gtk .sheet {
+  border-radius: 12px;
+}
+
+/* A picture that is there in every look: only the page's own one shows. */
+.in-gtk,
+.in-dark,
+.in-gtk-dark,
+html.dark .in-light,
+html.gtk .in-light {
+  display: none;
+}
+
+html.gtk:not(.dark) .in-gtk,
+html.dark:not(.gtk) .in-dark,
+html.gtk.dark .in-gtk-dark {
+  display: block;
+}
+
+/* The header: the icon on a disc, the name, and the two switches at the right. */
 .top {
-  background: var(--ink);
-  padding: 0 max(4vw, 16px);
-}
-
-.top .wide {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0 clamp(16px, 2.6vw, 34px);
-}
-
-.top a,
-.top a:visited {
+  gap: 18px;
+  padding: 20px 26px;
+  background: var(--header);
   color: #ffffff;
 }
 
-.top a:hover {
-  color: #ffb3a6;
+html.gtk .top {
+  border-radius: 11px 11px 0 0;
+}
+
+.disc {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  background: #fff3ea;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+}
+
+.disc img {
+  display: block;
+  width: 52px;
+  height: 52px;
+}
+
+html.gtk .disc {
+  border: none;
 }
 
 .top .name {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  margin-right: auto;
-  text-decoration: none;
+  font-size: 32px;
   font-weight: bold;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+.top .name a {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.top .tagline {
+  margin-top: 2px;
   font-size: 18px;
-  letter-spacing: -0.3px;
 }
 
-.top .name img {
-  width: 38px;
-  height: 38px;
-  padding: 4px;
-  border-radius: 50%;
-  background: #fff3ea;
+.top .tagline span {
+  white-space: nowrap;
 }
 
-.strip ul {
+.top a:focus-visible,
+.top button:focus-visible,
+.top summary:focus-visible {
+  outline-color: #ffffff;
+}
+
+.tools {
+  align-self: flex-start;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 clamp(11px, 1.8vw, 22px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 15px;
+  align-items: flex-start;
+  gap: 16px;
+  margin-left: auto;
 }
 
-.strip a {
+.modes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.mode {
   display: flex;
   align-items: center;
-  min-height: 44px;
+  gap: 8px;
+  min-height: 28px;
+  padding: 2px;
+  font: inherit;
+  font-size: 13px;
+  color: #ffffff;
+  background: none;
+  border: none;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.strip a[aria-current="page"] {
-  color: #ffd2c8;
-  font-weight: bold;
-  text-decoration: none;
+.mode .track {
+  position: relative;
+  display: block;
+  width: 32px;
+  height: 16px;
+  background: #e9e6df;
+  border: 2px inset #ffffff;
+}
+
+.mode .knob {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  background: #d4d0c8;
+  border: 2px outset #ffffff;
+}
+
+.mode[aria-checked="true"] .track {
+  background: #0a246a;
+}
+
+.mode[aria-checked="true"] .knob {
+  left: 16px;
+}
+
+html.gtk .mode .track {
+  width: 36px;
+  height: 20px;
+  background: rgba(0, 0, 0, 0.3);
+  border: none;
+  border-radius: 10px;
+}
+
+html.gtk .mode .knob {
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background: #ffffff;
+  border: none;
+  border-radius: 50%;
+}
+
+html.gtk .mode[aria-checked="true"] .track {
+  background: #1b6acb;
+}
+
+html.gtk .mode[aria-checked="true"] .knob {
+  left: 18px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.gtk .mode .knob {
+    transition: left 0.15s ease-out;
+  }
 }
 
 /* The menu of languages: a globe and the page's language, and the others in a list below it. */
@@ -217,8 +399,8 @@ li {
   display: flex;
   align-items: center;
   gap: 7px;
-  min-height: 44px;
-  padding: 0 6px;
+  min-height: 28px;
+  padding: 2px 6px;
   color: #ffffff;
   cursor: pointer;
   list-style: none;
@@ -251,17 +433,19 @@ li {
   right: 0;
   z-index: 2;
   min-width: 190px;
-  margin: 0;
   padding: 6px 0;
   list-style: none;
-  background: var(--page);
+  background: var(--sheet);
   border: 1px solid var(--line);
   border-radius: var(--round);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
-.tongues li a,
-.tongues li a:visited {
+.tongues li {
+  margin: 0;
+}
+
+.tongues li a {
   display: flex;
   align-items: center;
   min-height: 40px;
@@ -272,353 +456,929 @@ li {
 }
 
 .tongues li a:hover {
-  background: var(--band);
-  color: var(--text);
+  background: var(--code);
 }
 
 .tongues li a[aria-current="true"] {
   font-weight: bold;
 }
 
-/* The two switches: dark, and the classic look. A track with a knob, at the right when on. */
-.modes {
-  display: flex;
-  gap: 4px;
-  margin-right: -6px;
+/* The strip of links. */
+.strip {
+  padding: 4px 26px;
+  background: var(--strip);
+  font-size: 15px;
 }
 
-.mode {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 0 6px;
-  font-size: 13px;
-  color: #ffffff;
-  background: none;
-  border: none;
-}
-
-.mode .track {
-  position: relative;
-  display: block;
-  width: 34px;
-  height: 18px;
-  background: #5c4a47;
-  border: 1px solid #a08f8b;
-  border-radius: var(--round-box);
-}
-
-.mode .knob {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
-  background: #ffffff;
-  border-radius: var(--round);
-}
-
-.mode[aria-checked="true"] .track {
-  background: var(--red);
-  border-color: #ffb3a6;
-}
-
-.mode[aria-checked="true"] .knob {
-  left: 18px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html.gtk .mode .knob {
-    transition: left 0.15s ease-out;
-  }
-}
-
-/* The footer: more links, and which version is out. */
-footer {
-  background: var(--ink);
-  color: #d8cfcc;
-  padding: 22px max(4vw, 16px) 28px;
-  font-size: 14px;
-}
-
-footer a,
-footer a:visited {
-  color: #ffffff;
-}
-
-footer a:hover {
-  color: #ffb3a6;
-}
-
-footer ul {
+.strip ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 20px;
-  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-footer li a {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-}
-
-footer p {
-  margin: 8px 0 0;
-}
-
-/* ------------------------------------------------------------------ An ordinary page */
-main {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: clamp(22px, 4vw, 44px) max(4vw, 16px) clamp(36px, 5vw, 64px);
-}
-
-main h1 {
-  margin: 0 0 16px;
-  font-size: clamp(27px, 3.4vw, 36px);
-  line-height: 1.2;
-  letter-spacing: -0.6px;
-}
-
-main h2 {
-  margin: 36px 0 10px;
-  font-size: clamp(21px, 2.4vw, 25px);
-  line-height: 1.25;
-  letter-spacing: -0.3px;
-}
-
-main h3 {
-  margin: 26px 0 8px;
-  font-size: 18px;
-}
-
-main p {
-  margin: 0 0 14px;
-}
-
-main ul,
-main ol {
-  margin: 0 0 14px;
-  padding-left: 24px;
-}
-
-main li {
-  margin: 5px 0;
-}
-
-code {
-  font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace;
-  font-size: 0.88em;
-}
-
-main > blockquote {
-  margin: 0 0 16px;
-  padding: 8px 14px;
-  background: var(--code);
-  border-left: 4px solid var(--red);
-}
-
-main > blockquote p {
+.strip li {
   margin: 0;
 }
 
-main > pre,
-.cmd pre {
-  margin: 0 0 16px;
-  padding: 11px 14px;
-  background: var(--code);
-  border: 1px solid var(--line);
-  border-radius: var(--round-box);
-  font: 14px/1.6 "DejaVu Sans Mono", Menlo, Consolas, monospace;
-  overflow-x: auto;
+.strip li:not(:last-child)::after {
+  content: "|";
+  padding: 0 8px;
+  color: #8a7f7d;
 }
 
-/* A code block keeps its spaces and line breaks. */
-pre code {
-  font-size: inherit;
-  white-space: inherit;
+.strip a {
+  display: inline-block;
+  padding: 7px 0;
+  color: #ffffff;
+  text-decoration: none;
 }
 
-/* Commands; the script adds a bar with a Copy button above each. */
-.cmd {
-  margin: 0 0 16px;
+.strip a:hover {
+  text-decoration: underline;
 }
 
-.cmd pre {
-  margin: 0;
+.strip a[aria-current="page"] {
+  color: #ffd2c8;
+  font-weight: bold;
 }
 
-.cmd .cmdbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 5px 5px 5px 14px;
-  font-size: 14px;
-  color: var(--muted);
-  background: var(--head);
-  border: 1px solid var(--line);
-  border-bottom: none;
-  border-radius: var(--round-box) var(--round-box) 0 0;
+html:not(.gtk) .strip a:focus-visible {
+  outline-color: #ffffff;
 }
 
-.cmd .cmdbar + pre {
-  border-radius: 0 0 var(--round-box) var(--round-box);
+html.gtk .strip {
+  padding: 6px 18px;
+  border-bottom: 1px solid var(--line);
 }
 
-.plain,
-.plain:visited,
-.cmd button {
-  min-height: 38px;
-  padding: 0 16px;
-  color: var(--plain-text);
-  background: var(--plain);
-  border: var(--plain-edge);
-  border-radius: var(--round);
-  font-size: 14px;
+html.gtk .strip ul {
+  gap: 2px;
 }
 
-html.gtk .cmd button {
+html.gtk .strip li:not(:last-child)::after {
+  content: none;
+}
+
+html.gtk .strip a {
+  display: block;
+  padding: 6px 9px;
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+html.gtk .strip a:hover {
+  text-decoration: none;
+  background: var(--rule);
+}
+
+html.gtk .strip a[aria-current="page"] {
+  background: var(--strip-on);
   border-color: var(--line);
 }
 
-.plain:hover,
-.cmd button:hover {
-  color: var(--plain-text);
-  filter: brightness(0.94);
+/* The text and the boxes beside it, and below them what takes the whole width. */
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 30px;
+  padding: 28px 26px 34px;
 }
 
-html:not(.gtk) .plain:active,
-html:not(.gtk) .cmd button:active {
-  border-style: inset;
+main,
+.lower {
+  display: flex;
+  flex-direction: column;
+  gap: 38px;
 }
 
-/* Tables: the documents', which scroll sideways on a narrow screen, and the download files. */
-.scroll {
-  overflow-x: auto;
-  margin: 0 0 16px;
+.lower {
+  padding: 6px 26px 40px;
 }
 
-.scroll table,
-table.files {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 15px;
-}
-
-table.files {
-  margin: 0 0 16px;
-}
-
-.scroll th,
-table.files th {
-  text-align: left;
-  padding: 7px 10px;
-  background: var(--head);
-}
-
-.scroll td,
-table.files td {
-  padding: 7px 10px;
-  border-bottom: 1px solid var(--line);
-  vertical-align: top;
-}
-
-.scroll td code,
-.scroll th code,
-table.files td:first-child {
+h1 {
+  font-size: clamp(27px, 3.5vw, 38px);
+  line-height: 1.18;
+  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
 
-table.files .size {
+h1 span {
+  display: inline-block;
+}
+
+h2 {
+  margin-bottom: 14px;
+  padding-bottom: 7px;
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  border-bottom: 1px dotted var(--line);
+}
+
+html.gtk h2 {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+h3 {
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+.lead {
+  font-size: 18px;
+}
+
+h1 + .lead {
+  margin-top: 12px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.stack > p {
+  margin: 0;
+}
+
+/* As tall as the boxes beside it, its parts spread over the height. */
+.fill {
+  flex: 1;
+  justify-content: space-between;
+}
+
+.wide {
+  max-width: 46em;
+}
+
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 24px 32px;
+}
+
+.pairs.four {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+
+.pairs.halves {
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 38px 44px;
+}
+
+ul + h3 {
+  margin-top: 18px;
+}
+
+ul.news {
+  padding: 0;
+  list-style: none;
+}
+
+ul.news li {
+  margin: 0 0 12px;
+}
+
+/* The boxes at the right. */
+.box {
+  margin: 0 0 18px;
+  font-size: 14px;
+  border: 1px solid var(--info-line);
+  border-radius: var(--round);
+  overflow: hidden;
+}
+
+.box h2 {
+  margin: 0;
+  padding: 6px 11px;
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: 0;
+  color: #ffffff;
+  background: var(--info);
+  border: none;
+}
+
+html.gtk .box h2 {
+  padding: 6px 11px;
+}
+
+.box .body {
+  padding: 11px;
+}
+
+.box p + p,
+.box ul + p {
+  margin-top: 8px;
+}
+
+.box ul {
+  padding-left: 20px;
+}
+
+.box li {
+  margin: 2px 0;
+}
+
+.box dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.box dt {
+  color: var(--muted);
+}
+
+.box dd {
+  margin: 0;
+}
+
+.box.get {
+  background: var(--get-back);
+  border-color: var(--get-line);
+}
+
+.box.get h2 {
+  background: var(--get);
+}
+
+.box.get .big {
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.box.kofi {
+  background: var(--help-back);
+  border-color: var(--help-line);
+}
+
+.box.kofi h2 {
+  background: var(--help);
+}
+
+.box .handle {
   white-space: nowrap;
 }
 
-table.files .note {
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.badges a,
+.badges img {
   display: block;
+  height: 20px;
+}
+
+/* The manual's contents, in a box. */
+.box h3 {
+  margin: 10px 0 2px;
+  font-size: 14px;
+}
+
+.box h3:first-child {
+  margin-top: 0;
+}
+
+.box ul.topics {
+  padding: 0;
+  list-style: none;
+}
+
+.box .topics li {
+  margin: 4px 0;
+}
+
+.box .topics [aria-current="page"] {
+  color: var(--text);
+  font-weight: bold;
+  text-decoration: none;
+}
+
+/* Buttons. */
+.btn,
+.cmd button,
+.pick button,
+.try button {
+  font: inherit;
+  color: var(--button-text);
+  background: var(--button);
+  border: var(--button-edge);
+  border-radius: calc(var(--round) * 0.78);
+  cursor: pointer;
+}
+
+.btn:hover,
+.cmd button:hover,
+.pick button:hover,
+.try button:hover {
+  filter: brightness(0.96);
+}
+
+html.dark .btn:hover,
+html.dark .cmd button:hover,
+html.dark .pick button:hover,
+html.dark .try button:hover {
+  filter: brightness(1.12);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.btn:visited {
+  color: var(--button-text);
+}
+
+/* Commands to copy: site.js puts a bar with a Copy button on each. */
+.cmdbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 4px 14px;
+  font-size: 14px;
   color: var(--muted);
-  font-size: 13px;
+  background: var(--cmdbar);
+  border: 1px solid var(--rule);
+  border-bottom: none;
+  border-radius: var(--round) var(--round) 0 0;
 }
 
-/* Pictures: a screenshot in the four looks shows the one of the page. */
-figure.shot {
-  margin: 8px 0 24px;
+.cmd button {
+  min-height: 36px;
+  padding: 0 16px;
+  font-weight: bold;
 }
 
-figure.shot img {
-  display: block;
-  max-width: 100%;
+.cmd pre {
+  padding: 10px 14px 12px;
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--code);
+  border: 1px solid var(--rule);
+  border-radius: var(--round);
+}
+
+.cmdbar + pre {
+  border-radius: 0 0 var(--round) var(--round);
+}
+
+/* Pictures of the program. */
+.frame {
+  padding: 4px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+}
+
+html.gtk .frame {
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+.frame > img {
+  width: 100%;
   height: auto;
-  border-radius: var(--round-window);
 }
 
-/* This one shows the desktop, with two windows on it. */
-figure.shot img[src*="editor-and-compare"] {
-  border-radius: 0;
-}
-
-figure.shot figcaption {
+.shotcap {
   margin-top: 8px;
   font-size: 14px;
   color: var(--muted);
 }
 
-img.in-dark,
-img.in-gtk,
-img.in-gtk-dark,
-html.dark img.in-light,
-html.gtk img.in-light,
-figure.shot img.in-dark,
-figure.shot img.in-gtk,
-figure.shot img.in-gtk-dark,
-html.dark figure.shot img.in-light,
-html.gtk figure.shot img.in-light {
-  display: none;
+/* The program's desk: the picture of one of its questions, on a background. */
+.desk {
+  padding: clamp(20px, 4vw, 44px);
+  background: var(--desk);
+  border-radius: var(--round);
 }
 
-html.dark:not(.gtk) img.in-dark,
-html.gtk:not(.dark) img.in-gtk,
-html.gtk.dark img.in-gtk-dark {
+.desk img {
+  width: 100%;
+  max-width: 500px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: var(--round) var(--round) 0 0;
+  box-shadow: 7px 8px 0 rgba(10, 25, 50, 0.4);
+}
+
+/* The menus: one picture of seven windows below each other, of which one shows (--frame): the
+   window without an open menu, then with each of its six menus. */
+.film {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 762 / 565;
+  background: #3b3e40;
+  border-radius: 9px 9px 0 0;
+}
+
+.film img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 700%;
+  max-width: none;
+  transform: translateY(calc(var(--frame, 5) * -100% / 7));
+}
+
+.film button {
+  position: absolute;
+  top: 4%;
+  height: 5.6%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.film button.shut {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: default;
+}
+
+.saying {
+  min-height: 1.6em;
+}
+
+.try {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.try .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.try .row > strong {
+  flex: 0 0 158px;
+}
+
+.try .row > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.try button {
+  min-height: 42px;
+  padding: 0 13px;
+  font-size: 15px;
+}
+
+.try button[aria-pressed="true"] {
+  color: #ffffff;
+  background: var(--button-on);
+  border: var(--button-on-edge);
+}
+
+/* Features: a picture beside its text. */
+.fcol {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.fcol h3,
+.pairs.big h3 {
+  margin-bottom: 5px;
+  font-size: 18px;
+}
+
+.lower.far {
+  gap: 52px;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 30px 36px;
+  align-items: center;
+}
+
+.side.flip {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+
+/* Download: a button for each system, and the commands of the one that is chosen. Without site.js
+   there are no buttons, and every system's commands are on the page. */
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.pick button {
+  min-height: 46px;
+  padding: 0 17px;
+}
+
+.pick button[aria-pressed="true"] {
+  color: #ffffff;
+  font-weight: bold;
+  background: var(--get);
+  border-color: var(--get);
+}
+
+.sys {
+  background: var(--sheet);
+  border: 1px solid var(--get-line);
+  border-radius: var(--round);
+  overflow: hidden;
+}
+
+.sys h2,
+html.gtk .sys h2 {
+  margin: 0;
+  padding: 10px 16px;
+  font-size: 18px;
+  color: #ffffff;
+  background: var(--get);
+  border: none;
+}
+
+.sys .in {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 16px;
+}
+
+.sys .cmd {
+  margin-top: 8px;
+}
+
+p + .cmd {
+  margin-top: 14px;
+}
+
+table {
+  width: 100%;
+  font-size: 15px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+th {
+  padding: 9px 12px;
+  text-align: left;
+  color: #ffffff;
+  background: var(--navy);
+}
+
+td {
+  padding: 9px 12px;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--row);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table.files th:first-child {
+  width: 48%;
+}
+
+table.files th:last-child {
+  width: 14%;
+}
+
+/* News: the version and its date at the left, the text at the right. */
+.rel {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 8px 26px;
+  padding: 24px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.rel:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.rel h2,
+html.gtk .rel h2 {
+  margin: 0;
+  padding: 0;
+  font-size: 27px;
+  line-height: 1.15;
+  border: none;
+}
+
+.rel h2 span {
   display: block;
+  font-size: 17px;
 }
 
-/* News, the blog and the manual. */
-.crumbs,
-.byline,
+.date {
+  font-weight: bold;
+}
+
+.rel .date,
 .post .date,
 .news-full .date {
+  margin: 5px 0 0;
   font-size: 14px;
+  font-weight: normal;
   color: var(--muted);
 }
 
-.post + .post,
 .news-full article + article {
-  margin-top: 26px;
-  padding-top: 24px;
-  border-top: 1px solid var(--line);
-}
-
-.post h2,
-.news-full h2 {
-  margin: 0 0 6px;
-}
-
-p + .post,
-p + .news-full {
   margin-top: 30px;
 }
 
-.pager {
-  margin: 28px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+/* The blog's list. */
+.post {
+  padding: 24px 0;
+  border-top: 1px solid var(--rule);
 }
 
-/* The screenshot viewer that the script opens over the page. */
+.post:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.post h2,
+html.gtk .post h2 {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.post .date {
+  margin-bottom: 10px;
+}
+
+.pager {
+  font-size: 15px;
+}
+
+/* An article: a post, a release, a page of the manual. */
+.art {
+  max-width: 720px;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.art p,
+.art ul,
+.art ol,
+.art pre,
+.art blockquote,
+.art .scroll,
+.art .shot {
+  margin: 0 0 17px;
+}
+
+.art li {
+  margin: 7px 0;
+}
+
+.art li p {
+  margin: 0 0 7px;
+}
+
+.art h1 {
+  margin: 0 0 18px;
+}
+
+.art h2 {
+  margin: 34px 0 12px;
+}
+
+.art h3 {
+  margin: 26px 0 8px;
+  font-size: 18px;
+}
+
+.art h4 {
+  margin: 20px 0 6px;
+}
+
+.art > :last-child {
+  margin-bottom: 0;
+}
+
+.art .crumbs {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.art .byline {
+  margin: -10px 0 24px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.art blockquote {
+  padding: 10px 16px;
+  background: var(--code);
+  border-left: 4px solid var(--header);
+  border-radius: calc(var(--round) * 0.5);
+}
+
+.art blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.art pre {
+  padding: 10px 14px 12px;
+  font-size: 15px;
+  overflow-x: auto;
+  background: var(--code);
+  border: 1px solid var(--rule);
+  border-radius: var(--round);
+}
+
+.art .cmd pre {
+  margin: 0;
+}
+
+.art pre code {
+  overflow-wrap: normal;
+}
+
+.shot {
+  max-width: 660px;
+}
+
+.shot a {
+  display: block;
+}
+
+.shot img {
+  height: auto;
+}
+
+html:not(.gtk) .shot img {
+  padding: 3px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+}
+
+.shot figcaption {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+/* The comments under a post and a release: a bar with a button that opens them. */
+.talk {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+}
+
+.cm {
+  background: var(--sheet);
+  border: 1px solid var(--info-line);
+  border-radius: var(--round);
+  overflow: hidden;
+}
+
+.cmtop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px 6px 16px;
+  background: var(--info);
+}
+
+.cmtop h2,
+html.gtk .cmtop h2 {
+  margin: 0;
+  padding: 0;
+  font-size: 19px;
+  color: #ffffff;
+  border: none;
+}
+
+.cmtop .btn:focus-visible {
+  outline-color: #ffb200;
+}
+
+.cm .in {
+  padding: 16px;
+}
+
+.giscus {
+  min-height: 60px;
+}
+
+.giscus-frame {
+  display: block;
+  width: 100%;
+  min-height: 150px;
+  border: none;
+  /* The frame's page names no colour scheme: with another one here, it would get a white ground. */
+  color-scheme: normal;
+}
+
+.talk > p {
+  margin: 0;
+  font-size: 15px;
+}
+
+/* The footer. */
+footer {
+  padding: 14px 26px 18px;
+  font-size: 14px;
+  color: var(--muted);
+  border-top: 1px solid var(--rule);
+}
+
+footer p + p {
+  margin-top: 6px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+/* A button of 80 x 15 pixels, as the web of twenty years ago had them. */
+.b80 {
+  display: inline-flex;
+  width: 80px;
+  height: 15px;
+  font: bold 9px/13px Verdana, "DejaVu Sans", sans-serif;
+  text-decoration: none;
+  border: 1px solid #000000;
+  overflow: hidden;
+}
+
+.b80 span {
+  display: block;
+  padding: 0 3px;
+}
+
+.b80 span:first-child {
+  color: #ffffff;
+  background: #000000;
+}
+
+.b80 span:last-child {
+  flex: 1;
+  text-align: center;
+  color: #ffffff;
+  background: #c9382a;
+}
+
+.b80.gtk4 span:last-child {
+  background: #2f6db5;
+}
+
+.b80.cpp span:last-child {
+  color: #000000;
+  background: #659ad2;
+}
+
+.b80.hub span:last-child {
+  color: #000000;
+  background: #ffcc33;
+}
+
+.b80.feed span:last-child {
+  color: #000000;
+  background: #ff8a33;
+}
+
+html.gtk .b80 {
+  border: none;
+  border-radius: 4px;
+}
+
+/* A screenshot over the page (site.js). */
 .viewer {
   position: fixed;
   inset: 0;
@@ -628,465 +1388,191 @@ p + .news-full {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(0, 0, 0, 0.8);
   cursor: zoom-out;
 }
 
 .viewer img {
-  max-width: 100%;
   max-height: calc(100% - 40px);
-  border-radius: var(--round-window);
+  background: #ffffff;
+  border: 3px solid #ffffff;
 }
 
-.viewer img[src*="editor-and-compare"] {
-  border-radius: 0;
+html.gtk .viewer img {
+  border: none;
+  border-radius: 10px;
 }
 
 .viewer p {
   margin: 8px 0 0;
-  color: #ffffff;
-  font-size: 14px;
-  text-align: center;
-}
-
-/* ------------------------------------------------------------------ The front page */
-main.front {
-  max-width: none;
-  margin: 0;
-  padding: 0;
-}
-
-.front h1 {
-  margin: 0;
-  font-size: clamp(31px, 3.7vw, 45px);
-  line-height: 1.12;
-  letter-spacing: -1px;
-}
-
-.front h2 {
-  margin: 0;
-  font-size: clamp(25px, 2.7vw, 33px);
-  line-height: 1.2;
-  letter-spacing: -0.5px;
-}
-
-.front p {
-  margin: 0;
-  font-size: 17px;
-}
-
-.band {
-  padding: clamp(40px, 6vw, 80px) max(4vw, 16px);
-}
-
-.on-red {
-  background: var(--red);
-  color: #ffffff;
-}
-
-.on-navy {
-  background: var(--navy);
-  color: #ffffff;
-}
-
-.on-grey {
-  background: var(--band);
-}
-
-.on-red a,
-.on-red a:visited,
-.on-navy a,
-.on-navy a:visited {
-  color: #ffffff;
-}
-
-.on-red a:hover,
-.on-navy a:hover {
-  color: #ffe3dc;
-}
-
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* The first screen: what it is, how to get it, and the program to click on. */
-.hero {
-  padding-top: clamp(28px, 4.5vw, 60px);
-  padding-bottom: clamp(30px, 4.5vw, 56px);
-}
-
-.hero .wide {
-  display: grid;
-  grid-template: "say show" 1fr "get show" 1fr / minmax(0, 1fr) minmax(0, 1.62fr);
-  gap: 20px clamp(26px, 3.5vw, 48px);
-}
-
-.say {
-  grid-area: say;
-  align-self: end;
-}
-
-.say p {
-  font-size: 18px;
-  line-height: 1.55;
-}
-
-.get {
-  grid-area: get;
-  align-self: start;
-}
-
-.get > p {
-  font-size: 15px;
-}
-
-.show {
-  grid-area: show;
-  align-self: center;
-}
-
-.get .cmd {
-  margin: 0;
-  overflow: hidden;
-  background: #1a0a08;
-  border: 1px solid #1a0a08;
-  border-radius: var(--round-box);
-}
-
-html:not(.gtk) .get .cmd {
-  border: 2px inset #f08a7d;
-}
-
-.get .cmd .cmdbar {
-  color: #ffffff;
-  background: none;
-  border: none;
-  border-bottom: 1px solid #4a3532;
-  border-radius: 0;
-}
-
-.get .cmd pre {
-  padding: 12px 14px 14px;
-  color: #ffffff;
-  background: none;
-  border: none;
   font-size: 13px;
-  line-height: 1.75;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-/* The picture: seven screenshots one above the other in one file, of which one shows. */
-.screen {
-  position: relative;
-  border-radius: var(--round-window);
-  box-shadow: 0 0 0 1px #1a0a08, 10px 12px 0 var(--red-shade);
-}
-
-.screen .film {
-  width: 100%;
-  aspect-ratio: 762 / 565;
-  overflow: hidden;
-  border-radius: var(--round-window);
-  background: #3b3e40;
-}
-
-.screen .film img {
-  width: 100%;
-  height: 700%;
-  max-width: none;
-  transform: translateY(calc(var(--frame, 5) * -100% / 7));
-}
-
-.screen button {
-  position: absolute;
-  top: 4%;
-  height: 5.6%;
-  padding: 0;
-  background: transparent;
-  border: none;
-}
-
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  font-size: 15px;
-}
-
-.screen + .choices {
-  margin-top: 10px;
-}
-
-.choices div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: clamp(4px, 0.9vw, 6px);
-}
-
-.choices button {
-  min-height: 44px;
-  padding: 0 clamp(8px, 1.6vw, 13px);
-  color: var(--plain-text);
-  background: var(--plain);
-  border: var(--plain-edge);
-  border-radius: var(--round);
-}
-
-.choices button[aria-pressed="true"] {
+  text-align: center;
   color: #ffffff;
-  background: var(--plain-on);
-  border: var(--plain-on-edge);
 }
 
-.new {
-  background: var(--note);
-  padding: 14px max(4vw, 16px);
-}
-
-.new p {
-  max-width: 1180px;
-  margin: 0 auto;
-  font-size: 15px;
-}
-
-/* Words beside a picture. */
-.beside {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: clamp(24px, 4vw, 56px);
-}
-
-.beside > .stack {
-  flex: 1 1 320px;
-}
-
-.desk {
-  flex: 1.5 1 440px;
-  display: flex;
-  justify-content: center;
-  padding: clamp(28px, 5vw, 64px) clamp(12px, 4vw, 48px);
-  background: var(--desk);
-  border-radius: var(--round-box);
-}
-
-.desk img {
-  width: 100%;
-  max-width: 500px;
-  height: auto;
-  border-radius: var(--round-window);
-  box-shadow: 6px 7px 0 var(--desk-shade);
-}
-
-.above {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 14px clamp(24px, 4vw, 56px);
-  margin-bottom: 28px;
-}
-
-.above h2 {
-  flex: 1 1 320px;
-}
-
-.above p {
-  flex: 1.3 1 380px;
-}
-
-.pair {
-  width: 100%;
-  max-width: 1082px;
-  height: auto;
-  margin: 0 auto;
-  border-radius: var(--round-window);
-  box-shadow: 10px 12px 0 var(--band-shade);
-}
-
-.two {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
-  gap: 28px clamp(24px, 5vw, 72px);
-}
-
-.two h3 {
-  margin: 0;
-  font-size: 20px;
-  line-height: 1.3;
-}
-
-.two ul {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding-left: 22px;
-  font-size: 17px;
-}
-
-.two li {
-  margin: 0;
-}
-
-.on-navy .last {
-  margin-top: 26px;
-  padding-top: 18px;
-  border-top: 1px solid #5b70a8;
-}
-
-.posts {
-  border-bottom: 1px solid var(--line);
-}
-
-.posts a {
-  display: block;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-  text-decoration: none;
-}
-
-.posts strong {
-  display: block;
-  font-size: 17px;
-  text-decoration: underline;
-}
-
-.posts span {
-  color: var(--muted);
-  font-size: 15px;
-}
-
-.try {
-  padding-top: clamp(32px, 4.5vw, 56px);
-  padding-bottom: clamp(32px, 4.5vw, 56px);
-}
-
-.try .wide {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px 40px;
-}
-
-.try .stack {
-  flex: 1 1 420px;
-  gap: 8px;
-}
-
-.try .links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.try .links a {
-  display: flex;
-  align-items: center;
-  min-height: 48px;
-  padding: 0 22px;
-  font-size: 16px;
-  font-weight: bold;
-  text-decoration: none;
-  border-radius: var(--round);
-}
-
-.try .links a.plain,
-.try .links a.plain:hover {
-  color: var(--plain-text);
-}
-
-.try .links a:not(.plain) {
-  border: 2px solid #ffffff;
-}
-
-@media (max-width: 860px) {
-  .hero .wide {
-    grid-template: "say" "show" "get" / minmax(0, 1fr);
-    gap: 26px;
+@media (max-width: 820px) {
+  .side,
+  .side.flip {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* The links go on a line of their own below the name when one line is too short for all. */
-@media (max-width: 1160px) {
-  .top .strip {
-    order: 3;
-    flex-basis: 100%;
-  }
-}
-
-/* ------------------------------------------------------------------ A phone */
 @media (max-width: 720px) {
-  .strip ul {
-    justify-content: space-between;
-    gap: 0 8px;
-    font-size: 14px;
+  body {
+    padding: 0;
   }
 
-  .top .wide {
-    gap: 0 4px;
+  .sheet {
+    border: none;
+  }
+
+  html.gtk .sheet,
+  html.gtk .top {
+    border-radius: 0;
+  }
+
+  .top {
+    gap: 12px;
+    padding: 12px 14px;
+  }
+
+  .disc {
+    width: 48px;
+    height: 48px;
+  }
+
+  .disc img {
+    width: 34px;
+    height: 34px;
   }
 
   .top .name {
-    font-size: 17px;
+    font-size: 20px;
   }
 
-  /* The globe alone: the names are in its list. */
+  .top .tagline {
+    font-size: 13px;
+  }
+
+  /* The globe alone: the languages' names are in its list. */
   .tongue {
     display: none;
   }
 
-  /* The classic look is chosen on the front page. */
-  .mode[data-mode="classic"] {
-    display: none;
+  .tools {
+    gap: 4px;
   }
 
-  main a,
-  code {
-    overflow-wrap: anywhere;
+  .strip,
+  html.gtk .strip {
+    padding: 6px;
   }
 
-  /* The documents' tables: one block for each row, each cell with its column's heading. */
-  .scroll table,
-  .scroll tbody,
-  .scroll tr,
-  .scroll td,
-  table.files,
-  table.files tbody,
-  table.files tr,
-  table.files td {
+  .strip ul,
+  html.gtk .strip ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+    gap: 4px;
+  }
+
+  .strip li:not(:last-child)::after {
+    content: none;
+  }
+
+  .strip a,
+  html.gtk .strip a {
+    display: block;
+    padding: 11px 2px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .strip a {
+    font-size: 13px;
+    background: #3a2826;
+    border: 1px solid;
+    border-color: #6a5754 #0d0504 #0d0504 #6a5754;
+  }
+
+  .strip a[aria-current="page"] {
+    color: #ffffff;
+    font-weight: normal;
+    background: var(--header);
+  }
+
+  html.gtk .strip a {
+    background: var(--button);
+    border: var(--button-edge);
+  }
+
+  html.gtk .strip a[aria-current="page"] {
+    color: #ffffff;
+    background: var(--button-on);
+    border: var(--button-on-edge);
+  }
+
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 14px;
+  }
+
+  .lower {
+    padding: 6px 14px 28px;
+  }
+
+  footer {
+    padding: 12px 14px 16px;
+  }
+
+  .rel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .try .row > strong {
+    flex-basis: 100%;
+  }
+
+  .try button {
+    min-height: 44px;
+    padding: 0 11px;
+  }
+
+  /* A table's rows below each other, each cell with its column's name before it. */
+  table,
+  tbody,
+  tr,
+  td {
     display: block;
     width: 100%;
   }
 
-  .scroll thead,
-  table.files thead {
+  thead {
     position: absolute;
     left: -9999px;
   }
 
-  .scroll tr,
-  table.files tr {
+  tr {
     padding: 8px 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--rule);
   }
 
-  .scroll td,
-  table.files td {
-    padding: 2px 0;
+  td {
+    padding: 1px 0;
     border: none;
   }
 
-  .scroll td[data-label]:not([data-label=""])::before {
+  td[data-label]:not([data-label=""])::before {
     content: attr(data-label) ": ";
     font-weight: bold;
   }
 
   table.files td:first-child {
     font-weight: bold;
+  }
+}
+
+@media (max-width: 360px) {
+  .disc {
+    display: none;
   }
 }

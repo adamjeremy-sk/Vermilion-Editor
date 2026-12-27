@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) */
+/* The comments in the look Classic Dark: the colours for all.css, the same as in style.css. */
+@import url("all.css");
+
+:root {
+  --font: Verdana, "DejaVu Sans", "Bitstream Vera Sans", Geneva, sans-serif;
+  --round: 0px;
+  --sheet: #242424;
+  --text: #dcdcdc;
+  --muted: #c9c9c7;
+  --link: #8cb4ff;
+  --line: #5a5a5a;
+  --code: #1b1b1b;
+  --in: #26334a;
+  --in-line: #40567a;
+  --owner: #a32c20;
+  --owner-text: #ff9d90;
+  --owner-back: #402c27;
+  --owner-line: #7d4a3d;
+  --go: #35692a;
+  --go-back: #27352a;
+  --go-line: #4d7343;
+  --button: #4a4a4a;
+  --button-over: #585858;
+  --button-text: #f0f0f0;
+  --button-line: #7a7a7a;
+}
