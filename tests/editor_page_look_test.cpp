@@ -129,6 +129,17 @@ TEST_F(LookTest, ANewPageHasTheDefaultLook) {
     EXPECT_TRUE(gtk_widget_has_css_class(page.view(), kEditorFontClass));
 }
 
+// The manual says so and the menu shows it. For some hours every document of our own view was
+// wrapped, and no test had asked.
+TEST_F(LookTest, ADocumentOpensWithoutWordWrap) {
+    EditorPage page(quiet_callbacks());
+    EXPECT_FALSE(page.wraps());
+    page.set_wrap(true);
+    EXPECT_TRUE(page.wraps());
+    EditorPage other(quiet_callbacks());
+    EXPECT_FALSE(other.wraps());
+}
+
 TEST_F(LookTest, TypewriterModeIsTheLooksToTurnOn) {
     EditorPage page(quiet_callbacks());
     GtkWindow* window = GTK_WINDOW(gtk_window_new()); // toplevel; destroyed below

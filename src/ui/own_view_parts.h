@@ -47,7 +47,7 @@ struct OwnViewParts {
     std::function<void()> font_told;
     std::function<void()> going;
 
-    bool wrap = true;
+    bool wrap = false; // as every document opens
     int tab_blanks = 4;
     double height = 1;   // of a row
     double baseline = 0; // from the top of a row
