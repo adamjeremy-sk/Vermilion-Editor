@@ -15,7 +15,7 @@
   <summary xml:lang="pt_BR">Editar arquivos de texto e de código-fonte</summary>
   <summary xml:lang="ru">Правка текстовых файлов и исходного кода</summary>
   <description>
-    <p>Vermilion Editor is a light, fast text and code editor for Linux, with syntax colours for many languages and a keyboard-first window in the style of GTK 4.</p>
+    <p>Vermilion Editor is a small text and code editor for Linux, with syntax colours for many languages and a keyboard-first window in the style of GTK 4.</p>
     <p>It offers:</p>
     <ul>
       <li>A side-by-side comparison of a document with its file on disk, or of two files</li>

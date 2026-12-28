@@ -4,7 +4,7 @@ displays every command's shortcut beside it.
 
 | Command | Shortcut | What it does |
 |---|---|---|
-| Undo | Ctrl+Z | Takes back the last change. |
+| Undo | Ctrl+Z | Takes back the last change, or while you type, a word at a time. It also reaches behind a reload (see [Files changed on disk](files-changed-on-disk.md)). The steps are kept until the tab closes. |
 | Redo | Ctrl+Y or Ctrl+Shift+Z | Makes an undone change again. |
 | Cut | Ctrl+X | Moves the selected text to the clipboard. |
 | Copy | Ctrl+C | Copies the selected text to the clipboard. |
@@ -25,6 +25,9 @@ status bar displays which of the two the active document receives, for example "
 - A document that is already indented receives what the majority of its indented lines begin with, as Vermilion found
   them when it opened the file.
 - Every other document receives what **Indent with** specifies (Settings → Editor; spaces by default).
+
+With whole lines selected, Tab indents all of them and Shift+Tab takes one level away; the lines stay selected, so that
+you can press the key again.
 
 With **Auto-indent** on (Settings → Editor; on by default), Enter automatically begins the new line with the identical
 spaces and tabs that begin the previous line, whereas Shift+Enter always starts the new line at the left edge, without

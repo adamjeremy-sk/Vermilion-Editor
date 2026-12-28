@@ -22,11 +22,12 @@
 
 Vermilion is a small text and code editor for Linux. What it can do is in the menus, by name, where you'd look for it.
 
-- **It hangs on to your work.** After a crash it offers back the text you hadn't saved. After a save it reads the file
-  again, to make sure your words are really in it.
+- **It hangs on to your work.** After a crash it offers back the text you hadn't saved, up to the last few seconds. After a
+  save it reads the file again, to make sure your words are really in it.
 - **Something else changed your file? You choose what stays.** Both versions stand side by side, and you take the parts
   you want with a click. That helps when a script or a coding agent works on the same files as you.
 - **It has four looks,** two flat and two classic, light and dark. Your desktop picks one, or you do.
+- **It speaks seven languages:** English, German, Spanish, French, Indonesian, Brazilian Portuguese and Russian.
 
 [Features](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/features.md) has the rest in brief. The
 [manual](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/manual/index.md) has it in full, and it's inside the program too: press F1.

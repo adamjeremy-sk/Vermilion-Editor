@@ -1,19 +1,19 @@
 # Our own parts, and what they gain
 Some parts that GTK and GtkSourceView gave us are our own now. The gains, in numbers.
 
-Lower is better, everywhere. ☑ done, in the next version. ◐ under way.
+Lower is better, everywhere.
 
-## ☑ Highlighting
+## Highlighting
 | | Before | Ours |
 |---|---|---|
-| Open a 20 MB C file | 12.0 s | **7.1 s** |
-| Memory for it | 433 MB | **133 MB** |
+| Open a 20 MB C file | 12.0 s | **2.9 s** |
+| Memory for it | 433 MB | **105 MB** |
 
 - Same languages, same colours.
 - One costly line no longer switches the whole file's colours off.
 - GtkSourceView is no longer needed.
 
-## ☑ Spell checking
+## Spell checking
 400,000 misspelt words:
 
 | | Before | Ours |
@@ -25,7 +25,7 @@ Lower is better, everywhere. ☑ done, in the next version. ◐ under way.
 - Before: a mark in GTK's text for each word.
 - Ours: one list, beside the text.
 
-## ☑ Text area
+## Text area
 
 **A small C file, with colours**
 
@@ -63,10 +63,10 @@ What differs:
 What it costs: more code of our own to look after.
 
 ## Still GTK's
-Windows, menus, dialogs, input methods. Pango shapes the letters.
+Windows, menus, dialogs, input methods, and the text of the Help window. Pango shapes the letters.
 
 ## How it was measured
-- 27 December 2026, Ubuntu 24.04, GTK 4.14, one virtual machine.
+- 27 and 28 December 2026, Ubuntu 24.04, GTK 4.14, one virtual machine.
 - Processor time. Only the 20 MB C file is time on the clock.
 - "Before": Vermilion with the part that was replaced.
 - "GTK": a plain GTK text view, or Pango's layout for the letters and tabs.

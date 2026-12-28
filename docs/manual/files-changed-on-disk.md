@@ -13,15 +13,15 @@ acts automatically, as described below.
   Typing goes on: no key pressed at that moment is lost, and while an input method holds a word that is not finished
   the reload waits for it. A file that another application writes without pause is reloaded every one to two seconds.
 - **A document with unsaved modifications** receives a bar above the text: "“name” changed on disk." **Merge** brings
-  the file's changes into your text (see below), **Reload** replaces your text with the file's, **Keep mine** retains
-  your text and removes the bar until the file changes again, and **Show diff** displays your text beside the file in
+  the file's changes into your text (see below), **Reload** replaces your text with the file's without a further
+  question (one Undo returns it), **Keep mine** retains your text and removes the bar until the file changes again, and **Show diff** displays your text beside the file in
   the Compare window (see [Comparing texts](comparing-with-disk.md)) and leaves the bar visible.
 - **A file over 10 MB** is never reloaded without your knowledge, even when the document has no modifications: the bar
   indicates that it is large and was not reloaded, **Reload** reloads it, and **Ignore** keeps the text unaltered.
   This bar offers no Show diff, because the Compare window does not compare files over 10 MB. A file over the Large
   file limit (100 MB, a setting) asks "Reload Anyway" or "Cancel" before Reload reads it, as opening it does.
-- When the reloaded file resembles a binary file or contains an excessively long line, Vermilion first asks "Reload
-  Anyway" or "Cancel", exactly as when opening a file; if the detected encoding differs from the document's previous
+- **A file that resembles a binary file or contains an excessively long line** is not reloaded by itself either: the bar
+  appears, and Reload first asks "Reload Anyway" or "Cancel", exactly as when opening a file. If the detected encoding differs from the document's previous
   one, the status bar indicates it, unless you selected the encoding yourself.
 - When the file contains bytes that are not valid text, before or after the reload, the undo history starts anew.
 
@@ -94,8 +94,8 @@ another application wrote over the file at precisely that moment. The document o
 ## Which tabs are watched
 Exclusively the active tab is watched continually; a tab in the background is examined when you activate it, every tab
 is examined when you quit, and a tab is examined when you press its close button. Quitting with a document whose file
-also changed on disk adds "This file also changed on disk." to its question. Network and synchronised folders deliver
-no notifications, so for them the examination happens only when you activate the tab.
+also changed on disk adds "This file also changed on disk." to its question. Network and synchronised folders may
+deliver no notifications, so Vermilion also looks at the active tab's file every five seconds.
 
 ## Saving over a changed file
 If a file changed on disk since you opened or last saved it, saving asks "Save Anyway" or "Cancel" (see [Opening and

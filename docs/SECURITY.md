@@ -24,7 +24,7 @@ Only the newest release receives security fixes, and every fix arrives as a new 
 
 ## What happens next
 
-The maintainer acknowledges every report within 7 days and publishes a fixed release within 30 days of the report; the fix itself is made and pushed like any other change, so it can appear in the repository before that release. Once that release is out, users of the PPA receive the fix with their next system update, users of the `.tar.gz` archive install the new release again, and the advisory describing the problem is published, crediting the reporter if they wish.
+The maintainer acknowledges every report within 7 days and publishes a fixed release within 30 days of the report; the fix itself is made and pushed like any other change, so it can appear in the repository before that release. Once that release is out, users of one of the repositories receive the fix with their next system update, everybody else installs the new release again, and the advisory describing the problem is published, crediting the reporter if they wish.
 
 ## Weaknesses in other projects' code
 

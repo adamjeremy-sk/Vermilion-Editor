@@ -19,6 +19,12 @@
 | Ctrl+V | Paste |
 | Ctrl+A | Select All |
 | Alt+Up, Alt+Down | Move Line Up, Move Line Down |
+| Alt+Left, Alt+Right | Move the word at the cursor, or the selected text, past the previous or the next word |
+| Ctrl+Left, Ctrl+Right | Move the cursor by a word |
+| Ctrl+Backspace, Ctrl+Delete | Delete to the start or the end of a word; with Shift, of the line |
+| Ctrl+% | Go to the bracket that matches the one at the cursor |
+| Ctrl+Shift+X | Lower the number at the cursor by one |
+| Ctrl+. or Ctrl+; | Insert an emoji |
 | Ctrl+Enter | Insert Page Break |
 | Ctrl+Space | List the words that complete the one before the cursor |
 | Ctrl+F | Find… |
@@ -55,10 +61,12 @@
 | Page Down, Page Up | In the print preview: next page, previous page |
 | Ctrl++, Ctrl+-, Ctrl+0 | In the print preview: larger, smaller, the whole page |
 
-The editor's own navigation keys (the arrows, Home, End, Page Up, Page Down, Ctrl+Home and Ctrl+End, and Shift
-together with any of them to extend the selection) behave identically to those of every other GTK text editor.
+The arrows, Home, End, Page Up, Page Down, Ctrl+Home and Ctrl+End move the cursor, and Shift together with any of them
+extends the selection.
 
 ## Mouse
+- A double click in the text selects a word, a triple click a line, and selected text can be dragged to another place.
+- A middle click in the text inserts what was selected last, on desktops that offer this.
 - A middle click on a tab closes it, exactly like its × button, including the usual question about unsaved
   modifications.
 - The mouse wheel together with Ctrl, above the text, zooms in and out.

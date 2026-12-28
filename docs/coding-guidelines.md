@@ -10,9 +10,10 @@ These rules bind every change to Vermilion Editor, whoever writes it, and the ma
 
 ## Errors and memory
 - Project code throws no C++ exceptions, since one that escapes through a GTK callback is undefined behaviour, so a function that can fail returns `std::optional` or a result type, with `GError` at the GTK boundary.
-- Resources are owned through RAII, which means that raw `new`, `delete` and `g_free` calls appear only inside the small helper layer in `src/gtkx/`.
+- Resources are owned through RAII, which means that raw `new`, `delete` and `g_free` calls appear only in the small helper layer in `src/gtkx/` and in the free functions that a C library calls.
 
 ## Layers
+- `src/text`, the lowest layer, holds the text, its Undo and its layout, and knows no library but C++'s own.
 - `src/core` never includes GTK, Gdk or Pango headers, which keeps its logic testable without a display, although GLib and GIO are allowed there.
 - What happens at an open, a save, a close, a reload and after a crash, and which question comes next, lives in `src/flow`, which includes no GTK header either and asks its questions through interfaces that `src/ui` fills in; `LayerCheck.Repo` fails when a layer includes one above it.
 - The interface lives in `src/ui`, the program's `main()` lives in `src/apps/vermilion/` beside its desktop entry and install rules, and a window only assembles its parts.
@@ -21,7 +22,7 @@ These rules bind every change to Vermilion Editor, whoever writes it, and the ma
 ## Text, paths and threads
 - Text is UTF-8 inside the program, and a file's encoding and line endings are converted only at the file boundary, where they are stated explicitly and never guessed.
 - Paths go through `std::filesystem` or GIO rather than separators joined by hand, settings and data go to their XDG locations, and nothing is ever written beside the executable.
-- The GTK main loop is never blocked, so long work runs on a worker thread, only the main thread touches widgets, and regular expressions use GLib's `GRegex` instead of `std::regex`, which throws.
+- The GTK main loop is never blocked, so long work runs on a worker thread, only the main thread touches widgets, and regular expressions use PCRE2, directly or through GLib's `GRegex`, and never `std::regex`, which throws.
 - A file's time is read only through `file_time_us()`, since an archive can give a file a time that overflows, and a path that a person names is looked at on a worker thread, since a network share that does not answer would otherwise freeze the window.
 - Every text that a person reads goes through one of the functions of `core/translate.h` as a whole sentence, never put together from pieces, with a name in braces where a value stands, since other languages order their words differently; `tools/update_translations.sh` then collects it, and its translations are added before the release.
 - Text from outside, such as a file name, passes through `terminal_text()` before it is printed on a terminal, and a file read at a start goes through `RegularFile` with a size limit, so that a name cannot send the terminal commands and a pipe or a huge file cannot stall the start.

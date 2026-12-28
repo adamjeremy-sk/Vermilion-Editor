@@ -1,7 +1,7 @@
 # Crash recovery
 
-Vermilion maintains a recovery copy of every document with unsaved modifications, so that a crash, a power failure or
-a terminated process never costs you your text.
+Vermilion maintains a recovery copy of every document with unsaved modifications, so that after a crash, a power
+failure or a terminated process you get your text back, except for what you typed in the last seconds.
 
 ## What is copied
 - Every document with unsaved modifications, untitled documents included, is copied approximately 5 seconds after you
@@ -12,8 +12,8 @@ a terminated process never costs you your text.
 - A document that is currently loading receives no copy, and neither does a read-only document or a document of more
   than 100,000,000 characters, for which the status bar reports "Too large for recovery copies", until no such document is open any more. A document that grows
   beyond that size keeps the last copy that it had, without what you type afterwards.
-- Vermilion deletes a copy immediately when you save its document or close it without saving, and every remaining copy
-  whenever you quit normally.
+- Vermilion deletes a copy immediately when you save, reload or close its document, or take back every modification, and
+  the remaining ones when you quit normally. Copies that you kept with Decide Later stay.
 - If a copy cannot be written (the disk is full, the folder is unusable), the status bar reports "Could not write a
   recovery copy." once, and "Recovery copies are working again." as soon as every modified document has its copy
   again; the message disappears by itself when no document needs one any longer.

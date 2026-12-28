@@ -119,7 +119,7 @@ loaded again, and the selection went with the old text."
   for. Escape in the Compare window closes both windows simultaneously.
 
 ## When it cannot compare
-Both sides remain empty and the status line explains the reason, which is invariably one of the following:
+Both sides remain empty and the status line explains the reason, for example:
 - a side over 10 MB, for example "Too large to compare: the file on disk is over 10 MB.";
 - a file that resembles a binary file, or whose bytes are invalid in its encoding;
 - a line longer than the Long line limit in Settings, 350,000 characters by default (see [Settings](settings.md)), or one

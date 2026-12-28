@@ -83,12 +83,10 @@ The line containing the cursor is shaded, so that it is easily visible, and the 
 **Highlight current line** in Tools → Settings…, on the Appearance tab, switches it off (see [Settings](settings.md)).
 
 ## Limits
-- In one enormous line with numerous matches, at most 200 of the matches visible at the same time are highlighted; the
-  total counts all of them.
+- In one enormous line with numerous matches, at most 2,000 of the matches in one row are highlighted, and 200 in
+  the Compare window; the total counts all of them.
 - A regular expression that needs too much work on the text, such as `(a+)+` on a long run of the letter a, stops
   the search, and the window shows "Search stopped: the pattern is too costly here" instead of the count; Replace All
   stops at the same point and reports how many matches it replaced. A simpler pattern, here `a+`, finds the same text.
-- A regular expression that fails only at the end of a very long line, such as `a+$` on a line of 200,000 characters,
-  can hold the window for minutes, because the search starts again at every character of the line; in files with such
-  lines, switch Regular expression off or begin the pattern with characters that occur rarely.
+- A regular expression that takes long continues in the background, and the window shows "Searching…" meanwhile.
 - The Find and Replace windows keep no history of earlier searches, so a previous search term has to be typed again.

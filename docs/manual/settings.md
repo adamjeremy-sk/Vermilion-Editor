@@ -1,16 +1,13 @@
 # Settings
 
 ## Opening the Settings window
-Tools → Settings… or Ctrl+Comma (Ctrl+,) opens the Settings window, which has three tabs, Appearance, Editor and
-Files, and three buttons:
+Tools → Settings… or Ctrl+Comma (Ctrl+,) opens the Settings window, which has four tabs, Appearance, Editor,
+Writing and Files, and three buttons:
 
 - **OK** applies every modification and closes the window.
 - **Apply** applies every modification and keeps the window open; it remains unavailable (greyed out) until something
   has actually changed.
 - **Cancel** closes the window and discards every modification, exactly as Esc and the window's close button do.
-
-Each tab arranges its settings in two columns: the left column holds every label or check box, and the right column
-holds the control that belongs to it, if any, aligned at an identical horizontal position on all three tabs.
 
 Nothing in the application changes until you press Apply or OK; afterwards every modification becomes visible
 immediately, without a restart. Language and the three start settings (Start maximized, the window dimensions beside
@@ -57,7 +54,8 @@ The window reads the settings file again whenever it opens.
 - **Scope lens**, off by default, sets a pale band behind the block of code that contains the cursor and dims every
   line outside it, so that the function or the loop you are working on stands out. The list beside it makes the band
   Soft, the default, Medium or Strong. The block is determined from the indentation, in any language; at
-  the outermost level nothing is dimmed, nor are lines with a selection or a search match.
+  the outermost level nothing is dimmed, nor are lines with a selection or a search match, and a block that extends more
+  than 5,000 lines up or down is not shown.
 - **Personal language files**, off by default, reads the language files in a folder of your own, in addition to those
   within the program; see "Language files of your own" below.
 
@@ -144,8 +142,9 @@ folder.
   language replaces it, except inside other built-in languages that contain it.
 - Vermilion reads the folder when it starts and again each time you press OK, or Apply after a change of a setting, so
   a modified file needs no restart.
-- A file with a mistake is not used, and the status bar states its name and the reason. The same applies to a file
-  over 500 KB, and to everything beyond 100 files.
+- A file with a mistake is not used, and the status bar states the name of the first such file with the reason, and
+  counts the others. The same applies to a file over 500 KB, to one that takes too long to read, and to everything beyond
+  100 files.
 - A language file can keep the computer busy with patterns that never come to an end. Vermilion abandons any pattern
   that takes too long, and switches off the colours of a language that is too slow in line after line. A line of more
   than 50,000 bytes receives no colours from such a file, and no more than its first 200 file names and 200 content

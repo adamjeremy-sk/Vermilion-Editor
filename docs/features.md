@@ -4,8 +4,8 @@
 This is what Vermilion does today, in brief. The [manual](manual/index.md) explains all of it, and the [roadmap](roadmap.md) has what comes next.
 
 ## It hangs on to your work
-- **After a crash, your text is still there.** At the next start, Vermilion offers [what you hadn't saved](manual/crash-recovery.md).
-- **A save can't ruin your file.** The old one is only replaced once the new one is whole, and where it has to be written over, your text is put aside first. Then Vermilion reads it back, to make sure your words are really in it.
+- **After a crash, you get your text back.** At the next start, Vermilion offers [what you hadn't saved](manual/crash-recovery.md), up to the last few seconds.
+- **Saves are careful.** The old file is only replaced once the new one is whole, and where it has to be written over, your text is put aside first. Then Vermilion reads it back, to make sure your words are really in it.
 - **Your files stay as they were.** Nothing gets tidied behind your back.
 
 ## You choose what stays
