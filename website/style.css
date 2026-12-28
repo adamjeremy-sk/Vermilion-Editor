@@ -1138,6 +1138,14 @@ html.gtk .post h2 {
   font-size: 15px;
 }
 
+/* Between two releases of the changelog. */
+.between {
+  height: 0;
+  margin: 34px 0;
+  border: none;
+  border-top: 1px solid var(--rule);
+}
+
 /* An article: a post, a release, a page of the manual. */
 .art {
   max-width: 720px;
