@@ -57,9 +57,11 @@ std::size_t PrintText::colour_lines(const PrintPart& part, std::size_t index, st
     const std::size_t last = std::min(index + count, part.lines());
     const std::int64_t end = g_get_monotonic_time() + limit_us;
     std::size_t known = index;
-    while (known < last &&
-           colours_->know(part.first_line + static_cast<int>(known),
-                          std::max<std::int64_t>(0, end - g_get_monotonic_time()))) {
+    while (known < last) {
+        const std::int64_t left = end - g_get_monotonic_time();
+        if (left <= 0 || !colours_->know(part.first_line + static_cast<int>(known), left)) {
+            break;
+        }
         ++known;
     }
     return known - index;
