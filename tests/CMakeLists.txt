@@ -707,6 +707,14 @@ gtest_discover_tests(vermilion_help_window_tests)
 
 # The diff text view on a real display (the tests skip without one): the row colours it paints,
 # read back from the pixels of the rendered view.
+add_executable(vermilion_own_view_tests own_view_test.cpp)
+target_link_libraries(vermilion_own_view_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_warnings)
+gtest_discover_tests(vermilion_own_view_tests)
+
 add_executable(vermilion_diff_text_view_tests diff_text_view_test.cpp)
 target_link_libraries(vermilion_diff_text_view_tests PRIVATE
     GTest::gtest_main
