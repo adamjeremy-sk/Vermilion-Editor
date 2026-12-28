@@ -10,6 +10,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace vermilion {
 
@@ -49,8 +50,8 @@ public:
     // The text with `with`, valid UTF-8, in the place of the characters from `from` up to `to`.
     TextState replaced(int from, int to, std::string_view with) const;
 
-    // This text made anew from `text`, valid UTF-8, sharing what is the same at both ends.
-    TextState remade(std::string_view text) const;
+    // The characters of `text`, sharing with this one what is the same at both ends.
+    TextState remade(const TextState& text) const;
 
     // Whether both are the same one: not another that happens to have the same characters.
     bool same_as(const TextState& other) const { return root_ == other.root_; }
@@ -62,6 +63,9 @@ private:
     struct Node;
     using Link = std::shared_ptr<const Node>;
     struct Tree; // what is done with nodes
+
+    std::vector<const Node*> pieces() const; // with text, in order
+    friend struct TextChange change_between(const TextState& before, const TextState& after);
 
     explicit TextState(Link root) : root_(std::move(root)) {}
 
@@ -81,5 +85,8 @@ struct TextChange {
 
 // The one change that makes the second out of the first: what lies between their same ends.
 TextChange change_between(const TextState& before, const TextState& after);
+// Whether both are the same characters. At once for a text and itself, and quick for two that came
+// from one another.
+bool same_text(const TextState& one, const TextState& other);
 
 } // namespace vermilion

@@ -50,13 +50,13 @@ struct Session {
         : controller(std::make_unique<RecoveryController>(
               list, root, "light",
               RecoveryController::Callbacks{
-                  [this](DocumentId id) -> std::optional<std::string> {
+                  [this](DocumentId id) -> std::optional<vermilion::TextState> {
                       ++takes;
                       auto found = texts.find(id);
                       if (found == texts.end()) {
                           return std::nullopt;
                       }
-                      return found->second;
+                      return vermilion::TextState(found->second);
                   },
                   [this](const std::string& message) { messages.push_back(message); }},
               &clock)) {}

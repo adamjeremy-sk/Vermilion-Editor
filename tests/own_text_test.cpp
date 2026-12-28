@@ -312,12 +312,12 @@ TEST(OwnTextTest, OneReadingAfterAnotherIsOneStep) {
     const auto ear = text.listen([&told](int, int removed, int added) { told += removed + added; });
     for (int i = 1; i < 500; ++i) {
         log += std::to_string(i) + "\n";
-        text.read_again(text.state().remade(log));
+        text.read_again(text.state().remade(vermilion::TextState(log)));
     }
     EXPECT_EQ(text.all(), log);
     EXPECT_EQ(told, static_cast<int>(log.size()) - 2); // what is new, each time
     EXPECT_EQ(text.history().states(), 2u);
-    EXPECT_FALSE(text.read_again(text.state().remade(log))); // nothing is new
+    EXPECT_FALSE(text.read_again(text.state().remade(vermilion::TextState(log)))); // nothing is new
     text.undo();
     EXPECT_EQ(text.all(), "0\n");
     text.redo();

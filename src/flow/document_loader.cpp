@@ -69,7 +69,7 @@ std::shared_ptr<LoadedText> load_text_again(std::shared_ptr<const std::string> b
                                             const std::function<void(int)>& done) {
     std::shared_ptr<LoadedText> loaded = load_text(std::move(bytes), encoding, cancelled, done);
     if (loaded != nullptr && before.characters() > 0) {
-        loaded->text = before.remade(loaded->text.all());
+        loaded->text = before.remade(loaded->text);
     }
     return loaded;
 }

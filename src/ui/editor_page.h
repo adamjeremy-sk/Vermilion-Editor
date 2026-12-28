@@ -406,8 +406,7 @@ private:
     class TextForFile : public DocumentText {
     public:
         explicit TextForFile(EditorPage& page) : page_(page) {}
-        std::string text() const override { return page_.text(); }
-        int characters() const override { return page_.text_->characters(); }
+        TextState state() const override { return page_.text_->state(); }
         bool modified() const override { return page_.modified_; }
         void set_modified(bool modified) override { page_.set_modified(modified); }
 

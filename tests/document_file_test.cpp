@@ -44,8 +44,7 @@ using Outcome = vermilion::DocumentSaver::Outcome;
 
 class PlainText : public DocumentText {
 public:
-    std::string text() const override { return now; }
-    int characters() const override { return static_cast<int>(now.size()); }
+    vermilion::TextState state() const override { return vermilion::TextState(now); }
     bool modified() const override { return flag; }
     void set_modified(bool modified) override { flag = modified; }
 

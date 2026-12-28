@@ -346,67 +346,124 @@ bool TextState::sound() const {
     return root_ == nullptr || Tree::sound(*root_);
 }
 
-namespace {
-
-bool inside_character(char byte) {
-    return (static_cast<unsigned char>(byte) & 0xC0) == 0x80;
+TextState TextState::remade(const TextState& text) const {
+    const TextChange change = change_between(*this, text);
+    if (change.added == text.characters()) {
+        return text; // nothing is the same
+    }
+    return replaced(change.at, change.at + change.removed,
+                    text.piece(change.at, change.at + change.added));
 }
 
-int characters_of(std::string_view text) {
-    return static_cast<int>(
-        std::count_if(text.begin(), text.end(), [](char byte) { return !inside_character(byte); }));
+std::vector<const TextState::Node*> TextState::pieces() const {
+    std::vector<const Node*> all;
+    all.reserve(bytes() / kFew);
+    std::vector<const Node*> way;
+    for (const Node* node = root_.get(); node != nullptr;) {
+        if (node->height > 0) {
+            way.push_back(node->right.get());
+            node = node->left.get();
+            continue;
+        }
+        all.push_back(node);
+        node = nullptr;
+        if (!way.empty()) {
+            node = way.back();
+            way.pop_back();
+        }
+    }
+    return all;
 }
 
-// How many bytes are the same at the start of both, and then at their ends, in whole characters.
-struct SameEnds {
-    std::size_t front = 0;
-    std::size_t back = 0;
-};
-
-SameEnds same_ends(std::string_view a, std::string_view b) {
-    SameEnds same;
-    const std::size_t shorter = std::min(a.size(), b.size());
-    same.front = static_cast<std::size_t>(
-        std::mismatch(a.begin(), a.begin() + static_cast<std::ptrdiff_t>(shorter), b.begin())
-            .first -
-        a.begin());
-    const auto inside = [](std::string_view text, std::size_t at) {
-        return at < text.size() && inside_character(text[at]);
-    };
-    while (same.front > 0 && (inside(a, same.front) || inside(b, same.front))) {
-        --same.front;
-    }
-    while (same.back < shorter - same.front &&
-           a[a.size() - 1 - same.back] == b[b.size() - 1 - same.back]) {
-        ++same.back;
-    }
-    while (same.back > 0 && inside_character(a[a.size() - same.back])) {
-        --same.back;
-    }
-    return same;
-}
-
-} // namespace
-
-TextState TextState::remade(std::string_view text) const {
-    const std::string own = all();
-    const SameEnds same = same_ends(own, text);
-    if (same.front + same.back == 0) {
-        return TextState(text);
-    }
-    const int from = characters_of(std::string_view(own).substr(0, same.front));
-    const int to =
-        characters() - characters_of(std::string_view(own).substr(own.size() - same.back));
-    return replaced(from, to, text.substr(same.front, text.size() - same.front - same.back));
-}
-
+// A piece that both hold is not read: of two texts that came from one another that is nearly all.
 TextChange change_between(const TextState& before, const TextState& after) {
-    const std::string a = before.all();
-    const std::string b = after.all();
-    const SameEnds same = same_ends(a, b);
-    const int front = characters_of(std::string_view(a).substr(0, same.front));
-    const int back = characters_of(std::string_view(a).substr(a.size() - same.back));
+    if (before.same_as(after)) {
+        return {before.characters(), 0, 0};
+    }
+    const std::vector<const TextState::Node*> a = before.pieces();
+    const std::vector<const TextState::Node*> b = after.pieces();
+    std::size_t left = std::min(before.bytes(), after.bytes()); // what no end has yet
+    int front = 0;
+    std::size_t i = 0;
+    std::size_t j = 0;
+    std::size_t in_a = 0; // bytes of the piece that are done
+    std::size_t in_b = 0;
+    while (i < a.size() && j < b.size()) {
+        std::size_t count = std::min(a[i]->bytes - in_a, b[j]->bytes - in_b);
+        if (a[i] == b[j] && in_a == in_b) {
+            front += in_a == 0 ? a[i]->characters
+                               : characters_in(std::string_view(a[i]->text).substr(in_a));
+        } else {
+            const std::string_view one = std::string_view(a[i]->text).substr(in_a, count);
+            const std::string_view other = std::string_view(b[j]->text).substr(in_b, count);
+            std::size_t same = static_cast<std::size_t>(
+                std::mismatch(one.begin(), one.end(), other.begin()).first - one.begin());
+            if (same < count) {
+                while (same > 0 && !begins_character(one[same])) {
+                    --same; // both are in the middle of a character that begins alike
+                }
+                front += characters_in(one.substr(0, same));
+                left -= same;
+                break;
+            }
+            front += characters_in(one);
+        }
+        left -= count;
+        in_a += count;
+        in_b += count;
+        if (in_a == a[i]->bytes) {
+            ++i;
+            in_a = 0;
+        }
+        if (in_b == b[j]->bytes) {
+            ++j;
+            in_b = 0;
+        }
+    }
+    int back = 0;
+    i = a.size();
+    j = b.size();
+    in_a = 0; // now from the end
+    in_b = 0;
+    while (left > 0) {
+        const TextState::Node& piece = *a[i - 1];
+        const TextState::Node& other_piece = *b[j - 1];
+        const std::size_t count = std::min({piece.bytes - in_a, other_piece.bytes - in_b, left});
+        if (&piece == &other_piece && in_a == 0 && in_b == 0 && count == piece.bytes) {
+            back += piece.characters;
+        } else {
+            const std::string_view one =
+                std::string_view(piece.text).substr(piece.bytes - in_a - count, count);
+            const std::string_view other =
+                std::string_view(other_piece.text).substr(other_piece.bytes - in_b - count, count);
+            const std::size_t same = static_cast<std::size_t>(
+                std::mismatch(one.rbegin(), one.rend(), other.rbegin()).first - one.rbegin());
+            back += characters_in(one.substr(count - same)); // each counts where it begins
+            if (same < count) {
+                break;
+            }
+        }
+        left -= count;
+        in_a += count;
+        in_b += count;
+        if (in_a == piece.bytes) {
+            --i;
+            in_a = 0;
+        }
+        if (in_b == other_piece.bytes) {
+            --j;
+            in_b = 0;
+        }
+    }
     return {front, before.characters() - front - back, after.characters() - front - back};
+}
+
+bool same_text(const TextState& one, const TextState& other) {
+    if (one.bytes() != other.bytes() || one.characters() != other.characters()) {
+        return false;
+    }
+    const TextChange change = change_between(one, other);
+    return change.removed == 0 && change.added == 0;
 }
 
 } // namespace vermilion

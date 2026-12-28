@@ -13,7 +13,7 @@
 namespace vermilion {
 
 DocumentFile::DocumentFile(DocumentText& text, Callbacks callbacks)
-    : text_(text), callbacks_(std::move(callbacks)), file_text_(text_mark()) {}
+    : text_(text), callbacks_(std::move(callbacks)), file_text_(text_.state()) {}
 
 void DocumentFile::begin_load(const std::string& path, const ScanResult& scan,
                               TextEncoding encoding, bool again) {
@@ -40,7 +40,6 @@ void DocumentFile::take_format(const EditorText& read) {
     loading_format_.bom = read.bom;
     loading_format_.line_ending = majority_line_ending(read.endings, loading_format_.line_ending);
     loaded_mixed_ = has_mixed_line_endings(read.endings);
-    loaded_verbatim_ = read.verbatim;
 }
 
 void DocumentFile::loaded(bool whole, std::uint64_t epoch, std::optional<std::uint64_t> replaced) {
@@ -54,14 +53,10 @@ void DocumentFile::loaded(bool whole, std::uint64_t epoch, std::optional<std::ui
     epochs_.erase(epoch);
     if (loading_baseline_) {
         baseline_ = std::move(loading_baseline_);
-        // Where the file's bytes are the text, their hash is known already.
-        const bool as_bytes = whole && loaded_verbatim_;
-        file_text_ = as_bytes ? TextMark{text_.characters(), baseline_->stamp.hash.value_or(0)}
-                              : text_mark();
-        // A text of more characters has more bytes still, and set_merge_base() would drop it.
-        if (whole && static_cast<std::uint64_t>(text_.characters()) <= kDiffMaxBytes) {
+        file_text_ = text_.state();
+        if (whole && file_text_->bytes() <= kDiffMaxBytes) { // or else it is not merged
             set_merge_base(
-                FileText{std::make_shared<const std::string>(text_.text()), loading_format_});
+                FileText{std::make_shared<const std::string>(file_text_->all()), loading_format_});
         }
     }
     loading_baseline_.reset();
@@ -114,7 +109,8 @@ void DocumentFile::undone() {
 // question. The text itself decides.
 bool DocumentFile::settle_after_history() {
     // While a save writes, the text that the file will have is known only at its end (end_save()).
-    const bool modified = in_no_file_ || writing() || !file_text_ || !text_is(*file_text_);
+    const bool modified =
+        in_no_file_ || writing() || !file_text_ || !same_text(text_.state(), *file_text_);
     text_.set_modified(modified);
     if (saving()) {
         modified_before_save_ = modified; // what end_save() compares with
@@ -124,7 +120,7 @@ bool DocumentFile::settle_after_history() {
 
 // After a good save: an edit made while the file was read back may have been undone since.
 void DocumentFile::settle_modified() {
-    if (text_.modified() && file_text_ && text_is(*file_text_)) {
+    if (text_.modified() && file_text_ && same_text(text_.state(), *file_text_)) {
         text_.set_modified(false);
     }
 }
@@ -199,16 +195,6 @@ void DocumentFile::look_behind_merge() {
     if (callbacks_.undone_after_merge) {
         callbacks_.undone_after_merge();
     }
-}
-
-DocumentFile::TextMark DocumentFile::text_mark() const {
-    const std::string now = text_.text();
-    return TextMark{text_.characters(), hash_bytes(now.data(), now.size())};
-}
-
-// The length is compared first: after most edits it is another, and a long text is not read again.
-bool DocumentFile::text_is(const TextMark& mark) const {
-    return text_.characters() == mark.characters && text_mark() == mark;
 }
 
 } // namespace vermilion

@@ -194,12 +194,12 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                    }}),
       recovery_(list_, default_recovery_root(), program().group,
                 RecoveryController::Callbacks{
-                    [this](DocumentId id) -> std::optional<std::string> {
+                    [this](DocumentId id) -> std::optional<TextState> {
                         EditorPage* page = tabs_.editor(id); // borrowed
                         if (page == nullptr) {
                             return std::nullopt;
                         }
-                        return page->text();
+                        return page->document()->state();
                     },
                     [this](const std::string& message) { status_.show_message(message, true); },
                     [this](const std::string& message) { status_.end_message(message); }}),

@@ -28,15 +28,23 @@ void DocumentFile::save(const std::string& path, const TextFormat& format, bool 
     // A recovered document has no location before its first save, but it knows whose text it is.
     saving_own_ = location_ ? g_file_equal(location_.get(), target.get()) != FALSE
                             : baseline_ && baseline_->path == path;
-    saving_text_ = std::make_shared<const std::string>(text_.text());
+    saving_state_ = text_.state();
     modified_before_save_ = text_.modified();
     edited_while_writing_ = false;
     format_during_save_ = false;
     checking_ = true;
     undone_while_saving_ = false;
-    checks_.run<Result<std::string>>(
-        [path](const CancelCheck& /*cancelled*/) { return file_place(path); },
-        [this, path, format, overwrite_changes, anywhere](const Result<std::string>& written) {
+    struct Begun {
+        Result<std::string> written;
+        std::shared_ptr<const std::string> text;
+    };
+    checks_.run<Begun>(
+        [path, state = saving_state_](const CancelCheck& /*cancelled*/) {
+            return Begun{file_place(path), std::make_shared<const std::string>(state.all())};
+        },
+        [this, path, format, overwrite_changes, anywhere](const Begun& begun) {
+            const Result<std::string>& written = begun.written;
+            saving_text_ = begun.text;
             checking_ = false;
             if (!written) {
                 end_save(DocumentSaver::Outcome::Failed, written.error().message);
@@ -224,7 +232,7 @@ void DocumentFile::read_file_back() {
     char* raw = location_ ? g_file_get_path(location_.get()) : nullptr;
     if (raw == nullptr) {
         in_no_file_ = false;
-        file_text_ = edited_while_writing_ ? std::nullopt : std::optional<TextMark>(text_mark());
+        file_text_ = saving_state_;
         before_merge_.reset();
         epochs_.clear();
         end_save(DocumentSaver::Outcome::Saved, std::string());
@@ -244,21 +252,15 @@ void DocumentFile::read_file_back() {
         end_read_back();
     });
     const std::shared_ptr<const std::string> saved = saving_text_;
-    const auto mark = std::make_shared<TextMark>(); // the worker fills it in before it answers
     checks_.run<SavedCheck>(
-        [written = written_, saved, mark, format = saved_format_,
-         checker = saved_checker_](const CancelCheck& /*cancelled*/) {
-            mark->characters =
-                static_cast<int>(g_utf8_strlen(saved->data(), static_cast<gssize>(saved->size())));
-            mark->hash = hash_bytes(saved->data(), saved->size());
-            return checker(written, *saved, format);
-        },
-        [this, path, saved, mark, number = read_number_](SavedCheck check) {
+        [written = written_, saved, format = saved_format_, checker = saved_checker_](
+            const CancelCheck& /*cancelled*/) { return checker(written, *saved, format); },
+        [this, path, saved, state = saving_state_, number = read_number_](SavedCheck check) {
             if (number != read_number_) {
                 return;
             }
             if (check.readable && check.same) {
-                file_text_ = other_format_ ? std::nullopt : std::optional<TextMark>(*mark);
+                file_text_ = other_format_ ? std::nullopt : std::optional<TextState>(state);
                 set_merge_base(FileText{saved, saved_format_});
                 before_merge_.reset();
                 epochs_.clear(); // whatever Undo brings back, the file is this one
@@ -332,6 +334,7 @@ void DocumentFile::on_late_read_back(const std::string& path, const SavedCheck& 
 void DocumentFile::end_save(DocumentSaver::Outcome outcome, const std::string& error) {
     under_way_.reset();
     saving_text_.reset();
+    saving_state_ = {};
     const bool written = outcome == DocumentSaver::Outcome::Saved ||
                          outcome == DocumentSaver::Outcome::NotKept ||
                          outcome == DocumentSaver::Outcome::NotReadBack;

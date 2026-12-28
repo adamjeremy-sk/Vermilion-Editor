@@ -28,6 +28,7 @@
 #include "flow/save_host.h"
 #include "gtkx/async_guard.h"
 #include "gtkx/object_ptr.h"
+#include "text/text_state.h"
 
 namespace vermilion {
 
@@ -39,9 +40,8 @@ inline constexpr unsigned kReadBackLimitMs = 5000;
 class DocumentText {
 public:
     virtual ~DocumentText() = default;
-    // The whole text: UTF-8, every line ending an LF.
-    virtual std::string text() const = 0;
-    virtual int characters() const = 0; // its length, cheap
+    // As it is now: UTF-8, every line ending an LF. Costs nothing, however long it is.
+    virtual TextState state() const = 0;
     // The flag that says "edited". Setting it may tell DocumentFile::typed_while_saving().
     virtual bool modified() const = 0;
     virtual void set_modified(bool modified) = 0;
@@ -140,18 +140,10 @@ public:
     void merged(const FileStamp& stamp, FileText theirs);
 
 private:
-    // What is known of the file; and a text by its length in characters and its hash
-    // (core/file_hash.h).
+    // What is known of the file.
     struct Known {
         Baseline baseline;
         FileText base;
-    };
-    struct TextMark {
-        int characters = 0;
-        std::uint64_t hash = 0;
-        bool operator==(const TextMark& other) const {
-            return characters == other.characters && hash == other.hash;
-        }
     };
 
     void on_saved(DocumentSaver::Outcome outcome, const std::string& error);
@@ -171,8 +163,6 @@ private:
     void forget_read_back();
     void end_save(DocumentSaver::Outcome outcome, const std::string& error);
     void set_merge_base(FileText file);
-    TextMark text_mark() const;
-    bool text_is(const TextMark& mark) const;
     void look_behind_merge();
     void look_behind_reload();
     void keep_epoch();
@@ -207,8 +197,7 @@ private:
     std::optional<Baseline> loading_baseline_;
     TextFormat loading_format_; // and the format of the file then
     bool loaded_mixed_ = false;
-    bool loaded_verbatim_ = false; // the text is the file's bytes
-    FilePlace place_;              // place()
+    FilePlace place_; // place()
     // The save under way: the mark that keeps the recovery copies until it has ended well, the file
     // that it writes, and whether that is the document's own.
     std::shared_ptr<SaveUnderWay> under_way_;
@@ -235,12 +224,13 @@ private:
     bool format_during_save_ = false; // chosen since the save under way took its text
     // The format of the latest save, which the file is compared in.
     TextFormat saved_format_;
-    // The text of the save that is under way.
+    // The text of the save that is under way; and written out, which a worker thread does.
+    TextState saving_state_;
     std::shared_ptr<const std::string> saving_text_;
     // The text that the file holds, or that a new document starts with: an Undo or a Redo
     // that comes to it makes the document unmodified. None while the file holds something else: a
     // recovered text, a save that went wrong, Keep mine, a merge, another format to save in.
-    std::optional<TextMark> file_text_;
+    std::optional<TextState> file_text_;
     // The looks at a link and the reads of the file back; their answers never outlive this object.
     BackgroundScope checks_;
     gtkx::AsyncGuard<DocumentFile> guard_{this}; // last member: it goes first
