@@ -10,10 +10,9 @@
 #include <utility>
 
 #include "core/translate.h"
-#include "ui/code_view.h"
-#include "ui/cursor_arrival.h"
-#include "ui/kept_by_gtk.h"
-#include "ui/line_jump.h"
+#include "flow/line_jump.h"
+#include "ui/own_view.h"
+#include "ui/row_scroll.h"
 
 namespace vermilion::ui {
 namespace {
@@ -125,15 +124,14 @@ void GotoLineWindow::open() {
     if (!host_.active_view) {
         return;
     }
-    GtkTextView* view = host_.active_view();
+    GtkWidget* view = host_.active_view();
     if (view == nullptr) {
         return;
     }
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-    gtk_editable_set_text(GTK_EDITABLE(entry_), std::to_string(current_line_of(buffer)).c_str());
+    gtk_editable_set_text(GTK_EDITABLE(entry_),
+                          std::to_string(current_line_of(own_view_text(view))).c_str());
     show_status("", false);
     refresh_range();
-    const KeepSelection keep(view, entry_);
     gtk_window_present(window_);
     gtk_widget_grab_focus(entry_);
     gtk_editable_select_region(GTK_EDITABLE(entry_), 0, -1);
@@ -153,17 +151,15 @@ void GotoLineWindow::go() {
     if (!host_.active_view) {
         return;
     }
-    GtkTextView* view = host_.active_view();
+    GtkWidget* view = host_.active_view();
     if (view == nullptr) {
         return;
     }
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-    const unsigned tab_width = static_cast<unsigned>(CodeView::of(GTK_WIDGET(view)).tab_width());
+    const auto tab_width = static_cast<unsigned>(own_view_tab_width(view));
     const std::string typed = gtk_editable_get_text(GTK_EDITABLE(entry_)); // borrowed; copied
-    JumpResult result = jump_to_line(buffer, tab_width, typed);
+    JumpResult result = jump_to_line(own_view_text(view), tab_width, typed);
     if (result.kind == JumpKind::Invalid) {
         show_status(result.message, true);
-        const KeepSelection keep(view, entry_);
         gtk_widget_grab_focus(entry_);
         gtk_editable_select_region(GTK_EDITABLE(entry_), 0, -1);
         return;
@@ -180,14 +176,14 @@ void GotoLineWindow::refresh_range() {
         gtk_label_set_text(GTK_LABEL(range_), "");
         return;
     }
-    GtkTextView* view = host_.active_view();
+    GtkWidget* view = host_.active_view();
     if (view == nullptr) {
         gtk_label_set_text(GTK_LABEL(range_), "");
         return;
     }
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-    gtk_label_set_text(GTK_LABEL(range_),
-                       fill(tr("Lines {range}"), {{"range", range_text_of(buffer)}}).c_str());
+    gtk_label_set_text(
+        GTK_LABEL(range_),
+        fill(tr("Lines {range}"), {{"range", range_text_of(own_view_text(view))}}).c_str());
 }
 
 void GotoLineWindow::show_status(const std::string& text, bool problem) {
@@ -199,11 +195,14 @@ void GotoLineWindow::show_status(const std::string& text, bool problem) {
     }
 }
 
-void GotoLineWindow::scroll_to_cursor(GtkTextView* view) {
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-    GtkTextIter cursor;
-    gtk_text_buffer_get_iter_at_mark(buffer, &cursor, gtk_text_buffer_get_insert(buffer));
-    bring_into_view(view, cursor, {0.0, true, 0.5});
+void GotoLineWindow::scroll_to_cursor(GtkWidget* view) {
+    RowScroll& scroll = own_view_scroll(view);
+    TextLayout& layout = own_view_layout(view);
+    const int cursor = own_view_text(view).selection().cursor;
+    if (!scroll.centred()) { // typewriter mode has it there
+        scroll.put_at_top(layout.moved(layout.row_of(cursor), -scroll.whole_rows() / 2));
+    }
+    scroll.bring_into_view(cursor);
 }
 
 } // namespace vermilion::ui

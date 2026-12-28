@@ -6,11 +6,11 @@
 
 #include <optional>
 
-#include "ui/view_place.h"
+#include "ui/own_view.h"
 
 namespace vermilion::ui {
 
-bool select_misspelt(GtkTextView* view, const SpellAdapter& adapter, bool forward) {
+bool select_misspelt(GtkWidget* view, const SpellAdapter& adapter, bool forward) {
     EditedText& text = *adapter.text();
     const std::optional<PlaceRange> word = adapter.next_misspelt(text.selection().cursor, forward);
     if (!word.has_value()) {
@@ -18,7 +18,7 @@ bool select_misspelt(GtkTextView* view, const SpellAdapter& adapter, bool forwar
     }
     text.select(forward ? TextSelection{word->from, word->to}
                         : TextSelection{word->to, word->from});
-    show_cursor(view);
+    own_view_show_cursor(view);
     return true;
 }
 

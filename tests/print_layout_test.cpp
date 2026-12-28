@@ -9,6 +9,7 @@
 #include <memory>
 #include <string>
 
+#include "gtkx/object_ptr.h"
 #include "print_test_util.h"
 #include "ui/print_layout.h"
 #include "ui/print_text.h"
@@ -18,10 +19,10 @@ namespace {
 using print_test::a4;
 using print_test::document;
 using print_test::lines;
-using print_test::ObjectPtr;
 using print_test::Sheet;
 using vermilion::PrintOptions;
 using vermilion::PrintPaper;
+using vermilion::gtkx::ObjectPtr;
 using vermilion::ui::print_context;
 using vermilion::ui::PrintLayout;
 using vermilion::ui::PrintLook;
@@ -37,11 +38,11 @@ protected:
     }
 
     void lay_out(const std::string& text, const char* language = "", bool selection = false) {
-        const auto buffer = document(text, language);
+        const auto page = document(text, language);
         if (selection) {
-            print_test::select(buffer.get(), select_begin_, select_end_);
+            page->text.select({select_begin_, select_end_});
         }
-        text_ = std::make_unique<PrintText>(buffer.get());
+        text_ = page->unique();
         layout_ = std::make_unique<PrintLayout>(
             *text_, selection ? text_->selection() : text_->all(), look_, paper_, print_context());
         while (!layout_->step()) {
@@ -174,8 +175,8 @@ TEST_F(PrintLayoutTest, OneStepIsShortAndTheWholeDoesNotGrowFasterThanTheText) {
     for (int i = 0; i < 6000; ++i) {
         text += "    if (a[" + std::to_string(i) + "] == 'x') { return \"text\"; } // why\n";
     }
-    const auto buffer = document(text, "cpp");
-    text_ = std::make_unique<PrintText>(buffer.get());
+    const auto page = document(text, "cpp");
+    text_ = page->unique();
     layout_ = std::make_unique<PrintLayout>(*text_, text_->all(), look_, paper_, print_context());
     int steps = 0;
     double before = 0.0;
@@ -192,8 +193,8 @@ TEST_F(PrintLayoutTest, OneStepIsShortAndTheWholeDoesNotGrowFasterThanTheText) {
 // Lines without a colour in a language that has some: looking for the next colour must end with the
 // line, for it can be at the far end of the text.
 TEST_F(PrintLayoutTest, ALongTextWithoutColoursIsNotSearchedToItsEndForEveryLine) {
-    const auto buffer = document(lines(60000), "sh");
-    text_ = std::make_unique<PrintText>(buffer.get());
+    const auto page = document(lines(60000), "sh");
+    text_ = page->unique();
     layout_ = std::make_unique<PrintLayout>(*text_, text_->all(), look_, paper_, print_context());
     int steps = 0;
     while (!layout_->step()) {
@@ -208,7 +209,7 @@ TEST_F(PrintLayoutTest, LinesThatAreSlowToColourAreColouredInSlices) {
     for (int i = 0; i < 12; ++i) {
         text += std::string(4000, 'A') + "\n";
     }
-    text_ = std::make_unique<PrintText>(document(text, "rust").get());
+    text_ = document(text, "rust")->unique();
     layout_ = std::make_unique<PrintLayout>(*text_, text_->all(), look_, paper_, print_context());
     int steps = 1;
     gint64 longest = 0;

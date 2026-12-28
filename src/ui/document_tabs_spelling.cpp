@@ -26,7 +26,7 @@ void DocumentTabs::attach_spelling(Page& page) {
         return;
     }
     EditorPage& editor = page.editor;
-    page.spell = spelling_of(editor.view(), *spell_,
+    page.spell = spelling_of(editor.view(), editor.document(), editor.looks(), *spell_,
                              [&editor] { return editor.loading() || editor.locked(); });
     page.spell_menu = std::make_unique<SpellMenu>(
         editor.view(), *page.spell, *spell_,

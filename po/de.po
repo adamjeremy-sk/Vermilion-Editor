@@ -573,11 +573,6 @@ msgstr "{number} MB"
 
 #: src/core/external_messages.cpp
 #, python-brace-format
-msgid "{number} GB"
-msgstr "{number} GB"
-
-#: src/core/external_messages.cpp
-#, python-brace-format
 msgid "“{title}” is busy. Try Reload from Disk again in a moment."
 msgstr "„{title}“ ist gerade beschäftigt. Versuchen Sie „Neu laden“ gleich noch einmal."
 
@@ -765,18 +760,6 @@ msgstr "„{title}“ hat eine Zeile, deren Anzeige lange dauert."
 #: src/core/open_messages.cpp
 msgid "Many tabs, piled accents or mixed scripts on one line can make the editor slow or stop responding."
 msgstr "Viele Tabulatoren, gestapelte Akzente oder gemischte Schriften in einer Zeile können den Editor verlangsamen oder zum Stillstand bringen."
-
-#: src/core/open_messages.cpp
-#, python-brace-format
-msgid "“{title}” has {count} line."
-msgid_plural "“{title}” has {count} lines."
-msgstr[0] "„{title}“ hat {count} Zeile."
-msgstr[1] "„{title}“ hat {count} Zeilen."
-
-#: src/core/open_messages.cpp
-#, python-brace-format
-msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
-msgstr "So viele Zeilen brauchen etwa {size} Speicher, auch wenn sie kurz sind, und können den Editor langsam machen."
 
 #: src/core/open_messages.cpp
 #, python-brace-format
@@ -1587,6 +1570,10 @@ msgstr "Trotzdem öffnen"
 msgid "Cancel"
 msgstr "Abbrechen"
 
+#: src/flow/line_jump.h
+msgid "Type a line number, or line:column, for example 120:8."
+msgstr "Geben Sie eine Zeilennummer ein oder Zeile:Spalte, zum Beispiel 120:8."
+
 #: src/flow/recovery_controller.cpp
 msgid "Too large for recovery copies"
 msgstr "Zu groß für Wiederherstellungskopien"
@@ -1960,10 +1947,6 @@ msgstr "Dieses Thema gibt es nicht: {name}"
 msgid "The manual is still loading."
 msgstr "Das Handbuch wird noch geladen."
 
-#: src/ui/line_jump.h
-msgid "Type a line number, or line:column, for example 120:8."
-msgstr "Geben Sie eine Zeilennummer ein oder Zeile:Spalte, zum Beispiel 120:8."
-
 #: src/ui/main_window_languages.cpp
 #, python-brace-format
 msgid "The language file “{file}” is not used. {reason}."
@@ -2016,6 +1999,10 @@ msgid "Editor"
 msgstr "Editor"
 
 #: src/ui/main_window_settings.cpp
+msgid "Writing"
+msgstr "Schreiben"
+
+#: src/ui/main_window_settings.cpp
 msgid "Files"
 msgstr "Dateien"
 
@@ -2035,6 +2022,30 @@ msgstr "_Kopieren"
 #: src/ui/own_view_input.cpp src/ui/resources/menus.ui
 msgid "Select _All"
 msgstr "Alles aus_wählen"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "Cu_t"
+msgstr "_Ausschneiden"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Paste"
+msgstr "_Einfügen"
+
+#: src/ui/own_view_input.cpp
+msgid "_Delete"
+msgstr "_Löschen"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Undo"
+msgstr "_Rückgängig"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Redo"
+msgstr "W_iederholen"
+
+#: src/ui/own_view_input.cpp
+msgid "Insert _Emoji"
+msgstr "_Emoji einfügen"
 
 #: src/ui/print_job.cpp
 msgid "Text"
@@ -2176,7 +2187,7 @@ msgstr "A_bbrechen"
 msgid "All open _tabs"
 msgstr "Alle _offenen Reiter"
 
-#: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
+#: src/ui/settings_page_appearance.cpp src/ui/settings_page_writing.h
 msgid "System"
 msgstr "System"
 
@@ -2184,7 +2195,7 @@ msgstr "System"
 msgid "Report a wrong translation"
 msgstr "Übersetzungsfehler melden"
 
-#: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.cpp
+#: src/ui/settings_page_appearance.cpp
 msgid "_Language:"
 msgstr "_Sprache:"
 
@@ -2253,16 +2264,16 @@ msgid "pixels"
 msgstr "Pixel"
 
 #: src/ui/settings_page_editor.cpp
-msgid "_Tab width:"
-msgstr "_Tabulatorbreite:"
-
-#: src/ui/settings_page_editor.cpp
 msgid "Spaces"
 msgstr "Leerzeichen"
 
 #: src/ui/settings_page_editor.cpp
 msgid "Tabs"
 msgstr "Tabulatoren"
+
+#: src/ui/settings_page_editor.cpp
+msgid "_Tab width:"
+msgstr "_Tabulatorbreite:"
 
 #: src/ui/settings_page_editor.cpp
 msgid "Indent _with:"
@@ -2277,41 +2288,28 @@ msgid "_Matching brackets"
 msgstr "Zusammengehörige _Klammern hervorheben"
 
 #: src/ui/settings_page_editor.cpp
-msgid "S_uggest words while typing"
-msgstr "Beim Tippen Wörter _vorschlagen"
+msgid "Scope le_ns"
+msgstr "Block_fokus"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Soft"
+msgstr "Sanft"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Medium"
+msgstr "Mittel"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Strong"
+msgstr "Kräftig"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Lens strength"
+msgstr "Stärke des Blockfokus"
 
 #: src/ui/settings_page_editor.cpp
 msgid "Personal language _files"
 msgstr "Eigene Sprach_dateien"
-
-#: src/ui/settings_page_editor.cpp
-msgid "T_ypewriter mode"
-msgstr "Schreib_maschinenmodus"
-
-#: src/ui/settings_page_editor.cpp
-msgid "Centre on a clic_k"
-msgstr "Bei einem Klick _zentrieren"
-
-#: src/ui/settings_page_editor.cpp
-msgid "Check _spelling"
-msgstr "_Rechtschreibung prüfen"
-
-#: src/ui/settings_page_editor.cpp
-msgid "Language:"
-msgstr "Sprache:"
-
-#: src/ui/settings_page_editor.cpp
-#, python-brace-format
-msgid "_{program}'s word list"
-msgstr "Wortliste von _{program}"
-
-#: src/ui/settings_page_editor.cpp
-msgid "_Personal word list"
-msgstr "_Persönliche Wortliste"
-
-#: src/ui/settings_page_editor.h src/ui/spell_menu.cpp
-msgid "No dictionary is installed"
-msgstr "Es ist kein Wörterbuch installiert"
 
 #: src/ui/settings_page_files.cpp
 msgid "Blank page"
@@ -2344,6 +2342,39 @@ msgstr "Grenze für große _Dateien:"
 #: src/ui/settings_page_files.cpp
 msgid "Ask before _reloading files over 10 MB"
 msgstr "Vor dem _Neuladen von Dateien über 10 MB fragen"
+
+#: src/ui/settings_page_writing.cpp
+msgid "T_ypewriter mode"
+msgstr "Schreib_maschinenmodus"
+
+#: src/ui/settings_page_writing.cpp
+msgid "Centre on a clic_k"
+msgstr "Bei einem Klick _zentrieren"
+
+#: src/ui/settings_page_writing.cpp
+msgid "S_uggest words while typing"
+msgstr "Beim _Tippen Wörter vorschlagen"
+
+#: src/ui/settings_page_writing.cpp
+msgid "Check _spelling"
+msgstr "_Rechtschreibung prüfen"
+
+#: src/ui/settings_page_writing.cpp
+#, python-brace-format
+msgid "_{program}'s word list"
+msgstr "Wortliste von _{program}"
+
+#: src/ui/settings_page_writing.cpp
+msgid "_Personal word list"
+msgstr "_Persönliche Wortliste"
+
+#: src/ui/settings_page_writing.cpp
+msgid "Language:"
+msgstr "Sprache:"
+
+#: src/ui/settings_page_writing.h src/ui/spell_menu.cpp
+msgid "No dictionary is installed"
+msgstr "Es ist kein Wörterbuch installiert"
 
 #: src/ui/settings_window.cpp
 msgid "Settings"
@@ -2530,22 +2561,6 @@ msgid "_Edit"
 msgstr "_Bearbeiten"
 
 #: src/ui/resources/menus.ui
-msgid "_Undo"
-msgstr "_Rückgängig"
-
-#: src/ui/resources/menus.ui
-msgid "_Redo"
-msgstr "W_iederholen"
-
-#: src/ui/resources/menus.ui
-msgid "Cu_t"
-msgstr "_Ausschneiden"
-
-#: src/ui/resources/menus.ui
-msgid "_Paste"
-msgstr "_Einfügen"
-
-#: src/ui/resources/menus.ui
 msgid "_Move Line Up"
 msgstr "Zeile nach _oben"
 
@@ -2656,6 +2671,20 @@ msgstr "UTF-8 mit BOM"
 #: src/ui/resources/menus.ui
 msgid "Convert to"
 msgstr "Umwandeln in"
+
+#, python-brace-format
+#~ msgid "{number} GB"
+#~ msgstr "{number} GB"
+
+#, python-brace-format
+#~ msgid "“{title}” has {count} line."
+#~ msgid_plural "“{title}” has {count} lines."
+#~ msgstr[0] "„{title}“ hat {count} Zeile."
+#~ msgstr[1] "„{title}“ hat {count} Zeilen."
+
+#, python-brace-format
+#~ msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
+#~ msgstr "So viele Zeilen brauchen etwa {size} Speicher, auch wenn sie kurz sind, und können den Editor langsam machen."
 
 #~ msgid "Nothing was replaced: the document was loaded again, and the selection went with the old text"
 #~ msgstr "Nichts wurde ersetzt: Das Dokument wurde neu geladen, und mit dem alten Text ist die Auswahl weg"

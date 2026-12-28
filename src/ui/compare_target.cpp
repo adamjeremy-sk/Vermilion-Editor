@@ -29,10 +29,8 @@ class CompareWatch {
 public:
     CompareWatch(std::function<void(const std::string&)> changed) : changed_(std::move(changed)) {}
 
-    void follow_text(GtkTextBuffer* buffer, std::string_view name) {
-        texts_.push_back(gtkx::connect<void(GtkTextBuffer*)>(
-            buffer, "changed",
-            [this, note = changed_note(name)](GtkTextBuffer*) { changed_(note); }));
+    void follow_text(OwnText& text, std::string_view name) {
+        texts_.push_back(text.listen_after([this, note = changed_note(name)] { changed_(note); }));
     }
 
     void follow_file(const std::string& path) {
@@ -60,7 +58,7 @@ private:
     }
 
     std::function<void(const std::string&)> changed_;
-    std::vector<gtkx::SignalConnection> texts_;
+    std::vector<std::unique_ptr<EditedText::Listener>> texts_;
     std::string path_;
     std::optional<DiskState> first_;
     std::unique_ptr<FileWatcher> watcher_;
@@ -98,10 +96,10 @@ void CompareTarget::join(DiffLauncher::Request& request, std::string file,
                      other](std::function<void(const std::string&)> changed) {
         auto watch = std::make_shared<CompareWatch>(std::move(changed));
         if (const EditorPage* page = self->tabs_.editor(self->id_)) {
-            watch->follow_text(page->buffer(), tr(kEditorName));
+            watch->follow_text(*page->document(), tr(kEditorName));
         }
         if (const EditorPage* page = other ? self->tabs_.editor(*other) : nullptr) {
-            watch->follow_text(page->buffer(), tr(kLastTabName));
+            watch->follow_text(*page->document(), tr(kLastTabName));
         }
         if (!file.empty()) {
             watch->follow_file(file);

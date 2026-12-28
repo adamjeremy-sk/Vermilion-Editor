@@ -28,9 +28,6 @@ struct OpenQuestion {
 // mixed scripts on one line can make the editor slow or stop responding."
 OpenQuestion open_question(const std::string& title, OpenWarning warning,
                            std::uint64_t longest_line);
-// The same for any warning of a scan. ManyLines: "<title> has <n> lines." and how much memory they
-// take.
-OpenQuestion open_question(const std::string& title, OpenWarning warning, const ScanResult& scan);
 
 // The question before Word Wrap in a text whose heaviest line weighs more than the limit
 // (LineWeight::wrapped): "\u201cT\u201d has a line that takes long to wrap." / as HeavyLine.

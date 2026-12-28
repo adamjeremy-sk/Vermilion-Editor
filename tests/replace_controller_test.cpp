@@ -18,13 +18,12 @@
 #include "flow/debounce_timer.h"
 #include "flow/replace_controller.h"
 #include "flow/search_controller.h"
-#include "gtkx/object_ptr.h"
-#include "gtkx/string.h"
-#include "ui/text_of_buffer.h"
+#include "own_text_util.h"
 
 namespace {
 
 using vermilion::DebounceTimer;
+using vermilion::OwnText;
 using vermilion::ReplaceController;
 using vermilion::ReplaceJobResult;
 using vermilion::ReplaceResult;
@@ -32,8 +31,8 @@ using vermilion::ReplaceScope;
 using vermilion::ReplaceStart;
 using vermilion::SearchController;
 using vermilion::SearchOptions;
-using vermilion::gtkx::ObjectPtr;
-using vermilion::gtkx::take_string;
+using vermilion::test::searched_text;
+using vermilion::test::set_all;
 
 // A timer that never fires by itself: the tests apply the search text with apply().
 class IdleTimer : public DebounceTimer {
@@ -76,25 +75,17 @@ void wait_for_status(const ReplaceController& controller, const std::string& exp
 }
 
 // Selects the characters from offset `from` to offset `to` (the cursor ends at `to`).
-void select_range(GtkTextBuffer* buffer, int from, int to) {
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_iter_at_offset(buffer, &start, from);
-    gtk_text_buffer_get_iter_at_offset(buffer, &end, to);
-    gtk_text_buffer_select_range(buffer, &end, &start);
+void select_range(OwnText& document, int from, int to) {
+    document.select({from, to});
 }
 
-std::string buffer_text(GtkTextBuffer* buffer) {
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_bounds(buffer, &start, &end);
-    return take_string(gtk_text_buffer_get_text(buffer, &start, &end, TRUE));
+std::string buffer_text(OwnText& document) {
+    return document.all();
 }
 
 class ReplaceControllerTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        buffer_ = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
         search_ = std::make_unique<SearchController>(std::make_unique<IdleTimer>());
         std::unique_ptr<FakeTimer> timer = std::make_unique<FakeTimer>();
         timer_ = timer.get();
@@ -103,16 +94,16 @@ protected:
             [this](const ReplaceJobResult& result) { replaced_ = result.count; });
     }
 
-    GtkTextBuffer* text_buffer() const { return GTK_TEXT_BUFFER(buffer_.get()); }
+    OwnText& document() const { return *document_; }
 
     // Puts `text` into buffer_ with the cursor at the start and makes it the searched buffer.
     void open(const char* text) {
-        gtk_text_buffer_set_text(text_buffer(), text, -1);
+        set_all(document(), text);
         select(0, 0);
-        search_->search_in(vermilion::ui::searched_text(buffer_.get()));
+        search_->search_in(searched_text(document_));
     }
 
-    void select(int from, int to) { select_range(text_buffer(), from, to); }
+    void select(int from, int to) { select_range(document(), from, to); }
 
     // Types `text` and presses Enter.
     void search(const std::string& text) {
@@ -120,21 +111,11 @@ protected:
         search_->apply();
     }
 
-    std::string text() const { return buffer_text(text_buffer()); }
+    std::string text() const { return buffer_text(document()); }
 
-    int start() const {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_selection_bounds(text_buffer(), &start, &end);
-        return gtk_text_iter_get_offset(&start);
-    }
+    int start() const { return document().selection().start(); }
 
-    int end() const {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_selection_bounds(text_buffer(), &start, &end);
-        return gtk_text_iter_get_offset(&end);
-    }
+    int end() const { return document().selection().end(); }
 
     // Replace All as the window does it, to the end: starts the job and fires its timer until it
     // is over. Returns the number of matches replaced; 0 when no job started.
@@ -151,7 +132,7 @@ protected:
         return replaced_;
     }
 
-    ObjectPtr<GtkTextBuffer> buffer_;
+    std::shared_ptr<OwnText> document_ = std::make_shared<OwnText>();
     std::unique_ptr<SearchController> search_;
     FakeTimer* timer_ = nullptr; // borrowed; owned by replace_
     std::unique_ptr<ReplaceController> replace_;
@@ -473,20 +454,20 @@ TEST_F(ReplaceControllerTest, AnotherBufferDropsTheRange) {
     select(0, 4);
     replace_->capture_selection();
     EXPECT_EQ(replace_->scope(), ReplaceScope::SelectionOnly);
-    ObjectPtr<GtkTextBuffer> other = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
-    gtk_text_buffer_set_text(GTK_TEXT_BUFFER(other.get()), "ab ab", -1);
-    select_range(GTK_TEXT_BUFFER(other.get()), 0, 0);
-    search_->search_in(vermilion::ui::searched_text(other.get()));
+    const auto other = std::make_shared<OwnText>();
+    set_all(*other, "ab ab");
+    select_range(*other, 0, 0);
+    search_->search_in(searched_text(other));
     EXPECT_FALSE(replace_->selection_available());
     search("ab");
     replace_->set_replacement("X");
     // The other document is not replaced in because of a choice that was made for this one.
     EXPECT_EQ(replace_->start_replace_all(), ReplaceStart::Refused);
     EXPECT_EQ(replace_->status(), vermilion::replace_selection_gone_message());
-    EXPECT_EQ(buffer_text(GTK_TEXT_BUFFER(other.get())), "ab ab");
+    EXPECT_EQ(buffer_text(*other), "ab ab");
     EXPECT_EQ(replace_->scope(), ReplaceScope::WholeDocument);
     EXPECT_EQ(replace_all_now(), 2u);
-    EXPECT_EQ(buffer_text(GTK_TEXT_BUFFER(other.get())), "X X");
+    EXPECT_EQ(buffer_text(*other), "X X");
 }
 
 // Cut, or moved with its lines: the marks stand together where it was.
@@ -496,7 +477,7 @@ TEST_F(ReplaceControllerTest, ADeletedSelectionIsNotTheWholeDocument) {
     replace_->capture_selection();
     search("ab");
     replace_->set_replacement("");
-    gtk_text_buffer_delete_selection(text_buffer(), FALSE, TRUE);
+    document().replace(3, 9, "");
     EXPECT_EQ(replace_->start_replace_all(), ReplaceStart::Refused);
     EXPECT_EQ(text(), "ab\nab\n");
     // A replacement that leaves nothing of the selection does the same, at the second click.
@@ -517,8 +498,8 @@ TEST_F(ReplaceControllerTest, ASelectionDoesNotOutliveALoad) {
     ASSERT_EQ(replace_->scope(), ReplaceScope::SelectionOnly);
     search("ab");
     replace_->set_replacement("X");
-    gtk_text_buffer_set_text(text_buffer(), "", -1);
-    gtk_text_buffer_set_text(text_buffer(), "ab\nab\n", -1);
+    set_all(document(), "");
+    set_all(document(), "ab\nab\n");
     EXPECT_EQ(replace_->start_replace_all(), ReplaceStart::Refused);
     EXPECT_EQ(replace_->status(), vermilion::replace_selection_gone_message());
     EXPECT_EQ(text(), "ab\nab\n");

@@ -15,18 +15,15 @@
 
 #include "core/search_options.h"
 #include "flow/search_session.h"
-#include "gtkx/object_ptr.h"
-#include "gtkx/string.h"
-#include "ui/text_of_buffer.h"
+#include "own_text_util.h"
 
 namespace {
 
+using vermilion::OwnText;
 using vermilion::ReplaceResult;
 using vermilion::SearchOptions;
 using vermilion::SearchSession;
-using vermilion::gtkx::ObjectPtr;
-using vermilion::gtkx::take_string;
-using vermilion::ui::SearchedBuffer;
+using vermilion::test::Shown;
 
 SearchOptions plain(const std::string& text, bool match_case = false, bool whole_word = false) {
     SearchOptions options;
@@ -54,51 +51,28 @@ void wait_for_count(const SearchSession& session, int expected) {
 
 class SearchSessionReplaceTest : public ::testing::Test {
 protected:
-    void SetUp() override {
-        buffer_ = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
-    }
-
-    GtkTextBuffer* text_buffer() const { return GTK_TEXT_BUFFER(buffer_.get()); }
+    OwnText& document() const { return *document_; }
 
     // Replaces the text with an empty undo history and puts the cursor at the start.
     void set_text(const char* text) {
-        gtk_text_buffer_begin_irreversible_action(text_buffer());
-        gtk_text_buffer_set_text(text_buffer(), text, -1);
-        gtk_text_buffer_end_irreversible_action(text_buffer());
+        document().load(text);
         select(0, 0);
     }
 
     std::string text() const {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_bounds(text_buffer(), &start, &end);
-        return take_string(gtk_text_buffer_get_text(text_buffer(), &start, &end, TRUE));
+        const int start = 0;
+        const int end = document().characters();
+        return document().piece(start, end);
     }
 
     // Selects the characters from offset `from` to offset `to` (the cursor ends at `to`).
-    void select(int from, int to) {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_iter_at_offset(text_buffer(), &start, from);
-        gtk_text_buffer_get_iter_at_offset(text_buffer(), &end, to);
-        gtk_text_buffer_select_range(text_buffer(), &end, &start);
-    }
+    void select(int from, int to) { document().select({from, to}); }
 
-    int selection_start() const {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_selection_bounds(text_buffer(), &start, &end);
-        return gtk_text_iter_get_offset(&start);
-    }
+    int selection_start() const { return document().selection().start(); }
 
-    int selection_end() const {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_selection_bounds(text_buffer(), &start, &end);
-        return gtk_text_iter_get_offset(&end);
-    }
+    int selection_end() const { return document().selection().end(); }
 
-    bool can_undo() const { return gtk_text_buffer_get_can_undo(text_buffer()) != FALSE; }
+    bool can_undo() const { return document().can_undo() != FALSE; }
 
     // Replace All over the characters from offset `from` up to offset `to`, as the controller's
     // job does it but all at once: one run, slices until nothing is left, then the end of the run.
@@ -115,18 +89,17 @@ protected:
 
     // The same over the whole text.
     std::uint64_t replace_whole(SearchSession& session, const std::string& replacement) const {
-        return replace_range(session, replacement, 0,
-                             gtk_text_buffer_get_char_count(text_buffer()));
+        return replace_range(session, replacement, 0, document().characters());
     }
 
-    ObjectPtr<GtkTextBuffer> buffer_;
+    std::shared_ptr<OwnText> document_ = std::make_shared<OwnText>();
 };
 
 // No wait for the scan in the first tests: Replace has to work before the count is known.
 TEST_F(SearchSessionReplaceTest, ReplaceReplacesTheSelectedMatchAndSelectsTheNext) {
     set_text("ab ab ab");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain("ab"));
     select(0, 2);
     const ReplaceResult result = session.replace("X");
@@ -141,8 +114,8 @@ TEST_F(SearchSessionReplaceTest, ReplaceReplacesTheSelectedMatchAndSelectsTheNex
 
 TEST_F(SearchSessionReplaceTest, ReplaceOnANonMatchOnlySelectsTheNext) {
     set_text("ab ab ab");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain("ab"));
     select(1, 2);
     ReplaceResult result = session.replace("X");
@@ -163,8 +136,8 @@ TEST_F(SearchSessionReplaceTest, ReplaceOnANonMatchOnlySelectsTheNext) {
 
 TEST_F(SearchSessionReplaceTest, ReplaceOfTheLastMatchWrapsToTheFirst) {
     set_text("ab ab ab");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain("ab"));
     select(6, 8);
     const ReplaceResult result = session.replace("X");
@@ -178,8 +151,8 @@ TEST_F(SearchSessionReplaceTest, ReplaceOfTheLastMatchWrapsToTheFirst) {
 
 TEST_F(SearchSessionReplaceTest, ReplaceOfTheOnlyMatchLeavesTheCursorAfterIt) {
     set_text("xx ab xx");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain("ab"));
     select(3, 5);
     const ReplaceResult result = session.replace("cd");
@@ -193,25 +166,25 @@ TEST_F(SearchSessionReplaceTest, ReplaceOfTheOnlyMatchLeavesTheCursorAfterIt) {
 
 TEST_F(SearchSessionReplaceTest, EachReplaceIsOneUndoStep) {
     set_text("ab ab ab");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain("ab"));
     select(0, 2);
     EXPECT_FALSE(can_undo());
     EXPECT_TRUE(session.replace("X").replaced);
     EXPECT_TRUE(session.replace("X").replaced);
     EXPECT_EQ(text(), "X X ab");
-    gtk_text_buffer_undo(text_buffer());
+    document().undo();
     EXPECT_EQ(text(), "X ab ab");
-    gtk_text_buffer_undo(text_buffer());
+    document().undo();
     EXPECT_EQ(text(), "ab ab ab");
     EXPECT_FALSE(can_undo());
 }
 
 TEST_F(SearchSessionReplaceTest, ReplaceUsesGroupsWhenRegularExpressionIsOn) {
     set_text("a1 b2");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(regex_of("([a-z])(\\d)"));
     select(0, 2);
     const ReplaceResult result = session.replace("\\2\\1");
@@ -223,8 +196,8 @@ TEST_F(SearchSessionReplaceTest, ReplaceUsesGroupsWhenRegularExpressionIsOn) {
 
 TEST_F(SearchSessionReplaceTest, ReplaceIsLiteralWhenRegularExpressionIsOff) {
     set_text("a.b");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain("."));
     select(1, 2);
     EXPECT_TRUE(session.replace("\\1\\n").replaced);
@@ -233,8 +206,8 @@ TEST_F(SearchSessionReplaceTest, ReplaceIsLiteralWhenRegularExpressionIsOff) {
 
 TEST_F(SearchSessionReplaceTest, ReplaceIsRefusedForABadPatternOrReplacement) {
     set_text("a a");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(regex_of("("));
     ReplaceResult result = session.replace("x");
     EXPECT_TRUE(result.refused);
@@ -255,21 +228,21 @@ TEST_F(SearchSessionReplaceTest, ReplaceIsRefusedForABadPatternOrReplacement) {
 
 TEST_F(SearchSessionReplaceTest, ReplaceAllReplacesEveryMatchInOneUndoStep) {
     set_text("ab ab ab");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain("ab"));
     EXPECT_EQ(replace_whole(session, "X"), 3u);
     EXPECT_EQ(text(), "X X X");
     EXPECT_TRUE(can_undo());
-    gtk_text_buffer_undo(text_buffer());
+    document().undo();
     EXPECT_EQ(text(), "ab ab ab");
     EXPECT_FALSE(can_undo());
 }
 
 TEST_F(SearchSessionReplaceTest, ReplaceAllKeepsMatchCaseAndWholeWord) {
     set_text("Abc abc abcd ABC");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain("abc", false, true));
     EXPECT_EQ(replace_whole(session, "X"), 3u);
     EXPECT_EQ(text(), "X X abcd X");
@@ -281,8 +254,8 @@ TEST_F(SearchSessionReplaceTest, ReplaceAllKeepsMatchCaseAndWholeWord) {
 
 TEST_F(SearchSessionReplaceTest, ReplaceAllWithGroupsAndWithAnEmptyReplacement) {
     set_text("a1 b2 c3");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(regex_of("(\\w)(\\d)"));
     EXPECT_EQ(replace_whole(session, "\\2\\1"), 3u);
     EXPECT_EQ(text(), "1a 2b 3c");
@@ -294,8 +267,8 @@ TEST_F(SearchSessionReplaceTest, ReplaceAllWithGroupsAndWithAnEmptyReplacement) 
 
 TEST_F(SearchSessionReplaceTest, ReplaceAllWithNothingToReplaceChangesNothing) {
     set_text("ab ab");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain("zz"));
     EXPECT_EQ(replace_whole(session, "X"), 0u);
     session.set_options(plain(""));
@@ -306,8 +279,8 @@ TEST_F(SearchSessionReplaceTest, ReplaceAllWithNothingToReplaceChangesNothing) {
 
 TEST_F(SearchSessionReplaceTest, TheCountFollowsReplaceAll) {
     set_text("ab ab");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain("ab"));
     wait_for_count(session, 2);
     EXPECT_EQ(session.count(), 2);
@@ -318,8 +291,8 @@ TEST_F(SearchSessionReplaceTest, TheCountFollowsReplaceAll) {
 
 TEST_F(SearchSessionReplaceTest, TheReplacementIsNotSearchedAgain) {
     set_text("ab ab ab");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain("ab"));
     EXPECT_EQ(replace_whole(session, "abab"), 3u);
     EXPECT_EQ(text(), "abab abab abab");
@@ -330,8 +303,8 @@ TEST_F(SearchSessionReplaceTest, TheReplacementIsNotSearchedAgain) {
 
 TEST_F(SearchSessionReplaceTest, ReplaceInRangeOnlyTouchesMatchesWhollyInsideTheRange) {
     set_text("ab ab ab ab");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain("ab"));
     EXPECT_EQ(replace_range(session, "X", 3, 8), 2u);
     EXPECT_EQ(text(), "ab X X ab");
@@ -345,23 +318,23 @@ TEST_F(SearchSessionReplaceTest, ReplaceInRangeOnlyTouchesMatchesWhollyInsideThe
 
 TEST_F(SearchSessionReplaceTest, ReplaceInRangeIsOneUndoStepAndSelectsTheRange) {
     set_text("ab ab ab");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain("ab"));
     EXPECT_EQ(replace_range(session, "XYZ", 0, 5), 2u);
     EXPECT_EQ(text(), "XYZ XYZ ab");
     EXPECT_EQ(selection_start(), 0);
     EXPECT_EQ(selection_end(), 7);
     EXPECT_TRUE(can_undo());
-    gtk_text_buffer_undo(text_buffer());
+    document().undo();
     EXPECT_EQ(text(), "ab ab ab");
     EXPECT_FALSE(can_undo());
 }
 
 TEST_F(SearchSessionReplaceTest, ReplaceInRangeClampsItsOffsets) {
     set_text("ab ab");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain("ab"));
     EXPECT_EQ(replace_range(session, "X", 3, 3), 0u);
     EXPECT_EQ(replace_range(session, "X", 5, 2), 0u);
@@ -372,8 +345,8 @@ TEST_F(SearchSessionReplaceTest, ReplaceInRangeClampsItsOffsets) {
 
 // Every line of a text, or of the whole lines that are selected, and no empty one behind them.
 TEST_F(SearchSessionReplaceTest, PlacesWithoutACharacterAreReplacedInEveryLine) {
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     set_text("one\ntwo\n\nthree\n");
     session.set_options(regex_of("^"));
     EXPECT_EQ(replace_whole(session, "> "), 4u);
@@ -417,14 +390,14 @@ TEST_F(SearchSessionReplaceTest, ReplaceAllNeverMatchesWhatItHasWritten) {
         {regex_of("a(?!b)"), "aaa\nb a", "b", 4, "bbb\nb b"},
         {regex_of("foo(d)?"), "foofoo foo\nfoo", "bar", 4, "barbar bar\nbar"},
     };
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     for (const Case& one : cases) {
         set_text(one.text);
         session.set_options(one.options);
         EXPECT_EQ(replace_whole(session, one.replacement), one.count) << one.options.text;
         EXPECT_EQ(text(), one.made) << one.options.text;
-        gtk_text_buffer_undo(text_buffer());
+        document().undo();
         EXPECT_EQ(text(), one.text) << one.options.text;
     }
 }
@@ -434,8 +407,8 @@ TEST_F(SearchSessionReplaceTest, ReplaceAllDoesWhatGLibDoes) {
     const std::vector<std::string> pieces = {"a", "b", " ", "\n", "\u00e4", ",", "    "};
     const std::vector<std::string> patterns = {"a+",      "^ +", ", ?",     "a(?!b)",  "(?<=b)a",
                                                "(a)(b)?", "\\n", "[^a\\n]", "\\n\\n+", "a.b"};
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     for (int round = 0; round < 400; ++round) {
         std::string content;
         for (std::size_t length = random() % 14; length > 0; --length) {
@@ -458,8 +431,8 @@ TEST_F(SearchSessionReplaceTest, ReplaceAllDoesWhatGLibDoes) {
 
 // The button goes from match to match of the text as it was, too.
 TEST_F(SearchSessionReplaceTest, ReplaceTakesTheNextMatchOfTheTextAsItWas) {
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     set_text("        a\n    b\n");
     session.set_options(regex_of("^    "));
     ASSERT_TRUE(session.find_next().found);
@@ -484,8 +457,8 @@ TEST_F(SearchSessionReplaceTest, ReplaceTakesTheNextMatchOfTheTextAsItWas) {
 // The replacement is an edit beside touching matches, which holds the search up for a moment.
 TEST_F(SearchSessionReplaceTest, AfterTheLastOfManyTouchingMatchesComesTheFirst) {
     set_text(std::string(300, 'a').c_str());
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain("a"));
     wait_for_count(session, 300);
     select(299, 300);
@@ -502,8 +475,8 @@ TEST_F(SearchSessionReplaceTest, OnePressAfterAnotherIsReplaceAll) {
          {std::tuple("one;;;;two", ";;", ";"), std::tuple("a    b", "  ", " "),
           std::tuple("xaaaax aa", "aa", "a")}) {
         set_text(text);
-        SearchedBuffer searched(buffer_.get());
-        SearchSession session(searched, searched);
+        Shown shown;
+        SearchSession session(*document_, shown);
         session.set_options(plain(pattern));
         ASSERT_TRUE(session.find_next().found);
         ReplaceResult result;
@@ -513,8 +486,7 @@ TEST_F(SearchSessionReplaceTest, OnePressAfterAnotherIsReplaceAll) {
         } while (result.next.found && !result.next.wrapped);
         const std::string pressed = this->text();
         set_text(text);
-        ASSERT_TRUE(
-            session.begin_replace_run(with, 0, gtk_text_buffer_get_char_count(text_buffer())));
+        ASSERT_TRUE(session.begin_replace_run(with, 0, document().characters()));
         while (!session.replace_run_slice(0, 0).finished) {
         }
         session.end_replace_run();
@@ -524,14 +496,13 @@ TEST_F(SearchSessionReplaceTest, OnePressAfterAnotherIsReplaceAll) {
 
 TEST_F(SearchSessionReplaceTest, AnEditBetweenTwoPressesEndsThePlan) {
     set_text("ab;;;;cd");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain(";;"));
     ASSERT_TRUE(session.find_next().found);
     EXPECT_TRUE(session.replace(";").replaced); // ab;[;;]cd
-    GtkTextIter at;
-    gtk_text_buffer_get_start_iter(text_buffer(), &at);
-    gtk_text_buffer_insert(text_buffer(), &at, "x", 1);
+    int at = 0;
+    document().replace(at, at, "x");
     EXPECT_FALSE(session.replace(";").replaced); // the pairs of this text begin at the first one
     EXPECT_EQ(text(), "xab;;;cd");
 }
@@ -544,8 +515,8 @@ TEST_F(SearchSessionReplaceTest, EveryReplaceReplacesHoweverLittleTimeThereIs) {
             SCOPED_TRACE((regex ? "regex, " : "plain, ") + std::to_string(size));
             const std::string far(static_cast<std::size_t>(size), 'x');
             set_text(("one " + far + " one one\n" + far + "one two").c_str());
-            SearchedBuffer searched(text_buffer());
-            SearchSession session(searched, searched);
+            Shown shown;
+            SearchSession session(document(), shown);
             session.set_options(regex ? regex_of("o[n]e") : plain("one"));
             wait_for_count(session, 4);
             ASSERT_TRUE(session.find_next().found);

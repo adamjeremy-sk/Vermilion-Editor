@@ -15,10 +15,10 @@ namespace vermilion::ui {
 inline constexpr const char* kNoMisspeltWords = tr_later("No misspelt words");
 
 // Tools > Next Misspelt Word (F7) and Previous (Shift+F7) in `view` (the page's view, whose
-// buffer `adapter` checks): the next misspelt word after the cursor (or before it), round the
+// text `adapter` checks): the next misspelt word after the cursor (or before it), round the
 // ends of the text, is selected with the cursor at its far end (its end going forward, its start
 // going back, so the next press goes on from there) and scrolled into view. False, and nothing
 // changes, when there is none.
-bool select_misspelt(GtkTextView* view, const SpellAdapter& adapter, bool forward);
+bool select_misspelt(GtkWidget* view, const SpellAdapter& adapter, bool forward);
 
 } // namespace vermilion::ui

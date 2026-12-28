@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests of the colours of our own text: as those of a GtkTextBuffer, and right through any edits in
+// Tests of the colours of our own text: as they always were, and right through any edits in
 // what a layout has kept.
 
 #include "ui/own_colours.h"
@@ -9,20 +9,24 @@
 #include <gtk/gtk.h>
 
 #include <algorithm>
+#include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <map>
 #include <random>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
-#include "gtkx/object_ptr.h"
+#include "core/language.h"
+#include "own_text_util.h"
 #include "text/text_layout.h"
 #include "ui/editor_scheme.h"
 #include "ui/languages.h"
-#include "ui/text_colours.h"
 
 namespace {
 
@@ -31,11 +35,11 @@ using vermilion::LineRoom;
 using vermilion::MeasuredLine;
 using vermilion::OwnText;
 using vermilion::TextLayout;
+using vermilion::test::set_all;
 using vermilion::ui::editor_scheme;
 using vermilion::ui::languages;
 using vermilion::ui::OwnColours;
 using vermilion::ui::OwnViewMark;
-using vermilion::ui::TextColours;
 
 constexpr char kCode[] = "/* one\n * two */\nint a = 12; // three\nchar *s = \"four %d\\n\";\n";
 
@@ -92,54 +96,34 @@ std::vector<std::string> looks_of(OwnColours& colours, OwnText& text, int line) 
     return out;
 }
 
-// The same of a GtkTextBuffer's tags.
-std::vector<std::string> looks_of(GtkTextBuffer* buffer, int line) {
-    std::vector<std::string> out;
-    GtkTextIter at;
-    gtk_text_buffer_get_iter_at_line(buffer, &at, line);
-    for (; gtk_text_iter_ends_line(&at) == FALSE; gtk_text_iter_forward_char(&at)) {
-        std::vector<std::string> parts(4, "-");
-        std::string behind;
-        GSList* tags = gtk_text_iter_get_tags(&at);
-        for (GSList* i = tags; i != nullptr; i = i->next) {
-            GdkRGBA* colour = nullptr;
-            GdkRGBA* ground = nullptr;
-            int weight = 0;
-            PangoStyle style = PANGO_STYLE_NORMAL;
-            double scale = 1;
-            gboolean weighs = FALSE;
-            gboolean styled = FALSE;
-            gboolean scaled = FALSE;
-            g_object_get(i->data, "foreground-rgba", &colour, "background-rgba", &ground, "weight",
-                         &weight, "weight-set", &weighs, "style", &style, "style-set", &styled,
-                         "scale", &scale, "scale-set", &scaled, nullptr);
-            parts[0] = colour != nullptr ? named(*colour) : "-";
-            parts[1] = weighs != FALSE ? std::to_string(weight) : "-";
-            parts[2] = styled != FALSE ? std::to_string(static_cast<int>(style)) : "-";
-            parts[3] = scaled != FALSE ? std::to_string(scale) : "-";
-            behind = ground != nullptr ? "on " + named(*ground) : "";
-            g_clear_pointer(&colour, gdk_rgba_free);
-            g_clear_pointer(&ground, gdk_rgba_free);
-        }
-        g_slist_free(tags);
-        std::string look;
-        for (const std::string& part : parts) {
-            look += part + " ";
-        }
-        out.push_back(look + behind);
+// FNV-1a, the same on every machine.
+std::string sum_of(const std::string& text) {
+    std::uint64_t sum = 14695981039346656037ULL;
+    for (const char byte : text) {
+        sum = (sum ^ static_cast<unsigned char>(byte)) * 1099511628211ULL;
     }
+    char out[17];
+    std::snprintf(out, sizeof out, "%016llx", static_cast<unsigned long long>(sum));
     return out;
 }
 
-TEST(OwnColoursTest, EverySampleLooksAsInAGtkTextBuffer) {
-    int lines = 0;
+// How each sample looks in both schemes, character by character, against the sums in
+// own_colours_looks.txt. They were taken when the same looks were also made for a GtkTextBuffer,
+// and before that by GtkSourceView: another sum is another look. A line that is missing there is
+// printed.
+TEST(OwnColoursTest, EverySampleLooksAsItDid) {
+    std::map<std::string, std::string> known;
+    std::ifstream list(LOOKS);
+    for (std::string name, scheme, sum; list >> name >> scheme >> sum;) {
+        known[name + " " + scheme] = sum;
+    }
+    std::map<std::string, std::string> found;
     for (const auto& entry : std::filesystem::directory_iterator(SAMPLES)) {
         const vermilion::LanguageInfo* language =
             vermilion::ui::language_of_file(entry.path().string());
         if (language == nullptr || !entry.is_regular_file()) {
             continue;
         }
-        SCOPED_TRACE(entry.path().filename().string());
         std::ifstream file(entry.path());
         const std::string bytes((std::istreambuf_iterator<char>(file)),
                                 std::istreambuf_iterator<char>());
@@ -148,27 +132,48 @@ TEST(OwnColoursTest, EverySampleLooksAsInAGtkTextBuffer) {
             continue;
         }
         for (const bool dark : {false, true}) {
-            const auto buffer =
-                vermilion::gtkx::ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
-            gtk_text_buffer_set_text(buffer.get(), bytes.data(), static_cast<int>(bytes.size()));
-            TextColours& theirs = TextColours::of(buffer.get());
-            theirs.set_scheme(editor_scheme(dark));
-            theirs.set_language(language);
-            const int count = gtk_text_buffer_get_line_count(buffer.get());
-            theirs.finish(0, count - 1);
             OwnText text;
             text.load(bytes);
             OwnColours ours(text, [](int, int) {});
             ours.set_scheme(editor_scheme(dark));
             ours.set_language(language);
             ours.finish();
-            for (int line = 0; line < count; ++line) {
-                ASSERT_EQ(looks_of(ours, text, line), looks_of(buffer.get(), line)) << line + 1;
-                ++lines;
+            std::string all;
+            for (int line = 0; line < text.state().lines(); ++line) {
+                for (const std::string& look : looks_of(ours, text, line)) {
+                    all += look + ";";
+                }
+                all += "\n";
             }
+            found[entry.path().filename().string() + (dark ? " dark" : " light")] = sum_of(all);
         }
     }
-    EXPECT_GT(lines, 700);
+    EXPECT_GT(found.size(), 40u);
+    for (const auto& [which, sum] : found) {
+        EXPECT_EQ(known[which], sum) << "LOOKS " << which << " " << sum;
+    }
+}
+
+TEST(OwnColoursTest, WhoListensHearsOfTheLanguageAndOfLinesThatAreSomethingElseNow) {
+    OwnText text;
+    text.load("int a;\n/* two */\nint b;\nint c;\n");
+    OwnColours colours(text, [](int, int) {});
+    colours.set_language(languages().find("c"));
+    colours.finish();
+    int changed = 0;
+    std::vector<std::pair<int, int>> lines;
+    colours.listen([&] { ++changed; },
+                   [&](int first, int last) { lines.emplace_back(first, last); });
+    text.replace(text.line_start(1) + 6, text.line_start(1) + 6, "x"); // the comment goes on
+    colours.finish();
+    EXPECT_TRUE(lines.empty());
+    text.replace(text.line_start(1) + 7, text.line_start(2) - 1, ""); // now to the text's end
+    colours.finish();
+    EXPECT_EQ(lines, (std::vector<std::pair<int, int>>{{2, 5}}));
+    colours.set_language(languages().find("cpp"));
+    EXPECT_EQ(changed, 1);
+    colours.finish();
+    EXPECT_NE(colours.classes_at(text.line_start(2)) & vermilion::kClassComment, 0);
 }
 
 // A layout whose letters are as wide as their look says: so it tells which looks it has kept.
@@ -223,6 +228,14 @@ TEST(OwnColoursTest, WhatIsLaidOutHasTheRightLooksThroughAnyEdits) {
                 }
             }
             colours.prepare(0, layout.lines());
+            if (!colours.know(layout.lines() - 1, 0)) {
+                // It takes longer than a drawing may: what is not read is plain, and asked for
+                // again when it is.
+                for (int line = 0; line < layout.lines(); ++line) {
+                    layout.line(line);
+                }
+                colours.finish();
+            }
             OwnText other;
             other.load(text.all());
             OwnColours fresh(other, [](int, int) {});

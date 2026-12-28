@@ -3,7 +3,6 @@
 // Tests of the diff launcher on a real display (the tests skip without one): the one diff window
 // and the comparisons shown in it, run on a worker thread.
 
-#include "ui/code_view.h"
 #include "ui/diff_launcher.h"
 
 #include <glib.h>
@@ -637,6 +636,9 @@ TEST_F(DiffLauncherTest, ManyRefreshesAreOneComparisonAndOneMore) {
     launcher_->compare(text_request(left, right));
     for (int i = 0; i < 40; ++i) {
         activate("win.refresh");
+        if (i % 4 != 0) {
+            continue; // at once: a comparison may be done in less time than any wait here
+        }
         const gint64 end = g_get_monotonic_time() + 5000;
         while (g_get_monotonic_time() < end) {
             g_main_context_iteration(nullptr, FALSE);

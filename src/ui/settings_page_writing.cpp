@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+// The Writing tab: lays out its check boxes and its drop-down and maps them to the settings.
+
+#include "ui/settings_page_writing.h"
+
+#include <algorithm>
+#include <utility>
+
+#include "core/editor_program.h"
+#include "ui/reader_name.h"
+#include "ui/settings_page_layout.h"
+
+namespace vermilion::ui {
+
+namespace {
+
+bool ticked(GtkWidget* check) {
+    return gtk_check_button_get_active(GTK_CHECK_BUTTON(check)) != FALSE;
+}
+
+} // namespace
+
+// Every widget made here is floating; the grid takes it over.
+WritingSettingsPage::WritingSettingsPage(std::vector<std::string> languages)
+    : languages_(std::move(languages)) {
+    grid_ = settings_grid(); // the window's notebook takes it over
+    typewriter_ = gtk_check_button_new_with_mnemonic(tr("T_ypewriter mode"));
+    typewriter_click_ = gtk_check_button_new_with_mnemonic(tr("Centre on a clic_k"));
+    add_row(GTK_GRID(grid_), typewriter_, typewriter_click_);
+    g_object_bind_property(typewriter_, "active", typewriter_click_, "sensitive",
+                           G_BINDING_SYNC_CREATE);
+    suggest_ = gtk_check_button_new_with_mnemonic(tr("S_uggest words while typing"));
+    settings_grid_wide_row(GTK_GRID(grid_), suggest_);
+    spelling_ = gtk_check_button_new_with_mnemonic(tr("Check _spelling"));
+    add_row(GTK_GRID(grid_), spelling_, build_language());
+    vermilion_words_ = gtk_check_button_new_with_mnemonic(
+        fill(tr("_{program}'s word list"), {{"program", program().short_name}}).c_str());
+    personal_words_ = gtk_check_button_new_with_mnemonic(tr("_Personal word list"));
+    add_row(GTK_GRID(grid_), vermilion_words_, personal_words_);
+
+    for (GtkWidget* check :
+         {typewriter_, typewriter_click_, suggest_, spelling_, vermilion_words_, personal_words_}) {
+        signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
+            check, "toggled", [this](GtkCheckButton*) { notify_changed(); }));
+    }
+}
+
+GtkWidget* WritingSettingsPage::build_language() {
+    if (languages_.empty()) {
+        no_dictionary_ = gtk_label_new(tr(kNoDictionary));
+        return no_dictionary_;
+    }
+    language_names_ = gtk_string_list_new(nullptr); // the drop-down takes it over
+    gtk_string_list_append(language_names_, tr(kSystemLanguage));
+    for (const std::string& tag : languages_) {
+        gtk_string_list_append(language_names_, tag.c_str());
+    }
+    language_ = gtk_drop_down_new(G_LIST_MODEL(language_names_), nullptr);
+    set_reader_name(language_, tr("Language:"));
+    signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
+        language_, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
+    return language_;
+}
+
+void WritingSettingsPage::show_settings(const EditorSettings& settings) {
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(typewriter_), settings.typewriter_mode);
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(typewriter_click_), settings.typewriter_click);
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(suggest_), settings.suggest_words);
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(spelling_), settings.check_spelling);
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(vermilion_words_),
+                                settings.spelling_vermilion_words);
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(personal_words_),
+                                settings.spelling_personal_words);
+    if (language_ == nullptr) {
+        kept_language_ = settings.spelling_language;
+        return;
+    }
+    const std::string& wanted = settings.spelling_language;
+    auto found = std::find(languages_.begin(), languages_.end(), wanted);
+    if (!wanted.empty() && found == languages_.end()) {
+        languages_.push_back(wanted); // not installed: kept, shown at the end
+        gtk_string_list_append(language_names_, wanted.c_str());
+        found = languages_.end() - 1;
+    }
+    const auto index = wanted.empty() ? 0 : 1 + (found - languages_.begin());
+    gtk_drop_down_set_selected(GTK_DROP_DOWN(language_), static_cast<guint>(index));
+}
+
+void WritingSettingsPage::store(EditorSettings& settings) const {
+    settings.typewriter_mode = ticked(typewriter_);
+    settings.typewriter_click = ticked(typewriter_click_);
+    settings.suggest_words = ticked(suggest_);
+    settings.check_spelling = ticked(spelling_);
+    settings.spelling_vermilion_words = ticked(vermilion_words_);
+    settings.spelling_personal_words = ticked(personal_words_);
+    if (language_ == nullptr) {
+        settings.spelling_language = kept_language_;
+        return;
+    }
+    const guint index = gtk_drop_down_get_selected(GTK_DROP_DOWN(language_));
+    settings.spelling_language =
+        index == 0 || index > languages_.size() ? std::string() : languages_[index - 1];
+}
+
+} // namespace vermilion::ui

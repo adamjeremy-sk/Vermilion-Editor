@@ -103,7 +103,7 @@ void RowScroll::find_top() {
 }
 
 void RowScroll::keep_place() {
-    place_ = text_->line_start(top_.line) + layout_->line(top_.line)->row_start(top_.row);
+    place_ = layout_->start_of(top_);
 }
 
 TextLayout::Row RowScroll::top() {
@@ -123,9 +123,12 @@ void RowScroll::walk(double distance) {
 
 // Measures what will be in view, and sees that no room is left below the last row.
 void RowScroll::settle() {
+    if (centred_) {
+        put_centre();
+    }
     find_top();
     top_ = layout_->moved(top_, 0); // its line may have fewer rows now
-    const int whole = whole_rows();
+    const int whole = least_rows();
     const TextLayout::Row below = layout_->moved(top_, whole);
     if (rows_above(below) - rows_above(top_) < whole) {
         top_ = layout_->moved(below, 1 - whole);
@@ -139,7 +142,7 @@ void RowScroll::tell() {
     if (down_.adjustment) {
         // At the end the last row stands below whole ones too.
         const auto most =
-            static_cast<double>(std::max<std::int64_t>(0, layout_->rows() - whole_rows()));
+            static_cast<double>(std::max<std::int64_t>(0, layout_->rows() - least_rows()));
         gtk_adjustment_configure(down_.adjustment.get(), value(), 0, most * height_ + page(),
                                  height_, page() * 0.9, page());
     }
@@ -172,6 +175,7 @@ void RowScroll::down_changed(GtkAdjustment* down, gpointer scroll) {
         return;
     }
     self.find_top();
+    self.centred_ = false;
     const double value = gtk_adjustment_get_value(down);
     const double distance = value - self.value();
     if (std::abs(distance) <= kFar * self.page()) {
@@ -192,7 +196,34 @@ void RowScroll::across_changed(GtkAdjustment* /*across*/, gpointer scroll) {
     }
 }
 
+int RowScroll::least_rows() const {
+    const int whole = whole_rows();
+    return space_below_ ? whole / 2 + 1 : whole;
+}
+
+void RowScroll::set_space_below(bool on) {
+    if (on != space_below_) {
+        space_below_ = on;
+        gtk_widget_queue_allocate(view_);
+    }
+}
+
+void RowScroll::put_centre() {
+    top_ = layout_->moved(layout_->row_of(text_->selection().cursor), -(whole_rows() / 2));
+    rest_ = 0;
+    find_again_ = false;
+    keep_place();
+}
+
+void RowScroll::centre_cursor() {
+    centred_ = true;
+    put_centre();
+    bring_across(text_->selection().cursor, text_->selection().cursor);
+    gtk_widget_queue_allocate(view_);
+}
+
 void RowScroll::put_at_top(TextLayout::Row row) {
+    centred_ = false;
     top_ = layout_->moved(row, 0);
     rest_ = 0;
     find_again_ = false;
@@ -201,6 +232,10 @@ void RowScroll::put_at_top(TextLayout::Row row) {
 }
 
 void RowScroll::bring_into_view(int place, int margin) {
+    if (centred_ && place == text_->selection().cursor) {
+        centre_cursor();
+        return;
+    }
     find_top();
     const TextLayout::Row row = layout_->row_of(place);
     const int whole = whole_rows();

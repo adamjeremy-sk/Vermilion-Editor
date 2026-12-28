@@ -16,6 +16,7 @@ namespace {
 
 using vermilion::EditorLook;
 using vermilion::IndentStyle;
+using vermilion::OwnText;
 using vermilion::ui::EditorPage;
 
 class EditorPageEditTest : public ::testing::Test {
@@ -25,12 +26,11 @@ protected:
             GTEST_SKIP() << "no display";
         }
         page_ = std::make_unique<EditorPage>(EditorPage::Callbacks{
-            [] {}, [](int) {}, [](bool) {}, [] {}, [](int) {},
-            [](vermilion::ui::DocumentLoader::Outcome) {}, [] {},
-            [](vermilion::DocumentSaver::Outcome, const std::string&) {}, [] {}});
+            [] {}, [](int) {}, [](bool) {}, [] {}, [](int) {}, [](vermilion::ui::LoadOutcome) {},
+            [] {}, [](vermilion::DocumentSaver::Outcome, const std::string&) {}, [] {}});
     }
 
-    GtkTextBuffer* buffer() const { return GTK_TEXT_BUFFER(page_->buffer()); }
+    OwnText& document() const { return *page_->document(); }
 
     // `marked` is the text with the cursor at '|' and the other end of the selection, if there is
     // one, at '^'.
@@ -45,21 +45,12 @@ protected:
             other = cursor;
         }
         page_->restore_text(marked);
-        GtkTextIter from;
-        GtkTextIter to;
-        gtk_text_buffer_get_iter_at_offset(buffer(), &from, static_cast<int>(cursor));
-        gtk_text_buffer_get_iter_at_offset(buffer(), &to, static_cast<int>(other));
-        gtk_text_buffer_select_range(buffer(), &from, &to);
+        document().select({static_cast<int>(other), static_cast<int>(cursor)});
     }
 
     std::string got() const {
-        const auto at = [this](GtkTextMark* mark) {
-            GtkTextIter iter;
-            gtk_text_buffer_get_iter_at_mark(buffer(), &iter, mark);
-            return static_cast<std::size_t>(gtk_text_iter_get_offset(&iter));
-        };
-        const std::size_t cursor = at(gtk_text_buffer_get_insert(buffer()));
-        const std::size_t other = at(gtk_text_buffer_get_selection_bound(buffer()));
+        const auto cursor = static_cast<std::size_t>(document().selection().cursor);
+        const auto other = static_cast<std::size_t>(document().selection().anchor);
         std::string text = page_->text();
         if (cursor == other) {
             return text.insert(cursor, "|");
@@ -106,7 +97,7 @@ TEST_F(EditorPageEditTest, ALastLineWithoutItsEndMovesToo) {
 TEST_F(EditorPageEditTest, OneUndoBringsTheLineBack) {
     put("one\ntw|o\nthree\n");
     page_->move_lines(false);
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_EQ(page_->text(), "one\ntwo\nthree\n");
 }
 
@@ -114,7 +105,7 @@ TEST_F(EditorPageEditTest, APageBreakGoesInAtTheCursor) {
     put("one\n|two\n");
     page_->insert("\f");
     EXPECT_EQ(got(), "one\n\f|two\n");
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_EQ(page_->text(), "one\ntwo\n");
 }
 
@@ -126,7 +117,7 @@ TEST_F(EditorPageEditTest, APageBreakTakesNothingOfTheSelection) {
 
 TEST_F(EditorPageEditTest, ATextThatCannotBeEditedStays) {
     put("one\ntw|o\n");
-    gtk_text_view_set_editable(GTK_TEXT_VIEW(page_->view()), FALSE);
+    vermilion::ui::own_view_set_editable(page_->view(), false);
     page_->insert("\f");
     page_->move_lines(false);
     EXPECT_EQ(got(), "one\ntw|o\n");

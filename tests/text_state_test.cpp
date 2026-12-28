@@ -31,6 +31,17 @@ struct Row {
     int size() const { return static_cast<int>(of.size()); }
 };
 
+std::vector<std::string> letters_of(const std::string& text) {
+    std::vector<std::string> all;
+    for (const char c : text) {
+        if ((static_cast<unsigned char>(c) & 0xC0) != 0x80) {
+            all.emplace_back();
+        }
+        all.back() += c;
+    }
+    return all;
+}
+
 class TextStateTest : public ::testing::Test {
 protected:
     int upto(int most) { return static_cast<int>(random_() % static_cast<unsigned>(most + 1)); }
@@ -153,6 +164,79 @@ TEST_F(TextStateTest, ManyLettersAtOnePlace) {
     }
     EXPECT_TRUE(state.sound());
     EXPECT_EQ(state.all(), std::string(2000, 'x'));
+}
+
+// What is the same at both ends is shared, and never half a character of it.
+TEST_F(TextStateTest, ATextMadeAnewIsTheOtherTextAndToldAsOneChange) {
+    std::mt19937 random(11);
+    const std::string letters[] = {"a", "b", "\n", "\xc3\xa9", "\xc3\xa8", "\xe6\x97\xa5"};
+    const auto some = [&](int most) {
+        std::string text;
+        for (unsigned i = random() % static_cast<unsigned>(most); i > 0; --i) {
+            text += letters[random() % 6];
+        }
+        return text;
+    };
+    for (int round = 0; round < 3000; ++round) {
+        const std::string front = some(12);
+        const std::string back = some(12);
+        const TextState before(front + some(6) + back);
+        const std::string text = front + some(6) + back;
+        const TextState after = before.remade(TextState(text));
+        ASSERT_EQ(after.all(), text);
+        ASSERT_TRUE(after.sound());
+        const vermilion::TextChange change = vermilion::change_between(before, after);
+        ASSERT_EQ(before
+                      .replaced(change.at, change.at + change.removed,
+                                after.piece(change.at, change.at + change.added))
+                      .all(),
+                  text);
+    }
+    const TextState one("same");
+    EXPECT_EQ(vermilion::change_between(one, one.remade(TextState("same"))),
+              (vermilion::TextChange{4, 0, 0}));
+}
+
+// Compared piece by piece, with what both share passed over: the same answer as letter by letter.
+TEST_F(TextStateTest, WhatChangedIsFoundBetweenAnyTwoTexts) {
+    std::mt19937 random(12);
+    const std::string letters[] = {"a", "b", "\n", "\xc3\xa9", "\xc3\xa8", "\xe6\x97\xa5"};
+    const auto some = [&](unsigned most) {
+        std::string text;
+        for (unsigned i = random() % most; i > 0; --i) {
+            text += letters[random() % 6];
+        }
+        return text;
+    };
+    for (int round = 0; round < 400; ++round) {
+        const TextState before(some(9000));
+        TextState after = before;
+        for (unsigned edits = random() % 4; edits > 0; --edits) {
+            const int from = static_cast<int>(random() % unsigned(before.characters() + 1));
+            after = after.replaced(from, from + static_cast<int>(random() % 5), some(4));
+        }
+        if (round % 5 == 0) {
+            after = TextState(after.all()); // shares nothing
+        }
+        const std::vector<std::string> a = letters_of(before.all());
+        const std::vector<std::string> b = letters_of(after.all());
+        const std::size_t shorter = std::min(a.size(), b.size());
+        std::size_t front = 0;
+        while (front < shorter && a[front] == b[front]) {
+            ++front;
+        }
+        std::size_t back = 0;
+        while (back < shorter - front && a[a.size() - 1 - back] == b[b.size() - 1 - back]) {
+            ++back;
+        }
+        ASSERT_EQ(vermilion::change_between(before, after),
+                  (vermilion::TextChange{static_cast<int>(front),
+                                         static_cast<int>(a.size() - front - back),
+                                         static_cast<int>(b.size() - front - back)}))
+            << round;
+        ASSERT_EQ(vermilion::same_text(before, after), a == b) << round;
+        ASSERT_TRUE(vermilion::same_text(after, TextState(after.all())));
+    }
 }
 
 } // namespace

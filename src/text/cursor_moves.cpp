@@ -9,6 +9,7 @@
 namespace vermilion {
 
 void CursorMoves::to(int place, bool extend) {
+    left_at_ = -1;
     text_.part_steps();
     text_.select({extend ? text_.selection().anchor : place, place});
 }

@@ -47,7 +47,7 @@ void MainWindow::next_misspelt(bool forward) {
     if (spelling == nullptr || editor == nullptr || !spelling->checking()) {
         return;
     }
-    if (!select_misspelt(GTK_TEXT_VIEW(editor->view()), *spelling, forward)) {
+    if (!select_misspelt(editor->view(), *spelling, forward)) {
         status_.show_message(tr(kNoMisspeltWords));
     }
 }

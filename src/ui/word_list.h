@@ -23,7 +23,7 @@ class WordList {
 public:
     // `view` is borrowed and outlives this object. `take` is called with the word that was taken,
     // after the list has closed; `gone` when the person closes it without one.
-    WordList(GtkTextView* view, std::function<void(const std::string&)> take,
+    WordList(GtkWidget* view, std::function<void(const std::string&)> take,
              std::function<void()> gone);
     ~WordList();
 
@@ -31,8 +31,9 @@ public:
     WordList& operator=(const WordList&) = delete;
 
     // Opens the list with these words, or changes those of the open one; the first `begun` letters
-    // of each stand out. `start` is where the word begins that is being typed. None closes it.
-    void show(const std::vector<std::string>& words, int begun, const GtkTextIter& start);
+    // of each stand out. `start` is where the word begins that is being typed, in the view. None
+    // closes it.
+    void show(const std::vector<std::string>& words, int begun, const GdkRectangle& start);
     void close();
     bool open() const;
 
@@ -46,11 +47,11 @@ public:
 
 private:
     void build();
-    void point_at(const GtkTextIter& start);
+    void point_at(const GdkRectangle& start);
     void move(int by);
     bool take_number(int index);
 
-    GtkTextView* view_;
+    GtkWidget* view_;
     std::function<void(const std::string&)> take_;
     std::function<void()> gone_;
     GtkWidget* popover_ = nullptr; // a child of the view

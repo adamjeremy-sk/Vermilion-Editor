@@ -22,6 +22,7 @@ class PlainText : public vermilion::EditedText {
 public:
     explicit PlainText(std::string text) : text_(std::move(text)) {}
 
+    std::uint64_t exchanged() const override { return 0; }
     int characters() const override { return static_cast<int>(text_.size()); }
     std::string all() const override { return text_; }
     std::string piece(int from, int to) const override {

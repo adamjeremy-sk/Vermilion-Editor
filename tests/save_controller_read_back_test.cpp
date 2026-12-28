@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "own_text_util.h"
 #include "read_back_test_util.h"
 
 using namespace read_back_test; // NOLINT: the names of the fixture
@@ -235,7 +236,7 @@ TEST_F(ReadBackTest, AnEditBeforeTheEndingIsAnEdit) {
         g_main_context_iteration(nullptr, TRUE);
     }
     ASSERT_NE(tabs_->editor(id_), nullptr);
-    gtk_text_buffer_insert_at_cursor(GTK_TEXT_BUFFER(tabs_->editor(id_)->buffer()), "x", -1);
+    vermilion::test::type_in((*tabs_->editor(id_)->document()), "x");
     spin(300);
     ASSERT_NE(list_.find(id_), nullptr); // it is not closed: there is something new to save
     EXPECT_TRUE(list_.find(id_)->modified);
@@ -251,7 +252,7 @@ TEST_F(ReadBackTest, AnEditBeforeTheEndingIsAnEdit) {
 TEST_F(ReadBackTest, ASaveDuringASaveIsDoneWhenThatEnds) {
     saves_->save(id_);
     ASSERT_TRUE(pump_until([this] { return tabs_->editor(id_)->saving(); }));
-    gtk_text_buffer_insert_at_cursor(GTK_TEXT_BUFFER(tabs_->editor(id_)->buffer()), "x", -1);
+    vermilion::test::type_in((*tabs_->editor(id_)->document()), "x");
     saves_->save(id_);
     saves_->save(id_);
     ASSERT_TRUE(pump_until([this] { return !list_.find(id_)->modified; }));

@@ -28,6 +28,8 @@
 #include "ui/diff_launcher.h"
 #include "ui/main_window.h"
 #include "ui/manual_library.h"
+#include "ui/own_view.h"
+#include "ui/own_view_input.h"
 
 namespace {
 
@@ -115,8 +117,8 @@ protected:
         EXPECT_TRUE(until([this] { return window_ == nullptr; }));
     }
 
-    static bool until(const std::function<bool()>& done) {
-        const gint64 end = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
+    static bool until(const std::function<bool()>& done, int most_ms = 10000) {
+        const gint64 end = g_get_monotonic_time() + most_ms * gint64(1000);
         while (!done() && g_get_monotonic_time() < end) {
             g_main_context_iteration(nullptr, FALSE);
             g_usleep(500);
@@ -200,6 +202,38 @@ TEST_F(MainWindowTest, TheRecentFilesOfALongRowAreKeptAtAQuit) {
     const auto recent = vermilion::load_recent(state, vermilion::program().group.c_str());
     ASSERT_FALSE(recent.empty());
     EXPECT_NE(vermilion::recent_entries(recent).front().uri.find("r29.txt"), std::string::npos);
+}
+
+// What somebody types stays where they type it, whatever files come by themselves meanwhile.
+TEST_F(MainWindowTest, FilesThatComeWhileSomebodyTypesOpenBehind) {
+    start(false);
+    window_->open_command_line({file("typed.txt")}, {}, true);
+    ASSERT_TRUE(until([this] { return tabs() == Names{"typed.txt*"}; }));
+    if (!until([this] { return gtk_window_is_active(window_->window()) != FALSE; })) {
+        GTEST_SKIP() << "the display gives no window the keyboard";
+    }
+    GtkWidget* view = gtk_window_get_focus(window_->window());
+    ASSERT_TRUE(view != nullptr && vermilion::ui::is_own_view(view));
+    const auto press = [view] {
+        return vermilion::ui::own_view_key(view, GDK_KEY_Return, GdkModifierType(0));
+    };
+    ASSERT_TRUE(until(press)); // it takes none before the file is in
+    window_->open_command_line({file("one.txt"), file("two.txt")}, {}, false);
+    // Somebody types on. One key alone counts for a second, and a slow machine, which draws its
+    // first window, needed longer than that for the files.
+    ASSERT_TRUE(until([&] {
+        press();
+        return tabs().size() == 3U;
+    }));
+    until([] { return false; }, 300);
+    const Names now = tabs();
+    EXPECT_NE(std::find_if(now.begin(), now.end(),
+                           [](const std::string& name) {
+                               return name.find("typed.txt") != std::string::npos &&
+                                      name.back() == '*';
+                           }),
+              now.end())
+        << ::testing::PrintToString(now);
 }
 
 } // namespace

@@ -18,6 +18,7 @@
 #include <string>
 #include <vector>
 
+#include "own_text_util.h"
 #include "read_back_test_util.h"
 #include "ui/editor_page.h"
 #include "ui/format_commands.h"
@@ -26,6 +27,8 @@ using namespace read_back_test; // NOLINT: the names of the fixture
 
 namespace {
 
+using vermilion::test::set_all;
+using vermilion::test::type_in;
 using vermilion::ui::EditorPage;
 
 class SaveFailureTest : public ReadBackTest {
@@ -44,7 +47,7 @@ protected:
             fs::create_hard_link(real_, folder_ + "/second.txt");
         }
         open();
-        gtk_text_buffer_undo(buffer()); // the words that open() types
+        document().undo(); // the words that open() types
         ASSERT_FALSE(list_.find(id_)->modified);
     }
 
@@ -81,7 +84,7 @@ protected:
 TEST_F(SaveFailureTest, AFailedSaveInPlacePutsTheFileBack) {
     open_long(true);
     watch();
-    gtk_text_buffer_insert_at_cursor(buffer(), "mine\n", -1);
+    type_in(document(), "mine\n");
     fail_on_a_full_disk();
     EXPECT_EQ(read_file(real_), text_);
     EXPECT_TRUE(list_.find(id_)->modified);
@@ -100,7 +103,7 @@ TEST_F(SaveFailureTest, AFailedSaveInPlacePutsTheFileBack) {
 TEST_F(SaveFailureTest, AFailedSaveDoesNotForgetWhatOthersWrote) {
     open_long(false);
     watch();
-    gtk_text_buffer_insert_at_cursor(buffer(), "x", -1);
+    type_in(document(), "x");
     after_write([path = path_] { write_file(path, "theirs\n"); });
     fail_on_a_full_disk();
     keep_right();
@@ -150,10 +153,10 @@ TEST_F(SaveFailureTest, AFileTouchedWhileASaveFailedIsAsItWas) {
 
 TEST_F(SaveFailureTest, UndoAfterAFailedSaveInPlaceIsTheFilesTextAgain) {
     open_long(true);
-    gtk_text_buffer_insert_at_cursor(buffer(), "x", -1);
+    type_in(document(), "x");
     fail_on_a_full_disk();
     EXPECT_EQ(read_file(real_), text_);
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_EQ(tabs_->editor(id_)->text(), text_);
     EXPECT_FALSE(list_.find(id_)->modified);
 }
@@ -175,7 +178,7 @@ TEST_F(SaveFailureTest, AFailedSaveThroughALinkLeavesTheFileWhole) {
     EXPECT_FALSE(list_.find(id_)->modified);
     EXPECT_EQ(list_.find(id_)->path, path_);
     // The page still knows its file by the link: the next save has nothing to ask.
-    gtk_text_buffer_insert_at_cursor(buffer(), "three\n", -1);
+    type_in(document(), "three\n");
     EXPECT_TRUE(save_and_wait());
     EXPECT_EQ(read_file(real_), "two\nthree\n" + text_);
     EXPECT_TRUE(fs::is_symlink(path_));
@@ -216,9 +219,9 @@ TEST_F(SaveFailureTest, AFailedSaveThatLeftTheFileAloneChangesNothing) {
     fail_on_a_full_disk();
     ASSERT_EQ(read_file(real_), text_);
     EXPECT_FALSE(list_.find(id_)->modified);
-    gtk_text_buffer_insert_at_cursor(buffer(), "x", -1);
+    type_in(document(), "x");
     EXPECT_TRUE(list_.find(id_)->modified);
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_FALSE(list_.find(id_)->modified);
 }
 
@@ -250,7 +253,7 @@ TEST_F(SaveFailureTest, AFailedSaveGivesAQuitUp) {
 
 // A saver that takes it for a line break writes other bytes in its place (LB-23).
 TEST_F(SaveFailureTest, ATextWithAParagraphSeparatorIsWrittenAsItIs) {
-    gtk_text_buffer_set_text(buffer(), "a\u2029b\n", -1);
+    set_all(document(), "a\u2029b\n");
     EXPECT_TRUE(save_and_wait());
     EXPECT_EQ(read_file(path_), "a\u2029b\n");
     EXPECT_FALSE(list_.find(id_)->modified);
@@ -372,11 +375,11 @@ TEST_F(SaveFailureTest, WhatIsTypedDuringASaveShowsAtOnceAndStays) {
     answer_slowly(5000, go_);
     saves_->save(id_);
     EXPECT_FALSE(list_.find(id_)->modified);
-    gtk_text_buffer_insert_at_cursor(buffer(), "typed ", -1);
+    type_in(document(), "typed ");
     EXPECT_TRUE(tabs_->editor(id_)->saving());
     EXPECT_TRUE(list_.find(id_)->modified);
     // Taken back before the answer: the document is the file's again once that has come.
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     *go_ = true;
     EXPECT_TRUE(pump_until([this] { return !list_.find(id_)->modified; }));
 }
@@ -446,7 +449,12 @@ TEST_F(SaveFailureTest, AQuitAskedForAgainGoesOnWhenItsSaveEnds) {
     spin(100);
     EXPECT_EQ(quits, 0);
     *go_ = true;
-    EXPECT_TRUE(pump_until([&quits] { return quits > 0; }));
+    EXPECT_TRUE(pump_until([this, &quits] {
+        if (question_button("Wait") != nullptr) { // the save took longer than the short limit here
+            press("Wait");
+        }
+        return quits > 0;
+    }));
     spin(200);
     EXPECT_EQ(quits, 1);
 }
@@ -518,7 +526,7 @@ TEST_F(SaveFailureTest, TwoDocumentsCannotTakeOneName) {
     ASSERT_TRUE(pump_until([&other] { return fs::exists(other); }));
     tabs_->add_untitled();
     const DocumentId two = *list_.active();
-    gtk_text_buffer_insert_at_cursor(GTK_TEXT_BUFFER(tabs_->editor(two)->buffer()), "2", -1);
+    type_in((*tabs_->editor(two)->document()), "2");
     saves_->save_to(two, other, [&second](bool ok) { second = ok; });
     ASSERT_TRUE(pump_until([&second] { return second.has_value(); }));
     EXPECT_FALSE(*second);
@@ -540,13 +548,13 @@ TEST_F(SaveFailureTest, AReloadForgetsTheSaveBefore) {
     press("Discard and Reload");
     ASSERT_TRUE(pump_until([this] { return tabs_->editor(id_)->text() == "the file's\n"; }));
     ASSERT_TRUE(pump_until([this] { return tabs_->editor(id_)->quiet(); }));
-    gtk_text_buffer_insert_at_cursor(buffer(), "x", -1);
+    type_in(document(), "x");
     EXPECT_TRUE(list_.find(id_)->modified);
     *go_ = true;
     spin(200);
     EXPECT_EQ(tabs_->editor(id_)->read_back(), EditorPage::ReadBack::None);
     EXPECT_TRUE(list_.find(id_)->modified);
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_FALSE(list_.find(id_)->modified);
 }
 

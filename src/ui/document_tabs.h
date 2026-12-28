@@ -25,7 +25,6 @@
 #include "flow/spell_checker.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/signal.h"
-#include "ui/document_loader.h"
 #include "ui/editor_page.h"
 #include "ui/status_bar.h"
 

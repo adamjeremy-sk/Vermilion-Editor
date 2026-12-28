@@ -20,6 +20,7 @@
 #include "flow/document_observer.h"
 #include "flow/recovery_clock.h"
 #include "gtkx/async_guard.h"
+#include "text/text_state.h"
 
 namespace vermilion {
 
@@ -29,14 +30,15 @@ namespace vermilion {
 // writes and deletes the files in order, and the status messages. It uses GLib and the core only,
 // never GTK: the text of a document comes through a callback.
 //
-// Taking the text is the only part that holds the main loop; its time is logged for every copy
-// (G_MESSAGES_DEBUG=vermilion) and handed to the tracker, which backs off in proportion.
+// Taking the text is the only part that holds the main loop, and costs next to nothing (TextState);
+// its time is logged for every copy (G_MESSAGES_DEBUG=vermilion) and handed to the tracker, which
+// backs off in proportion.
 class RecoveryController : public DocumentObserver {
 public:
     struct Callbacks {
-        // The text of the document exactly as its buffer holds it, or nothing when it has no page.
+        // The text of the document as it is now, or nothing when it has no page.
         // Called from the main loop, from the timer, once per copy.
-        std::function<std::optional<std::string>(DocumentId)> take_text;
+        std::function<std::optional<TextState>(DocumentId)> take_text;
         // A line for the status bar's message panel; called from the main loop.
         std::function<void(const std::string&)> message;
         // May be empty. That line is true no more; another may take its place at once.

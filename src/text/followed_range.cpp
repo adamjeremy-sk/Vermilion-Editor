@@ -9,9 +9,9 @@
 namespace vermilion {
 
 FollowedRange::FollowedRange(EditedText& text, int from, int to)
-    : characters_(text.characters()), from_(from), to_(to),
-      listener_(
-          text.listen([this](int at, int removed, int added) { changing(at, removed, added); })) {}
+    : text_(text), exchanged_(text.exchanged()), characters_(text.characters()), from_(from),
+      to_(to), listener_(text.listen(
+                   [this](int at, int removed, int added) { changing(at, removed, added); })) {}
 
 void FollowedRange::changing(int at, int removed, int added) {
     if (!kept_ && removed > 0 && added == 0 && removed == characters_) {

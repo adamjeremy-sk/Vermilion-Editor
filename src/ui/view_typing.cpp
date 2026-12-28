@@ -1,0 +1,170 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+// Listens to the input method and puts in what it has finished.
+
+#include "ui/view_typing.h"
+
+#include <algorithm>
+#include <cstdint>
+#include <string>
+#include <utility>
+
+#include "ui/own_view.h"
+#include "ui/own_view_input.h"
+#include "ui/row_scroll.h"
+#include "ui/view_cursor.h"
+
+namespace vermilion::ui {
+
+ViewTyping::ViewTyping(GtkWidget* view, OwnText& text)
+    : view_(view), text_(text),
+      input_(gtkx::ObjectPtr<GtkIMContext>::adopt(gtk_im_multicontext_new())) {
+    GtkIMContext* input = input_.get();
+    g_signal_connect_swapped(
+        input, "commit",
+        G_CALLBACK(+[](ViewTyping* self, const char* typed) { self->put_in(typed); }), this);
+    g_signal_connect(input, "preedit-changed", G_CALLBACK(on_unfinished), this);
+    g_signal_connect(input, "retrieve-surrounding", G_CALLBACK(on_around), this);
+    g_signal_connect(input, "delete-surrounding", G_CALLBACK(on_delete_around), this);
+    g_signal_connect_swapped(view_, "realize", G_CALLBACK(+[](ViewTyping* self) {
+                                 gtk_im_context_set_client_widget(self->input_.get(), self->view_);
+                             }),
+                             this);
+    g_signal_connect_swapped(view_, "unrealize", G_CALLBACK(+[](ViewTyping* self) {
+                                 gtk_im_context_set_client_widget(self->input_.get(), nullptr);
+                             }),
+                             this);
+}
+
+void ViewTyping::drop() {
+    if (view_ != nullptr) {
+        g_signal_handlers_disconnect_by_data(view_, this);
+        g_signal_handlers_disconnect_by_data(input_.get(), this);
+        gtk_im_context_set_client_widget(input_.get(), nullptr);
+        view_ = nullptr;
+    }
+}
+
+void ViewTyping::set_editable(bool on) {
+    if (on != editable_) {
+        end_unfinished();
+        editable_ = on;
+        gtk_accessible_update_property(GTK_ACCESSIBLE(view_), GTK_ACCESSIBLE_PROPERTY_READ_ONLY,
+                                       on ? FALSE : TRUE, -1);
+    }
+}
+
+void ViewTyping::set_overwrite(bool on) {
+    if (on != overwrite_) {
+        overwrite_ = on;
+        own_view_cursor(view_).rest();
+        if (overwrite_told_) {
+            overwrite_told_();
+        }
+    }
+}
+
+IndentUnit ViewTyping::unit() const {
+    return {own_view_tab_width(view_), spaces_};
+}
+
+// Behind its last letter.
+int ViewTyping::line_end(int line) const {
+    return line < text_.line_of(text_.characters()) ? text_.line_start(line + 1) - 1
+                                                    : text_.characters();
+}
+
+void ViewTyping::show_cursor() {
+    own_view_scroll(view_).bring_into_view(text_.selection().cursor);
+    own_view_cursor(view_).rest();
+}
+
+void ViewTyping::put_in(const char* typed) {
+    if (!editable_ || typed == nullptr || *typed == '\0') {
+        return;
+    }
+    const Own own(*this);
+    int over = 0;
+    if (overwrite_ && text_.selection().empty() && *typed != '\n') {
+        const int cursor = text_.selection().cursor;
+        const int end = line_end(text_.line_of(cursor));
+        int next = cursor;
+        for (glong left = g_utf8_strlen(typed, -1); left > 0 && next < end; --left) {
+            own_view_words(view_).forward_cursor(&next);
+        }
+        over = std::min(next, end) - cursor;
+    }
+    text_.type(typed, over);
+    show_cursor();
+}
+
+void ViewTyping::on_unfinished(GtkIMContext* input, gpointer typing) {
+    auto& self = *static_cast<ViewTyping*>(typing);
+    char* text = nullptr;
+    PangoAttrList* looks = nullptr;
+    int cursor = 0;
+    gtk_im_context_get_preedit_string(input, &text, &looks, &cursor);
+    std::string letters = self.editable_ && text != nullptr ? text : "";
+    g_free(text);
+    std::replace(letters.begin(), letters.end(), '\n', ' '); // it stays in its row
+    self.unfinished_ = !letters.empty();
+    self.unfinished_cursor_ = cursor;
+    own_view_show_unfinished(self.view_, self.text_.selection().cursor, std::move(letters), looks);
+    pango_attr_list_unref(looks);
+    if (self.unfinished_) {
+        self.show_cursor();
+    }
+}
+
+// What stands around the cursor, for input methods that go by it or correct it (Korean, Thai).
+gboolean ViewTyping::on_around(GtkIMContext* input, gpointer typing) {
+    const auto& self = *static_cast<ViewTyping*>(typing);
+    constexpr int kAround = 500; // characters on each side
+    const TextSelection selection = self.text_.selection();
+    const int line = self.text_.line_of(selection.cursor);
+    const int from = std::max(self.text_.line_start(line), selection.cursor - kAround);
+    const int to = std::min(self.line_end(line), selection.cursor + kAround);
+    const std::string before = self.text_.piece(from, selection.cursor);
+    const std::string around = before + self.text_.piece(selection.cursor, to);
+    const int anchor = std::clamp(selection.anchor, from, to);
+    gtk_im_context_set_surrounding_with_selection(
+        input, around.c_str(), static_cast<int>(around.size()), static_cast<int>(before.size()),
+        static_cast<int>(self.text_.piece(from, anchor).size()));
+    return TRUE;
+}
+
+gboolean ViewTyping::on_delete_around(GtkIMContext* /*input*/, int offset, int count,
+                                      gpointer typing) {
+    auto& self = *static_cast<ViewTyping*>(typing);
+    const std::int64_t from = std::int64_t{self.text_.selection().cursor} + offset;
+    if (!self.editable_ || from < 0 || count < 0 || from + count > self.text_.characters()) {
+        return FALSE;
+    }
+    const Own own(self);
+    self.text_.replace(static_cast<int>(from), static_cast<int>(from) + count, {});
+    return TRUE;
+}
+
+void ViewTyping::end_unfinished() {
+    const Own own(*this);
+    gtk_im_context_reset(input_.get());
+    if (unfinished_) { // one that has nothing to say about it
+        unfinished_ = false;
+        own_view_show_unfinished(view_, 0, {}, nullptr);
+    }
+}
+
+void ViewTyping::text_moved() {
+    if (own_ == 0 && unfinished_) {
+        end_unfinished();
+    }
+}
+
+void ViewTyping::cursor_at(const GdkRectangle& area) {
+    if (gdk_rectangle_equal(&area, &cursor_) == FALSE) {
+        cursor_ = area;
+        gtk_im_context_set_cursor_location(input_.get(), &cursor_);
+    }
+}
+
+} // namespace vermilion::ui

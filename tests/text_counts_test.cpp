@@ -9,14 +9,16 @@
 #include <functional>
 #include <string>
 
-#include "gtkx/object_ptr.h"
-#include "ui/text_counts.h"
+#include "flow/text_counts.h"
+#include "own_text_util.h"
 
 namespace {
 
+using vermilion::OwnText;
 using vermilion::TextCount;
-using vermilion::gtkx::ObjectPtr;
-using vermilion::ui::TextCounts;
+using vermilion::TextCounts;
+using vermilion::test::set_all;
+using vermilion::test::type_in;
 
 bool wait(const std::function<bool()>& done) {
     const gint64 end = g_get_monotonic_time() + 5 * G_USEC_PER_SEC;
@@ -29,24 +31,24 @@ bool wait(const std::function<bool()>& done) {
 
 class TextCountsTest : public ::testing::Test {
 protected:
-    ObjectPtr<GtkTextBuffer> buffer_ =
-        ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
+    std::shared_ptr<OwnText> document_ = std::make_shared<OwnText>();
     int changes_ = 0;
     TextCounts counts_{[this] { ++changes_; }};
 
-    void put(const std::string& text) { gtk_text_buffer_set_text(buffer_.get(), text.c_str(), -1); }
+    void put(const std::string& text) {
+        document_->load(text);
+        select(document_->characters(), document_->characters());
+    }
     void select(int from, int to) {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_iter_at_offset(buffer_.get(), &start, from);
-        gtk_text_buffer_get_iter_at_offset(buffer_.get(), &end, to);
-        gtk_text_buffer_select_range(buffer_.get(), &end, &start);
+        const int start = from;
+        const int end = to;
+        document_->select({start, end});
     }
 };
 
 TEST_F(TextCountsTest, NothingIsCountedUntilSomebodyLooks) {
     put("one two");
-    counts_.follow(buffer_.get());
+    counts_.follow(document_);
     for (int i = 0; i < 100; ++i) {
         g_main_context_iteration(nullptr, FALSE);
         g_usleep(500);
@@ -60,7 +62,7 @@ TEST_F(TextCountsTest, NothingIsCountedUntilSomebodyLooks) {
 TEST_F(TextCountsTest, TheCountFollowsTheTextAndTheSelection) {
     put("one two three\nfour");
     counts_.set_wanted(true);
-    counts_.follow(buffer_.get());
+    counts_.follow(document_);
     ASSERT_TRUE(wait([this] { return counts_.document().has_value(); }));
     EXPECT_FALSE(counts_.selection().has_value());
     select(4, 13);
@@ -68,19 +70,19 @@ TEST_F(TextCountsTest, TheCountFollowsTheTextAndTheSelection) {
     EXPECT_EQ(*counts_.selection(), (TextCount{2, 9, 1}));
     select(0, 0);
     EXPECT_FALSE(counts_.selection().has_value());
-    gtk_text_buffer_insert_at_cursor(buffer_.get(), "zero ", -1);
+    document_->replace(0, 0, "zero ");
     EXPECT_EQ(counts_.document()->words, 4u); // the last count until the new one is there
     EXPECT_TRUE(wait([this] { return counts_.document()->words == 5u; }));
 }
 
-TEST_F(TextCountsTest, ALargeTextIsCountedInSlicesAndAnEditStartsAgain) {
+TEST_F(TextCountsTest, ALargeTextDoesNotStopTheWindowAndAnEditStartsAgain) {
     std::string text;
     for (int i = 0; i < 300000; ++i) {
         text += "two words\n";
     }
     put(text);
     counts_.set_wanted(true);
-    counts_.follow(buffer_.get());
+    counts_.follow(document_);
     gint64 longest = 0;
     int turns = 0;
     ASSERT_TRUE(wait([&] {
@@ -88,7 +90,7 @@ TEST_F(TextCountsTest, ALargeTextIsCountedInSlicesAndAnEditStartsAgain) {
         g_main_context_iteration(nullptr, FALSE);
         longest = std::max(longest, g_get_monotonic_time() - begin);
         if (++turns == 3) {
-            gtk_text_buffer_insert_at_cursor(buffer_.get(), " more", -1);
+            type_in(*document_, " more");
         }
         return counts_.document().has_value();
     }));
@@ -99,11 +101,11 @@ TEST_F(TextCountsTest, ALargeTextIsCountedInSlicesAndAnEditStartsAgain) {
 TEST_F(TextCountsTest, AnotherDocumentBeginsAnew) {
     put("one two");
     counts_.set_wanted(true);
-    counts_.follow(buffer_.get());
+    counts_.follow(document_);
     ASSERT_TRUE(wait([this] { return counts_.document().has_value(); }));
     counts_.follow(nullptr);
     EXPECT_FALSE(counts_.document().has_value());
-    gtk_text_buffer_insert_at_cursor(buffer_.get(), "x ", -1); // nobody follows it now
+    type_in(*document_, "x "); // nobody follows it now
     EXPECT_FALSE(counts_.document().has_value());
 }
 
@@ -111,7 +113,7 @@ TEST_F(TextCountsTest, AnotherDocumentBeginsAnew) {
 TEST_F(TextCountsTest, ATextThatGoesIsNotCountedAnyMore) {
     counts_.set_wanted(true);
     put("one two three");
-    counts_.follow(buffer_.get());
+    counts_.follow(document_);
     select(0, 7);
     counts_.follow(nullptr);
     for (int i = 0; i < 400; ++i) {

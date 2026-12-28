@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests of the Editor tab's two check boxes on a real display (the tests skip without one):
-// auto-indent and bracket shading, their place and labels, what they show and store, and when
-// they are a change.
+// Tests of the Editor tab's rows on a real display (the tests skip without one): their place and
+// labels, what they show and store, and when they are a change.
 
 #include <glib.h>
 #include <gtest/gtest.h>
@@ -68,33 +67,26 @@ protected:
     int changes_ = 0;
 };
 
-TEST_F(EditingPageTest, TheTabWidthRowComesFirstAndTheBoxesFollowAlone) {
+TEST_F(EditingPageTest, WhatBelongsTogetherStandsInOneRow) {
     GtkWidget* grid = page_->widget();
     ASSERT_TRUE(GTK_IS_GRID(grid));
-    ASSERT_EQ(page_->left_cells().size(), 3u); // and the spelling Language row (LB-34)
-    GtkWidget* label = page_->left_cells()[0];
-    ASSERT_TRUE(GTK_IS_LABEL(label));
-    EXPECT_EQ(std::string(gtk_label_get_label(GTK_LABEL(label))), std::string("_Tab width:"));
-    EXPECT_EQ(gtk_label_get_mnemonic_widget(GTK_LABEL(label)), page_->tab_width_dropdown());
-    EXPECT_EQ(cell_of(grid, label), std::vector<int>({0, 0, 1}));
-    EXPECT_EQ(cell_of(grid, page_->tab_width_dropdown()), std::vector<int>({1, 0, 1}));
-    GtkWidget* with = page_->left_cells()[1];
+    ASSERT_EQ(page_->left_cells().size(), 2u); // the indentation and the lens
+    GtkWidget* with = page_->left_cells()[0];
     EXPECT_EQ(std::string(gtk_label_get_label(GTK_LABEL(with))), std::string("Indent _with:"));
     EXPECT_EQ(gtk_label_get_mnemonic_widget(GTK_LABEL(with)), page_->indent_with_dropdown());
-    EXPECT_EQ(cell_of(grid, with), std::vector<int>({0, 1, 1}));
-    EXPECT_EQ(cell_of(grid, page_->indent_with_dropdown()), std::vector<int>({1, 1, 1}));
-    EXPECT_EQ(cell_of(grid, page_->auto_indent_check()), std::vector<int>({0, 2, 2}));
-    EXPECT_EQ(cell_of(grid, page_->brackets_check()), std::vector<int>({0, 3, 2}));
-    EXPECT_EQ(cell_of(grid, page_->suggest_check()), std::vector<int>({0, 4, 2}));
-    EXPECT_EQ(cell_of(grid, page_->personal_languages_check()), std::vector<int>({0, 5, 2}));
-    EXPECT_EQ(cell_of(grid, page_->typewriter_check()), std::vector<int>({0, 6, 2}));
-    EXPECT_EQ(cell_of(grid, page_->typewriter_click_check()), std::vector<int>({0, 7, 2}));
-    // Spell checking below them (LB-34); without a dictionary the Language row says so.
-    EXPECT_EQ(cell_of(grid, page_->spelling_check()), std::vector<int>({0, 8, 2}));
-    EXPECT_EQ(cell_of(grid, page_->left_cells()[2]), std::vector<int>({0, 9, 1}));
-    EXPECT_EQ(cell_of(grid, page_->no_dictionary_label()), std::vector<int>({1, 9, 1}));
-    EXPECT_EQ(cell_of(grid, page_->vermilion_words_check()), std::vector<int>({0, 10, 2}));
-    EXPECT_EQ(cell_of(grid, page_->personal_words_check()), std::vector<int>({0, 11, 2}));
+    EXPECT_EQ(cell_of(grid, with), std::vector<int>({0, 0, 1}));
+    GtkWidget* row = gtk_widget_get_parent(page_->indent_with_dropdown());
+    EXPECT_EQ(cell_of(grid, row), std::vector<int>({1, 0, 1}));
+    GtkWidget* width = gtk_widget_get_next_sibling(page_->indent_with_dropdown());
+    ASSERT_TRUE(GTK_IS_LABEL(width));
+    EXPECT_EQ(std::string(gtk_label_get_label(GTK_LABEL(width))), std::string("_Tab width:"));
+    EXPECT_EQ(gtk_label_get_mnemonic_widget(GTK_LABEL(width)), page_->tab_width_dropdown());
+    EXPECT_EQ(gtk_widget_get_next_sibling(width), page_->tab_width_dropdown());
+    EXPECT_EQ(cell_of(grid, page_->auto_indent_check()), std::vector<int>({0, 1, 2}));
+    EXPECT_EQ(cell_of(grid, page_->brackets_check()), std::vector<int>({0, 2, 2}));
+    EXPECT_EQ(cell_of(grid, page_->lens_check()), std::vector<int>({0, 3, 1}));
+    EXPECT_EQ(cell_of(grid, page_->lens_band_dropdown()), std::vector<int>({1, 3, 1}));
+    EXPECT_EQ(cell_of(grid, page_->personal_languages_check()), std::vector<int>({0, 4, 2}));
 }
 
 TEST_F(EditingPageTest, TheTabHasNoNotes) {
@@ -103,7 +95,7 @@ TEST_F(EditingPageTest, TheTabHasNoNotes) {
          child = gtk_widget_get_next_sibling(child)) {
         ++children;
     }
-    EXPECT_EQ(children, 15); // ten of the editing settings, five of spell checking
+    EXPECT_EQ(children, 7); // five rows, two of them in two cells
 }
 
 TEST_F(EditingPageTest, TheBoxesHaveTheirLabelsAndAccessLetters) {
@@ -112,51 +104,27 @@ TEST_F(EditingPageTest, TheBoxesHaveTheirLabelsAndAccessLetters) {
     EXPECT_EQ(std::string(gtk_check_button_get_label(brackets())),
               std::string("_Matching brackets"));
     EXPECT_TRUE(gtk_check_button_get_use_underline(brackets()));
+    GtkCheckButton* lens = GTK_CHECK_BUTTON(page_->lens_check());
+    EXPECT_EQ(std::string(gtk_check_button_get_label(lens)), std::string("Scope le_ns"));
+    EXPECT_TRUE(gtk_check_button_get_use_underline(lens));
 }
 
-// The second box is about the first, so it can only be ticked with that one (Adam, 2026-12-23).
-TEST_F(EditingPageTest, TypewriterModeHasABoxAndItsClickAnother) {
-    GtkCheckButton* mode = GTK_CHECK_BUTTON(page_->typewriter_check());
-    GtkCheckButton* click = GTK_CHECK_BUTTON(page_->typewriter_click_check());
-    EXPECT_EQ(std::string(gtk_check_button_get_label(mode)), std::string("T_ypewriter mode"));
-    EXPECT_EQ(std::string(gtk_check_button_get_label(click)), std::string("Centre on a clic_k"));
-    page_->load(vermilion::default_settings());
-    EXPECT_FALSE(ticked(mode));
-    EXPECT_FALSE(ticked(click));
-    EXPECT_FALSE(gtk_widget_get_sensitive(GTK_WIDGET(click)));
-    changes_ = 0;
-    gtk_check_button_set_active(mode, TRUE);
+TEST_F(EditingPageTest, TheLensHasABoxOfItsOwn) {
+    GtkCheckButton* lens = GTK_CHECK_BUTTON(page_->lens_check());
+    page_->load(EditorSettings{});
+    EXPECT_FALSE(ticked(lens));
+    gtk_check_button_set_active(lens, TRUE);
     EXPECT_EQ(changes_, 1);
-    EXPECT_TRUE(gtk_widget_get_sensitive(GTK_WIDGET(click)));
-    EXPECT_TRUE(stored().typewriter_mode);
-    EXPECT_FALSE(stored().typewriter_click);
-    gtk_check_button_set_active(click, TRUE);
-    EXPECT_EQ(changes_, 2);
-    EXPECT_TRUE(stored().typewriter_click);
-    EditorSettings settings;
-    settings.typewriter_click = true;
-    page_->load(settings);
-    EXPECT_FALSE(ticked(mode));
-    EXPECT_TRUE(ticked(click)); // kept while the first is off
-    EXPECT_FALSE(gtk_widget_get_sensitive(GTK_WIDGET(click)));
-}
-
-// LB-74: the list of words by itself, off until it is ticked.
-TEST_F(EditingPageTest, SuggestingWordsWhileTypingHasABox) {
-    GtkCheckButton* box = GTK_CHECK_BUTTON(page_->suggest_check());
-    EXPECT_EQ(std::string(gtk_check_button_get_label(box)),
-              std::string("S_uggest words while typing"));
-    page_->load(vermilion::default_settings());
-    EXPECT_FALSE(ticked(box));
-    changes_ = 0;
-    gtk_check_button_set_active(box, TRUE);
-    EXPECT_EQ(changes_, 1);
-    const EditorSettings settings = stored();
-    EXPECT_TRUE(settings.suggest_words);
-    page_->load(vermilion::default_settings());
-    EXPECT_FALSE(ticked(box));
-    page_->load(settings);
-    EXPECT_TRUE(ticked(box));
+    EditorSettings back = stored();
+    EXPECT_TRUE(back.scope_lens);
+    back.scope_lens = false;
+    EXPECT_TRUE(back == EditorSettings{});
+    page_->load(EditorSettings{});
+    EXPECT_FALSE(ticked(lens));
+    EditorSettings on;
+    on.scope_lens = true;
+    page_->load(on);
+    EXPECT_TRUE(ticked(lens));
 }
 
 TEST_F(EditingPageTest, PersonalLanguageFilesHaveABox) {
@@ -174,6 +142,23 @@ TEST_F(EditingPageTest, PersonalLanguageFilesHaveABox) {
     EXPECT_FALSE(ticked(box));
     page_->load(settings);
     EXPECT_TRUE(ticked(box));
+}
+
+TEST_F(EditingPageTest, TheStrengthOfTheLensIsChosenWhileItIsOn) {
+    GtkDropDown* band = GTK_DROP_DOWN(page_->lens_band_dropdown());
+    page_->load(EditorSettings{});
+    EXPECT_EQ(gtk_drop_down_get_selected(band), 0U);
+    EXPECT_FALSE(gtk_widget_get_sensitive(GTK_WIDGET(band)));
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(page_->lens_check()), TRUE);
+    EXPECT_TRUE(gtk_widget_get_sensitive(GTK_WIDGET(band)));
+    gtk_drop_down_set_selected(band, 2);
+    EXPECT_EQ(changes_, 2);
+    EXPECT_EQ(stored().scope_lens_band, vermilion::LensBand::Strong);
+    EditorSettings medium;
+    medium.scope_lens_band = vermilion::LensBand::Medium;
+    page_->load(medium);
+    EXPECT_EQ(gtk_drop_down_get_selected(band), 1U);
+    EXPECT_TRUE(stored() == medium);
 }
 
 TEST_F(EditingPageTest, WhatToIndentWithIsStoredAndLoaded) {

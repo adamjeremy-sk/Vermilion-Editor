@@ -269,11 +269,11 @@ target_link_libraries(vermilion_own_colours_tests PRIVATE
     vermilion_resources
     vermilion_warnings)
 target_compile_definitions(vermilion_own_colours_tests PRIVATE
+    LOOKS="${CMAKE_CURRENT_SOURCE_DIR}/own_colours_looks.txt"
     SAMPLES="${CMAKE_CURRENT_SOURCE_DIR}/highlight_samples")
 gtest_discover_tests(vermilion_own_colours_tests)
 
-add_executable(vermilion_code_view_tests text_colours_test.cpp code_edit_test.cpp
-    word_moves_test.cpp bracket_match_test.cpp code_view_test.cpp code_view_scroll_test.cpp spell_regions_test.cpp)
+add_executable(vermilion_code_view_tests code_edit_test.cpp word_moves_test.cpp)
 target_link_libraries(vermilion_code_view_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
@@ -388,9 +388,9 @@ target_link_libraries(vermilion_settings_page_appearance_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_settings_page_appearance_tests)
 
-# The Editor and Files tabs on a real display (the tests skip without one).
+# The Editor and Writing tabs on a real display (the tests skip without one).
 add_executable(vermilion_settings_page_editor_tests settings_page_editor_test.cpp settings_page_editing_test.cpp
-    settings_page_spelling_test.cpp)
+    settings_page_writing_test.cpp)
 target_link_libraries(vermilion_settings_page_editor_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
@@ -495,7 +495,7 @@ gtest_discover_tests(vermilion_look_limit_tests)
 # knows of its file, with a text that is only a string, and the order of a start and a quit; no
 # display.
 add_executable(vermilion_save_controller_tests save_controller_test.cpp document_file_test.cpp
-    window_session_test.cpp document_events_test.cpp text_wishes_test.cpp)
+    window_session_test.cpp document_events_test.cpp text_wishes_test.cpp late_paste_test.cpp block_lines_test.cpp bracket_pair_test.cpp)
 target_link_libraries(vermilion_save_controller_tests PRIVATE
     GTest::gtest_main
     vermilion_flow
@@ -544,7 +544,8 @@ add_executable(vermilion_save_look_tests save_controller_look_test.cpp
     save_controller_read_back_test.cpp save_controller_failure_test.cpp save_controller_elsewhere_test.cpp external_change_bar_test.cpp
     external_change_merge_test.cpp
     merge_choice_test.cpp merge_choice_random_test.cpp
-    external_change_merge_undo_test.cpp editor_page_undo_test.cpp save_format_test.cpp editor_page_reload_test.cpp)
+    external_change_merge_undo_test.cpp editor_page_undo_test.cpp save_format_test.cpp editor_page_reload_test.cpp
+    reload_undo_test.cpp)
 target_link_libraries(vermilion_save_look_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
@@ -726,6 +727,24 @@ target_link_libraries(vermilion_own_view_tests PRIVATE
     vermilion_core
     vermilion_warnings)
 gtest_discover_tests(vermilion_own_view_tests)
+
+# Typing in that view, with keys and an input method.
+add_executable(vermilion_view_typing_tests view_typing_test.cpp)
+target_link_libraries(vermilion_view_typing_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_warnings)
+gtest_discover_tests(vermilion_view_typing_tests)
+
+# What lies over and under the letters: matches, brackets, dots, the current line.
+add_executable(vermilion_page_looks_tests page_looks_test.cpp)
+target_link_libraries(vermilion_page_looks_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_warnings)
+gtest_discover_tests(vermilion_page_looks_tests)
 
 # The colours of the diff rows from the style schemes (no display needed).
 add_executable(vermilion_diff_colours_tests diff_colours_test.cpp)

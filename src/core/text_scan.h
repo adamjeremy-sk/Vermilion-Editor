@@ -106,33 +106,17 @@ private:
 };
 
 // Why opening a file asks first.
-enum class OpenWarning { None, Binary, LongLine, HeavyLine, ManyLines };
+enum class OpenWarning { None, Binary, LongLine, HeavyLine };
 
-// Binary wins over a long line, and that over many lines; a line longer than long_line_limit
-// characters is a long line, one that weighs more than so many is a heavy one, and there are many
-// lines when the text takes more memory than the large-file limit stands for (needs_much_memory).
-// Without a limit in megabytes nobody asks for those.
-OpenWarning open_warning(const ScanResult& result, std::uint64_t long_line_limit,
-                         std::optional<std::uint64_t> large_file_mb = std::nullopt);
+// Binary wins over a long line; a line longer than long_line_limit characters is a long line, one
+// that weighs more than so many is a heavy one.
+OpenWarning open_warning(const ScanResult& result, std::uint64_t long_line_limit);
 
 // The same for a reload. Without the user's choice of an encoding a NUL byte means a binary file;
 // with one it is what that encoding makes of it (UTF-16 without a byte-order mark has many).
 // `wrapped`: the document has Word Wrap on, so its lines weigh what they weigh then, too.
 OpenWarning reload_warning(const ScanResult& result, std::uint64_t long_line_limit,
-                           bool encoding_chosen,
-                           std::optional<std::uint64_t> large_file_mb = std::nullopt,
-                           bool wrapped = false);
-
-// How many lines the scan found, and about how much memory the editor takes for its text, in bytes.
-// GTK keeps some 170 bytes for each line, however short (measured: 5 million line breaks, 5 MB,
-// take 900 MB; a log of 99 MB with lines of 70 letters takes 480 MB).
-std::uint64_t line_count(const ScanResult& result);
-std::uint64_t memory_needed(const ScanResult& result);
-
-// Whether that is more than the limit of `limit_mb` megabytes stands for: five times as much, which
-// is what a file of that size with lines of some fifty letters takes. False for a file over the
-// limit itself, which has been asked about by its size.
-bool needs_much_memory(const ScanResult& result, std::uint64_t limit_mb);
+                           bool encoding_chosen, bool wrapped = false);
 
 // True when a file of `size` bytes is larger than `limit_mb` megabytes of 1,048,576 bytes each
 // (the large-file limit of the settings): opening it asks first. A limit too large to be counted

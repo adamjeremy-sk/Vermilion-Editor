@@ -69,13 +69,9 @@ displays "Replacing: 12,000 of about 289,000", the document is locked against ed
 becomes Cancel. Cancel stops the operation and keeps every replacement made so far, as one step of Undo, and Undo and
 Redo do nothing while the operation continues.
 
-Two observations, measured on a text of 50 MB with 289,000 matches, deserve particular attention:
-- Replace All took about 10 seconds for the entire document.
-- Undoing an especially large operation takes longer than the operation itself, for those 289,000 replacements about one
-  and a half times as long, and the window does not respond meanwhile (see Limits below).
+In a text of 50 MB with 252,000 matches, Replace All took about one second, and its Undo slightly less.
 
-Every open copy of such a file additionally occupies memory of its own, approximately two to five times the file's
-size, so close every copy that you no longer need.
+Every open copy of such a file additionally occupies memory of its own, so close every copy that you no longer need.
 
 ## Go to Line
 Go to Line… (Ctrl+G) asks for a line number, or `line:column`, for example `120` or `120:8`, and the window indicates
@@ -89,8 +85,6 @@ The line containing the cursor is shaded, so that it is easily visible, and the 
 ## Limits
 - In one enormous line with numerous matches, at most 200 of the matches visible at the same time are highlighted; the
   total counts all of them.
-- Undoing a Replace All in a very large document can take noticeably longer than the replacement itself took, so when
-  the document had no unsaved changes before it, File → Reload from Disk (Ctrl+R) is the quicker way back.
 - A regular expression that needs too much work on the text, such as `(a+)+` on a long run of the letter a, stops
   the search, and the window shows "Search stopped: the pattern is too costly here" instead of the count; Replace All
   stops at the same point and reports how many matches it replaced. A simpler pattern, here `a+`, finds the same text.

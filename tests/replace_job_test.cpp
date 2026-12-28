@@ -16,13 +16,12 @@
 #include "flow/debounce_timer.h"
 #include "flow/replace_controller.h"
 #include "flow/search_controller.h"
-#include "gtkx/object_ptr.h"
-#include "gtkx/string.h"
-#include "ui/text_of_buffer.h"
+#include "own_text_util.h"
 
 namespace {
 
 using vermilion::DebounceTimer;
+using vermilion::OwnText;
 using vermilion::ReplaceController;
 using vermilion::ReplaceJobEnd;
 using vermilion::ReplaceJobResult;
@@ -31,8 +30,7 @@ using vermilion::ReplaceResult;
 using vermilion::ReplaceScope;
 using vermilion::ReplaceStart;
 using vermilion::SearchController;
-using vermilion::gtkx::ObjectPtr;
-using vermilion::gtkx::take_string;
+using vermilion::test::searched_text;
 
 // A timer that never fires by itself: the tests apply the search text with apply().
 class IdleTimer : public DebounceTimer {
@@ -108,7 +106,6 @@ private:
 class ReplaceJobTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        buffer_ = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
         search_ = std::make_unique<SearchController>(std::make_unique<IdleTimer>());
         std::unique_ptr<FakeTimer> timer = std::make_unique<FakeTimer>();
         timer_ = timer.get();
@@ -123,15 +120,13 @@ protected:
         replace_->set_pacing(pacing);
     }
 
-    GtkTextBuffer* text_buffer() const { return GTK_TEXT_BUFFER(buffer_.get()); }
+    OwnText& document() const { return *document_; }
 
     // Puts `text` into buffer_ (no undo history, cursor at the start) and searches it.
     void open(const std::string& text) {
-        gtk_text_buffer_begin_irreversible_action(text_buffer());
-        gtk_text_buffer_set_text(text_buffer(), text.c_str(), -1);
-        gtk_text_buffer_end_irreversible_action(text_buffer());
+        document().load(text);
         select(0, 0);
-        search_->search_in(vermilion::ui::searched_text(buffer_.get()));
+        search_->search_in(searched_text(document_));
     }
 
     // Types `text` and presses Enter.
@@ -168,54 +163,24 @@ protected:
         return fired;
     }
 
-    void select(int from, int to) {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_iter_at_offset(text_buffer(), &start, from);
-        gtk_text_buffer_get_iter_at_offset(text_buffer(), &end, to);
-        gtk_text_buffer_select_range(text_buffer(), &end, &start);
-    }
+    void select(int from, int to) { document().select({from, to}); }
 
-    std::string text() const { return buffer_text(text_buffer()); }
+    std::string text() const { return buffer_text(document()); }
 
-    static std::string buffer_text(GtkTextBuffer* buffer) {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_bounds(buffer, &start, &end);
-        return take_string(gtk_text_buffer_get_text(buffer, &start, &end, TRUE));
-    }
+    static std::string buffer_text(OwnText& document) { return document.all(); }
 
-    bool has_selection() const {
-        GtkTextIter start;
-        GtkTextIter end;
-        return gtk_text_buffer_get_selection_bounds(text_buffer(), &start, &end) != FALSE;
-    }
+    bool has_selection() const { return !document().selection().empty(); }
 
-    int selection_start() const {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_selection_bounds(text_buffer(), &start, &end);
-        return gtk_text_iter_get_offset(&start);
-    }
+    int selection_start() const { return document().selection().start(); }
 
-    int selection_end() const {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_selection_bounds(text_buffer(), &start, &end);
-        return gtk_text_iter_get_offset(&end);
-    }
+    int selection_end() const { return document().selection().end(); }
 
     // The offset of the cursor (the insert mark).
-    int cursor() const {
-        GtkTextIter iter;
-        gtk_text_buffer_get_iter_at_mark(text_buffer(), &iter,
-                                         gtk_text_buffer_get_insert(text_buffer()));
-        return gtk_text_iter_get_offset(&iter);
-    }
+    int cursor() const { return document().selection().cursor; }
 
-    bool can_undo() const { return gtk_text_buffer_get_can_undo(text_buffer()) != FALSE; }
+    bool can_undo() const { return document().can_undo() != FALSE; }
 
-    ObjectPtr<GtkTextBuffer> buffer_;
+    std::shared_ptr<OwnText> document_ = std::make_shared<OwnText>();
     std::unique_ptr<SearchController> search_;
     FakeTimer* timer_ = nullptr; // borrowed; owned by replace_
     std::unique_ptr<ReplaceController> replace_;
@@ -268,7 +233,7 @@ TEST_F(ReplaceJobTest, SlicesReportProgressAndTheLastOneEndsTheJob) {
     EXPECT_EQ(search_->status(), vermilion::replaced_message(5));
     EXPECT_EQ(replace_->status(), vermilion::replaced_message(5));
     EXPECT_FALSE(replace_->status_is_problem());
-    gtk_text_buffer_undo(text_buffer());
+    document().undo();
     EXPECT_EQ(text(), "ab ab ab ab ab");
     EXPECT_FALSE(can_undo());
 }
@@ -302,7 +267,7 @@ TEST_F(ReplaceJobTest, CancelKeepsWhatWasReplacedAsOneUndoStep) {
     EXPECT_EQ(replace_->status(), vermilion::replace_stopped_message(4));
     ASSERT_EQ(log.runs().size(), 1u);
     EXPECT_NE(log.runs()[0].find(" matches=4 end=cancelled "), std::string::npos);
-    gtk_text_buffer_undo(text_buffer());
+    document().undo();
     EXPECT_EQ(text(), "ab ab ab ab ab ab");
     EXPECT_FALSE(can_undo());
 }
@@ -324,8 +289,8 @@ TEST_F(ReplaceJobTest, ChangingTheBufferEndsTheJobAndKeepsWhatWasReplaced) {
     ASSERT_EQ(begin("ab ab ab ab", "ab", "X"), ReplaceStart::Started);
     EXPECT_TRUE(timer_->fire_now());
     EXPECT_EQ(text(), "X X ab ab");
-    ObjectPtr<GtkTextBuffer> other = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
-    search_->search_in(vermilion::ui::searched_text(other.get()));
+    const auto other = std::make_shared<OwnText>();
+    search_->search_in(searched_text(other));
     EXPECT_FALSE(replace_->job_active());
     EXPECT_FALSE(timer_->armed());
     ASSERT_EQ(done_.size(), 1u);
@@ -334,7 +299,7 @@ TEST_F(ReplaceJobTest, ChangingTheBufferEndsTheJobAndKeepsWhatWasReplaced) {
     EXPECT_EQ(text(), "X X ab ab");
     ASSERT_EQ(log.runs().size(), 1u);
     EXPECT_NE(log.runs()[0].find(" matches=2 end=buffer-changed "), std::string::npos);
-    gtk_text_buffer_undo(text_buffer());
+    document().undo();
     EXPECT_EQ(text(), "ab ab ab ab");
 }
 
@@ -344,7 +309,7 @@ TEST_F(ReplaceJobTest, DestroyingTheControllerEndsTheJobWithoutCallingBack) {
     replace_.reset();
     EXPECT_TRUE(done_.empty());
     EXPECT_EQ(text(), "X X ab ab");
-    gtk_text_buffer_undo(text_buffer());
+    document().undo();
     EXPECT_EQ(text(), "ab ab ab ab");
     search_->search_in({});
     EXPECT_TRUE(done_.empty());
@@ -352,9 +317,8 @@ TEST_F(ReplaceJobTest, DestroyingTheControllerEndsTheJobWithoutCallingBack) {
 
 TEST_F(ReplaceJobTest, AWholeDocumentJobKeepsTheCursorAndLeavesNothingSelected) {
     open("ab cd ab");
-    GtkTextIter iter;
-    gtk_text_buffer_get_iter_at_offset(text_buffer(), &iter, 4);
-    gtk_text_buffer_place_cursor(text_buffer(), &iter);
+    int iter = 4;
+    document().select({iter, iter});
     search("ab");
     replace_->set_replacement("XYZ");
     ASSERT_EQ(replace_->start_replace_all(), ReplaceStart::Started);
@@ -509,6 +473,24 @@ TEST_F(ReplaceJobTest, EverySliceAndTheEndAreLogged) {
     ASSERT_NE(peak, std::string::npos);
     ASSERT_LT(peak + 9, run.size());
     EXPECT_TRUE(g_ascii_isdigit(run[peak + 9]));
+}
+
+// "Selection only", and the file was read again with other lines around it: nothing outside what
+// was selected is touched.
+TEST_F(ReplaceJobTest, SelectionOnlyIsRefusedAfterAReload) {
+    open("time 1 ab\nab\nab mine\nab mine\nab\ncount 1 ab\n");
+    const int from = static_cast<int>(std::string("time 1 ab\nab\n").size());
+    select(from, from + 15); // the two lines "ab mine"
+    replace_->capture_selection();
+    ASSERT_EQ(replace_->scope(), ReplaceScope::SelectionOnly);
+    search("ab");
+    replace_->set_replacement("X");
+    document().read_again(
+        vermilion::TextState("time 2 ab\nab\nab mine\nab mine\nab\ncount 2 ab\n"));
+    const ReplaceStart started = replace_->start_replace_all();
+    run_job();
+    EXPECT_EQ(started, ReplaceStart::Refused);
+    EXPECT_EQ(text(), "time 2 ab\nab\nab mine\nab mine\nab\ncount 2 ab\n");
 }
 
 } // namespace

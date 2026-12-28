@@ -9,21 +9,20 @@
 #include <cstdint>
 #include <string>
 
-#include "gtkx/object_ptr.h"
-#include "gtkx/string.h"
-#include "ui/line_jump.h"
+#include "flow/line_jump.h"
+#include "own_text_util.h"
 
 namespace {
 
-using vermilion::gtkx::ObjectPtr;
-using vermilion::gtkx::take_string;
-using vermilion::ui::current_line_of;
-using vermilion::ui::jump_to_line;
-using vermilion::ui::JumpKind;
-using vermilion::ui::JumpResult;
-using vermilion::ui::kJumpHint;
-using vermilion::ui::line_count_of;
-using vermilion::ui::range_text_of;
+using vermilion::current_line_of;
+using vermilion::jump_to_line;
+using vermilion::JumpKind;
+using vermilion::JumpResult;
+using vermilion::kJumpHint;
+using vermilion::line_count_of;
+using vermilion::OwnText;
+using vermilion::range_text_of;
+using vermilion::test::set_all;
 
 // Lines: "alpha" (offsets 0 to 4), "beta" (6 to 9), "<tab>gamma" (11 to 16), and an empty line
 // after the last line break (offset 18).
@@ -31,99 +30,66 @@ constexpr char kText[] = "alpha\nbeta\n\tgamma\n";
 
 class LineJumpTest : public ::testing::Test {
 protected:
-    void SetUp() override {
-        buffer_ = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
-    }
-
-    GtkTextBuffer* text_buffer() const { return GTK_TEXT_BUFFER(buffer_.get()); }
+    OwnText& document() const { return *document_; }
 
     // Puts `text` into the buffer with the cursor at the start.
     void open(const char* text) {
-        gtk_text_buffer_set_text(text_buffer(), text, -1);
+        set_all(document(), text);
         put_cursor(0);
     }
 
-    void put_cursor(int offset) {
-        GtkTextIter iter;
-        gtk_text_buffer_get_iter_at_offset(text_buffer(), &iter, offset);
-        gtk_text_buffer_place_cursor(text_buffer(), &iter);
-    }
+    void put_cursor(int offset) { document().select({offset, offset}); }
 
-    void select(int from, int to) {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_iter_at_offset(text_buffer(), &start, from);
-        gtk_text_buffer_get_iter_at_offset(text_buffer(), &end, to);
-        gtk_text_buffer_select_range(text_buffer(), &end, &start);
-    }
+    void select(int from, int to) { document().select({from, to}); }
 
-    GtkTextIter cursor() const {
-        GtkTextIter iter;
-        gtk_text_buffer_get_iter_at_mark(text_buffer(), &iter,
-                                         gtk_text_buffer_get_insert(text_buffer()));
-        return iter;
-    }
+    int cursor() const { return document().selection().cursor; }
 
     // The cursor's line counted from 0, and its position in the line in characters.
-    int cursor_line() const {
-        GtkTextIter iter = cursor();
-        return gtk_text_iter_get_line(&iter);
-    }
-    int cursor_column() const {
-        GtkTextIter iter = cursor();
-        return gtk_text_iter_get_line_offset(&iter);
-    }
-    int cursor_offset() const {
-        GtkTextIter iter = cursor();
-        return gtk_text_iter_get_offset(&iter);
-    }
+    int cursor_line() const { return document().line_of(cursor()); }
+    int cursor_column() const { return cursor() - document().line_start(cursor_line()); }
+    int cursor_offset() const { return cursor(); }
 
-    bool has_selection() const {
-        GtkTextIter start;
-        GtkTextIter end;
-        return gtk_text_buffer_get_selection_bounds(text_buffer(), &start, &end) != FALSE;
-    }
+    bool has_selection() const { return !document().selection().empty(); }
 
     std::string text() const {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_bounds(text_buffer(), &start, &end);
-        return take_string(gtk_text_buffer_get_text(text_buffer(), &start, &end, TRUE));
+        const int start = 0;
+        const int end = document().characters();
+        return document().piece(start, end);
     }
 
     JumpResult jump(const std::string& typed, unsigned tab_width = 4) {
-        return jump_to_line(text_buffer(), tab_width, typed);
+        return jump_to_line(document(), tab_width, typed);
     }
 
-    ObjectPtr<GtkTextBuffer> buffer_;
+    std::shared_ptr<OwnText> document_ = std::make_shared<OwnText>();
 };
 
 TEST_F(LineJumpTest, AnEmptyBufferHasOneLine) {
     open("");
-    EXPECT_EQ(line_count_of(text_buffer()), 1u);
+    EXPECT_EQ(line_count_of(document()), 1u);
 }
 
 TEST_F(LineJumpTest, ALineBreakAtTheEndStartsAnotherLine) {
     open(kText);
-    EXPECT_EQ(line_count_of(text_buffer()), 4u);
+    EXPECT_EQ(line_count_of(document()), 4u);
     open("a\nb");
-    EXPECT_EQ(line_count_of(text_buffer()), 2u);
+    EXPECT_EQ(line_count_of(document()), 2u);
 }
 
 TEST_F(LineJumpTest, TheRangeTextUsesCommas) {
     open(kText);
-    EXPECT_EQ(range_text_of(text_buffer()), "1 to 4");
+    EXPECT_EQ(range_text_of(document()), "1 to 4");
     open(std::string(12407, '\n').c_str());
-    EXPECT_EQ(range_text_of(text_buffer()), "1 to 12,408");
+    EXPECT_EQ(range_text_of(document()), "1 to 12,408");
 }
 
 TEST_F(LineJumpTest, TheCurrentLineCountsFromOne) {
     open(kText);
-    EXPECT_EQ(current_line_of(text_buffer()), 1u);
+    EXPECT_EQ(current_line_of(document()), 1u);
     put_cursor(7);
-    EXPECT_EQ(current_line_of(text_buffer()), 2u);
+    EXPECT_EQ(current_line_of(document()), 2u);
     put_cursor(18);
-    EXPECT_EQ(current_line_of(text_buffer()), 4u);
+    EXPECT_EQ(current_line_of(document()), 4u);
 }
 
 TEST_F(LineJumpTest, JumpsToTheStartOfALine) {

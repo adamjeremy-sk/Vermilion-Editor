@@ -12,9 +12,9 @@
 #include <string>
 
 #include "core/diff_job.h"
+#include "flow/text_passage.h"
 #include "ui/diff_launcher.h"
 #include "ui/document_tabs.h"
-#include "ui/text_passage.h"
 
 namespace vermilion::ui {
 

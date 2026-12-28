@@ -35,6 +35,7 @@
 #include "flow/file_probe.h"
 #include "flow/glib_timer.h"
 #include "flow/save_controller.h"
+#include "own_text_util.h"
 #include "test_environment.h"
 #include "test_resource.h"
 #include "ui/document_tabs.h"
@@ -226,8 +227,8 @@ protected:
         ASSERT_TRUE(id.has_value());
         id_ = *id;
         ASSERT_TRUE(pump_until([this] { return tabs_->editor(id_)->quiet(); }));
-        GtkTextBuffer* buffer = GTK_TEXT_BUFFER(tabs_->editor(id_)->buffer());
-        gtk_text_buffer_insert_at_cursor(buffer, "two\n", -1);
+        vermilion::OwnText& document = *tabs_->editor(id_)->document();
+        vermilion::test::type_in(document, "two\n");
     }
 
     // `disk` runs on the worker thread when a save has written the file, before it is read back.
@@ -279,7 +280,7 @@ protected:
         return saved.value_or(false);
     }
 
-    GtkTextBuffer* buffer() const { return GTK_TEXT_BUFFER(tabs_->editor(id_)->buffer()); }
+    vermilion::OwnText& document() const { return *tabs_->editor(id_)->document(); }
 
     void spin(int ms) {
         const gint64 end = g_get_monotonic_time() + static_cast<gint64>(ms) * 1000;

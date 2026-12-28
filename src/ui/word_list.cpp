@@ -42,7 +42,7 @@ void set_up_row(GtkSignalListItemFactory* /*factory*/, GObject* object, gpointer
 
 } // namespace
 
-WordList::WordList(GtkTextView* view, std::function<void(const std::string&)> take,
+WordList::WordList(GtkWidget* view, std::function<void(const std::string&)> take,
                    std::function<void()> gone)
     : view_(view), take_(std::move(take)), gone_(std::move(gone)),
       words_(gtkx::ObjectPtr<GtkStringList>::adopt(gtk_string_list_new(nullptr))) {
@@ -54,7 +54,7 @@ WordList::WordList(GtkTextView* view, std::function<void(const std::string&)> ta
         [this](GtkEventControllerKey*, guint keyval, guint, GdkModifierType state) -> gboolean {
             return key(keyval, state) ? TRUE : FALSE;
         });
-    gtk_widget_add_controller(GTK_WIDGET(view_), keys_);
+    gtk_widget_add_controller(view_, keys_);
     scroll_ = gtk_event_controller_scroll_new(GTK_EVENT_CONTROLLER_SCROLL_BOTH_AXES);
     gtk_event_controller_set_propagation_phase(scroll_, GTK_PHASE_CAPTURE);
     scrolled_away_ = gtkx::connect<gboolean(GtkEventControllerScroll*, double, double)>(
@@ -65,12 +65,12 @@ WordList::WordList(GtkTextView* view, std::function<void(const std::string&)> ta
             }
             return FALSE;
         });
-    gtk_widget_add_controller(GTK_WIDGET(view_), scroll_);
+    gtk_widget_add_controller(view_, scroll_);
 }
 
 WordList::~WordList() {
-    gtk_widget_remove_controller(GTK_WIDGET(view_), keys_);
-    gtk_widget_remove_controller(GTK_WIDGET(view_), scroll_);
+    gtk_widget_remove_controller(view_, keys_);
+    gtk_widget_remove_controller(view_, scroll_);
     gtk_widget_unparent(popover_);
 }
 
@@ -103,7 +103,7 @@ void WordList::build() {
     gtk_popover_set_offset(GTK_POPOVER(popover_), 0, 1);
     gtk_widget_set_halign(popover_, GTK_ALIGN_START);
     gtk_widget_set_can_focus(popover_, FALSE);
-    gtk_widget_set_parent(popover_, GTK_WIDGET(view_));
+    gtk_widget_set_parent(popover_, view_);
 }
 
 bool WordList::open() const {
@@ -119,7 +119,7 @@ int WordList::chosen() const {
     return at == GTK_INVALID_LIST_POSITION ? -1 : static_cast<int>(at);
 }
 
-void WordList::show(const std::vector<std::string>& words, int begun, const GtkTextIter& start) {
+void WordList::show(const std::vector<std::string>& words, int begun, const GdkRectangle& start) {
     if (words.empty()) {
         close();
         return;
@@ -141,16 +141,11 @@ void WordList::show(const std::vector<std::string>& words, int begun, const GtkT
 }
 
 // Under the first letter of the word that is being typed.
-void WordList::point_at(const GtkTextIter& start) {
-    GdkRectangle place;
-    gtk_text_view_get_iter_location(view_, &start, &place);
-    gtk_text_view_buffer_to_window_coords(view_, GTK_TEXT_WINDOW_WIDGET, place.x, place.y, &place.x,
-                                          &place.y);
-    place.width = 1;
-    gtk_popover_set_pointing_to(GTK_POPOVER(popover_), &place);
+void WordList::point_at(const GdkRectangle& start) {
+    gtk_popover_set_pointing_to(GTK_POPOVER(popover_), &start);
     // As many rows as there are words, up to kRows, each as high as a line of the text.
     const int rows = std::min(static_cast<int>(size()), kRows);
-    gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(scrolled_), rows * place.height);
+    gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(scrolled_), rows * start.height);
 }
 
 void WordList::close() {

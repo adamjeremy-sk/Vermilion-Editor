@@ -13,7 +13,7 @@
 
 #include "spell_test_util.h"
 #include "ui/languages.h"
-#include "ui/text_colours.h"
+#include "ui/row_scroll.h"
 
 namespace {
 
@@ -37,24 +37,14 @@ protected:
 
     // Scrolls the view so that line `line` is at its top, drawn there.
     void scroll_to(int line) {
-        GtkTextIter at;
-        gtk_text_buffer_get_iter_at_line(text(), &at, line);
-        diff_pixels::spin_until([this, &at] {
-            gtk_text_view_scroll_to_iter(GTK_TEXT_VIEW(view_), &at, 0.0, TRUE, 0.0, 0.0);
-            diff_pixels::wait_drawn(view_);
-            GdkRectangle visible;
-            gtk_text_view_get_visible_rect(GTK_TEXT_VIEW(view_), &visible);
-            GdkRectangle place;
-            gtk_text_view_get_iter_location(GTK_TEXT_VIEW(view_), &at, &place);
-            return place.y >= visible.y && place.y < visible.y + visible.height;
-        });
+        vermilion::ui::own_view_scroll(view_).put_at_top({line, 0});
+        diff_pixels::wait_drawn(view_);
     }
 
     // Whether the word at the start of line `line` is marked.
     bool line_marked(int line) const {
-        GtkTextIter at;
-        gtk_text_buffer_get_iter_at_line(text(), &at, line);
-        const auto word = adapter_->misspelt_at(gtk_text_iter_get_offset(&at));
+        int at = text().line_start(line);
+        const auto word = adapter_->misspelt_at(at);
         return word.has_value();
     }
 };
@@ -80,7 +70,7 @@ TEST_F(SpellPassTest, AStaleResultIsNeverShownEvenForAMoment) {
 TEST_F(SpellPassTest, AResultOfOldRulesIsNeverShownEvenForAMoment) {
     show("// gtk_widget_show coment\n", "c");
     ASSERT_TRUE(diff_pixels::spin_until([this] { return adapter_->sending(); }));
-    vermilion::ui::TextColours::of(buffer_).set_language(nullptr);
+    set_language(nullptr);
     const std::set<Words> seen = states_until_settled();
     EXPECT_EQ(seen.count(Words{"coment"}), 0u);
     EXPECT_EQ(marked(), (Words{"gtk", "coment"}));
@@ -103,16 +93,15 @@ TEST_F(SpellPassTest, FarIntoALongFileTheTextIsReadInPieces) {
     }
     code += "// a wrold far down\n";
     show(code, nullptr, 600, 300, false);
-    const int last = gtk_text_buffer_get_line_count(text()) - 2;
+    const int last = text().state().lines() - 2;
     scroll_to(last);
-    vermilion::ui::TextColours::of(buffer_).set_language(vermilion::ui::languages().find("c"));
+    set_language("c");
     attach();
-    GtkTextIter at;
-    gtk_text_buffer_get_iter_at_line_offset(text(), &at, last, 5);
+    int at = text().line_start(last) + 5;
     // Up to a minute: 3 MB are read, and a test run of twelve programs at a time
     // slows that down.
     const gint64 end = g_get_monotonic_time() + 60 * G_USEC_PER_SEC;
-    const int wrong = gtk_text_iter_get_offset(&at);
+    const int wrong = at;
     while (!adapter_->misspelt_at(wrong).has_value() && g_get_monotonic_time() < end) {
         g_main_context_iteration(nullptr, FALSE);
     }
@@ -124,12 +113,11 @@ TEST_F(SpellPassTest, ACommentThatOpensFurtherUpHasTheLinesBelowCheckedAgain) {
     show("int one;\nint wrold;\nint txet; /* mroe */\n", "c");
     ASSERT_TRUE(settle());
     EXPECT_EQ(marked(), Words{"mroe"});
-    GtkTextIter at;
-    gtk_text_buffer_get_start_iter(text(), &at);
-    gtk_text_buffer_insert(text(), &at, "/* ", -1);
+    int at = 0;
+    text().replace(at, at, "/* ");
     ASSERT_TRUE(settle());
     EXPECT_EQ(marked(), (Words{"wrold", "txet", "mroe"}));
-    gtk_text_buffer_undo(text());
+    text().undo();
     ASSERT_TRUE(settle());
     EXPECT_EQ(marked(), Words{"mroe"});
 }
@@ -138,10 +126,10 @@ TEST_F(SpellPassTest, AChangeOfLanguageChecksEverythingAgain) {
     show("// gtk_widget_show CamelCase wrold\n", "c");
     ASSERT_TRUE(settle());
     EXPECT_EQ(marked(), Words{"wrold"});
-    vermilion::ui::TextColours::of(buffer_).set_language(nullptr);
+    set_language(nullptr);
     ASSERT_TRUE(settle());
     EXPECT_EQ(marked(), (Words{"gtk", "CamelCase", "wrold"}));
-    vermilion::ui::TextColours::of(buffer_).set_language(vermilion::ui::languages().find("c"));
+    set_language("c");
     ASSERT_TRUE(settle());
     EXPECT_EQ(marked(), Words{"wrold"});
 }
@@ -153,21 +141,21 @@ TEST_F(SpellPassTest, TypingHoldsThePassBack) {
     show(prose(20000, 19999), nullptr);
     ASSERT_TRUE(diff_pixels::spin_until([this] { return adapter_->received() > 0; }));
     const gint64 pause = static_cast<gint64>(vermilion::SpellAdapter::kEditPauseMs) * 1000;
-    GtkTextIter start;
+    int start = 0;
     std::size_t before = 0;
     bool held = false;
     // A burst in which a machine too busy to turn the main loop let a key come only after the
     // pause lets the pass go on, as it should, and proves nothing: it is typed again.
     for (int burst = 0; burst < 5 && !held; ++burst) {
-        gtk_text_buffer_get_start_iter(text(), &start);
-        gtk_text_buffer_insert(text(), &start, "x", -1);
+        start = 0;
+        text().replace(start, start, "x");
         diff_pixels::spin_until([this] { return !adapter_->sending(); });
         before = adapter_->received();
         gint64 last = 0;
         gint64 longest = 0;
         for (int key = 0; key < 10; ++key) {
-            gtk_text_buffer_get_start_iter(text(), &start);
-            gtk_text_buffer_insert(text(), &start, "x", -1);
+            start = 0;
+            text().replace(start, start, "x");
             const gint64 now = g_get_monotonic_time();
             if (key > 0) {
                 longest = std::max(longest, now - last);
@@ -190,9 +178,8 @@ TEST_F(SpellPassTest, LinesWhoseClassesChangeAreCheckedAgain) {
     show("int a;\nint wrold;\n", "c");
     ASSERT_TRUE(settle());
     EXPECT_EQ(marked(), Words{});
-    GtkTextIter start;
-    gtk_text_buffer_get_start_iter(text(), &start);
-    gtk_text_buffer_insert(text(), &start, "/* ", -1); // now all of it is a comment
+    int start = 0;
+    text().replace(start, start, "/* "); // now all of it is a comment
     ASSERT_TRUE(settle());
     EXPECT_EQ(marked(), Words{"wrold"});
 }

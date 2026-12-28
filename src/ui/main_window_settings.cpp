@@ -18,6 +18,7 @@
 #include "ui/settings_page_appearance.h"
 #include "ui/settings_page_editor.h"
 #include "ui/settings_page_files.h"
+#include "ui/settings_page_writing.h"
 #include "ui/settings_window.h"
 
 namespace vermilion::ui {
@@ -75,8 +76,9 @@ void MainWindow::open_settings() {
         host.closed = [this] { focus_active_view(); };
         settings_window_ = std::make_unique<SettingsWindow>(window_, std::move(host));
         settings_window_->add_page(tr("Appearance"), std::make_unique<AppearancePage>());
-        settings_window_->add_page(tr("Editor"),
-                                   std::make_unique<EditorSettingsPage>(spell_.languages()));
+        settings_window_->add_page(tr("Editor"), std::make_unique<EditorSettingsPage>());
+        settings_window_->add_page(tr("Writing"),
+                                   std::make_unique<WritingSettingsPage>(spell_.languages()));
         settings_window_->add_page(tr("Files"),
                                    std::make_unique<FilesSettingsPage>(program().keeps_tabs));
         settings_window_destroy_ =

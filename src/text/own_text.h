@@ -18,6 +18,11 @@
 
 namespace vermilion {
 
+// Every CR LF and every lone CR made one LF.
+std::string with_line_feeds(std::string_view text);
+
+// Its lines end with LF alone: what is put in with other line ends gets that.
+//
 // Everybody who has to do with the document works on the one of these, on the main loop; whoever
 // needs more time takes its state() and reads that on another thread.
 //
@@ -37,10 +42,18 @@ public:
     // Another number for each state; an Undo gives the number that state had. While a step is open
     // it is the one from before.
     std::uint64_t number() const { return history_.number(); }
+    bool stepping() const { return depth_ > 0; }
 
     // Another text, valid UTF-8, with nothing to undo and the cursor at its start: a document that
     // is opened.
-    void load(std::string_view text);
+    void load(std::string_view text) { load_state(TextState(text)); }
+    void load_state(TextState text); // the same with one that is made already
+    // The file has another text now: a step of Undo, with the cursor at the start. False when it is
+    // the same text, which changes nothing.
+    bool read_again(TextState text);
+    std::uint64_t epoch() const { return history_.epoch(); } // TextHistory::epoch()
+
+    std::uint64_t exchanged() const override { return exchanged_; }
 
     int characters() const override { return state_.characters(); }
     std::string all() const override { return state_.all(); }
@@ -56,8 +69,9 @@ public:
     std::unique_ptr<Hush> hush() override;
     std::unique_ptr<Listener> listen(Changing changing) override;
 
-    // What the keyboard puts in the place of the selection.
-    void type(std::string_view text);
+    // What the keyboard puts in the place of the selection, or of `over` characters behind the
+    // cursor when nothing is selected.
+    void type(std::string_view text, int over = 0);
     // What Backspace and Delete take away: from `from` up to `to`, beside the cursor.
     void rub_out(int from, int to);
     // The next type() or rub_out() is a step of its own: the cursor was moved, or time went by.
@@ -74,6 +88,9 @@ public:
     bool modified() const { return !changes_.empty() || history_.number() != saved_; }
     void mark_saved();
 
+    // What the news of listen_after() is about, while it is told.
+    enum class Cause { Edit, Undo, Redo, Load };
+    Cause cause() const { return cause_; }
     // Told after every edit outside a step, every step, Undo, Redo and load(): the text is another
     // one. And when something else is selected, or the cursor is elsewhere, but not during a hush.
     std::unique_ptr<Listener> listen_after(std::function<void()> changed);
@@ -89,14 +106,16 @@ private:
     TextChange change(int from, int to, std::string_view with);
     bool joins(Run run, int at, bool blank, bool breaks) const;
     void run_on(Run run, int from, int to, std::string_view with, bool blank, bool breaks);
-    void go_to(const TextHistory::Way& way);
-    void tell_after(TextSelection before);
+    void go_to(const TextHistory::Way& way, Cause cause);
+    void tell_after(TextSelection before, Cause cause = Cause::Edit);
     void tell_selection();
 
     TextState state_;
     TextSelection selection_;
     TextHistory history_;
     std::uint64_t saved_ = 0;
+    std::uint64_t exchanged_ = 0;
+    Cause cause_ = Cause::Edit;
     int depth_ = 0;                   // of begin_step()
     std::vector<TextChange> changes_; // of the step that is open
     TextSelection step_selection_;    // from before it

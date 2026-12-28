@@ -26,4 +26,14 @@ std::vector<std::uint8_t> pango_word_breaks(std::string_view line) {
     return breaks;
 }
 
+bool pango_backspace_parts_letter(std::string_view text, std::size_t from) {
+    const int bytes = static_cast<int>(text.size());
+    std::vector<PangoLogAttr> found(static_cast<std::size_t>(g_utf8_strlen(text.data(), bytes)) +
+                                    1);
+    pango_get_log_attrs(text.data(), bytes, -1, gtk_get_default_language(), found.data(),
+                        static_cast<int>(found.size()));
+    // Pango says it of the place behind the letters.
+    return from < text.size() && found.back().backspace_deletes_character != 0;
+}
+
 } // namespace vermilion::ui

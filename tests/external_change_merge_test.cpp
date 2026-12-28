@@ -11,11 +11,14 @@
 #include <thread>
 
 #include "merge_test_util.h"
+#include "own_text_util.h"
 #include "ui/editor_page.h"
 
 using namespace merge_test; // NOLINT: the names of the fixture
 
 namespace {
+
+using vermilion::test::set_all;
 
 TEST_F(MergeTest, ChangesInDifferentLinesAreBothInTheText) {
     type_over(1, "mine");
@@ -65,15 +68,14 @@ TEST_F(MergeTest, TheTextOfTheLastSaveIsWhereItStarts) {
 
 TEST_F(MergeTest, TheCursorStaysWithItsWords) {
     type_over(6, "mine");
-    GtkTextIter place;
-    gtk_text_buffer_get_iter_at_line_offset(buffer(), &place, 6, 2);
-    gtk_text_buffer_place_cursor(buffer(), &place);
+    int place = document().line_start(6) + 2;
+    document().select({place, place});
     others_write("0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n");
     merge();
     EXPECT_EQ(text(), "0\n1\n2\n3\n4\n5\n6\nmine\n8\n9\n");
-    gtk_text_buffer_get_iter_at_mark(buffer(), &place, gtk_text_buffer_get_insert(buffer()));
-    EXPECT_EQ(gtk_text_iter_get_line(&place), 7);
-    EXPECT_EQ(gtk_text_iter_get_line_offset(&place), 2);
+    place = document().selection().cursor;
+    EXPECT_EQ(document().line_of(place), 7);
+    EXPECT_EQ((place - document().line_start(document().line_of(place))), 2);
 }
 
 // The button had the keyboard, and goes with the bar.
@@ -90,7 +92,7 @@ TEST_F(MergeTest, TheKeyboardGoesBackToTheText) {
 }
 
 TEST_F(MergeTest, WindowsLineEndsAndAccentsAreMerged) {
-    gtk_text_buffer_set_text(buffer(), "\u00e9t\u00e9\r\ndeux\r\ntrois\r\nquatre\r\n", -1);
+    set_all(document(), "\u00e9t\u00e9\r\ndeux\r\ntrois\r\nquatre\r\n");
     vermilion::TextFormat format = list_.find(id_)->format;
     format.line_ending = vermilion::LineEnding::CrLf;
     list_.set_format(id_, format, false);
@@ -198,7 +200,7 @@ TEST_F(MergeTest, ATextChangedWhileItIsWorkedOutIsLeftAsItIs) {
 // A file with a byte-order mark counts as UTF-8 even when it is not: its lines cannot go into the
 // text, and must not take the place of others.
 TEST_F(MergeTest, RefusedWhenTheFileIsNotValidAfterItsByteOrderMark) {
-    gtk_text_buffer_set_text(buffer(), "\uFEFF1\n2\n3\n4\n", -1);
+    set_all(document(), "\uFEFF1\n2\n3\n4\n");
     ASSERT_TRUE(save_and_wait());
     type_over(1, "mine");
     others_write("\xEF\xBB\xBF"
@@ -291,12 +293,11 @@ TEST_F(MergeTest, ManyChangesAreToldOnce) {
         disk += (i % 2 == 0 ? "new " : "") + std::to_string(i) + "\n";
     }
     const std::string end = "a\nb\nc\n";
-    gtk_text_buffer_set_text(buffer(), (base + end).c_str(), -1);
+    set_all(document(), (base + end));
     ASSERT_TRUE(save_and_wait());
     type_over(4002, "mine");
-    GtkTextIter cursor;
-    gtk_text_buffer_get_iter_at_line_offset(buffer(), &cursor, 2001, 2);
-    gtk_text_buffer_place_cursor(buffer(), &cursor);
+    int cursor = document().line_start(2001) + 2;
+    document().select({cursor, cursor});
     others_write(disk + end);
     busy_when_told_.clear();
     merge();
@@ -304,14 +305,14 @@ TEST_F(MergeTest, ManyChangesAreToldOnce) {
     EXPECT_LT(busy_when_told_.size(), 20u);
     EXPECT_EQ(text(), disk + "a\nb\nmine\n");
     // The cursor is still in its line, though that went out and in again with a large piece.
-    gtk_text_buffer_get_iter_at_mark(buffer(), &cursor, gtk_text_buffer_get_insert(buffer()));
-    EXPECT_EQ(gtk_text_iter_get_line(&cursor), 2001);
-    EXPECT_EQ(gtk_text_iter_get_line_offset(&cursor), 2);
+    cursor = document().selection().cursor;
+    EXPECT_EQ(document().line_of(cursor), 2001);
+    EXPECT_EQ(cursor - document().line_start(2001), 2);
     int undone = 0;
-    const gulong heard = g_signal_connect_swapped(
-        buffer(), "delete-range", G_CALLBACK(+[](int* count) { ++*count; }), &undone);
-    gtk_text_buffer_undo(buffer());
-    g_signal_handler_disconnect(buffer(), heard);
+    {
+        const auto heard = document().listen([&undone](int, int, int) { ++undone; });
+        document().undo();
+    }
     EXPECT_LE(undone, 200);
     EXPECT_EQ(text(), base + "a\nb\nmine\n");
 }

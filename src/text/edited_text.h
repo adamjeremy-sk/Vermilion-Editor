@@ -5,6 +5,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -43,6 +44,12 @@ public:
     virtual int line_of(int at) const = 0;
     // The first place of the line, or characters() when there is no such line.
     virtual int line_start(int line) const = 0;
+
+    // How many times another text has come in the place of the whole: by a load, by reading the
+    // file again, and by an Undo or a Redo that goes behind one. Whoever keeps a place in the text
+    // and finds another number has lost it: what is told of such a change says nothing of where the
+    // old characters went.
+    virtual std::uint64_t exchanged() const = 0;
 
     // Both ends stay with their text through every change; what is put in at one comes before it.
     virtual TextSelection selection() const = 0;

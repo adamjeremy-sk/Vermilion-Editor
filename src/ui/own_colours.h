@@ -11,6 +11,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "core/highlight_text.h"
@@ -53,6 +54,22 @@ public:
     // The parts of a line that are something else than plain text (LanguageClass), in bytes, once
     // the line is known. They hold until the next call or the next edit.
     const std::vector<LineLooks::Classes>& classes_of(int line);
+    // Those of the character at a place, a set of LanguageClass.
+    int classes_at(int place);
+
+    // Whether there is anything to read: a language, and its file is right.
+    bool reads() const { return read_ != nullptr; }
+    // Reads on until `line` is known, for `limit_us` at most. Whether it is known.
+    bool know(int line, std::int64_t limit_us) {
+        return read_ == nullptr || read_to(line, limit_us);
+    }
+    // What to run once the text has another language, and for lines (from the first up to the
+    // second) that are something else than before because of an edit further up. One listener; null
+    // for none.
+    void listen(std::function<void()> language, std::function<void(int, int)> reread) {
+        language_told_ = std::move(language);
+        reread_told_ = std::move(reread);
+    }
 
     // Reads the whole text, however long it takes: for the tests and for printing.
     void finish();
@@ -95,6 +112,12 @@ private:
     int plain_to_ = 0;
     guint source_ = 0;
     bool told_stopped_ = false; // tell_stopped_language(), once for each language
+    std::function<void()> language_told_;
+    std::function<void(int, int)> reread_told_;
+    // The line that classes_at() was asked about last: the byte where each character begins.
+    std::uint64_t bytes_in_ = 0; // of that state of the text
+    int bytes_line_ = -1;
+    std::vector<int> bytes_;
 };
 
 } // namespace vermilion::ui

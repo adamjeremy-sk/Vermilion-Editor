@@ -89,14 +89,15 @@ struct Session {
     explicit Session(const std::string& root, RecoveryClock* clock = nullptr)
         : controller(std::make_unique<RecoveryController>(
               list, root, "light",
-              RecoveryController::Callbacks{[this](DocumentId id) -> std::optional<std::string> {
-                                                auto found = texts.find(id);
-                                                if (found == texts.end()) {
-                                                    return std::nullopt;
-                                                }
-                                                return found->second;
-                                            },
-                                            [](const std::string&) {}},
+              RecoveryController::Callbacks{
+                  [this](DocumentId id) -> std::optional<vermilion::TextState> {
+                      auto found = texts.find(id);
+                      if (found == texts.end()) {
+                          return std::nullopt;
+                      }
+                      return vermilion::TextState(found->second);
+                  },
+                  [](const std::string&) {}},
               clock)) {}
 
     // A clean file document whose file has just been found missing.

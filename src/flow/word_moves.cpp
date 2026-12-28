@@ -200,6 +200,23 @@ bool backward_word_starts(TextWords& words, int* at, int count) {
     return moved_on(words, from, *at);
 }
 
+int place_after_words(TextWords& words, int from, int count) {
+    const EditedText& text = words.text();
+    int at = from;
+    if (count > 0 && !forward_word_ends(words, &at, count)) {
+        const int last = text.line_of(text.characters());
+        const auto end_of = [&text, last](int line) {
+            return line < last ? text.line_start(line + 1) - 1 : text.characters();
+        };
+        const int line = text.line_of(at);
+        return end_of(at == end_of(line) ? line + 1 : line);
+    }
+    if (count < 0 && !backward_word_starts(words, &at, -count)) {
+        return text.line_start(text.line_of(at));
+    }
+    return at;
+}
+
 PlaceRange word_around(TextWords& words, int at) {
     PlaceRange found{at, at};
     if (inside_word(words, at)) {

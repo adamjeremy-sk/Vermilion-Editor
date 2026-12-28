@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -27,6 +28,7 @@
 #include "flow/save_host.h"
 #include "gtkx/async_guard.h"
 #include "gtkx/object_ptr.h"
+#include "text/text_state.h"
 
 namespace vermilion {
 
@@ -38,9 +40,11 @@ inline constexpr unsigned kReadBackLimitMs = 5000;
 class DocumentText {
 public:
     virtual ~DocumentText() = default;
-    // The whole text: UTF-8, every line ending an LF.
-    virtual std::string text() const = 0;
-    virtual int characters() const = 0; // its length, cheap
+    // As it is now: UTF-8, every line ending an LF. Costs nothing, however long it is.
+    virtual TextState state() const = 0;
+    // Another number once the text comes from another reading of its file, and the old one again
+    // when an Undo goes back behind that (text/text_history.h). Later ones are higher.
+    virtual std::uint64_t epoch() const = 0;
     // The flag that says "edited". Setting it may tell DocumentFile::typed_while_saving().
     virtual bool modified() const = 0;
     virtual void set_modified(bool modified) = 0;
@@ -91,9 +95,17 @@ public:
     // A load of checked bytes begins; the format that they turned out to have; and its end, `whole`
     // when every byte could be shown. The baseline waits for the end: a load that fails leaves the
     // document without one.
-    void begin_load(const std::string& path, const ScanResult& scan, TextEncoding encoding);
+    // `again` when it is the document's own file, whose old text stays in the history: what is
+    // known of the file with that text is kept, for moved_in_history().
+    void begin_load(const std::string& path, const ScanResult& scan, TextEncoding encoding,
+                    bool again = false);
     void take_format(const EditorText& read);
     void loaded(bool whole);
+    // An Undo or a Redo has run. Before a reload the file is another one than the text was made
+    // from: it counts as changed again, so that a save asks; and behind the reload it does not any
+    // more. Once a save has written the file, it is the document's whatever text of before comes
+    // back. Where it is not known what a text was made from, a save asks.
+    void moved_in_history() { look_behind_reload(); }
     const TextFormat& loaded_format() const { return loading_format_; }
     bool loaded_mixed() const { return loaded_mixed_; }
 
@@ -125,18 +137,10 @@ public:
     void merged(const FileStamp& stamp, FileText theirs);
 
 private:
-    // What is known of the file; and a text by its length in characters and its hash
-    // (core/file_hash.h).
+    // What is known of the file.
     struct Known {
         Baseline baseline;
         FileText base;
-    };
-    struct TextMark {
-        int characters = 0;
-        std::uint64_t hash = 0;
-        bool operator==(const TextMark& other) const {
-            return characters == other.characters && hash == other.hash;
-        }
     };
 
     void on_saved(DocumentSaver::Outcome outcome, const std::string& error);
@@ -146,7 +150,7 @@ private:
                       bool with_hash);
     void begin_save(const std::string& path, const std::string& written, const TextFormat& format,
                     std::optional<Baseline> known);
-    void read_file_back();
+    void read_file_back(const FileStamp& wrote);
     void on_read_back(const std::string& path, const SavedCheck& check);
     void on_late_read_back(const std::string& path, const SavedCheck& check);
     void take_read_back(const std::string& path, const SavedCheck& check);
@@ -156,9 +160,12 @@ private:
     void forget_read_back();
     void end_save(DocumentSaver::Outcome outcome, const std::string& error);
     void set_merge_base(FileText file);
-    TextMark text_mark() const;
-    bool text_is(const TextMark& mark) const;
     void look_behind_merge();
+    bool look_behind_reload(); // whether the text is of another reading now
+    void keep_epoch();
+    void forget_epochs();
+    void saved_for_all_epochs(std::optional<Baseline> baseline, FileText base);
+    void now_of_epoch(std::uint64_t epoch);
     void settle_modified();
 
     DocumentText& text_;
@@ -175,14 +182,26 @@ private:
     // What was known before the first merge since the last load or good save; and whether an
     // Undo has come since the last save wrote the file.
     std::optional<Known> before_merge_;
+    // What is known with the text of another epoch than epoch_, which baseline_ is of. The text's
+    // own is another one still while an Undo waits for the end of a save.
+    struct Epoch {
+        std::optional<Baseline> baseline; // none: nobody knows
+        FileText base;
+        std::optional<Known> before_merge;
+    };
+    std::map<std::uint64_t, Epoch> epochs_; // since the last good save
+    // What that save wrote, for all epochs up to the newest one then.
+    std::optional<Epoch> saved_;
+    std::uint64_t saved_newest_ = 0;
+    std::uint64_t epoch_;
+    std::uint64_t newest_;
     bool undone_since_written_ = false;
     bool undone_while_saving_ = false; // an Undo since the save under way took the text
     // While checked bytes load: the baseline they bring, set as baseline_ when the load ends well.
     std::optional<Baseline> loading_baseline_;
     TextFormat loading_format_; // and the format of the file then
     bool loaded_mixed_ = false;
-    bool loaded_verbatim_ = false; // the text is the file's bytes
-    FilePlace place_;              // place()
+    FilePlace place_; // place()
     // The save under way: the mark that keeps the recovery copies until it has ended well, the file
     // that it writes, and whether that is the document's own.
     std::shared_ptr<SaveUnderWay> under_way_;
@@ -209,12 +228,13 @@ private:
     bool format_during_save_ = false; // chosen since the save under way took its text
     // The format of the latest save, which the file is compared in.
     TextFormat saved_format_;
-    // The text of the save that is under way.
+    // The text of the save that is under way; and written out, which a worker thread does.
+    TextState saving_state_;
     std::shared_ptr<const std::string> saving_text_;
     // The text that the file holds, or that a new document starts with: an Undo or a Redo
     // that comes to it makes the document unmodified. None while the file holds something else: a
     // recovered text, a save that went wrong, Keep mine, a merge, another format to save in.
-    std::optional<TextMark> file_text_;
+    std::optional<TextState> file_text_;
     // The looks at a link and the reads of the file back; their answers never outlive this object.
     BackgroundScope checks_;
     gtkx::AsyncGuard<DocumentFile> guard_{this}; // last member: it goes first

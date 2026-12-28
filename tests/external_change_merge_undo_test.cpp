@@ -11,11 +11,14 @@
 #include <string>
 
 #include "merge_test_util.h"
+#include "own_text_util.h"
 #include "ui/editor_page.h"
 
 using namespace merge_test; // NOLINT: the names of the fixture
 
 namespace {
+
+using vermilion::test::set_all;
 
 // One Undo takes the merge back, and with it what the page knew of the file: the bar is there
 // again, and a save asks before it writes over the other program's work.
@@ -23,7 +26,7 @@ TEST_F(MergeTest, OneUndoTakesItBackAndTheSaveAsksAgain) {
     type_over(1, "mine");
     others_write("1\n2\n3\n4\nfive\n6\n7\n8\nnine\n");
     merge();
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_EQ(text(), "1\nmine\n3\n4\n5\n6\n7\n8\n9\n");
     EXPECT_TRUE(modified());
     EXPECT_TRUE(pump_until([this] { return page()->banner_visible(); }));
@@ -45,7 +48,7 @@ TEST_F(MergeTest, AnyUndoAfterAMergeMakesTheSaveAsk) {
     merge();
     type_over(7, "more of mine");
     EXPECT_FALSE(page()->banner_visible());
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     const std::string merged = "1\nmine\n3\n4\nfive\n6\n7\n8\n9\n";
     EXPECT_EQ(text(), merged);
     expect_a_question("an edit of the person's was undone");
@@ -65,10 +68,10 @@ TEST_F(MergeTest, TwoMergesAreTakenBackOneByOne) {
     merge();
     EXPECT_EQ(messages_.back(), vermilion::merged_message("a.txt", 1, 0));
     EXPECT_EQ(text(), "mine\n2\n3\n4\nfive\n6\n7\n8\nnine\n");
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_EQ(text(), "mine\n2\n3\n4\nfive\n6\n7\n8\n9\n");
     expect_a_question("one of them");
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_EQ(text(), "mine\n2\n3\n4\n5\n6\n7\n8\n9\n");
     expect_a_question("both");
     EXPECT_TRUE(pump_until([this] { return page()->banner_visible(); }));
@@ -83,7 +86,7 @@ TEST_F(MergeTest, AnUndoBehindAMergeThatWasSavedAsksNothing) {
     others_write("1\n2\n3\n4\nfive\n6\n7\n8\n9\n");
     merge();
     ASSERT_TRUE(save_and_wait());
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_EQ(text(), "1\nmine\n3\n4\n5\n6\n7\n8\n9\n");
     external_->check(id_);
     ASSERT_TRUE(pump_until([this] { return !external_->busy(); }));
@@ -110,7 +113,7 @@ TEST_F(MergeTest, ASaveThatWentWrongAsksNothingByItself) {
     type_over(1, "mine");
     others_write("1\n2\n3\n4\nfive\n6\n7\n8\n9\n");
     merge();
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     keep_wrong();
     save_anyway();
     ASSERT_TRUE(pump_until(
@@ -126,8 +129,8 @@ TEST_F(MergeTest, ARedoDoesNotTakeTheQuestionAway) {
     others_write("1\n2\n3\n4\nfive\n6\n7\n8\n9\n");
     merge();
     for (int i = 0; i < 3; ++i) {
-        gtk_text_buffer_undo(buffer());
-        gtk_text_buffer_redo(buffer());
+        document().undo();
+        document().redo();
         EXPECT_EQ(text(), "1\nmine\n3\n4\nfive\n6\n7\n8\n9\n");
     }
     expect_a_question("undone and made again");
@@ -143,20 +146,19 @@ TEST_F(MergeTest, AnUndoAfterAMergeThatTookNothingAsks) {
     others_write("1\ntheirs\n3\n4\n5\n6\n7\n8\n9\n");
     merge();
     EXPECT_EQ(messages_.back(), vermilion::merged_message("a.txt", 0, 1));
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_EQ(text(), kBase);
     EXPECT_TRUE(modified()) << "the file holds something else";
     type_over(5, "typed");
     expect_a_question("typed after the Undo");
-    gtk_text_buffer_undo(buffer());
-    gtk_text_buffer_redo(buffer());
-    gtk_text_buffer_undo(buffer());
+    document().undo();
+    document().redo();
+    document().undo();
     EXPECT_EQ(text(), kBase) << "no reload has come";
     expect_a_question("back and forth");
 }
 
-// What is typed right behind what was typed before a merge without edits is one step with it for
-// GTK, and one Undo takes both back.
+// What is typed right behind what was typed before a merge without edits.
 TEST_F(MergeTest, WhatIsTypedOnAfterAMergeThatTookNothing) {
     type_over(1, "");
     type("a");
@@ -165,11 +167,11 @@ TEST_F(MergeTest, WhatIsTypedOnAfterAMergeThatTookNothing) {
     merge();
     type("c");
     EXPECT_EQ(page()->banner_text(), vermilion::undecided_text("a.txt", 1, false));
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     ASSERT_TRUE(pump_until([this] { return merge_button() != nullptr; })); // changed on disk again
     expect_a_question("one Undo");
-    for (int i = 0; i < 4; ++i) {
-        gtk_text_buffer_undo(buffer());
+    for (int i = 0; i < 3; ++i) { // "b", "a" and the line that they stand in
+        document().undo();
     }
     EXPECT_EQ(text(), kBase);
     EXPECT_TRUE(modified());
@@ -188,17 +190,17 @@ TEST_F(MergeTest, WhatIsTypedAfterARedoDoesNotHideAnything) {
                               : "1\n2\n3\n4\nfive\n6\n7\n8\n9\n");
             merge();
             for (int i = 0; i < undos; ++i) {
-                gtk_text_buffer_undo(buffer());
+                document().undo();
             }
-            gtk_text_buffer_redo(buffer());
+            document().redo();
             type("x");
-            gtk_text_buffer_undo(buffer());
+            document().undo();
             type_over(8, "typed");
             expect_a_question(note);
             // Again from the start.
             save_anyway();
             ASSERT_TRUE(pump_until([this] { return !modified() && !page()->busy(); }));
-            gtk_text_buffer_set_text(buffer(), kBase, -1);
+            set_all(document(), kBase);
             ASSERT_TRUE(save_and_wait());
         }
     }
@@ -215,7 +217,7 @@ TEST_F(MergeTest, AnUndoAfterASaveThatWentWrongAsks) {
     EXPECT_FALSE(save_and_wait());
     ASSERT_TRUE(pump_until([this] { return page()->banner_visible() && !external_->busy(); }));
     EXPECT_EQ(page()->banner_text(), vermilion::banner_text(BannerKind::NotAsSaved, "a.txt"));
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     expect_a_question("undone after the save");
     keep_right();
     saves_->save(id_);
@@ -247,7 +249,7 @@ TEST_F(MergeTest, AnUndoWhileTheSaveIsReadBackAsks) {
         std::optional<bool> ended;
         saves_->save(id_, [&ended](bool ok) { ended = ok; });
         ASSERT_TRUE(pump_until([&] { return written->load() && (!late || ended.has_value()); }));
-        gtk_text_buffer_undo(buffer());
+        document().undo();
         *go = true;
         ASSERT_TRUE(pump_until([&ended] { return ended.has_value(); }));
         EXPECT_EQ(ended, false);
@@ -257,7 +259,7 @@ TEST_F(MergeTest, AnUndoWhileTheSaveIsReadBackAsks) {
         page()->set_saved_checker(vermilion::check_saved_file);
         save_anyway();
         ASSERT_TRUE(pump_until([this] { return !modified() && !page()->busy(); }));
-        gtk_text_buffer_set_text(buffer(), kBase, -1);
+        set_all(document(), kBase);
         ASSERT_TRUE(save_and_wait());
     }
 }
@@ -273,7 +275,7 @@ TEST_F(MergeTest, AnUndoAfterKeepMineAsksToo) {
         ASSERT_TRUE(pump_until([this] { return page()->banner_visible() && !external_->busy(); }));
         g_signal_emit_by_name(button_in(page()->widget(), "Keep mine"), "clicked");
         ASSERT_TRUE(pump_until([this] { return !page()->banner_visible() && !external_->busy(); }));
-        gtk_text_buffer_undo(buffer());
+        document().undo();
         expect_a_question(std::to_string(i));
     }
     EXPECT_EQ(text(), "1\nmine\n3\n4\n5\n6\n7\n8\n9\n");
@@ -288,7 +290,7 @@ TEST_F(MergeTest, AnUndoAfterASaveUnderAnotherNameAsksNothing) {
     const std::string other = folder_ + "/b.txt";
     page()->save(other, list_.find(id_)->format, false);
     ASSERT_TRUE(pump_until([this] { return !page()->busy(); }));
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     page()->save(other, list_.find(id_)->format, false);
     ASSERT_TRUE(pump_until([this] { return !page()->busy(); }));
     EXPECT_EQ(outcomes_.back(), vermilion::DocumentSaver::Outcome::Saved);
@@ -305,7 +307,7 @@ TEST_F(MergeTest, AnUndoAfterAWrongSaveUnderAnotherNameKeepsTheNewFile) {
     after_write([other] { write_file(other, "wrong\n"); });
     page()->save(other, list_.find(id_)->format, false);
     ASSERT_TRUE(pump_until([this] { return !page()->busy(); }));
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     ASSERT_TRUE(page()->baseline().has_value());
     EXPECT_EQ(page()->baseline()->path, other);
 }
@@ -323,7 +325,7 @@ TEST_F(MergeTest, AReloadEndsTheAsking) {
     ASSERT_EQ(text(), disk);
     type_over(1, "typed");
     type_over(2, "typed too");
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     spin(100);
     EXPECT_FALSE(page()->banner_visible());
     EXPECT_TRUE(save_and_wait());
@@ -345,7 +347,7 @@ TEST_F(MergeTest, AnUndoDuringASaveThatFailsIsNotForgotten) {
     outcomes_.clear();
     saves_->save(id_);
     ASSERT_TRUE(page()->saving());
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     ASSERT_TRUE(pump_until([this] { return !page()->busy() && !outcomes_.empty(); }));
     EXPECT_EQ(outcomes_.back(), vermilion::DocumentSaver::Outcome::Failed);
     spin(100);
@@ -353,6 +355,63 @@ TEST_F(MergeTest, AnUndoDuringASaveThatFailsIsNotForgotten) {
     saves_->save(id_);
     ASSERT_TRUE(pump_until([] { return question_button("Save Anyway") != nullptr; }));
     EXPECT_EQ(read_file(path_), disk);
+}
+
+// An Undo behind a reload: the text is the old one, and the file is newer. It counts as changed on
+// disk again, so that nothing of another program's is written over without a question.
+TEST_F(MergeTest, AnUndoBehindAReloadAsksBeforeItSaves) {
+    write_file(path_, "1\ntheirs\n3\n");
+    external_->check(id_); // nothing was typed: it is read again by itself
+    ASSERT_TRUE(pump_until([this] { return text() == "1\ntheirs\n3\n"; }));
+    EXPECT_FALSE(modified());
+    document().undo();
+    EXPECT_EQ(text(), kBase);
+    EXPECT_TRUE(modified());
+    ASSERT_TRUE(pump_until([this] { return page()->banner_visible(); }));
+    expect_a_question("behind the reload");
+    EXPECT_EQ(read_file(path_), "1\ntheirs\n3\n");
+    // And back: the text is the file's, and there is nothing to ask.
+    document().redo();
+    EXPECT_EQ(text(), "1\ntheirs\n3\n");
+    EXPECT_FALSE(modified());
+    type("typed ");
+    ASSERT_TRUE(save_and_wait());
+    EXPECT_EQ(read_file(path_), "typed 1\ntheirs\n3\n");
+}
+
+// Once somebody has said so, the file is the document's again, whatever Undo brings back.
+TEST_F(MergeTest, AfterASaveOverTheReloadedFileUndoAsksNothing) {
+    write_file(path_, "theirs\n");
+    external_->check(id_);
+    ASSERT_TRUE(pump_until([this] { return text() == "theirs\n"; }));
+    document().undo();
+    save_anyway();
+    EXPECT_EQ(read_file(path_), kBase);
+    EXPECT_FALSE(modified());
+    document().redo();
+    EXPECT_EQ(text(), "theirs\n");
+    EXPECT_TRUE(modified());
+    ASSERT_TRUE(save_and_wait());
+    EXPECT_EQ(read_file(path_), "theirs\n");
+}
+
+// Two reloads with an edit between them that was taken back: Undo comes to the first one, and the
+// file is newer than that.
+TEST_F(MergeTest, AnUndoToTheFirstOfTwoReloadsAsksToo) {
+    write_file(path_, "first\n");
+    external_->check(id_);
+    ASSERT_TRUE(pump_until([this] { return text() == "first\n"; }));
+    type("x");
+    document().undo();
+    ASSERT_FALSE(modified());
+    write_file(path_, "second\n");
+    external_->check(id_);
+    ASSERT_TRUE(pump_until([this] { return text() == "second\n"; }));
+    document().undo();
+    ASSERT_EQ(text(), "first\n");
+    EXPECT_TRUE(modified());
+    expect_a_question("the first of two reloads");
+    EXPECT_EQ(read_file(path_), "second\n");
 }
 
 } // namespace

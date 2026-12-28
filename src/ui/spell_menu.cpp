@@ -11,6 +11,9 @@
 
 #include "core/editor_program.h"
 #include "core/translate.h"
+#include "ui/own_view.h"
+#include "ui/own_view_input.h"
+#include "ui/view_typing.h"
 
 namespace vermilion::ui {
 
@@ -79,28 +82,14 @@ SpellMenu::SpellMenu(GtkWidget* view, SpellAdapter& adapter, SpellChecker& check
     g_action_map_add_action_entries(G_ACTION_MAP(actions_.get()), kEntries, G_N_ELEMENTS(kEntries),
                                     this);
     gtk_widget_insert_action_group(view_, "spell", G_ACTION_GROUP(actions_.get()));
-    gtk_text_view_set_extra_menu(GTK_TEXT_VIEW(view_), G_MENU_MODEL(menu_.get()));
+    own_view_set_more_menu(view_, G_MENU_MODEL(menu_.get()));
 
     GtkGesture* click = gtk_gesture_click_new();
     gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(click), GDK_BUTTON_SECONDARY);
     gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(click), GTK_PHASE_CAPTURE);
     pressed_ = gtkx::connect<void(GtkGestureClick*, gint, gdouble, gdouble)>(
         click, "pressed", [this](GtkGestureClick*, gint, gdouble x, gdouble y) {
-            int buffer_x = 0;
-            int buffer_y = 0;
-            gtk_text_view_window_to_buffer_coords(GTK_TEXT_VIEW(view_), GTK_TEXT_WINDOW_WIDGET,
-                                                  static_cast<int>(x), static_cast<int>(y),
-                                                  &buffer_x, &buffer_y);
-            GtkTextIter at;
-            gtk_text_view_get_iter_at_location(GTK_TEXT_VIEW(view_), &at, buffer_x, buffer_y);
-            GtkTextBuffer* text = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view_)); // borrowed
-            GtkTextIter start;
-            GtkTextIter end;
-            if (!gtk_text_buffer_get_selection_bounds(text, &start, &end) ||
-                !gtk_text_iter_in_range(&at, &start, &end)) {
-                gtk_text_buffer_place_cursor(text, &at);
-            }
-            prepare(gtk_text_iter_get_offset(&at));
+            prepare(own_view_place_at(view_, x, y)); // the view moves its cursor there
         });
     gtk_widget_add_controller(view_, GTK_EVENT_CONTROLLER(click));
     click_ = GTK_EVENT_CONTROLLER(click);
@@ -111,10 +100,7 @@ SpellMenu::SpellMenu(GtkWidget* view, SpellAdapter& adapter, SpellChecker& check
         keys, "key-pressed",
         [this](GtkEventControllerKey*, guint keyval, guint, GdkModifierType state) -> gboolean {
             if (keyval == GDK_KEY_Menu || (keyval == GDK_KEY_F10 && (state & GDK_SHIFT_MASK))) {
-                GtkTextBuffer* text = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view_)); // borrowed
-                GtkTextIter cursor;
-                gtk_text_buffer_get_iter_at_mark(text, &cursor, gtk_text_buffer_get_insert(text));
-                prepare(gtk_text_iter_get_offset(&cursor));
+                prepare(adapter_.text()->selection().cursor);
             }
             return FALSE; // the view opens its menu as usual
         });
@@ -127,7 +113,7 @@ SpellMenu::~SpellMenu() {
     key_.disconnect();
     gtk_widget_remove_controller(view_, click_);
     gtk_widget_remove_controller(view_, keys_);
-    gtk_text_view_set_extra_menu(GTK_TEXT_VIEW(view_), nullptr);
+    own_view_set_more_menu(view_, nullptr);
     gtk_widget_insert_action_group(view_, "spell", nullptr);
 }
 
@@ -213,7 +199,7 @@ void SpellMenu::fill_language_section() {
 // One edit, which Undo takes back whole. The document can have been changed or loaded again under
 // the open menu: then the word is no longer there.
 void SpellMenu::correct(const std::string& correction) {
-    if (word_.empty() || gtk_text_view_get_editable(GTK_TEXT_VIEW(view_)) == FALSE) {
+    if (word_.empty() || !own_view_typing(view_).editable()) {
         return;
     }
     EditedText& text = *adapter_.text();

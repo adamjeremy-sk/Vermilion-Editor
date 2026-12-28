@@ -29,6 +29,24 @@ int moved(int place, const TextChange& change) {
 
 } // namespace
 
+std::string with_line_feeds(std::string_view text) {
+    std::string out;
+    out.reserve(text.size());
+    while (!text.empty()) {
+        const std::size_t end = text.find('\r');
+        out += text.substr(0, end);
+        if (end == std::string_view::npos) {
+            break;
+        }
+        out += '\n';
+        text.remove_prefix(end + 1);
+        if (!text.empty() && text.front() == '\n') {
+            text.remove_prefix(1);
+        }
+    }
+    return out;
+}
+
 // A listener may go, or another come, while they are told.
 template <typename Call>
 class OwnText::Ears {
@@ -93,6 +111,11 @@ bool OwnText::may_change() const {
 }
 
 TextChange OwnText::change(int from, int to, std::string_view with) {
+    std::string clean;
+    if (with.find('\r') != std::string_view::npos) {
+        clean = with_line_feeds(with);
+        with = clean;
+    }
     from = std::clamp(from, 0, characters());
     to = std::clamp(to, from, characters());
     TextState next = state_.replaced(from, to, with);
@@ -103,12 +126,12 @@ TextChange OwnText::change(int from, int to, std::string_view with) {
     return made;
 }
 
-void OwnText::load(std::string_view text) {
+void OwnText::load_state(TextState next) {
     if (!may_change()) {
         return;
     }
     const TextSelection before = selection_;
-    TextState next(text);
+    ++exchanged_;
     if (characters() > 0 || next.characters() > 0) {
         changing_->tell(0, characters(), 0); // an emptied text: nothing of it is in the next
         changing_->tell(0, 0, next.characters());
@@ -119,7 +142,30 @@ void OwnText::load(std::string_view text) {
     part_steps();
     history_.begin(std::move(next));
     mark_saved();
-    tell_after(before);
+    tell_after(before, Cause::Load);
+}
+
+bool OwnText::read_again(TextState next) {
+    if (!may_change() || depth_ > 0) {
+        return false;
+    }
+    const TextSelection before = selection_;
+    const TextChange change = change_between(state_, next);
+    selection_ = {};
+    if (change.removed == 0 && change.added == 0) {
+        mark_saved();
+        if (!(selection_ == before)) {
+            tell_selection();
+        }
+        return false;
+    }
+    ++exchanged_;
+    changing_->tell(change.at, change.removed, change.added);
+    state_ = next;
+    history_.read_again(std::move(next), before);
+    mark_saved();
+    tell_after(before, Cause::Load);
+    return true;
 }
 
 void OwnText::replace(int from, int to, std::string_view with) {
@@ -202,14 +248,15 @@ void OwnText::run_on(Run run, int from, int to, std::string_view with, bool blan
     tell_after(before);
 }
 
-void OwnText::type(std::string_view text) {
+void OwnText::type(std::string_view text, int over) {
     if (text.empty()) {
         return;
     }
     if (!selection_.empty()) {
         part_steps();
     }
-    run_on(Run::Typing, selection_.start(), selection_.end(), text, is_blank(text),
+    const int end = selection_.empty() ? selection_.end() + over : selection_.end();
+    run_on(Run::Typing, selection_.start(), end, text, is_blank(text),
            text.find('\n') != std::string_view::npos);
 }
 
@@ -229,17 +276,23 @@ void OwnText::rub_out(int from, int to) {
 
 void OwnText::undo() {
     if (can_undo() && may_change()) {
-        go_to(history_.undo());
+        const std::uint64_t epoch = history_.epoch();
+        const TextHistory::Way way = history_.undo();
+        exchanged_ += history_.epoch() != epoch ? 1 : 0;
+        go_to(way, Cause::Undo);
     }
 }
 
 void OwnText::redo() {
     if (can_redo() && may_change()) {
-        go_to(history_.redo());
+        const std::uint64_t epoch = history_.epoch();
+        const TextHistory::Way way = history_.redo();
+        exchanged_ += history_.epoch() != epoch ? 1 : 0;
+        go_to(way, Cause::Redo);
     }
 }
 
-void OwnText::go_to(const TextHistory::Way& way) {
+void OwnText::go_to(const TextHistory::Way& way, Cause cause) {
     const TextSelection before = selection_;
     part_steps();
     for (const TextChange& change : way.changes) {
@@ -247,7 +300,7 @@ void OwnText::go_to(const TextHistory::Way& way) {
     }
     state_ = way.state;
     selection_ = way.selection;
-    tell_after(before);
+    tell_after(before, cause);
 }
 
 // What was saved stays a state of its own, so that an Undo can come back to it.
@@ -256,8 +309,10 @@ void OwnText::mark_saved() {
     saved_ = history_.number();
 }
 
-void OwnText::tell_after(TextSelection before) {
+void OwnText::tell_after(TextSelection before, Cause cause) {
+    cause_ = cause;
     after_->tell();
+    cause_ = Cause::Edit;
     if (!(selection_ == before)) {
         tell_selection();
     }

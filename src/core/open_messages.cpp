@@ -36,25 +36,9 @@ OpenQuestion open_question(const std::string& title, OpenWarning warning,
         question.detail = tr("Many tabs, piled accents or mixed scripts on one line can make the "
                              "editor slow or stop responding.");
         break;
-    case OpenWarning::ManyLines: // open_question() with the scan
     case OpenWarning::None:
         break;
     }
-    return question;
-}
-
-OpenQuestion open_question(const std::string& title, OpenWarning warning, const ScanResult& scan) {
-    if (warning != OpenWarning::ManyLines) {
-        return open_question(title, warning, scan.longest_line);
-    }
-    const std::uint64_t lines = line_count(scan);
-    OpenQuestion question;
-    question.message =
-        fill(tr_count("“{title}” has {count} line.", "“{title}” has {count} lines.", lines),
-             {{"title", title}, {"count", with_commas(lines)}});
-    question.detail = fill(tr("So many lines take about {size} of memory, however short they are, "
-                              "and can make the editor slow."),
-                           {{"size", memory_size(memory_needed(scan))}});
     return question;
 }
 

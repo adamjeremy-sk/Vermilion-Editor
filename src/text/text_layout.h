@@ -9,6 +9,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -60,6 +61,8 @@ public:
     void hide(int first, int last);
     void show(int first, int last);
     bool hidden(int line);
+    // False as long as nothing was ever folded away.
+    bool has_folds() const { return folds_; }
 
     // Of all lines, and above a line; guessed for what was not measured.
     std::int64_t rows();
@@ -78,6 +81,27 @@ public:
     Row row_of(int place);
     double x_of(int place);
     int place_at(Row row, double x);
+    // The first place of a row.
+    int start_of(Row row);
+
+    // Letters that an input method is still putting together stand at a place of the text without
+    // being in it: what comes behind them makes room. line() has them, and counts them; all places
+    // that are asked for or given here are the text's own. The next edit takes them away, as does
+    // an empty `letters`. They hold no line break.
+    void set_unfinished(int at, std::string letters);
+    struct Unfinished {
+        int at = 0;
+        int line = 0;
+        int characters = 0; // 0: there are none
+        std::string letters;
+    };
+    const Unfinished& unfinished();
+    // Where the cursor stands behind so many of them.
+    struct Spot {
+        Row row;
+        double x = 0;
+    };
+    Spot spot_in_unfinished(int characters);
 
 private:
     struct Kept {
@@ -95,6 +119,10 @@ private:
     int beside(int line, int step) const;
     std::vector<Kept>::iterator kept(int line);
     void drop_some();
+    void forget_unfinished();
+    // From a place of the text's line to the one that line() counts, and back to the text's.
+    int shown(int line, int place) const;
+    int finished(int line, int shown) const;
 
     LineRoom room_;
     Measure measure_;
@@ -105,6 +133,8 @@ private:
     std::vector<Kept> kept_; // in the order of the lines
     std::uint64_t used_ = 0;
     double letter_ = 0; // how wide one is, more or less
+    Unfinished unfinished_;
+    bool folds_ = false;
     // The widest line that was measured, though it is kept no longer; -1 for none.
     int widest_line_ = -1;
     double widest_ = 0;

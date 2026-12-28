@@ -66,16 +66,25 @@ public:
     // file is touched. Destroying the object does not stop the write that has begun.
     DocumentSaver(Request request, Callbacks callbacks);
 
+    // The size and the hash of what the save has written, once it ended as Saved: whoever cannot
+    // read the file back still knows it by them.
+    const FileStamp& written() const { return stamp_; }
+
     DocumentSaver(const DocumentSaver&) = delete;
     DocumentSaver& operator=(const DocumentSaver&) = delete;
 
 private:
     void write(bool in_place);
-    void on_written(const FileSaveResult& result);
+    struct Written {
+        FileSaveResult result;
+        FileStamp stamp;
+    };
+    void on_written(const Written& written);
     void finish(Outcome outcome, const std::string& error);
 
     Request request_;
     Callbacks callbacks_;
+    FileStamp stamp_;
     std::int64_t started_ = 0; // g_get_monotonic_time() at the start, for the debug log
     std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
     BackgroundScope work_; // last member: it goes first

@@ -14,7 +14,6 @@
 #include "ui/editor_page.h"
 #include "ui/languages.h"
 #include "ui/main_window.h"
-#include "ui/text_colours.h"
 
 namespace vermilion::ui {
 
@@ -68,7 +67,7 @@ void MainWindow::apply_languages(const EditorSettings& settings) {
     for (const DocumentRecord& record : list_.records()) {
         EditorPage* page = tabs_.editor(record.id); // borrowed
         if (page != nullptr && !record.path.empty()) {
-            TextColours::of(page->buffer()).set_language(language_of_file(record.path));
+            page->looks().colours().set_language(language_of_file(record.path));
         }
     }
 }

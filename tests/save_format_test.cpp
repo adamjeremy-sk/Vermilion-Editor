@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "own_text_util.h"
 #include "read_back_test_util.h"
 #include "ui/editor_page.h"
 #include "ui/format_commands.h"
@@ -18,6 +19,8 @@
 using namespace read_back_test; // NOLINT: the names of the fixture
 using vermilion::LineEnding;
 using vermilion::TextEncoding;
+using vermilion::test::set_all;
+using vermilion::test::type_in;
 
 namespace {
 
@@ -67,17 +70,15 @@ TEST_F(SaveFormatTest, TypingAtTheTopLeavesTheMarkFirst) {
 
 TEST_F(SaveFormatTest, NoEditTakesTheMarkAway) {
     const std::vector<std::function<void()>> edits = {
-        [this] { gtk_text_buffer_set_text(buffer(), "new\n", -1); },
+        [this] { set_all(document(), "new\n"); },
         [this] {
-            GtkTextIter start;
-            GtkTextIter end;
-            gtk_text_buffer_get_bounds(buffer(), &start, &end);
-            gtk_text_buffer_delete(buffer(), &start, &end);
+            const int start = 0;
+            const int end = document().characters();
+            document().replace(start, end, "");
         },
         [this] {
-            GtkTextIter start;
-            gtk_text_buffer_get_start_iter(buffer(), &start);
-            gtk_text_buffer_place_cursor(buffer(), &start);
+            int start = 0;
+            document().select({start, start});
             tabs_->editor(id_)->move_lines(true);
         },
     };
@@ -101,15 +102,15 @@ TEST_F(SaveFormatTest, UndoAfterSaveAsLeavesTextAndFormatInOnePiece) {
     for (const char* encoding : {"utf-16le", "utf-8-bom", "utf-8"}) {
         commands.save_with_encoding(id_, encoding);
         EXPECT_TRUE(modified());
-        gtk_text_buffer_undo(buffer());
+        document().undo();
         EXPECT_TRUE(modified()) << encoding;
         ASSERT_TRUE(save_and_wait());
-        gtk_text_buffer_redo(buffer());
+        document().redo();
         ASSERT_TRUE(save_and_wait());
     }
     EXPECT_EQ(read_file(path_), "two\none\n");
     commands.save_with_encoding(id_, "utf-16le");
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     ASSERT_TRUE(save_and_wait());
     EXPECT_EQ(read_file(path_).substr(0, 2), "\xFF\xFE");
 }
@@ -118,7 +119,7 @@ TEST_F(SaveFormatTest, UndoAfterSaveAsLeavesTextAndFormatInOnePiece) {
 TEST_F(SaveFormatTest, EveryLineEndingIsWrittenOnTheNewLinesToo) {
     open_bytes("cr.txt", "one\rtwo\rthree\r");
     EXPECT_EQ(text(), "two\none\ntwo\nthree\n");
-    gtk_text_buffer_insert_at_cursor(buffer(), "\n", -1);
+    type_in(document(), "\n");
     ASSERT_TRUE(save_and_wait());
     EXPECT_EQ(read_file(path_), "two\r\rone\rtwo\rthree\r");
     open_bytes("crlf.txt", "a\r\nb\r\n");
@@ -129,12 +130,11 @@ TEST_F(SaveFormatTest, EveryLineEndingIsWrittenOnTheNewLinesToo) {
 
 // What is pasted from another program can have its line endings.
 TEST_F(SaveFormatTest, PastedLineEndingsBecomeLf) {
-    gtk_text_buffer_insert_at_cursor(buffer(), "p\r\nq\rr", -1);
+    type_in(document(), "p\r\nq\rr");
     EXPECT_EQ(text(), "two\np\nq\nrone\n");
-    GtkTextIter cursor;
-    gtk_text_buffer_get_iter_at_mark(buffer(), &cursor, gtk_text_buffer_get_insert(buffer()));
-    EXPECT_EQ(gtk_text_iter_get_offset(&cursor), 9);
-    gtk_text_buffer_undo(buffer());
+    int cursor = document().selection().cursor;
+    EXPECT_EQ(cursor, 9);
+    document().undo();
     EXPECT_EQ(text().find('p'), std::string::npos);
 }
 
@@ -147,7 +147,7 @@ TEST_F(SaveFormatTest, ReopenedAsAnotherEncodingTheLineEndingsAreCountedInIt) {
     EXPECT_EQ(list_.find(id_)->format.line_ending, LineEnding::CrLf);
     EXPECT_FALSE(list_.find(id_)->mixed_line_endings);
     EXPECT_FALSE(list_.find(id_)->read_only);
-    gtk_text_buffer_insert_at_cursor(buffer(), "x", -1);
+    type_in(document(), "x");
     ASSERT_TRUE(save_and_wait());
     EXPECT_EQ(read_file(path_), wide("xone\r\ntwo\r\n"));
 }
@@ -157,7 +157,7 @@ TEST_F(SaveFormatTest, ReopenedAsAnotherEncodingTheLineEndingsAreCountedInIt) {
 TEST_F(SaveFormatTest, ACharacterThatTheEncodingDoesNotHaveLeavesTheFileWhole) {
     const std::string other = folder_ + "/other-name.txt";
     fs::create_hard_link(path_, other);
-    gtk_text_buffer_set_text(buffer(), "one\n\u6f22\n", -1);
+    set_all(document(), "one\n\u6f22\n");
     formats().save_with_encoding(id_, "windows-1252");
     EXPECT_FALSE(save_and_wait());
     EXPECT_EQ(read_file(path_), "one\n");
@@ -171,10 +171,10 @@ TEST_F(SaveFormatTest, ACharacterThatTheEncodingDoesNotHaveLeavesTheFileWhole) {
 TEST_F(SaveFormatTest, ADeletedFileComesBackWithItsMode) {
     ASSERT_TRUE(save_and_wait());
     ASSERT_EQ(::chmod(path_.c_str(), 0600), 0);
-    gtk_text_buffer_insert_at_cursor(buffer(), "x", -1);
+    type_in(document(), "x");
     ASSERT_TRUE(save_and_wait());
     fs::remove(path_);
-    gtk_text_buffer_insert_at_cursor(buffer(), "y", -1);
+    type_in(document(), "y");
     ASSERT_TRUE(save_and_wait());
     struct stat now {};
     ASSERT_EQ(::stat(path_.c_str(), &now), 0);
@@ -188,7 +188,7 @@ TEST_F(SaveFormatTest, WhatIsTypedDuringASaveStays) {
     const std::string letters = "abcdefghij";
     for (const char letter : letters) {
         EXPECT_TRUE(tabs_->editor(id_)->editable());
-        gtk_text_buffer_insert_at_cursor(buffer(), std::string(1, letter).c_str(), 1);
+        type_in(document(), std::string(1, letter));
         g_main_context_iteration(nullptr, FALSE);
     }
     ASSERT_TRUE(pump_until([&saved] { return saved.has_value(); }));

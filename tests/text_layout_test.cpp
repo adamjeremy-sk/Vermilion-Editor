@@ -254,6 +254,67 @@ TEST(TextLayoutTest, TheLongestLineIsKnownThroughEdits) {
     EXPECT_EQ(lengths.longest(), 0);
 }
 
+// Letters that are not finished make room in their line; the places are the text's own all the
+// same.
+TEST(TextLayoutTest, UnfinishedLettersMakeRoomAndAreNotInTheText) {
+    const std::string start = "one two three\nfour five six seven\neight";
+    for (unsigned seed = 0; seed < 200; ++seed) {
+        std::mt19937 random(seed);
+        const auto upto = [&random](int most) {
+            return static_cast<int>(random() % static_cast<unsigned>(most + 1));
+        };
+        const LineRoom room{static_cast<double>(60 + upto(120)), 40, upto(3) != 0};
+        OwnText text;
+        text.load(start);
+        TextLayout layout(text, room, measure);
+        layout.moved({0, 0}, upto(6));
+        const int at = upto(text.characters());
+        const std::string letters(static_cast<std::size_t>(1 + upto(12)), 'x');
+        const auto count = static_cast<int>(letters.size());
+        layout.set_unfinished(at, letters);
+        ASSERT_EQ(layout.unfinished().characters, count);
+        std::string with = start;
+        with.insert(static_cast<std::size_t>(at), letters);
+        OwnText whole;
+        whole.load(with);
+        TextLayout as(whole, room, measure);
+        for (int place = 0; place <= text.characters(); ++place) {
+            const int there = place > at ? place + count : place;
+            ASSERT_EQ(layout.row_of(place).line, as.row_of(there).line) << seed;
+            ASSERT_EQ(layout.row_of(place).row, as.row_of(there).row) << seed << " " << place;
+            ASSERT_EQ(layout.x_of(place), as.x_of(there)) << seed << " " << place;
+        }
+        for (int in = 0; in <= count; ++in) {
+            ASSERT_EQ(layout.spot_in_unfinished(in).row.row, as.row_of(at + in).row);
+            ASSERT_EQ(layout.spot_in_unfinished(in).x, as.x_of(at + in));
+        }
+        for (int line = 0; line < layout.lines(); ++line) {
+            for (int row = 0; row < layout.line(line)->rows(); ++row) {
+                for (const double x : {0.0, 35.0, 90.0, 500.0}) {
+                    const int there = as.place_at({line, row}, x);
+                    const int here = there <= at ? there : std::max(at, there - count);
+                    ASSERT_EQ(layout.place_at({line, row}, x), here) << seed;
+                }
+                const int there = whole.line_start(line) + as.line(line)->row_start(row);
+                ASSERT_EQ(layout.start_of({line, row}),
+                          there <= at ? there : std::max(at, there - count));
+            }
+        }
+        // An edit takes them away, as does nothing in their place.
+        if (upto(1) == 0) {
+            layout.set_unfinished(0, "");
+        } else {
+            text.replace(at, at, "y\n");
+        }
+        EXPECT_EQ(layout.unfinished().characters, 0);
+        TextLayout bare(text, room, measure);
+        for (int place = 0; place <= text.characters(); ++place) {
+            ASSERT_EQ(layout.row_of(place).row, bare.row_of(place).row) << seed;
+            ASSERT_EQ(layout.x_of(place), bare.x_of(place)) << seed;
+        }
+    }
+}
+
 TEST(TextLayoutTest, AMillionLinesAreQuick) {
     std::string lines;
     while (lines.size() < 20000000) {

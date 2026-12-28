@@ -30,8 +30,8 @@ class ReplaceWindow {
 public:
     // What the window needs from the main window.
     struct Host {
-        // The text view of the active document (borrowed), or nullptr when no document is open.
-        std::function<GtkTextView*()> active_view;
+        // The view of the active document (borrowed), or nullptr when no document is open.
+        std::function<GtkWidget*()> active_view;
         // The window was closed (Esc, the Close button or the title bar): the main window gives
         // the keyboard focus back to the text. The window is already hidden when this is called.
         std::function<void()> closed;

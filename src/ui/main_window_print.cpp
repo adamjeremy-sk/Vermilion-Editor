@@ -44,7 +44,8 @@ std::optional<PrintJob::Document> MainWindow::document_to_print() {
     }
     const EditorSettings settings = load_settings(settings_);
     PrintJob::Document document;
-    document.text = std::make_shared<PrintText>(page->buffer());
+    document.text =
+        std::make_shared<PrintText>(*page->document(), page->looks().colours().language());
     document.look.name = record->title;
     document.look.font = settings.font;
     document.look.tab_width = settings.tab_width;

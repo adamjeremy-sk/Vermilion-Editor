@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <memory>
 
 #include "text/edited_text.h"
@@ -11,7 +12,8 @@
 namespace vermilion {
 
 // What is put in at either end of the range belongs to it. It is gone when the text was emptied,
-// as by a load: the next text says nothing of the old one. It must not outlive the text.
+// and when another one came in its place (EditedText::exchanged()): the next text says nothing of
+// the old one. It must not outlive the text.
 class FollowedRange {
 public:
     FollowedRange(EditedText& text, int from, int to);
@@ -20,7 +22,7 @@ public:
 
     int from() const { return from_; }
     int to() const { return to_; }
-    bool gone() const { return gone_; }
+    bool gone() const { return gone_ || text_.exchanged() != exchanged_; }
 
     // While it is set an emptied text is no other text: whoever works on it fills it again.
     void set_kept(bool kept) { kept_ = kept; }
@@ -28,7 +30,9 @@ public:
 private:
     void changing(int at, int removed, int added);
 
-    int characters_; // of the text
+    const EditedText& text_;
+    std::uint64_t exchanged_; // the text's, at the start
+    int characters_;          // of the text
     int from_;
     int to_;
     bool gone_ = false;

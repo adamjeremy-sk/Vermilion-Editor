@@ -41,10 +41,6 @@ public:
     virtual int margin() const = 0;
 };
 
-// Of a code view (ui/code_view.h). It goes when no view is GTK's own any more.
-// `text` gives the text that the view has then.
-std::unique_ptr<GutterText> gutter_text_of(GtkTextView* view, std::function<EditedText&()> text);
-
 // Of a view of our own text (ui/own_view.h).
 std::unique_ptr<GutterText> gutter_text_of(GtkWidget* own_view, EditedText& text);
 

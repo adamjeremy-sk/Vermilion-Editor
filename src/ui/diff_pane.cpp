@@ -102,7 +102,9 @@ DiffPane::DiffPane(PaneSide side)
     OwnViewLooks looks;
     looks.prepare = [this](int first, int last) { colours_->prepare(first, last); };
     looks.letters = [this](int row) { return letters_of(row); };
-    looks.marks = [this](int row, std::vector<OwnViewMark>& marks) { marks_of(row, marks); };
+    looks.marks = [this](int row, int, int, std::vector<OwnViewMark>& marks) {
+        marks_of(row, marks);
+    };
     looks.ground = [this](int row) { return ground_of(row); };
     own_view_set_looks(view_, std::move(looks));
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scrolled_.get()), GTK_POLICY_AUTOMATIC,

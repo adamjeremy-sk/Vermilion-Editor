@@ -34,7 +34,7 @@ struct RecoveryController::Task {
     Kind kind = Kind::Write;
     std::string id;             // the recovery id
     RecoveryHeader header;      // Write only
-    std::string text;           // Write only; freed by the worker as soon as it is written
+    TextState text;             // Write only; let go by the worker as soon as it is written
     DocumentId document = 0;    // Write only
     Millis freeze_ms = 0;       // Write only: how long taking the text held the main loop
     std::uint64_t bytes = 0;    // Write only
@@ -125,11 +125,11 @@ void RecoveryController::document_saved(DocumentId id) {
 // Outside the schedule: the save waits for it. A copy that cannot be written does not stop the
 // save, which puts the old file back when it fails.
 void RecoveryController::document_at_risk(DocumentId id, std::function<void()> go_on) {
-    std::optional<std::string> text;
+    std::optional<TextState> text;
     std::optional<RecoveryJob> job;
     if (active() && (text = callbacks_.take_text(id))) {
-        const glong chars = g_utf8_strlen(text->data(), static_cast<gssize>(text->size()));
-        job = tracker_.copy_now(id, static_cast<std::uint64_t>(chars), g_get_real_time());
+        job = tracker_.copy_now(id, static_cast<std::uint64_t>(text->characters()),
+                                g_get_real_time());
     }
     if (!job) {
         go_on();
@@ -139,7 +139,7 @@ void RecoveryController::document_at_risk(DocumentId id, std::function<void()> g
     task->id = job->recovery_id;
     task->header = job->header;
     task->document = id;
-    task->bytes = text->size();
+    task->bytes = text->bytes();
     task->text = std::move(*text);
     task->then = std::move(go_on);
     push(std::move(task));
@@ -269,7 +269,7 @@ void RecoveryController::on_wake() {
 // worker.
 void RecoveryController::start_copy(RecoveryJob job) {
     gint64 started = clock_->now_us();
-    std::optional<std::string> text = callbacks_.take_text(job.document);
+    std::optional<TextState> text = callbacks_.take_text(job.document);
     Millis freeze_ms = (clock_->now_us() - started) / 1000;
     if (!text) {
         // Every open document has a page, so this does not happen; ending the copy keeps the
@@ -283,7 +283,7 @@ void RecoveryController::start_copy(RecoveryJob job) {
     task->header = job.header;
     task->document = job.document;
     task->freeze_ms = freeze_ms;
-    task->bytes = text->size();
+    task->bytes = text->bytes();
     task->text = std::move(*text);
     push(std::move(task));
 }
@@ -303,8 +303,7 @@ void RecoveryController::push(std::unique_ptr<Task> task) {
     finish(*task);
 }
 
-// Runs on the worker thread: the file, then back to the main loop. The text is freed here, so the
-// main loop never frees a large one.
+// Runs on the worker thread: the text written out, the file, then back to the main loop.
 // Of the controller, whose end waits for the worker, it uses only what never changes (store_) and
 // what is made for any thread (run_).
 void RecoveryController::run_task(gpointer data, gpointer controller) {
@@ -316,14 +315,14 @@ void RecoveryController::run_task(gpointer data, gpointer controller) {
         self->run_->hold();
     }
     Status status = task->kind == Task::Kind::Write
-                        ? files->write(task->id, task->header, task->text)
+                        ? files->write(task->id, task->header, task->text.all())
                         : files->remove(task->id);
     task->worker_us = g_get_monotonic_time() - started;
     task->ok = status.is_ok();
     if (!task->ok) {
         task->error = status.error().message;
     }
-    std::string().swap(task->text);
+    task->text = {};
     gtkx::run_soon(&RecoveryController::on_task_done, task.release());
 }
 

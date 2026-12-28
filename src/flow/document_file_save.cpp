@@ -3,6 +3,7 @@
 // The saves of a document: the check of the file before, the save, and the file read back.
 
 #include <cstdint>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -27,15 +28,23 @@ void DocumentFile::save(const std::string& path, const TextFormat& format, bool 
     // A recovered document has no location before its first save, but it knows whose text it is.
     saving_own_ = location_ ? g_file_equal(location_.get(), target.get()) != FALSE
                             : baseline_ && baseline_->path == path;
-    saving_text_ = std::make_shared<const std::string>(text_.text());
+    saving_state_ = text_.state();
     modified_before_save_ = text_.modified();
     edited_while_writing_ = false;
     format_during_save_ = false;
     checking_ = true;
     undone_while_saving_ = false;
-    checks_.run<Result<std::string>>(
-        [path](const CancelCheck& /*cancelled*/) { return file_place(path); },
-        [this, path, format, overwrite_changes, anywhere](const Result<std::string>& written) {
+    struct Begun {
+        Result<std::string> written;
+        std::shared_ptr<const std::string> text;
+    };
+    checks_.run<Begun>(
+        [path, state = saving_state_](const CancelCheck& /*cancelled*/) {
+            return Begun{file_place(path), std::make_shared<const std::string>(state.all())};
+        },
+        [this, path, format, overwrite_changes, anywhere](const Begun& begun) {
+            const Result<std::string>& written = begun.written;
+            saving_text_ = begun.text;
             checking_ = false;
             if (!written) {
                 end_save(DocumentSaver::Outcome::Failed, written.error().message);
@@ -132,6 +141,7 @@ void DocumentFile::on_saved(DocumentSaver::Outcome outcome, const std::string& e
         !format_during_save_) {
         text_.set_modified(false); // while saving() is true
     }
+    const FileStamp stamp = saver_->written();
     saver_.reset();
     if (outcome == DocumentSaver::Outcome::Failed || outcome == DocumentSaver::Outcome::Harmed) {
         look_after_failure(outcome, error);
@@ -147,7 +157,7 @@ void DocumentFile::on_saved(DocumentSaver::Outcome outcome, const std::string& e
     set_merge_base(FileText{});
     undone_since_written_ = undone_while_saving_; // what was written is the text before that Undo
     forget_read_back();
-    read_file_back();
+    read_file_back(stamp);
 }
 
 // A page without a baseline knows nothing of its file: one that has a file is taken for harmed. A
@@ -219,12 +229,13 @@ void DocumentFile::forget_read_back() {
 // The worker has a thread of its own because a network share may never
 // answer; the scope drops the answer when the page goes. The text can have been edited since the
 // save began: what is compared is what was written.
-void DocumentFile::read_file_back() {
+void DocumentFile::read_file_back(const FileStamp& wrote) {
     char* raw = location_ ? g_file_get_path(location_.get()) : nullptr;
     if (raw == nullptr) {
         in_no_file_ = false;
-        file_text_ = edited_while_writing_ ? std::nullopt : std::optional<TextMark>(text_mark());
+        file_text_ = saving_state_;
         before_merge_.reset();
+        saved_for_all_epochs(std::nullopt, FileText{});
         end_save(DocumentSaver::Outcome::Saved, std::string());
         return;
     }
@@ -232,6 +243,18 @@ void DocumentFile::read_file_back() {
     if (before_merge_ && before_merge_->baseline.path != path) {
         before_merge_.reset(); // the file that was merged is as it was
     }
+    const auto elsewhere = [&path](const Epoch& one) {
+        return one.baseline && one.baseline->path != path; // and so is one that was read again
+    };
+    for (auto epoch = epochs_.begin(); epoch != epochs_.end();) {
+        epoch = elsewhere(epoch->second) ? epochs_.erase(epoch) : std::next(epoch);
+    }
+    if (saved_ && elsewhere(*saved_)) {
+        saved_.reset();
+    }
+    // Until it is read back, and when it cannot be: what was written. Without it the next save
+    // wrote over whatever another program had put there meanwhile, unasked.
+    baseline_ = Baseline{path, wrote};
     reading_back_ = true;
     other_format_ = format_during_save_;
     read_back_timer_.start(read_back_limit_ms_, [this] {
@@ -239,23 +262,18 @@ void DocumentFile::read_file_back() {
         end_read_back();
     });
     const std::shared_ptr<const std::string> saved = saving_text_;
-    const auto mark = std::make_shared<TextMark>(); // the worker fills it in before it answers
     checks_.run<SavedCheck>(
-        [written = written_, saved, mark, format = saved_format_,
-         checker = saved_checker_](const CancelCheck& /*cancelled*/) {
-            mark->characters =
-                static_cast<int>(g_utf8_strlen(saved->data(), static_cast<gssize>(saved->size())));
-            mark->hash = hash_bytes(saved->data(), saved->size());
-            return checker(written, *saved, format);
-        },
-        [this, path, saved, mark, number = read_number_](SavedCheck check) {
+        [written = written_, saved, format = saved_format_, checker = saved_checker_](
+            const CancelCheck& /*cancelled*/) { return checker(written, *saved, format); },
+        [this, path, saved, state = saving_state_, number = read_number_](SavedCheck check) {
             if (number != read_number_) {
                 return;
             }
             if (check.readable && check.same) {
-                file_text_ = other_format_ ? std::nullopt : std::optional<TextMark>(*mark);
+                file_text_ = other_format_ ? std::nullopt : std::optional<TextState>(state);
                 set_merge_base(FileText{saved, saved_format_});
                 before_merge_.reset();
+                saved_for_all_epochs(Baseline{path, check.stamp}, merge_base_);
             }
             if (reading_back_) {
                 on_read_back(path, check);
@@ -326,11 +344,15 @@ void DocumentFile::on_late_read_back(const std::string& path, const SavedCheck& 
 void DocumentFile::end_save(DocumentSaver::Outcome outcome, const std::string& error) {
     under_way_.reset();
     saving_text_.reset();
+    saving_state_ = {};
     const bool written = outcome == DocumentSaver::Outcome::Saved ||
                          outcome == DocumentSaver::Outcome::NotKept ||
                          outcome == DocumentSaver::Outcome::NotReadBack;
     if (undone_while_saving_ && !written) {
         look_behind_merge(); // an Undo during the save, which could not look then
+    }
+    if (look_behind_reload() && undone_while_saving_) {
+        look_behind_merge(); // several Undos may have gone behind both
     }
     if (!in_no_file_) {
         settle_modified(); // edited during the save, and taken back

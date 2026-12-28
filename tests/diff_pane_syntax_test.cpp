@@ -23,7 +23,6 @@
 #include "test_resource.h"
 #include "ui/diff_colours.h"
 #include "ui/editor_scheme.h"
-#include "ui/text_colours.h"
 
 namespace {
 
@@ -188,7 +187,14 @@ TEST_F(DiffPaneSyntaxTest, MarkerRowsKeepTheirColourOverTheSyntaxColours) {
     const vermilion::DiffFold& fold = report.layout.folds[0];
     EXPECT_EQ(text_colour_of(pane, fold.marker), marker);
     EXPECT_NE(text_colour_of(pane, fold.end), marker);
-    EXPECT_NE(text_colour_of(pane, fold.end), "");
+    // A line that takes longer to read than a drawing may is plain at first, and coloured soon.
+    bool coloured = false;
+    for (int i = 0; i < 5000 && !coloured; ++i) {
+        coloured = !text_colour_of(pane, fold.end).empty();
+        g_main_context_iteration(nullptr, FALSE);
+        g_usleep(coloured ? 0 : 1000);
+    }
+    EXPECT_TRUE(coloured);
     // Once it is open the marker row is not seen, and what it was no longer matters.
     pane.open_fold(0);
     EXPECT_NE(text_colour_of(pane, fold.marker), marker);

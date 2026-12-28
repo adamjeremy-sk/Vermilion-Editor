@@ -164,14 +164,9 @@ TEST_F(MergePlacesTest, TheyGoWithTheirLinesWhileTheTextIsEdited) {
 // A line that a choice puts right above a place, or right below it, does not belong to it.
 TEST_F(MergePlacesTest, TheyStayApartFromALineThatAChoicePutsBesideThem) {
     two_places();
-    GtkTextIter begin;
-    GtkTextIter end;
-    gtk_text_buffer_get_iter_at_line(buffer(), &begin, 0);
-    gtk_text_buffer_get_iter_at_line(buffer(), &end, 1);
-    gtk_text_buffer_delete(buffer(), &begin, &end); // "1", above the first place
-    gtk_text_buffer_get_iter_at_line(buffer(), &begin, 1);
-    gtk_text_buffer_get_iter_at_line(buffer(), &end, 2);
-    gtk_text_buffer_delete(buffer(), &begin, &end); // "3", below it
+    document().replace(document().line_start(0), document().line_start(1),
+                       ""); // "1", above the first place
+    document().replace(document().line_start(1), document().line_start(2), ""); // "3", below it
     ASSERT_EQ(text(), "mine\n4\nfive\n6\n7\nmine too\n9\n");
     ASSERT_EQ(compare().layout.changes.size(), 4u);
     EXPECT_EQ(report_.layout.changes[1].place, 0u);
@@ -202,7 +197,7 @@ TEST_F(MergePlacesTest, AnUndoOfAChoiceBringsTheQuestionBack) {
     compare();
     choose(0, DiffChoice::UseLeft);
     ASSERT_EQ(page()->undecided(), 0u);
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_EQ(text(), "1\ntheirs\n3\n4\nfive\n6\n7\nmine too\n9\n");
     expect_a_question("after the Undo");
     // Merged again, only that place is open.
@@ -292,12 +287,10 @@ TEST_F(MergePlacesTest, TheyEndWithTheFilesVersionTheyAreAbout) {
 
 // Compared with the clipboard, a selection is all that a choice can change.
 TEST_F(MergePlacesTest, AChoiceInASelectionLeavesTheRestAlone) {
-    GtkTextIter begin;
-    GtkTextIter end;
-    gtk_text_buffer_get_iter_at_line(buffer(), &begin, 2);
-    gtk_text_buffer_get_iter_at_line(buffer(), &end, 5);
-    gtk_text_buffer_select_range(buffer(), &begin, &end);
-    auto passage = std::make_shared<vermilion::ui::TextPassage>(buffer());
+    const int begin = document().line_start(2);
+    const int end = document().line_start(5);
+    document().select({end, begin});
+    auto passage = std::make_shared<vermilion::TextPassage>(page()->document());
     ASSERT_EQ(passage->text(), "3\n4\n5\n");
     auto target =
         std::make_shared<vermilion::ui::CompareTarget>(*tabs_, id_, passage, [](DocumentId) {});
@@ -320,7 +313,7 @@ TEST_F(MergePlacesTest, AChoiceInASelectionLeavesTheRestAlone) {
 TEST_F(MergePlacesTest, NothingIsChosenInAReadOnlyDocument) {
     two_places();
     compare();
-    gtk_text_view_set_editable(GTK_TEXT_VIEW(page()->view()), FALSE);
+    vermilion::ui::own_view_set_editable(page()->view(), false);
     EXPECT_FALSE(request_.target.can_change());
     EXPECT_FALSE(choose(0, DiffChoice::UseLeft));
     EXPECT_EQ(text(), first_text());

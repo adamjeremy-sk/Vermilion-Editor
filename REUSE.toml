@@ -41,3 +41,9 @@ SPDX-License-Identifier = "LGPL-2.0-or-later"
 path = "tests/highlight_samples/**"
 SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = "tests/own_colours_looks.txt"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Adam Hainstock (@adamjeremy-sk)"
+SPDX-License-Identifier = "GPL-3.0-or-later"

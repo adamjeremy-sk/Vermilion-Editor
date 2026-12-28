@@ -558,11 +558,6 @@ msgstr ""
 
 #: src/core/external_messages.cpp
 #, python-brace-format
-msgid "{number} GB"
-msgstr ""
-
-#: src/core/external_messages.cpp
-#, python-brace-format
 msgid "“{title}” is busy. Try Reload from Disk again in a moment."
 msgstr ""
 
@@ -749,18 +744,6 @@ msgstr ""
 
 #: src/core/open_messages.cpp
 msgid "Many tabs, piled accents or mixed scripts on one line can make the editor slow or stop responding."
-msgstr ""
-
-#: src/core/open_messages.cpp
-#, python-brace-format
-msgid "“{title}” has {count} line."
-msgid_plural "“{title}” has {count} lines."
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/core/open_messages.cpp
-#, python-brace-format
-msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
 msgstr ""
 
 #: src/core/open_messages.cpp
@@ -1570,6 +1553,10 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
+#: src/flow/line_jump.h
+msgid "Type a line number, or line:column, for example 120:8."
+msgstr ""
+
 #: src/flow/recovery_controller.cpp
 msgid "Too large for recovery copies"
 msgstr ""
@@ -1943,10 +1930,6 @@ msgstr ""
 msgid "The manual is still loading."
 msgstr ""
 
-#: src/ui/line_jump.h
-msgid "Type a line number, or line:column, for example 120:8."
-msgstr ""
-
 #: src/ui/main_window_languages.cpp
 #, python-brace-format
 msgid "The language file “{file}” is not used. {reason}."
@@ -1999,6 +1982,10 @@ msgid "Editor"
 msgstr ""
 
 #: src/ui/main_window_settings.cpp
+msgid "Writing"
+msgstr ""
+
+#: src/ui/main_window_settings.cpp
 msgid "Files"
 msgstr ""
 
@@ -2017,6 +2004,30 @@ msgstr ""
 
 #: src/ui/own_view_input.cpp src/ui/resources/menus.ui
 msgid "Select _All"
+msgstr ""
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "Cu_t"
+msgstr ""
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Paste"
+msgstr ""
+
+#: src/ui/own_view_input.cpp
+msgid "_Delete"
+msgstr ""
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Undo"
+msgstr ""
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Redo"
+msgstr ""
+
+#: src/ui/own_view_input.cpp
+msgid "Insert _Emoji"
 msgstr ""
 
 #: src/ui/print_job.cpp
@@ -2159,7 +2170,7 @@ msgstr ""
 msgid "All open _tabs"
 msgstr ""
 
-#: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
+#: src/ui/settings_page_appearance.cpp src/ui/settings_page_writing.h
 msgid "System"
 msgstr ""
 
@@ -2167,7 +2178,7 @@ msgstr ""
 msgid "Report a wrong translation"
 msgstr ""
 
-#: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.cpp
+#: src/ui/settings_page_appearance.cpp
 msgid "_Language:"
 msgstr ""
 
@@ -2236,15 +2247,15 @@ msgid "pixels"
 msgstr ""
 
 #: src/ui/settings_page_editor.cpp
-msgid "_Tab width:"
-msgstr ""
-
-#: src/ui/settings_page_editor.cpp
 msgid "Spaces"
 msgstr ""
 
 #: src/ui/settings_page_editor.cpp
 msgid "Tabs"
+msgstr ""
+
+#: src/ui/settings_page_editor.cpp
+msgid "_Tab width:"
 msgstr ""
 
 #: src/ui/settings_page_editor.cpp
@@ -2260,40 +2271,27 @@ msgid "_Matching brackets"
 msgstr ""
 
 #: src/ui/settings_page_editor.cpp
-msgid "S_uggest words while typing"
+msgid "Scope le_ns"
+msgstr ""
+
+#: src/ui/settings_page_editor.cpp
+msgid "Soft"
+msgstr ""
+
+#: src/ui/settings_page_editor.cpp
+msgid "Medium"
+msgstr ""
+
+#: src/ui/settings_page_editor.cpp
+msgid "Strong"
+msgstr ""
+
+#: src/ui/settings_page_editor.cpp
+msgid "Lens strength"
 msgstr ""
 
 #: src/ui/settings_page_editor.cpp
 msgid "Personal language _files"
-msgstr ""
-
-#: src/ui/settings_page_editor.cpp
-msgid "T_ypewriter mode"
-msgstr ""
-
-#: src/ui/settings_page_editor.cpp
-msgid "Centre on a clic_k"
-msgstr ""
-
-#: src/ui/settings_page_editor.cpp
-msgid "Check _spelling"
-msgstr ""
-
-#: src/ui/settings_page_editor.cpp
-msgid "Language:"
-msgstr ""
-
-#: src/ui/settings_page_editor.cpp
-#, python-brace-format
-msgid "_{program}'s word list"
-msgstr ""
-
-#: src/ui/settings_page_editor.cpp
-msgid "_Personal word list"
-msgstr ""
-
-#: src/ui/settings_page_editor.h src/ui/spell_menu.cpp
-msgid "No dictionary is installed"
 msgstr ""
 
 #: src/ui/settings_page_files.cpp
@@ -2326,6 +2324,39 @@ msgstr ""
 
 #: src/ui/settings_page_files.cpp
 msgid "Ask before _reloading files over 10 MB"
+msgstr ""
+
+#: src/ui/settings_page_writing.cpp
+msgid "T_ypewriter mode"
+msgstr ""
+
+#: src/ui/settings_page_writing.cpp
+msgid "Centre on a clic_k"
+msgstr ""
+
+#: src/ui/settings_page_writing.cpp
+msgid "S_uggest words while typing"
+msgstr ""
+
+#: src/ui/settings_page_writing.cpp
+msgid "Check _spelling"
+msgstr ""
+
+#: src/ui/settings_page_writing.cpp
+#, python-brace-format
+msgid "_{program}'s word list"
+msgstr ""
+
+#: src/ui/settings_page_writing.cpp
+msgid "_Personal word list"
+msgstr ""
+
+#: src/ui/settings_page_writing.cpp
+msgid "Language:"
+msgstr ""
+
+#: src/ui/settings_page_writing.h src/ui/spell_menu.cpp
+msgid "No dictionary is installed"
 msgstr ""
 
 #: src/ui/settings_window.cpp
@@ -2510,22 +2541,6 @@ msgstr ""
 
 #: src/ui/resources/menus.ui
 msgid "_Edit"
-msgstr ""
-
-#: src/ui/resources/menus.ui
-msgid "_Undo"
-msgstr ""
-
-#: src/ui/resources/menus.ui
-msgid "_Redo"
-msgstr ""
-
-#: src/ui/resources/menus.ui
-msgid "Cu_t"
-msgstr ""
-
-#: src/ui/resources/menus.ui
-msgid "_Paste"
 msgstr ""
 
 #: src/ui/resources/menus.ui

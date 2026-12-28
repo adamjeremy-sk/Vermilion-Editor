@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-#include "gtkx/string.h"
+#include "own_text_util.h"
 #include "spell_test_util.h"
 #include "ui/spell_commands.h"
 #include "ui/spell_menu.h"
@@ -22,6 +22,7 @@ namespace {
 
 using spell_test::SpellDisplayTest;
 using vermilion::SpellOptions;
+using vermilion::test::set_all;
 using vermilion::ui::SpellMenu;
 
 using Lines = std::vector<std::string>;
@@ -104,11 +105,22 @@ protected:
                                    target != nullptr ? "s" : nullptr, target);
     }
 
-    std::string all_text() const {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_bounds(text(), &start, &end);
-        return vermilion::gtkx::take_string(gtk_text_iter_get_slice(&start, &end));
+    std::string all_text() const { return text().all(); }
+
+    // The view's own gesture for the secondary button.
+    GtkEventController* view_click() const {
+        GtkEventController* found = nullptr;
+        GListModel* all = gtk_widget_observe_controllers(view_);
+        for (guint i = 0; i < g_list_model_get_n_items(all); ++i) {
+            auto* one = GTK_EVENT_CONTROLLER(g_list_model_get_item(all, i));
+            if (GTK_IS_GESTURE_CLICK(one) && one != menu_->click_controller() &&
+                gtk_gesture_single_get_button(GTK_GESTURE_SINGLE(one)) == GDK_BUTTON_SECONDARY) {
+                found = one;
+            }
+            g_object_unref(one); // the view holds it
+        }
+        g_object_unref(all);
+        return found;
     }
 
     std::unique_ptr<SpellMenu> menu_;
@@ -194,8 +206,8 @@ TEST_F(SpellMenuTest, ACorrectionReplacesTheWordAsOneEdit) {
 TEST_F(SpellMenuTest, ACorrectionAfterALoadChangesNothing) {
     open("Hello wrold here\n");
     at(8);
-    gtk_text_buffer_set_text(text(), "", -1);
-    gtk_text_buffer_set_text(text(), "All of it is new\n", -1);
+    set_all(text(), "");
+    set_all(text(), "All of it is new\n");
     run("correct", "world");
     EXPECT_EQ(all_text(), "All of it is new\n");
 }
@@ -251,40 +263,31 @@ TEST_F(SpellMenuTest, TheLanguageEntryIsTheDocumentsOwn) {
 
 TEST_F(SpellMenuTest, ARightClickMovesTheCursorThereAndFillsTheMenu) {
     open("Hello wrold\n");
-    GtkTextIter at;
-    gtk_text_buffer_get_iter_at_offset(text(), &at, 8);
-    GdkRectangle place;
-    gtk_text_view_get_iter_location(GTK_TEXT_VIEW(view_), &at, &place);
-    int x = 0;
-    int y = 0;
-    gtk_text_view_buffer_to_window_coords(GTK_TEXT_VIEW(view_), GTK_TEXT_WINDOW_WIDGET, place.x + 1,
-                                          place.y + place.height / 2, &x, &y);
-    g_signal_emit_by_name(menu_->click_controller(), "pressed", 1, static_cast<double>(x),
-                          static_cast<double>(y));
-    GtkTextIter cursor;
-    gtk_text_buffer_get_iter_at_mark(text(), &cursor, gtk_text_buffer_get_insert(text()));
-    EXPECT_EQ(gtk_text_iter_get_offset(&cursor), 8);
+    const GdkRectangle place = vermilion::ui::own_view_rectangle_of(view_, 8);
+    const double x = place.x + 1;
+    const double y = place.y + place.height / 2.0;
+    const auto press = [this, x, y] { // the menu's own look at it, and then the view's
+        g_signal_emit_by_name(menu_->click_controller(), "pressed", 1, x, y);
+        g_signal_emit_by_name(view_click(), "pressed", 1, x, y);
+    };
+    press();
+    int cursor = text().selection().cursor;
+    EXPECT_EQ(cursor, 8);
     Lines lines;
     flatten(menu_->model(), "", lines);
     ASSERT_FALSE(lines.empty());
     EXPECT_EQ(lines[0], "world -> spell.correct(world)");
     // Inside the selection the cursor stays where it is.
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_iter_at_offset(text(), &start, 6);
-    gtk_text_buffer_get_iter_at_offset(text(), &end, 11);
-    gtk_text_buffer_select_range(text(), &end, &start);
-    g_signal_emit_by_name(menu_->click_controller(), "pressed", 1, static_cast<double>(x),
-                          static_cast<double>(y));
-    gtk_text_buffer_get_iter_at_mark(text(), &cursor, gtk_text_buffer_get_insert(text()));
-    EXPECT_EQ(gtk_text_iter_get_offset(&cursor), 11);
+    text().select({6, 11});
+    press();
+    cursor = text().selection().cursor;
+    EXPECT_EQ(cursor, 11);
 }
 
 TEST_F(SpellMenuTest, TheMenuKeyFillsTheMenuForTheCursor) {
     open("Hello wrold\n");
-    GtkTextIter at;
-    gtk_text_buffer_get_iter_at_offset(text(), &at, 7);
-    gtk_text_buffer_place_cursor(text(), &at);
+    int at = 7;
+    text().select({at, at});
     gboolean handled = TRUE;
     g_signal_emit_by_name(menu_->key_controller(), "key-pressed", GDK_KEY_Menu, 0U,
                           static_cast<GdkModifierType>(0), &handled);
@@ -293,8 +296,8 @@ TEST_F(SpellMenuTest, TheMenuKeyFillsTheMenuForTheCursor) {
     flatten(menu_->model(), "", lines);
     ASSERT_FALSE(lines.empty());
     EXPECT_EQ(lines[0], "world -> spell.correct(world)");
-    gtk_text_buffer_get_iter_at_offset(text(), &at, 1);
-    gtk_text_buffer_place_cursor(text(), &at);
+    at = 1;
+    text().select({at, at});
     g_signal_emit_by_name(menu_->key_controller(), "key-pressed", GDK_KEY_F10, 0U, GDK_SHIFT_MASK,
                           &handled);
     lines.clear();
@@ -302,8 +305,8 @@ TEST_F(SpellMenuTest, TheMenuKeyFillsTheMenuForTheCursor) {
     ASSERT_FALSE(lines.empty());
     EXPECT_EQ(lines[0], "Language >");
     // F10 without Shift is the menu bar's, not the right-click menu's.
-    gtk_text_buffer_get_iter_at_offset(text(), &at, 7);
-    gtk_text_buffer_place_cursor(text(), &at);
+    at = 7;
+    text().select({at, at});
     g_signal_emit_by_name(menu_->key_controller(), "key-pressed", GDK_KEY_F10, 0U,
                           static_cast<GdkModifierType>(0), &handled);
     lines.clear();
@@ -320,19 +323,13 @@ TEST_F(SpellMenuTest, AWordWithoutCorrectionsSaysSo) {
 
 TEST_F(SpellMenuTest, TheNextMisspeltWordIsSelectedWithTheCursorAtItsFarEnd) {
     open("one wrold two teh three\n");
-    GtkTextIter start;
-    gtk_text_buffer_get_start_iter(text(), &start);
-    gtk_text_buffer_place_cursor(text(), &start);
+    int start = 0;
+    text().select({start, start});
     const auto selected = [this] {
-        GtkTextIter from;
-        GtkTextIter to;
-        gtk_text_buffer_get_selection_bounds(text(), &from, &to);
-        GtkTextIter cursor;
-        gtk_text_buffer_get_iter_at_mark(text(), &cursor, gtk_text_buffer_get_insert(text()));
-        return vermilion::gtkx::take_string(gtk_text_iter_get_slice(&from, &to)) + "@" +
-               std::to_string(gtk_text_iter_get_offset(&cursor));
+        const vermilion::TextSelection now = text().selection();
+        return text().piece(now.start(), now.end()) + "@" + std::to_string(now.cursor);
     };
-    GtkTextView* view = GTK_TEXT_VIEW(view_);
+    GtkWidget* view = view_;
     ASSERT_TRUE(vermilion::ui::select_misspelt(view, *adapter_, true));
     EXPECT_EQ(selected(), "wrold@9");
     ASSERT_TRUE(vermilion::ui::select_misspelt(view, *adapter_, true));
@@ -392,10 +389,10 @@ TEST_F(SpellMenuTest, ManyRightClicksLeaveOneLanguagePage) {
 TEST_F(SpellMenuTest, NoCorrectionIntoATextThatCannotBeEdited) {
     open("a wrod");
     at(3);
-    gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), FALSE);
+    vermilion::ui::own_view_set_editable(view_, false);
     run("correct", "word");
     EXPECT_EQ(all_text(), "a wrod");
-    gtk_text_view_set_editable(GTK_TEXT_VIEW(view_), TRUE);
+    vermilion::ui::own_view_set_editable(view_, true);
     run("correct", "word");
     EXPECT_EQ(all_text(), "a word");
 }
