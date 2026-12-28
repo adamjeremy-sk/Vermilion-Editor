@@ -37,7 +37,20 @@ using vermilion::ui::own_view_set_looks;
 using vermilion::ui::own_view_set_wrap;
 using vermilion::ui::own_view_show_cursor;
 
-bool g_display = false;
+// The display is opened when the first test begins, not in main(): the build runs the program too,
+// to ask for its tests.
+class OwnViewTest : public testing::Test {
+protected:
+    static void SetUpTestSuite() { display_ = gtk_init_check() != FALSE; }
+    void SetUp() override {
+        if (!display_) {
+            GTEST_SKIP() << "no display";
+        }
+    }
+
+private:
+    static inline bool display_ = false;
+};
 
 std::string many_lines(int count) {
     std::string text;
@@ -106,10 +119,7 @@ private:
     GtkWidget* scrolled_ = nullptr;
 };
 
-TEST(OwnViewTest, ItScrollsByWholeRowsAndLosesNoSmallStep) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, ItScrollsByWholeRowsAndLosesNoSmallStep) {
     const Shown shown(many_lines(3000));
     const double height = own_view_row_height(shown.view);
     // A touchpad's steps of a third of a row add up.
@@ -141,10 +151,7 @@ TEST(OwnViewTest, ItScrollsByWholeRowsAndLosesNoSmallStep) {
     }
 }
 
-TEST(OwnViewTest, TheEndAndTheStartAreReached) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, TheEndAndTheStartAreReached) {
     const Shown shown(many_lines(5000));
     for (int i = 0; i < 3; ++i) { // the end moves while the last lines are measured
         gtk_adjustment_set_value(shown.down(), shown.end());
@@ -158,10 +165,7 @@ TEST(OwnViewTest, TheEndAndTheStartAreReached) {
     EXPECT_EQ(own_view_scroll(shown.view).top().row, 0);
 }
 
-TEST(OwnViewTest, WhatIsAtTheTopStaysThroughEditsAboveIt) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, WhatIsAtTheTopStaysThroughEditsAboveIt) {
     Shown shown(many_lines(2000));
     shown.scroll_by(6000);
     const auto top_text = [&shown] {
@@ -193,10 +197,7 @@ TEST(OwnViewTest, WhatIsAtTheTopStaysThroughEditsAboveIt) {
     EXPECT_EQ(own_view_scroll(shown.view).top().line, 0);
 }
 
-TEST(OwnViewTest, WithoutWrappingItScrollsAcrossToTheLongestLine) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, WithoutWrappingItScrollsAcrossToTheLongestLine) {
     Shown shown("short\n" + std::string(500, 'm') + "\nshort", false);
     const double upper = gtk_adjustment_get_upper(shown.across());
     EXPECT_GE(upper, own_view_layout(shown.view).line(1)->right(0));
@@ -257,10 +258,7 @@ std::string selected(const Shown& shown) {
     return shown.text.piece(selection.start(), selection.end());
 }
 
-TEST(OwnViewTest, TheMouseSelectsPlacesWordsAndLines) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, TheMouseSelectsPlacesWordsAndLines) {
     const Shown shown("one two_three four\nfive six\nseven");
     press(shown, 1, 5);
     EXPECT_EQ(shown.text.selection().cursor, 5);
@@ -278,10 +276,7 @@ TEST(OwnViewTest, TheMouseSelectsPlacesWordsAndLines) {
     EXPECT_EQ(selected(shown), "five six\nseven");
 }
 
-TEST(OwnViewTest, HeldOutsideTheMouseScrolls) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, HeldOutsideTheMouseScrolls) {
     const Shown shown(many_lines(500));
     press(shown, 1, 3);
     drag_to(shown, {50, 330});
@@ -294,10 +289,7 @@ TEST(OwnViewTest, HeldOutsideTheMouseScrolls) {
     EXPECT_GT(shown.text.selection().cursor, 300);
 }
 
-TEST(OwnViewTest, HeldBesideTheMouseScrollsAcross) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, HeldBesideTheMouseScrollsAcross) {
     const Shown shown(std::string(400, 'a') + "\nshort", false);
     press(shown, 1, 10);
     drag_to(shown, {430, 5});
@@ -311,10 +303,7 @@ TEST(OwnViewTest, HeldBesideTheMouseScrollsAcross) {
 }
 
 // What a search has found is wholly in view, with some rows around it.
-TEST(OwnViewTest, WhatIsFoundIsInViewFromEndToEnd) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, WhatIsFoundIsInViewFromEndToEnd) {
     std::string text;
     for (int i = 0; i < 300; ++i) {
         text += std::string(static_cast<std::size_t>(i % 5 * 120), 'x') + " needle " +
@@ -341,10 +330,7 @@ TEST(OwnViewTest, WhatIsFoundIsInViewFromEndToEnd) {
     }
 }
 
-TEST(OwnViewTest, AClickBesideTheTextSelectsNothingAnyMore) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, AClickBesideTheTextSelectsNothingAnyMore) {
     Shown shown("one\ntwo\nthree");
     vermilion::ui::LineNumbers numbers(shown.view, [] { return 3; });
     numbers.measure();
@@ -358,10 +344,7 @@ TEST(OwnViewTest, AClickBesideTheTextSelectsNothingAnyMore) {
     own_view_set_columns(shown.view, {}, nullptr);
 }
 
-TEST(OwnViewTest, KeysScrollAndWithShiftTheySelect) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, KeysScrollAndWithShiftTheySelect) {
     const Shown shown(many_lines(500));
     const auto key = [&shown](guint value, int held = 0) {
         const bool taken = own_view_key(shown.view, value, static_cast<GdkModifierType>(held));
@@ -394,10 +377,7 @@ TEST(OwnViewTest, KeysScrollAndWithShiftTheySelect) {
     EXPECT_FALSE(key(GDK_KEY_Down, GDK_ALT_MASK));
 }
 
-TEST(OwnViewTest, TheMenuCopiesAndSelectsAll) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, TheMenuCopiesAndSelectsAll) {
     const Shown shown("one\ntwo");
     GtkWidget* menu = nullptr;
     const auto opened = [&shown, &menu] {
@@ -418,10 +398,7 @@ TEST(OwnViewTest, TheMenuCopiesAndSelectsAll) {
 }
 
 // The theme's own colours, with the keyboard and without it, on the letters too.
-TEST(OwnViewTest, TheSelectionHasTheThemesColours) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, TheSelectionHasTheThemesColours) {
     GtkCssProvider* provider = gtk_css_provider_new();
     gtk_css_provider_load_from_string(
         provider, "textview text selection { background-color: #0000FF; color: #00FF00; }"
@@ -458,10 +435,7 @@ TEST(OwnViewTest, TheSelectionHasTheThemesColours) {
 
 // In text of both directions one row can have two parts that are selected, and a picture that is
 // drawn again takes the letters from the one before.
-TEST(OwnViewTest, EveryPartOfASelectionKeepsItsLetters) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, EveryPartOfASelectionKeepsItsLetters) {
     GtkCssProvider* provider = gtk_css_provider_new();
     gtk_css_provider_load_from_string(
         provider, "textview text selection { background-color: #0000FF; color: #00FF00; }");
@@ -501,10 +475,7 @@ std::string clipboard_of(const Shown& shown) {
     return got;
 }
 
-TEST(OwnViewTest, CopyGivesThePlainTextThatIsInView) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, CopyGivesThePlainTextThatIsInView) {
     Shown shown("one\ntwo\nthree\nfour\nfive");
     const auto copied = [&shown](int from, int to) {
         shown.text.select({from, to});
@@ -521,10 +492,7 @@ TEST(OwnViewTest, CopyGivesThePlainTextThatIsInView) {
     EXPECT_EQ(copied(14, 23), "four\n");
 }
 
-TEST(OwnViewTest, LooksAreDrawnAndTheSelectionCoversMarks) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, LooksAreDrawnAndTheSelectionCoversMarks) {
     Shown shown("plain\nmarked words\n\nend");
     const GdkRGBA ground = diff_pixels::rgba("#00FF00");
     vermilion::ui::OwnViewLooks looks;
@@ -561,10 +529,7 @@ TEST(OwnViewTest, LooksAreDrawnAndTheSelectionCoversMarks) {
     own_view_set_looks(shown.view, {});
 }
 
-TEST(OwnViewTest, TheGutterStandsBesideItsLines) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, TheGutterStandsBesideItsLines) {
     Shown shown(many_lines(500));
     TextLayout& layout = own_view_layout(shown.view);
     vermilion::ui::LineNumbers numbers(shown.view, [&layout] { return layout.lines(); });
@@ -626,10 +591,7 @@ Heard heard_at(const Shown& shown, unsigned int place, GtkAccessibleTextGranular
     return heard;
 }
 
-TEST(OwnViewTest, AScreenReaderHearsWordsAndLines) {
-    if (!g_display) {
-        GTEST_SKIP() << "no display";
-    }
+TEST_F(OwnViewTest, AScreenReaderHearsWordsAndLines) {
     Shown shown("One two. Three\nzażółć\n\nend");
     EXPECT_EQ(heard_at(shown, 5, GTK_ACCESSIBLE_TEXT_GRANULARITY_CHARACTER).text, "w");
     EXPECT_EQ(heard_at(shown, 5, GTK_ACCESSIBLE_TEXT_GRANULARITY_WORD).text, "two. ");
@@ -653,9 +615,3 @@ TEST(OwnViewTest, AScreenReaderHearsWordsAndLines) {
 }
 
 } // namespace
-
-int main(int argc, char** argv) {
-    testing::InitGoogleTest(&argc, argv);
-    g_display = gtk_init_check() != FALSE;
-    return RUN_ALL_TESTS();
-}
