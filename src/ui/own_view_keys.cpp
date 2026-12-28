@@ -105,12 +105,13 @@ int beside_line(const EditedText& text, int cursor, bool down) {
     return line + 1 < last ? text.line_start(line + 2) - 1 : text.characters();
 }
 
-// From the cursor, or with Shift from where the last click was up to there.
+// From the cursor, or with Shift from where the last click was up to there. What was unfinished has
+// ended already (ViewTyping::key()); Shift and Ctrl alone, which come here too, end nothing: they
+// belong to the next letter.
 bool move_by_key(GtkWidget* view, guint key, bool control, bool extend) {
     CursorMoves& moves = own_view_moves(view);
     RowScroll& scroll = own_view_scroll(view);
     const EditedText& text = own_view_words(view).text();
-    own_view_typing(view).end_unfinished();
     const TextSelection selected = text.selection();
     const int cursor = selected.cursor;
     switch (key) {

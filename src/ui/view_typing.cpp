@@ -22,7 +22,7 @@ ViewTyping::ViewTyping(GtkWidget* view, OwnText& text)
     GtkIMContext* input = input_.get();
     g_signal_connect_swapped(
         input, "commit",
-        G_CALLBACK(+[](ViewTyping* self, const char* typed) { self->put_in(typed); }), this);
+        G_CALLBACK(+[](ViewTyping* self, const char* typed) { self->finished(typed); }), this);
     g_signal_connect(input, "preedit-changed", G_CALLBACK(on_unfinished), this);
     g_signal_connect(input, "retrieve-surrounding", G_CALLBACK(on_around), this);
     g_signal_connect(input, "delete-surrounding", G_CALLBACK(on_delete_around), this);
@@ -79,6 +79,28 @@ void ViewTyping::show_cursor() {
     own_view_cursor(view_).rest();
 }
 
+// ibus gives the word and does not say that nothing is unfinished any more, unless something new is
+// already. What it goes on showing it gives once more at every reset and whenever the view loses
+// the keyboard, so a word that was put in is not put in again before something new is unfinished.
+void ViewTyping::finished(const char* typed) {
+    if (!unfinished_ && typed != nullptr && !given_.empty() && given_ == typed) {
+        return;
+    }
+    put_in(typed);
+    if (!unfinished_) {
+        return;
+    }
+    char* text = nullptr;
+    gtk_im_context_get_preedit_string(input_.get(), &text, nullptr, nullptr);
+    const bool new_ones = text != nullptr && *text != '\0' && letters_ != text;
+    g_free(text);
+    if (!new_ones) {
+        given_ = letters_;
+        own_view_show_unfinished(view_, 0, {}, nullptr);
+        set_unfinished(false);
+    }
+}
+
 void ViewTyping::put_in(const char* typed) {
     if (!editable_ || typed == nullptr || *typed == '\0') {
         return;
@@ -105,14 +127,27 @@ void ViewTyping::on_unfinished(GtkIMContext* input, gpointer typing) {
     int cursor = 0;
     gtk_im_context_get_preedit_string(input, &text, &looks, &cursor);
     std::string letters = self.editable_ && text != nullptr ? text : "";
+    self.letters_ = letters;
+    if (!letters.empty()) {
+        self.given_.clear();
+    }
     g_free(text);
     std::replace(letters.begin(), letters.end(), '\n', ' '); // it stays in its row
-    self.unfinished_ = !letters.empty();
+    const bool any = !letters.empty();
     self.unfinished_cursor_ = cursor;
     own_view_show_unfinished(self.view_, self.text_.selection().cursor, std::move(letters), looks);
     pango_attr_list_unref(looks);
-    if (self.unfinished_) {
+    self.set_unfinished(any);
+    if (any) {
         self.show_cursor();
+    }
+}
+
+void ViewTyping::set_unfinished(bool on) {
+    const bool ended = unfinished_ && !on;
+    unfinished_ = on;
+    if (ended && finished_told_) {
+        finished_told_();
     }
 }
 
@@ -145,12 +180,16 @@ gboolean ViewTyping::on_delete_around(GtkIMContext* /*input*/, int offset, int c
     return TRUE;
 }
 
+// An input method is not reset without a reason: ibus puts what it showed last in once more then.
 void ViewTyping::end_unfinished() {
+    if (!unfinished_) {
+        return;
+    }
     const Own own(*this);
     gtk_im_context_reset(input_.get());
     if (unfinished_) { // one that has nothing to say about it
-        unfinished_ = false;
         own_view_show_unfinished(view_, 0, {}, nullptr);
+        set_unfinished(false);
     }
 }
 

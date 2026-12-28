@@ -39,6 +39,9 @@ public:
     // Nothing for an id that has no page.
     virtual std::optional<Page> page(DocumentId id) const = 0;
 
+    // Letters that an input method has not finished are put in: they are the person's text.
+    virtual void settle_typing(DocumentId /*id*/) {}
+
     // How many places of a merge still wait for a choice.
     virtual std::size_t undecided(DocumentId id) const = 0;
 

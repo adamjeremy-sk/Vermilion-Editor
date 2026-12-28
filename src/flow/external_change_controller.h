@@ -56,6 +56,8 @@ public:
     // Nothing for an id that has no page.
     virtual std::optional<PageState> page_state(DocumentId id) const = 0;
 
+    // SaveHost::settle_typing().
+    virtual void settle_typing(DocumentId /*id*/) {}
     // The page's baseline becomes this stamp (its path stays).
     virtual void set_baseline(DocumentId id, const FileStamp& stamp) = 0;
 

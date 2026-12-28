@@ -33,12 +33,20 @@ std::optional<ExternalChangeHost::PageState> TabsExternalHost::page_state(Docume
     ExternalChangeHost::PageState state;
     state.wrapped = page->wraps();
     state.edits = page->edits();
-    state.quiet = page->quiet();
+    // While somebody writes a word the file waits: a reload would take the letters with it.
+    state.quiet = page->quiet() && !page->has_unfinished();
     state.baseline = page->baseline();
     state.not_as_saved = page->read_back() == EditorPage::ReadBack::Differs;
     state.half_saved = page->read_back() == EditorPage::ReadBack::Half;
     state.target = page->place().target;
     return state;
+}
+
+void TabsExternalHost::settle_typing(DocumentId id) {
+    EditorPage* page = tabs_.editor(id); // borrowed
+    if (page != nullptr) {
+        page->end_unfinished();
+    }
 }
 
 void TabsExternalHost::set_baseline(DocumentId id, const FileStamp& stamp) {

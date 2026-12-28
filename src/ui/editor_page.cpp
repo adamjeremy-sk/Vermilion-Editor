@@ -113,6 +113,11 @@ EditorPage::EditorPage(Callbacks callbacks)
             callbacks_.cursor();
         }
     });
+    own_view_typing(view).set_finished_told([this] {
+        if (callbacks_.finished) {
+            callbacks_.finished();
+        }
+    });
     // The default look (editor_page_look.cpp), until the tabs give this page the wanted one.
     apply_look(EditorLook{});
 }
@@ -126,6 +131,15 @@ EditorPage::~EditorPage() {
     own_view_set_columns(view, {}, nullptr);
     own_view_typing(view).set_other_bracket(nullptr);
     own_view_typing(view).set_overwrite_told(nullptr);
+    own_view_typing(view).set_finished_told(nullptr);
+}
+
+bool EditorPage::has_unfinished() const {
+    return own_view_typing(view_.get()).has_unfinished();
+}
+
+void EditorPage::end_unfinished() {
+    own_view_typing(view_.get()).end_unfinished();
 }
 
 void EditorPage::measure_numbers() {

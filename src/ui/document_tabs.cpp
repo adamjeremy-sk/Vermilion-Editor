@@ -216,7 +216,12 @@ DocumentTabs::Page& DocumentTabs::create_page(DocumentId id, std::optional<std::
             },
             [this, id](std::function<void()> go_on) { events_.at_risk(id, std::move(go_on)); },
             [this, id] { return events_.format(id); },
-            [this, id](const DocumentFormat& format) { events_.on_format_back(id, format); }});
+            [this, id](const DocumentFormat& format) { events_.on_format_back(id, format); },
+            [this, id] {
+                if (callbacks_.settled) {
+                    callbacks_.settled(id);
+                }
+            }});
     Page& added = *page;
     added.editor.apply_look(look_);
     attach_spelling(added);

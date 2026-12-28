@@ -73,6 +73,8 @@ public:
         // DocumentFile::Callbacks::format and format_back.
         std::function<DocumentFormat()> format = {};
         std::function<void(const DocumentFormat&)> format_back = {};
+        // Nothing is unfinished any more: what waited for that may go on.
+        std::function<void()> finished = {};
     };
 
     // An empty, editable page with the classic scheme, line numbers and no word wrap. The text is
@@ -232,6 +234,9 @@ public:
     // True when the page's text and baseline can be trusted: it does not load or save, and is not
     // locked. A look at the file waits until this is true.
     bool quiet() const { return !busy(); }
+    // Letters that an input method has not finished (ViewTyping).
+    bool has_unfinished() const;
+    void end_unfinished();
 
     // The page's baseline (core/baseline.h), when it has one.
     std::optional<Baseline> baseline() const { return file_->baseline(); }

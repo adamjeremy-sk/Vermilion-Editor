@@ -29,6 +29,7 @@ public:
     TabsSaveHost& operator=(const TabsSaveHost&) = delete;
 
     std::optional<Page> page(DocumentId id) const override;
+    void settle_typing(DocumentId id) override;
     std::size_t undecided(DocumentId id) const override;
     void save(DocumentId id, const std::string& path, const TextFormat& format,
               bool overwrite_changes, bool anywhere) override;

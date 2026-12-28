@@ -135,10 +135,12 @@ private:
     }
 
     // The word takes the place of what was typed of it: one Undo brings that back.
-    void take(const std::string& word) {
+    // What is unfinished belongs to it.
+    void take(const std::string word) { // NOLINT: the list, whose word it is, may close
+        taking_ = true;
+        own_view_typing(view_).end_unfinished();
         int start = 0;
         begun_word(text_, &start);
-        taking_ = true;
         text_.replace(start, text_.selection().cursor, word);
         taking_ = false;
         own_view_show_cursor(view_);

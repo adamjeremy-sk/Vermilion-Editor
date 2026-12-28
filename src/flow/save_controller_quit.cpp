@@ -40,6 +40,9 @@ void SaveController::look_at_every_file() {
     for (const DocumentRecord& record : list_.records()) {
         ids.push_back(record.id);
     }
+    for (const DocumentId id : ids) {
+        host_.settle_typing(id);
+    }
     quit_waiting_ = ids.size();
     if (ids.empty()) {
         next_quit_question();
