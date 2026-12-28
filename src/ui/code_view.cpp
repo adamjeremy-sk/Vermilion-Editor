@@ -157,7 +157,10 @@ namespace vermilion::ui {
 // The room between the text and the edges.
 constexpr int kMargin = 2;
 
-CodeView::CodeView(GtkTextView* view) : view_(view), numbers_(view) {
+CodeView::CodeView(GtkTextView* view)
+    : view_(view), numbers_(GTK_WIDGET(view), [this] {
+          return gtk_text_buffer_get_line_count(gtk_text_view_get_buffer(view_));
+      }) {
     gtk_text_view_set_left_margin(view_, kMargin);
     gtk_text_view_set_right_margin(view_, kMargin);
     buffer_set_ = gtkx::connect<void(GObject*, GParamSpec*)>(
@@ -240,7 +243,7 @@ void CodeView::set_scheme(std::shared_ptr<const StyleScheme> scheme) {
 
 void CodeView::measure_row() {
     int height = 0;
-    text_width(view_, "0", &height);
+    text_width(GTK_WIDGET(view_), "0", &height);
     row_height_ = std::max(height, 1);
 }
 
@@ -265,7 +268,8 @@ void CodeView::set_tab_width(int width) {
 
 // GTK's own tabs are eight wide in its default font.
 void CodeView::set_tabs() {
-    const int width = text_width(view_, std::string(static_cast<std::size_t>(tab_width_), ' '));
+    const int width =
+        text_width(GTK_WIDGET(view_), std::string(static_cast<std::size_t>(tab_width_), ' '));
     PangoTabArray* tabs = pango_tab_array_new(1, TRUE);
     pango_tab_array_set_tab(tabs, 0, PANGO_TAB_LEFT, width);
     gtk_text_view_set_tabs(view_, tabs);
@@ -293,11 +297,14 @@ void CodeView::set_line_numbers(bool on) {
 
 void CodeView::set_columns(std::vector<GutterColumn*> columns) {
     numbers_shown_ = false;
-    gutter_ = columns.empty()
-                  ? nullptr
-                  : text_gutter_new(view_, std::move(columns), [this]() -> const GdkRGBA* {
-                        return current_line_ && number_band_.has_value() ? &*number_band_ : nullptr;
-                    });
+    gutter_ =
+        columns.empty()
+            ? nullptr
+            : text_gutter_new(gutter_text_of(view_, [this]() -> EditedText& { return *text_; }),
+                              std::move(columns), [this]() -> const GdkRGBA* {
+                                  return current_line_ && number_band_.has_value() ? &*number_band_
+                                                                                   : nullptr;
+                              });
     gtk_text_view_set_gutter(view_, GTK_TEXT_WINDOW_LEFT, gutter_);
 }
 

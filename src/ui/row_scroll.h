@@ -31,6 +31,11 @@ public:
 
     void set_text(OwnText& text, TextLayout& layout); // borrowed as well
     void set_row_height(double height) { height_ = height; }
+    // The width of what stands at the left of the text, in the view: the gutter.
+    void set_beside(int width) { beside_ = width; }
+    int beside() const { return beside_; }
+    // The room for a row of text.
+    double room() const;
 
     void set_adjustment(GtkOrientation orientation, GtkAdjustment* adjustment);
     GtkAdjustment* adjustment(GtkOrientation orientation) const;
@@ -73,6 +78,7 @@ private:
     OwnText* text_ = nullptr;
     TextLayout* layout_ = nullptr;
     double height_ = 1; // of a row
+    int beside_ = 0;
     TextLayout::Row top_;
     double rest_ = 0;         // what was scrolled beyond it: less than a row, and not drawn
     int place_ = 0;           // where that row begins in the text; it moves with the edits

@@ -3,6 +3,8 @@
 // Tests of the view of our own text on a real display (they skip without one): what stands at its
 // top through scrolling, edits and other widths, and that it draws.
 
+#include "ui/gutter_text.h"
+#include "ui/line_numbers.h"
 #include "ui/own_view.h"
 #include "ui/own_view_input.h"
 #include "ui/row_scroll.h"
@@ -22,11 +24,14 @@ namespace {
 
 using vermilion::OwnText;
 using vermilion::TextLayout;
+using vermilion::ui::own_view_gutter;
 using vermilion::ui::own_view_key;
 using vermilion::ui::own_view_layout;
 using vermilion::ui::own_view_new;
+using vermilion::ui::own_view_place_at;
 using vermilion::ui::own_view_row_height;
 using vermilion::ui::own_view_scroll;
+using vermilion::ui::own_view_set_columns;
 using vermilion::ui::own_view_set_looks;
 using vermilion::ui::own_view_set_wrap;
 
@@ -375,6 +380,53 @@ TEST(OwnViewTest, LooksAreDrawnAndTheSelectionCoversMarks) {
     picture = diff_pixels::picture_of(shown.view);
     EXPECT_NE(picture.at(7, height + 1), "#0000FF");
     own_view_set_looks(shown.view, {});
+}
+
+TEST(OwnViewTest, TheGutterStandsBesideItsLines) {
+    if (!g_display) {
+        GTEST_SKIP() << "no display";
+    }
+    Shown shown(many_lines(500));
+    TextLayout& layout = own_view_layout(shown.view);
+    vermilion::ui::LineNumbers numbers(shown.view, [&layout] { return layout.lines(); });
+    numbers.measure();
+    const double room = layout.room().width;
+    own_view_set_columns(shown.view, {&numbers}, nullptr);
+    diff_pixels::wait_drawn(shown.view);
+    GtkWidget* gutter = own_view_gutter(shown.view);
+    ASSERT_NE(gutter, nullptr);
+    EXPECT_GT(numbers.width(), 0);
+    EXPECT_EQ(gtk_widget_get_width(gutter), numbers.width());
+    EXPECT_EQ(layout.room().width, room - numbers.width());
+    // The first line is wrapped, and the view begins in its second row.
+    shown.scroll_by(own_view_row_height(shown.view));
+    const auto lines = vermilion::ui::gutter_text_of(shown.view, shown.text)->lines_in_view();
+    const auto height = static_cast<int>(own_view_row_height(shown.view));
+    ASSERT_GT(lines.size(), 3U);
+    EXPECT_EQ(lines[0].number, 0);
+    EXPECT_EQ(lines[0].top, -height);
+    EXPECT_EQ(lines[0].height, layout.line(0)->rows() * height);
+    EXPECT_EQ(lines[1].top, lines[0].top + lines[0].height);
+    // A click on a number goes to its line, two select it, and with Shift it reaches there.
+    const auto click = [&](std::size_t line, int presses, GdkModifierType keys) {
+        return vermilion::ui::text_gutter_press(gutter, 5, lines[line].top + 2, presses, keys);
+    };
+    EXPECT_TRUE(click(1, 1, GDK_NO_MODIFIER_MASK));
+    EXPECT_EQ(shown.text.selection().cursor, shown.text.line_start(1));
+    EXPECT_TRUE(click(1, 2, GDK_NO_MODIFIER_MASK));
+    EXPECT_EQ(selected(shown), "1 short");
+    EXPECT_TRUE(click(2, 1, GDK_SHIFT_MASK));
+    EXPECT_EQ(selected(shown), "1 short\n2 short");
+    // Folded lines have no number.
+    layout.hide(1, 3);
+    diff_pixels::wait_drawn(shown.view);
+    EXPECT_EQ(vermilion::ui::gutter_text_of(shown.view, shown.text)->lines_in_view()[1].number, 3);
+    // Beside a wrapped text the letters begin behind the gutter.
+    EXPECT_EQ(own_view_place_at(shown.view, 0, 1),
+              shown.text.line_start(0) + layout.line(0)->row_start(1));
+    own_view_set_columns(shown.view, {}, nullptr);
+    diff_pixels::wait_drawn(shown.view);
+    EXPECT_EQ(layout.room().width, room);
 }
 
 } // namespace

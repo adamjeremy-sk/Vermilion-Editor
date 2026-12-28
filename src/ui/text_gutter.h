@@ -7,20 +7,14 @@
 #include <gtk/gtk.h>
 
 #include <functional>
+#include <memory>
 #include <vector>
+
+#include "ui/gutter_text.h"
 
 namespace vermilion::ui {
 
-// A line of the view's text that is in view, in the gutter's coordinates.
-struct GutterLine {
-    int number = 0; // from 0
-    int top = 0;
-    int height = 0;       // 0 for one that is hidden
-    int first_height = 0; // of its first row, when the line is wrapped
-    bool cursor = false;  // the cursor is in it
-    bool pointer = false; // the mouse pointer is over this column beside it
-};
-
+// A strip's column has something to show or to do beside the lines of a text (ui/gutter_text.h).
 class GutterColumn {
 public:
     GutterColumn() = default;
@@ -30,20 +24,22 @@ public:
 
     // In pixels; 0 while the column is not shown.
     virtual int width() const = 0;
-    // Before the lines of a drawing. `gutter` has the font and the colour of the gutter.
-    virtual void begin(GtkWidget* /*gutter*/) {}
+    // Before the lines of a drawing. `gutter` has the font and the colour of the gutter;
+    // `selected`: something in the text is.
+    virtual void begin(GtkWidget* /*gutter*/, bool /*selected*/) {}
     // Draws from (0, line.top) to (width(), line.top + line.height).
     virtual void draw(GtkSnapshot* snapshot, const GutterLine& line) = 0;
     // The primary button on a line: whether the column takes it, and what it does then.
     virtual bool takes_click(int /*line*/) const { return false; }
-    virtual void clicked(const GtkTextIter& /*line*/, int /*presses*/, GdkModifierType /*keys*/) {}
+    virtual void clicked(EditedText& /*text*/, int /*line*/, int /*presses*/,
+                         GdkModifierType /*keys*/) {}
 };
 
-// The gutter of `view`, as a new widget with the CSS name "gutter" that the view takes over, with
-// its columns from the left to the right (borrowed: they outlive the view's drawing, or
+// The gutter beside `text`, as a new widget with the CSS name "gutter" that the view takes over,
+// with its columns from the left to the right (borrowed: they outlive the view's drawing, or
 // text_gutter_clear() is called first). `line_colour` gives the background of the cursor's line
 // there; it may be empty, and may answer null for none.
-GtkWidget* text_gutter_new(GtkTextView* view, std::vector<GutterColumn*> columns,
+GtkWidget* text_gutter_new(std::unique_ptr<GutterText> text, std::vector<GutterColumn*> columns,
                            std::function<const GdkRGBA*()> line_colour);
 void text_gutter_clear(GtkWidget* gutter);
 const std::vector<GutterColumn*>& text_gutter_columns(GtkWidget* gutter);

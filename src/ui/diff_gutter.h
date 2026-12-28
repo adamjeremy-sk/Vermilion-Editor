@@ -71,7 +71,7 @@ public:
 private:
     class Numbers : public NumberColumn {
     public:
-        Numbers(const DiffGutter& owner, GtkTextView* view);
+        Numbers(const DiffGutter& owner, GtkWidget* view);
         void make_room_for(const std::string& number) { make_room(number); }
 
     protected:

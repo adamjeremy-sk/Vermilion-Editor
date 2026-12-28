@@ -12,6 +12,7 @@
 #include "text/cursor_moves.h"
 #include "text/own_text.h"
 #include "text/text_layout.h"
+#include "ui/text_gutter.h"
 
 namespace vermilion::ui {
 
@@ -56,6 +57,12 @@ void own_view_set_looks(GtkWidget* view, OwnViewLooks looks);
 // The letters of the lines from `first` up to `last` look different; the rest is asked for at each
 // drawing, and needs nothing but gtk_widget_queue_draw().
 void own_view_look_again(GtkWidget* view, int first, int last);
+
+// The columns of a gutter at the left (ui/text_gutter.h; borrowed, until others are set), and the
+// colour of the cursor's line there; none takes it away. Null without one.
+void own_view_set_columns(GtkWidget* view, std::vector<GutterColumn*> columns,
+                          std::function<const GdkRGBA*()> line_colour);
+GtkWidget* own_view_gutter(GtkWidget* view);
 
 // Where everything stands, in rows; an x is counted from the left edge of the text. After folding
 // lines: gtk_widget_queue_allocate().

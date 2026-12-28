@@ -23,6 +23,7 @@
 #include "ui/code_view.h"
 #include "ui/diff_choice_column.h"
 #include "ui/diff_launcher.h"
+#include "ui/text_of_buffer.h"
 
 namespace {
 
@@ -162,10 +163,9 @@ protected:
     // A click on the gutter's button at `row`.
     void click(DiffChoice choice, int row) {
         ASSERT_TRUE(column(choice).takes_click(row));
-        GtkTextIter at;
-        gtk_text_buffer_get_iter_at_line(buffer_of(view().right()), &at, row);
+        vermilion::ui::TextOfBuffer text(buffer_of(view().right()));
         const auto& columns = text_gutter_columns(CodeView::of(view().right().view()).gutter());
-        columns[static_cast<std::size_t>(choice)]->clicked(at, 1, GDK_NO_MODIFIER_MASK);
+        columns[static_cast<std::size_t>(choice)]->clicked(text, row, 1, GDK_NO_MODIFIER_MASK);
         ASSERT_TRUE(settle());
     }
 

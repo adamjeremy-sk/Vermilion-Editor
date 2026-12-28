@@ -66,9 +66,13 @@ int RowScroll::whole_rows() const {
 }
 
 double RowScroll::left() const {
-    return kEdge - (across_.adjustment
-                        ? std::round(gtk_adjustment_get_value(across_.adjustment.get()))
-                        : 0);
+    return beside_ + kEdge -
+           (across_.adjustment ? std::round(gtk_adjustment_get_value(across_.adjustment.get()))
+                               : 0);
+}
+
+double RowScroll::room() const {
+    return std::max(0.0, gtk_widget_get_width(view_) - beside_ - 2 * kEdge);
 }
 
 std::int64_t RowScroll::rows_above(TextLayout::Row row) {
@@ -140,7 +144,7 @@ void RowScroll::tell() {
                                  height_, page() * 0.9, page());
     }
     if (across_.adjustment) {
-        const double width = std::max(1, gtk_widget_get_width(view_));
+        const double width = std::max(1, gtk_widget_get_width(view_) - beside_);
         const double widest = layout_->room().wrap ? 0 : layout_->widest() + 2 * kEdge;
         const double upper = std::max(width, widest);
         const double value =

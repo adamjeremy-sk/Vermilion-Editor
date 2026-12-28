@@ -43,6 +43,7 @@ struct Parts {
     std::unique_ptr<vermilion::EditedText::Listener> selected;
 
     RowScroll scroll;
+    GtkWidget* gutter = nullptr; // a child of the view
     OwnViewLooks looks;
     std::vector<OwnViewMark> marks; // of the line that is painted
     vermilion::ui::RowPainter painter;
@@ -92,7 +93,7 @@ LineRoom room_of(Parts& parts) {
     int blank = 0;
     pango_layout_get_size(sample.get(), &blank, nullptr);
     LineRoom room;
-    room.width = std::max(0.0, gtk_widget_get_width(parts.view) - 2 * kEdge);
+    room.width = parts.scroll.room();
     room.tab = std::max(1.0, parts.tab_blanks * blank / static_cast<double>(PANGO_SCALE));
     room.wrap = parts.wrap;
     return room;
@@ -142,8 +143,10 @@ void snapshot(GtkWidget* view, GtkSnapshot* snapshot) {
     const int width = gtk_widget_get_width(view);
     const int height = gtk_widget_get_height(view);
     const double left = parts.scroll.left();
+    const int beside = parts.scroll.beside();
     const graphene_rect_t whole =
-        GRAPHENE_RECT_INIT(0, 0, static_cast<float>(width), static_cast<float>(height));
+        GRAPHENE_RECT_INIT(static_cast<float>(beside), 0, static_cast<float>(width - beside),
+                           static_cast<float>(height));
     GdkRGBA colour;
     gtk_widget_get_color(view, &colour);
     parts.painter.begin(view, colour);
@@ -163,12 +166,29 @@ void snapshot(GtkWidget* view, GtkSnapshot* snapshot) {
     }
     gtk_snapshot_pop(snapshot);
     parts.painter.end();
+    if (parts.gutter != nullptr) {
+        gtk_widget_snapshot_child(view, parts.gutter, snapshot);
+    }
 }
 
-void size_allocate(GtkWidget* view, int, int, int) {
+// The gutter shows the lines beside the text, so it is drawn again whenever they may have moved.
+void allocate_gutter(Parts& parts, int height) {
+    int width = 0;
+    if (parts.gutter != nullptr) {
+        gtk_widget_measure(parts.gutter, GTK_ORIENTATION_HORIZONTAL, -1, &width, nullptr, nullptr,
+                           nullptr);
+        const GtkAllocation area{0, 0, width, height};
+        gtk_widget_size_allocate(parts.gutter, &area, -1);
+        gtk_widget_queue_draw(parts.gutter);
+    }
+    parts.scroll.set_beside(width);
+}
+
+void size_allocate(GtkWidget* view, int, int height, int) {
     Parts& parts = parts_of(view);
+    allocate_gutter(parts, height);
     LineRoom room = parts.layout->room();
-    room.width = std::max(0.0, gtk_widget_get_width(view) - 2 * kEdge);
+    room.width = parts.scroll.room();
     if (room.width != parts.layout->room().width) {
         parts.layout->set_room(room);
         parts.scroll.rows_changed();
@@ -258,6 +278,7 @@ void dispose(GObject* object) {
     parts.scroll.drop_adjustments();
     parts.painter.forget();
     parts.looks = {};
+    g_clear_pointer(&parts.gutter, gtk_widget_unparent);
     parts.edited.reset();
     parts.selected.reset();
     G_OBJECT_CLASS(vermilion_own_view_parent_class)->dispose(object);
@@ -311,7 +332,12 @@ GtkWidget* own_view_new(OwnText& text) {
     parts->moves = std::make_unique<CursorMoves>(text, *parts->layout);
     parts->scroll.set_text(text, *parts->layout);
     parts->edited = text.listen_after([view] { gtk_widget_queue_allocate(view); });
-    parts->selected = text.listen_selection([view] { gtk_widget_queue_draw(view); });
+    parts->selected = text.listen_selection([parts] {
+        gtk_widget_queue_draw(parts->view);
+        if (parts->gutter != nullptr) {
+            gtk_widget_queue_draw(parts->gutter);
+        }
+    });
     add_own_view_input(view, text);
     return view;
 }
@@ -332,6 +358,23 @@ void own_view_set_tab_width(GtkWidget* view, int blanks) {
     parts.tab_blanks = std::max(1, blanks);
     parts.layout->set_room(room_of(parts));
     parts.scroll.rows_changed();
+}
+
+void own_view_set_columns(GtkWidget* view, std::vector<GutterColumn*> columns,
+                          std::function<const GdkRGBA*()> line_colour) {
+    Parts& parts = parts_of(view);
+    g_clear_pointer(&parts.gutter, gtk_widget_unparent);
+    if (!columns.empty()) {
+        parts.gutter = text_gutter_new(gutter_text_of(view, *parts.text), std::move(columns),
+                                       std::move(line_colour));
+        gtk_widget_set_cursor_from_name(parts.gutter, "default");
+        gtk_widget_set_parent(parts.gutter, view);
+    }
+    gtk_widget_queue_allocate(view);
+}
+
+GtkWidget* own_view_gutter(GtkWidget* view) {
+    return parts_of(view).gutter;
 }
 
 TextLayout& own_view_layout(GtkWidget* view) {

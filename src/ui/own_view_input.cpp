@@ -98,6 +98,10 @@ gboolean scroll_on(gpointer view) {
 
 void pressed(GtkGestureClick* click, int presses, double x, double y, gpointer view) {
     Input& input = input_of(view);
+    if (x < own_view_scroll(input.view).beside()) {
+        input.pressed = {-1, -1}; // the gutter had nothing for it
+        return;
+    }
     gtk_widget_grab_focus(input.view);
     input.presses = (presses - 1) % 3 + 1;
     input.x = x;
@@ -116,6 +120,9 @@ void pressed(GtkGestureClick* click, int presses, double x, double y, gpointer v
 
 void dragged(GtkGestureDrag* drag, double x, double y, gpointer view) {
     Input& input = input_of(view);
+    if (input.pressed.from < 0) {
+        return;
+    }
     double from_x = 0;
     double from_y = 0;
     gtk_gesture_drag_get_start_point(drag, &from_x, &from_y);

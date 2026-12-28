@@ -28,13 +28,13 @@ std::string widest_number(std::size_t highest) {
 
 } // namespace
 
-DiffGutter::Numbers::Numbers(const DiffGutter& owner, GtkTextView* view)
+DiffGutter::Numbers::Numbers(const DiffGutter& owner, GtkWidget* view)
     : NumberColumn(view, kNumberPad), owner_(owner) {}
 
-DiffGutter::DiffGutter(GtkWidget* view) : view_(view), number_column_(*this, GTK_TEXT_VIEW(view)) {
+DiffGutter::DiffGutter(GtkWidget* view) : view_(view), number_column_(*this, view) {
     std::vector<GutterColumn*> all;
     for (std::size_t i = 0; i < columns_.size(); ++i) {
-        columns_[i] = std::make_unique<DiffChoiceColumn>(GTK_TEXT_VIEW(view_), kIcons[i]);
+        columns_[i] = std::make_unique<DiffChoiceColumn>(view_, kIcons[i]);
         columns_[i]->set_listener([this, i](std::size_t row) {
             const std::function<void(std::size_t, DiffChoice)> run = chosen_;
             if (run) {
@@ -98,7 +98,7 @@ void DiffGutter::set_listener(std::function<void(std::size_t, DiffChoice)> chose
 void DiffGutter::measure() {
     int height = 0;
     const std::string widest = widest_number(highest_);
-    text_width(GTK_TEXT_VIEW(view_), widest, &height);
+    text_width(view_, widest, &height);
     number_column_.make_room_for(widest);
     for (const auto& column : columns_) {
         column->set_wide(height + 6);
@@ -108,7 +108,7 @@ void DiffGutter::measure() {
 
 int DiffGutter::width_for(std::size_t lines, int columns) const {
     int height = 0;
-    const int width = text_width(GTK_TEXT_VIEW(view_), widest_number(lines), &height);
+    const int width = text_width(view_, widest_number(lines), &height);
     return width + 2 * kNumberPad + columns * (height + 6);
 }
 
