@@ -74,10 +74,25 @@ std::shared_ptr<LoadedText> load_text_again(std::shared_ptr<const std::string> b
     return loaded;
 }
 
-// A thread of its own, in the ordinary class: somebody waits for the file.
+// The thread is one of its own, in the ordinary class: somebody waits for the file.
 DocumentLoader::DocumentLoader(std::shared_ptr<const std::string> bytes, TextEncoding encoding,
                                Callbacks callbacks, unsigned progress_ms, const TextState& before)
     : callbacks_(std::move(callbacks)), progress_ms_(progress_ms) {
+    if (bytes == nullptr || bytes->size() <= kAtOnceBytes) {
+        load_ = [bytes = std::move(bytes), encoding, before] {
+            return load_text_again(bytes, encoding, before);
+        };
+        soon_ = g_idle_add_full(
+            G_PRIORITY_HIGH, // GTK's events come after it
+            [](gpointer data) -> gboolean {
+                auto& self = *static_cast<DocumentLoader*>(data);
+                self.soon_ = 0;
+                self.finish(self.load_());
+                return G_SOURCE_REMOVE;
+            },
+            this, nullptr);
+        return;
+    }
     timer_.start(progress_ms_, [this] { report(); });
     scope_.run<std::shared_ptr<LoadedText>>(
         [bytes = std::move(bytes), encoding, before,
@@ -85,13 +100,21 @@ DocumentLoader::DocumentLoader(std::shared_ptr<const std::string> bytes, TextEnc
             return load_text_again(bytes, encoding, before, cancelled,
                                    [&percent](int now) { percent->store(now); });
         },
-        [this](std::shared_ptr<LoadedText> loaded) {
-            timer_.stop();
-            // The callback may destroy this object, so it runs last, from a local copy.
-            const auto finished = std::move(callbacks_.finished);
-            finished(std::move(loaded));
-        },
+        [this](std::shared_ptr<LoadedText> loaded) { finish(std::move(loaded)); },
         BackgroundPriority::Own);
+}
+
+DocumentLoader::~DocumentLoader() {
+    if (soon_ != 0) {
+        g_source_remove(soon_);
+    }
+}
+
+// The callback may destroy this object, so it runs last, from a local copy.
+void DocumentLoader::finish(std::shared_ptr<LoadedText> loaded) {
+    timer_.stop();
+    const auto finished = std::move(callbacks_.finished);
+    finished(std::move(loaded));
 }
 
 void DocumentLoader::report() {

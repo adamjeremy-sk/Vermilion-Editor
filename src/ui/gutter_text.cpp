@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Asks a GtkTextView for the lines beside its gutter.
+// Asks a view for the lines beside its gutter.
 
 #include "ui/gutter_text.h"
 

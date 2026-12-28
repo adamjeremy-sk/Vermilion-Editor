@@ -161,6 +161,27 @@ TEST_F(DocumentLoaderTest, ProgressRisesWithTheTextThatIsIn) {
     EXPECT_EQ(loaded_->text.characters(), static_cast<int>(big.size()));
 }
 
+// A key that waits when a small file begins to load comes into its text, not before it.
+TEST_F(DocumentLoaderTest, ASmallFileIsThereBeforeAKeyThatWaits) {
+    int finished_at_the_key = -1;
+    struct Key {
+        int* finished;
+        int* seen;
+    } key{&finished_, &finished_at_the_key};
+    g_idle_add_full(
+        G_PRIORITY_DEFAULT, // what GTK's events have
+        [](gpointer data) -> gboolean {
+            *static_cast<Key*>(data)->seen = *static_cast<Key*>(data)->finished;
+            return G_SOURCE_REMOVE;
+        },
+        &key, nullptr);
+    start(std::string(DocumentLoader::kAtOnceBytes, 'a'));
+    while (finished_at_the_key < 0) {
+        g_main_context_iteration(nullptr, FALSE);
+    }
+    EXPECT_EQ(finished_at_the_key, 1);
+}
+
 TEST_F(DocumentLoaderTest, ADestroyedLoaderCallsNothing) {
     start("text\n", TextEncoding::Utf8, 1);
     loader_.reset();

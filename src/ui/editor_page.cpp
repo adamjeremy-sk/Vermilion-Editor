@@ -13,6 +13,7 @@
 #include "core/line_weight.h"
 #include "core/text_codec.h"
 #include "flow/code_edit.h"
+#include "flow/spare_memory.h"
 #include "ui/languages.h"
 #include "ui/own_view.h"
 #include "ui/reader_name.h"
@@ -117,6 +118,8 @@ EditorPage::EditorPage(Callbacks callbacks)
 
 // The view can live on in the notebook for a moment: it keeps the text, and nothing of this object.
 EditorPage::~EditorPage() {
+    // Every step of the history holds a piece of the text, of about a thousand letters.
+    text_goes(static_cast<std::uint64_t>(text_->characters()) + text_->history().states() * 1000);
     GtkWidget* view = view_.get();
     own_view_set_told(view, nullptr);
     own_view_set_columns(view, {}, nullptr);

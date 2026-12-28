@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Makes a text of one file's bytes, already read, on another thread, and gives it whole.
+// Makes a text of one file's bytes, already read, and gives it whole; a long one on another thread.
 
 #pragma once
 
@@ -9,6 +9,8 @@
 #include <memory>
 #include <string>
 #include <vector>
+
+#include <glib.h>
 
 #include "core/text_codec.h"
 #include "core/text_format.h"
@@ -55,6 +57,13 @@ public:
                    Callbacks callbacks, unsigned progress_ms = kProgressMs,
                    const TextState& before = {});
 
+    ~DocumentLoader();
+
+    // A file of at most this many bytes is no work for a thread: it is loaded on the main loop, in
+    // about a millisecond and before any key that waits there. A page takes no keys while it loads,
+    // and a letter typed while small files opened was lost.
+    static constexpr std::size_t kAtOnceBytes = 1024 * 1024;
+
     // How often the progress of a load is told, in milliseconds.
     static constexpr unsigned kProgressMs = 100;
 
@@ -63,13 +72,16 @@ public:
 
 private:
     void report();
+    void finish(std::shared_ptr<LoadedText> loaded);
 
     Callbacks callbacks_;
     unsigned progress_ms_;
     std::shared_ptr<std::atomic<int>> percent_ = std::make_shared<std::atomic<int>>(0);
     int told_ = 0;
     GlibTimer timer_;
-    BackgroundScope scope_; // last member: it goes first
+    std::function<std::shared_ptr<LoadedText>()> load_; // of a small file
+    guint soon_ = 0;                                    // the GLib source that calls it
+    BackgroundScope scope_;                             // last member: it goes first
 };
 
 } // namespace vermilion

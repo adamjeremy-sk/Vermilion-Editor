@@ -26,6 +26,7 @@
 #include "gtkx/object_ptr.h"
 #include "ui/editor_page.h"
 #include "ui/menus.h"
+#include "ui/own_view.h"
 #include "ui/recent_forget.h"
 #include "ui/start_size.h"
 #include "ui/window_actions.h"
@@ -102,7 +103,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                 [this] { // a change by the Replace or Compare window is nobody's typing
                     GtkWidget* focus = gtk_window_get_focus(window_); // borrowed
                     if (gtk_window_is_active(window_) != FALSE && focus != nullptr &&
-                        GTK_IS_TEXT_VIEW(focus)) {
+                        is_own_view(focus)) {
                         session_.typed();
                     }
                 }}),

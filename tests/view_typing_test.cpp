@@ -372,8 +372,13 @@ TEST_F(ViewTypingTest, WhatIsDraggedIsMovedInOneStep) {
     begin("one two three", 0);
     text.select({0, 4});
     drag.begin_own();
-    EXPECT_FALSE(drag.put_down(2, "one ", true)); // onto itself
-    EXPECT_FALSE(drag.put_down(4, "one ", true));
+    for (const int onto_itself : {0, 2, 4}) {
+        EXPECT_TRUE(drag.put_down(onto_itself, "one ", true));
+        drag.end_own(true); // what GTK says even when a drop was refused
+        EXPECT_EQ(text.all(), "one two three");
+        EXPECT_FALSE(text.can_undo());
+        drag.begin_own();
+    }
     EXPECT_TRUE(drag.put_down(8, "one ", true));
     drag.end_own(true); // GTK says that it was moved: it is gone already
     EXPECT_EQ(shown(), "two one |three");

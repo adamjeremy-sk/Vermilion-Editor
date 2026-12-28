@@ -200,7 +200,8 @@ bool ViewDrag::put_down(int at, const std::string& what, bool moves) {
     }
     const bool own = own_ != nullptr && moves;
     if (own && own_->from() <= at && at <= own_->to()) {
-        return false; // onto itself
+        own_.reset(); // onto itself: GTK says "moved" to the source even of a drop refused
+        return true;
     }
     own_view_typing(view_).end_unfinished();
     {
