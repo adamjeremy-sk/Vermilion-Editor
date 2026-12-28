@@ -20,7 +20,8 @@ namespace vermilion {
 // somebody goes on typing. Two that came from one another hold twice only the pieces that differ.
 //
 // A place is the number of characters before it, from 0 to characters(); a line ends with an LF
-// and nothing else. A place outside the text is taken for the nearer end. Every function may be called from any thread.
+// and nothing else. A place outside the text is taken for the nearer end. Every function may be
+// called from any thread.
 class TextState {
 public:
     TextState() = default; // empty

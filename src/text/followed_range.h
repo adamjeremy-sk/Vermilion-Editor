@@ -28,7 +28,7 @@ public:
 private:
     void changing(int at, int removed, int added);
 
-    const EditedText& text_;
+    int characters_; // of the text
     int from_;
     int to_;
     bool gone_ = false;

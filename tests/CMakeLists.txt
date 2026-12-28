@@ -96,7 +96,7 @@ target_link_libraries(vermilion_search_plain_tests PRIVATE
 gtest_discover_tests(vermilion_search_plain_tests)
 
 # The text of our own, which knows nothing but C++.
-add_executable(vermilion_own_text_tests text_state_test.cpp)
+add_executable(vermilion_own_text_tests own_text_test.cpp text_state_test.cpp)
 target_link_libraries(vermilion_own_text_tests PRIVATE
     GTest::gtest_main
     vermilion_text

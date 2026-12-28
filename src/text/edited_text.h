@@ -65,8 +65,10 @@ public:
     virtual std::unique_ptr<Hush> hush() = 0;
 
     // Is told of every change before it is made, whoever makes it: at `at`, `removed` characters
-    // go and `added` ones come. A replacement may be told as two changes. The listener goes with
-    // what listen() gives, which must not outlive the text.
+    // go and `added` ones come. A replacement may be told as two changes. An Undo tells its
+    // changes one after the other, each as if those before it were made, and only then makes them
+    // all. So the listener must not ask the text for anything, nor change it. It goes with what
+    // listen() gives, which must not outlive the text.
     using Changing = std::function<void(int at, int removed, int added)>;
     class Listener {
     public:
