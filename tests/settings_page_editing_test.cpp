@@ -71,7 +71,8 @@ protected:
 TEST_F(EditingPageTest, TheTabWidthRowComesFirstAndTheBoxesFollowAlone) {
     GtkWidget* grid = page_->widget();
     ASSERT_TRUE(GTK_IS_GRID(grid));
-    ASSERT_EQ(page_->left_cells().size(), 3u); // and the spelling Language row (LB-34)
+    ASSERT_EQ(page_->left_cells().size(),
+              4u); // and the lens, and the spelling Language row (LB-34)
     GtkWidget* label = page_->left_cells()[0];
     ASSERT_TRUE(GTK_IS_LABEL(label));
     EXPECT_EQ(std::string(gtk_label_get_label(GTK_LABEL(label))), std::string("_Tab width:"));
@@ -86,16 +87,18 @@ TEST_F(EditingPageTest, TheTabWidthRowComesFirstAndTheBoxesFollowAlone) {
     EXPECT_EQ(cell_of(grid, page_->auto_indent_check()), std::vector<int>({0, 2, 2}));
     EXPECT_EQ(cell_of(grid, page_->brackets_check()), std::vector<int>({0, 3, 2}));
     EXPECT_EQ(cell_of(grid, page_->lens_check()), std::vector<int>({0, 4, 2}));
-    EXPECT_EQ(cell_of(grid, page_->suggest_check()), std::vector<int>({0, 5, 2}));
-    EXPECT_EQ(cell_of(grid, page_->personal_languages_check()), std::vector<int>({0, 6, 2}));
-    EXPECT_EQ(cell_of(grid, page_->typewriter_check()), std::vector<int>({0, 7, 2}));
-    EXPECT_EQ(cell_of(grid, page_->typewriter_click_check()), std::vector<int>({0, 8, 2}));
+    EXPECT_EQ(cell_of(grid, page_->left_cells()[2]), std::vector<int>({0, 5, 1}));
+    EXPECT_EQ(cell_of(grid, page_->lens_band_dropdown()), std::vector<int>({1, 5, 1}));
+    EXPECT_EQ(cell_of(grid, page_->suggest_check()), std::vector<int>({0, 6, 2}));
+    EXPECT_EQ(cell_of(grid, page_->personal_languages_check()), std::vector<int>({0, 7, 2}));
+    EXPECT_EQ(cell_of(grid, page_->typewriter_check()), std::vector<int>({0, 8, 2}));
+    EXPECT_EQ(cell_of(grid, page_->typewriter_click_check()), std::vector<int>({0, 9, 2}));
     // Spell checking below them (LB-34); without a dictionary the Language row says so.
-    EXPECT_EQ(cell_of(grid, page_->spelling_check()), std::vector<int>({0, 9, 2}));
-    EXPECT_EQ(cell_of(grid, page_->left_cells()[2]), std::vector<int>({0, 10, 1}));
-    EXPECT_EQ(cell_of(grid, page_->no_dictionary_label()), std::vector<int>({1, 10, 1}));
-    EXPECT_EQ(cell_of(grid, page_->vermilion_words_check()), std::vector<int>({0, 11, 2}));
-    EXPECT_EQ(cell_of(grid, page_->personal_words_check()), std::vector<int>({0, 12, 2}));
+    EXPECT_EQ(cell_of(grid, page_->spelling_check()), std::vector<int>({0, 10, 2}));
+    EXPECT_EQ(cell_of(grid, page_->left_cells()[3]), std::vector<int>({0, 11, 1}));
+    EXPECT_EQ(cell_of(grid, page_->no_dictionary_label()), std::vector<int>({1, 11, 1}));
+    EXPECT_EQ(cell_of(grid, page_->vermilion_words_check()), std::vector<int>({0, 12, 2}));
+    EXPECT_EQ(cell_of(grid, page_->personal_words_check()), std::vector<int>({0, 13, 2}));
 }
 
 TEST_F(EditingPageTest, TheTabHasNoNotes) {
@@ -104,7 +107,7 @@ TEST_F(EditingPageTest, TheTabHasNoNotes) {
          child = gtk_widget_get_next_sibling(child)) {
         ++children;
     }
-    EXPECT_EQ(children, 16); // eleven of the editing settings, five of spell checking
+    EXPECT_EQ(children, 18); // thirteen of the editing settings, five of spell checking
 }
 
 TEST_F(EditingPageTest, TheBoxesHaveTheirLabelsAndAccessLetters) {
@@ -196,6 +199,23 @@ TEST_F(EditingPageTest, PersonalLanguageFilesHaveABox) {
     EXPECT_FALSE(ticked(box));
     page_->load(settings);
     EXPECT_TRUE(ticked(box));
+}
+
+TEST_F(EditingPageTest, TheStrengthOfTheLensIsChosenWhileItIsOn) {
+    GtkDropDown* band = GTK_DROP_DOWN(page_->lens_band_dropdown());
+    page_->load(EditorSettings{});
+    EXPECT_EQ(gtk_drop_down_get_selected(band), 0U);
+    EXPECT_FALSE(gtk_widget_get_sensitive(GTK_WIDGET(band)));
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(page_->lens_check()), TRUE);
+    EXPECT_TRUE(gtk_widget_get_sensitive(GTK_WIDGET(band)));
+    gtk_drop_down_set_selected(band, 2);
+    EXPECT_EQ(changes_, 2);
+    EXPECT_EQ(stored().scope_lens_band, vermilion::LensBand::Strong);
+    EditorSettings medium;
+    medium.scope_lens_band = vermilion::LensBand::Medium;
+    page_->load(medium);
+    EXPECT_EQ(gtk_drop_down_get_selected(band), 1U);
+    EXPECT_TRUE(stored() == medium);
 }
 
 TEST_F(EditingPageTest, WhatToIndentWithIsStoredAndLoaded) {

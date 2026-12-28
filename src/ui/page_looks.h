@@ -10,6 +10,7 @@
 #include <optional>
 #include <vector>
 
+#include "core/editor_settings.h"
 #include "core/style_scheme.h"
 #include "core/text_matches.h"
 #include "flow/bracket_pair.h"
@@ -56,10 +57,12 @@ public:
     // The places that are shaded now: they go with the text through edits.
     const std::vector<int>& shaded() const { return shaded_; }
 
-    // Dims the letters outside the block of code around the cursor (flow/block_lines.h), soon after
-    // the cursor or the text has come to rest; off at first. Not of a line where something is
-    // selected or found, and nothing where there is no block. The tab width is a block's, too.
-    void set_lens(bool on, int tab_width);
+    // Puts a band behind the block of code around the cursor, a paler one than the cursor's line
+    // has, and dims the letters outside the block of code around the cursor (flow/block_lines.h),
+    // soon after the cursor or the text has come to rest; off at first. Not of a line where
+    // something is selected or found, and nothing where there is no block. The tab width is a
+    // block's, too.
+    void set_lens(bool on, int tab_width, LensBand band = LensBand::Soft);
     bool dimmed(int line) const;
     // How much of its colour a dimmed letter keeps: it can still be read.
     static constexpr double kDimmed = 0.55;
@@ -87,6 +90,8 @@ private:
     void rest();
     void shade();
     void look_through_lens();
+    void mix_lens_band();
+    bool in_block(int line) const;
     void lens_changes(int at, int removed, int added);
     void look_again(const std::vector<int>& places);
     bool band_wanted() const;
@@ -108,6 +113,8 @@ private:
     std::vector<int> shaded_;
     bool lens_on_ = false;
     int tab_width_ = 4;
+    LensBand lens_band_ = LensBand::Soft;
+    std::optional<GdkRGBA> lens_ground_;
     // What is not dimmed, from a place up to another: the block, and the lines that are selected.
     // They go with the text through edits. No block: nothing is dimmed.
     std::optional<PlaceRange> block_;

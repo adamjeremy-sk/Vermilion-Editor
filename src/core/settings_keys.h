@@ -57,6 +57,9 @@ inline constexpr bool kHighlightMatchingBracketsDefault = false;
 // The lines outside the block of code around the cursor are dimmed. Boolean.
 inline constexpr const char* kScopeLens = "scope_lens";
 inline constexpr bool kScopeLensDefault = false;
+// How strong the band behind that block is: "soft", "medium" or "strong".
+inline constexpr const char* kScopeLensBand = "scope_lens_band";
+inline constexpr const char* kScopeLensBandDefault = "soft";
 
 // Typewriter mode: the cursor's line stays in the middle of the view while the text moves
 // (ui/typewriter_scroll.h); and whether a click with the mouse centres its line as well. Booleans.

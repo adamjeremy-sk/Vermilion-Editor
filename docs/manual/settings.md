@@ -54,8 +54,9 @@ The window reads the settings file again whenever it opens.
   commands](edit-commands.md).
 - **Matching brackets**, off by default, shades the bracket beside the cursor together with its corresponding partner;
   the Compare window never shades either, whatever this setting specifies.
-- **Scope lens**, off by default, dims every line outside the block of code that contains the cursor, so that the
-  function or the loop you are working on stands out. The block is determined from the indentation, in any language; at
+- **Scope lens**, off by default, sets a pale band behind the block of code that contains the cursor and dims every
+  line outside it, so that the function or the loop you are working on stands out. **Lens strength** makes the band
+  Soft, the default, Medium or Strong. The block is determined from the indentation, in any language; at
   the outermost level nothing is dimmed, nor are lines with a selection or a search match.
 - **Suggest words while typing**, off by default, opens the list of words that could complete the one you are typing
   after its second letter; Ctrl+Space opens the list in either case, see [Edit commands](edit-commands.md).
@@ -83,8 +84,7 @@ The window reads the settings file again whenever it opens.
   compare a side with a longer line. A shorter line of many pieces, such as thousands of tabs, counts as the ordinary
   line that would take as long.
 - **Large file limit** is the size, in megabytes, above which Vermilion asks "Open Anyway" or "Cancel" before it opens
-  a file (see [Opening and saving files](open-and-save.md)): any number from 10 to 10,000, with 100 as the default. A
-  smaller file with so many lines that it would need more than five times that amount of memory asks as well.
+  a file (see [Opening and saving files](open-and-save.md)): any number from 10 to 10,000, with 100 as the default.
 - **Ask before reloading files over 10 MB** is the same setting as "Do not ask again" in the confirmation that File →
   Reload from Disk displays for an enormous file; see [Files changed on disk](files-changed-on-disk.md).
 
@@ -106,6 +106,7 @@ the file it points to is written.
 | `[editor]` | `auto_indent` | `true`, `false` | `true` |
 | `[editor]` | `highlight_matching_brackets` | `true`, `false` | `false` |
 | `[editor]` | `scope_lens` | `true`, `false` | `false` |
+| `[editor]` | `scope_lens_band` | `soft`, `medium`, `strong` | `soft` |
 | `[editor]` | `suggest_words` | `true`, `false` | `false` |
 | `[editor]` | `personal_language_files` | `true`, `false` | `false` |
 | `[editor]` | `typewriter_mode` | `true`, `false` | `false` |

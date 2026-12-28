@@ -30,6 +30,7 @@ struct EditorLook {
     bool highlight_matching_brackets = settings::kHighlightMatchingBracketsDefault;
     // The lines outside the block of code around the cursor are dimmed.
     bool scope_lens = settings::kScopeLensDefault;
+    LensBand scope_lens_band = LensBand::Soft;
     // Typewriter mode, and whether a click centres its line as well.
     bool typewriter_mode = settings::kTypewriterModeDefault;
     bool typewriter_click = settings::kTypewriterClickDefault;
@@ -40,8 +41,8 @@ inline bool operator==(const EditorLook& a, const EditorLook& b) {
            a.tab_width == b.tab_width && a.indent_with == b.indent_with && a.font == b.font &&
            a.auto_indent == b.auto_indent &&
            a.highlight_matching_brackets == b.highlight_matching_brackets &&
-           a.scope_lens == b.scope_lens && a.typewriter_mode == b.typewriter_mode &&
-           a.typewriter_click == b.typewriter_click;
+           a.scope_lens == b.scope_lens && a.scope_lens_band == b.scope_lens_band &&
+           a.typewriter_mode == b.typewriter_mode && a.typewriter_click == b.typewriter_click;
 }
 
 inline bool operator!=(const EditorLook& a, const EditorLook& b) {
@@ -62,6 +63,7 @@ inline EditorLook make_look(const EditorSettings& values, bool dark) {
     look.auto_indent = clean.auto_indent;
     look.highlight_matching_brackets = clean.highlight_matching_brackets;
     look.scope_lens = clean.scope_lens;
+    look.scope_lens_band = clean.scope_lens_band;
     look.typewriter_mode = clean.typewriter_mode;
     look.typewriter_click = clean.typewriter_click;
     return look;

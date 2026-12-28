@@ -94,13 +94,12 @@ void FormatCommands::may_reopen(DocumentId id, const ScanResult& scan,
         return;
     }
     // The size was asked about before the file was read.
-    const OpenWarning warning =
-        reload_warning(scan, long_line_limit_, true, std::nullopt, editor->wraps());
+    const OpenWarning warning = reload_warning(scan, long_line_limit_, true, editor->wraps());
     if (warning == OpenWarning::None) {
         go_on(true);
         return;
     }
-    const OpenQuestion question = open_question(record->title, warning, scan);
+    const OpenQuestion question = open_question(record->title, warning, scan.longest_line);
     put_question(question.message, question.detail, {tr("Reopen Anyway"), tr("Cancel")},
                  [go_on = std::move(go_on)](int button) { go_on(button == 0); });
 }

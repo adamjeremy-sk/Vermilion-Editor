@@ -19,8 +19,7 @@
   have their colours, and a line that takes longer than a fifth of a second to examine keeps those found until then.
 - A file larger than 100 MB (Large file limit, a setting; see [Settings](settings.md)) can take several times its size
   in memory, so Vermilion asks "Open Anyway" or "Cancel" before it reads such a file at all, and Cancel leaves it
-  unread. Lines need memory too, however short they are, so a smaller file with millions of them asks once it is
-  checked, and the question names their number and the memory, for example "“name” has 5,000,000 lines."
+  unread.
 - Only regular files open: a folder, a named pipe, a device or a missing path is refused with a message, from File →
   Open… just as from the command line or Open Recent. So are files whose size the system does not know, such as
   `/proc/version`.

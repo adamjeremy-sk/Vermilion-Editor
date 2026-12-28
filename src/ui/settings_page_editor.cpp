@@ -38,6 +38,10 @@ EditorSettingsPage::EditorSettingsPage(std::vector<std::string> languages)
     settings_grid_wide_row(GTK_GRID(grid_), brackets_);
     lens_ = gtk_check_button_new_with_mnemonic(tr("Scope le_ns")); // floating; the grid takes it
     settings_grid_wide_row(GTK_GRID(grid_), lens_);
+    const char* const bands[] = {tr("Soft"), tr("Medium"), tr("Strong"), nullptr};
+    lens_band_ = gtk_drop_down_new_from_strings(bands); // floating; the grid takes it over
+    add_row(GTK_GRID(grid_), settings_label(tr("Lens st_rength:"), lens_band_), lens_band_);
+    g_object_bind_property(lens_, "active", lens_band_, "sensitive", G_BINDING_SYNC_CREATE);
     suggest_ = gtk_check_button_new_with_mnemonic(
         tr("S_uggest words while typing")); // floating; the grid takes it over
     settings_grid_wide_row(GTK_GRID(grid_), suggest_);
@@ -47,7 +51,7 @@ EditorSettingsPage::EditorSettingsPage(std::vector<std::string> languages)
     add_typewriter_rows();
     add_spelling_rows();
 
-    for (GtkWidget* dropdown : {dropdown_, indent_with_}) {
+    for (GtkWidget* dropdown : {dropdown_, indent_with_, lens_band_}) {
         signals_.push_back(gtkx::connect<void(GObject*, GParamSpec*)>(
             dropdown, "notify::selected", [this](GObject*, GParamSpec*) { notify_changed(); }));
     }
@@ -101,6 +105,8 @@ void EditorSettingsPage::show_settings(const EditorSettings& settings) {
     gtk_check_button_set_active(GTK_CHECK_BUTTON(auto_indent_), settings.auto_indent);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(brackets_), settings.highlight_matching_brackets);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(lens_), settings.scope_lens);
+    gtk_drop_down_set_selected(GTK_DROP_DOWN(lens_band_),
+                               static_cast<guint>(settings.scope_lens_band));
     gtk_check_button_set_active(GTK_CHECK_BUTTON(suggest_), settings.suggest_words);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(personal_languages_), settings.personal_languages);
     gtk_check_button_set_active(GTK_CHECK_BUTTON(typewriter_), settings.typewriter_mode);
@@ -134,6 +140,8 @@ void EditorSettingsPage::store(EditorSettings& settings) const {
     settings.highlight_matching_brackets =
         gtk_check_button_get_active(GTK_CHECK_BUTTON(brackets_)) != FALSE;
     settings.scope_lens = gtk_check_button_get_active(GTK_CHECK_BUTTON(lens_)) != FALSE;
+    settings.scope_lens_band =
+        static_cast<LensBand>(std::min(gtk_drop_down_get_selected(GTK_DROP_DOWN(lens_band_)), 2U));
     settings.suggest_words = gtk_check_button_get_active(GTK_CHECK_BUTTON(suggest_)) != FALSE;
     settings.personal_languages =
         gtk_check_button_get_active(GTK_CHECK_BUTTON(personal_languages_)) != FALSE;

@@ -588,11 +588,6 @@ msgstr "{number} МБ"
 
 #: src/core/external_messages.cpp
 #, python-brace-format
-msgid "{number} GB"
-msgstr "{number} ГБ"
-
-#: src/core/external_messages.cpp
-#, python-brace-format
 msgid "“{title}” is busy. Try Reload from Disk again in a moment."
 msgstr "«{title}» сейчас занят. Попробуйте «Загрузить с диска заново» чуть позже."
 
@@ -781,19 +776,6 @@ msgstr "В «{title}» есть строка, которая долго отоб
 #: src/core/open_messages.cpp
 msgid "Many tabs, piled accents or mixed scripts on one line can make the editor slow or stop responding."
 msgstr "Множество табуляций, нагромождённые диакритические знаки или смешанные письменности в одной строке могут замедлить или остановить редактор."
-
-#: src/core/open_messages.cpp
-#, python-brace-format
-msgid "“{title}” has {count} line."
-msgid_plural "“{title}” has {count} lines."
-msgstr[0] "В «{title}» {count} строка."
-msgstr[1] "В «{title}» {count} строки."
-msgstr[2] "В «{title}» {count} строк."
-
-#: src/core/open_messages.cpp
-#, python-brace-format
-msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
-msgstr "Столько строк, даже коротких, займут в памяти около {size} и могут замедлить редактор."
 
 #: src/core/open_messages.cpp
 #, python-brace-format
@@ -2340,6 +2322,22 @@ msgid "Scope le_ns"
 msgstr "Фокус на _блоке"
 
 #: src/ui/settings_page_editor.cpp
+msgid "Soft"
+msgstr "Слабая"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Medium"
+msgstr "Средняя"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Strong"
+msgstr "Сильная"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Lens st_rength:"
+msgstr "И_нтенсивность фокуса:"
+
+#: src/ui/settings_page_editor.cpp
 msgid "S_uggest words while typing"
 msgstr "П_редлагать слова при наборе"
 
@@ -2703,6 +2701,21 @@ msgstr "UTF-8 с BOM"
 #: src/ui/resources/menus.ui
 msgid "Convert to"
 msgstr "Преобразовать в"
+
+#, python-brace-format
+#~ msgid "{number} GB"
+#~ msgstr "{number} ГБ"
+
+#, python-brace-format
+#~ msgid "“{title}” has {count} line."
+#~ msgid_plural "“{title}” has {count} lines."
+#~ msgstr[0] "В «{title}» {count} строка."
+#~ msgstr[1] "В «{title}» {count} строки."
+#~ msgstr[2] "В «{title}» {count} строк."
+
+#, python-brace-format
+#~ msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
+#~ msgstr "Столько строк, даже коротких, займут в памяти около {size} и могут замедлить редактор."
 
 #~ msgid "Nothing was replaced: the document was loaded again, and the selection went with the old text"
 #~ msgstr "Ничего не заменено: документ был загружен заново, и выделение пропало вместе со старым текстом"

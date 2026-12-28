@@ -251,6 +251,26 @@ TEST_F(PageLooksTest, TheLensDimsWhatIsOutsideTheBlock) {
     EXPECT_NEAR(darkest(0), 255 * (1 - PageLooks::kDimmed), 25);
     EXPECT_LT(darkest(1), 60);
     EXPECT_LT(darkest(4), 60);
+    // The block has a band: at the right edge no letter is in the way.
+    const auto edge = [this](int line) {
+        const diff_pixels::Picture shot = picture();
+        const double height = own_view_row_height(view);
+        return std::stoi(shot.at(400, static_cast<int>((line + 0.5) * height)).substr(1, 2),
+                         nullptr, 16);
+    };
+    EXPECT_EQ(edge(0), 255);
+    EXPECT_EQ(edge(5), 255);
+    int before = 255;
+    for (const auto band :
+         {vermilion::LensBand::Soft, vermilion::LensBand::Medium, vermilion::LensBand::Strong}) {
+        looks->set_lens(true, 4, band);
+        diff_pixels::wait_drawn(view);
+        EXPECT_LT(edge(1), before); // each a step stronger
+        EXPECT_EQ(edge(1), edge(4));
+        EXPECT_EQ(edge(5), 255);
+        before = edge(1);
+    }
+    looks->set_lens(true, 4);
     // What is typed is followed at once, before the cursor rests.
     text.replace(0, 0, "zero\n");
     EXPECT_EQ(dimmed(), "dd....d");

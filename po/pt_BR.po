@@ -573,11 +573,6 @@ msgstr "{number} MB"
 
 #: src/core/external_messages.cpp
 #, python-brace-format
-msgid "{number} GB"
-msgstr "{number} GB"
-
-#: src/core/external_messages.cpp
-#, python-brace-format
 msgid "“{title}” is busy. Try Reload from Disk again in a moment."
 msgstr "“{title}” está ocupado. Tente Recarregar do disco de novo em um momento."
 
@@ -765,18 +760,6 @@ msgstr "“{title}” tem uma linha que demora para ser exibida."
 #: src/core/open_messages.cpp
 msgid "Many tabs, piled accents or mixed scripts on one line can make the editor slow or stop responding."
 msgstr "Muitas tabulações, acentos empilhados ou escritas misturadas em uma linha podem deixar o editor lento ou sem resposta."
-
-#: src/core/open_messages.cpp
-#, python-brace-format
-msgid "“{title}” has {count} line."
-msgid_plural "“{title}” has {count} lines."
-msgstr[0] "“{title}” tem {count} linha."
-msgstr[1] "“{title}” tem {count} linhas."
-
-#: src/core/open_messages.cpp
-#, python-brace-format
-msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
-msgstr "Tantas linhas ocupam cerca de {size} de memória, por mais curtas que sejam, e podem deixar o editor lento."
 
 #: src/core/open_messages.cpp
 #, python-brace-format
@@ -2305,6 +2288,22 @@ msgid "Scope le_ns"
 msgstr "Focar o _bloco"
 
 #: src/ui/settings_page_editor.cpp
+msgid "Soft"
+msgstr "Suave"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Medium"
+msgstr "Média"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Strong"
+msgstr "Forte"
+
+#: src/ui/settings_page_editor.cpp
+msgid "Lens st_rength:"
+msgstr "Intensi_dade do foco:"
+
+#: src/ui/settings_page_editor.cpp
 msgid "S_uggest words while typing"
 msgstr "S_ugerir palavras ao digitar"
 
@@ -2668,6 +2667,20 @@ msgstr "UTF-8 com BOM"
 #: src/ui/resources/menus.ui
 msgid "Convert to"
 msgstr "Converter para"
+
+#, python-brace-format
+#~ msgid "{number} GB"
+#~ msgstr "{number} GB"
+
+#, python-brace-format
+#~ msgid "“{title}” has {count} line."
+#~ msgid_plural "“{title}” has {count} lines."
+#~ msgstr[0] "“{title}” tem {count} linha."
+#~ msgstr[1] "“{title}” tem {count} linhas."
+
+#, python-brace-format
+#~ msgid "So many lines take about {size} of memory, however short they are, and can make the editor slow."
+#~ msgstr "Tantas linhas ocupam cerca de {size} de memória, por mais curtas que sejam, e podem deixar o editor lento."
 
 #~ msgid "Nothing was replaced: the document was loaded again, and the selection went with the old text"
 #~ msgstr "Nada foi substituído: o documento foi carregado de novo, e a seleção se foi com o texto antigo"

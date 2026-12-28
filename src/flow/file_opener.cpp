@@ -328,7 +328,7 @@ void FileOpener::on_checked(const FileProbe::Result& checked) {
         file_done();
         return;
     }
-    OpenWarning warning = open_warning(checked.scan, long_line_limit_, large_file_limit_);
+    OpenWarning warning = open_warning(checked.scan, long_line_limit_);
     if (warning == OpenWarning::None) {
         ++row_opened_;
         came(file_path);
@@ -336,7 +336,7 @@ void FileOpener::on_checked(const FileProbe::Result& checked) {
         file_done();
         return;
     }
-    OpenQuestion question = open_question(file_title, warning, checked.scan);
+    OpenQuestion question = open_question(file_title, warning, checked.scan.longest_line);
     callbacks_.message(question.message);
     put_question(question, [this, file_path, file_title, scan = checked.scan,
                             remember = turn_->batch->remember](int answer) {

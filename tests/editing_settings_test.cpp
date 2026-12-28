@@ -156,6 +156,22 @@ TEST_F(EditingSettingsFile, TheLensIsOffAndHasAKeyOfItsOwn) {
     EXPECT_FALSE(read_back().scope_lens);
 }
 
+TEST_F(EditingSettingsFile, TheBandOfTheLensIsSoftOrStronger) {
+    using vermilion::LensBand;
+    EXPECT_EQ(default_settings().scope_lens_band, LensBand::Soft);
+    for (const LensBand band : {LensBand::Soft, LensBand::Medium, LensBand::Strong}) {
+        EXPECT_EQ(vermilion::parse_lens_band(vermilion::lens_band_id(band)), band);
+    }
+    put("[editor]\nscope_lens_band=strong\n");
+    const EditorSettings settings = read_back();
+    EXPECT_EQ(settings.scope_lens_band, LensBand::Strong);
+    EXPECT_TRUE(settings != default_settings());
+    EXPECT_EQ(make_look(settings, false).scope_lens_band, LensBand::Strong);
+    EXPECT_TRUE(make_look(settings, false) != make_look(default_settings(), false));
+    put("[editor]\nscope_lens_band=enormous\n");
+    EXPECT_EQ(read_back().scope_lens_band, LensBand::Soft);
+}
+
 TEST_F(EditingSettingsFile, BothKeysAreRead) {
     put("[editor]\nauto_indent=false\nhighlight_matching_brackets=true\n");
     const EditorSettings settings = read_back();

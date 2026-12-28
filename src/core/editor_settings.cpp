@@ -13,6 +13,14 @@
 
 namespace vermilion {
 
+const char* lens_band_id(LensBand band) {
+    return band == LensBand::Strong ? "strong" : band == LensBand::Medium ? "medium" : "soft";
+}
+
+LensBand parse_lens_band(const std::string& id) {
+    return id == "strong" ? LensBand::Strong : id == "medium" ? LensBand::Medium : LensBand::Soft;
+}
+
 namespace {
 
 std::string trim_blanks(const std::string& text) {
@@ -77,6 +85,8 @@ EditorSettings load_settings(const SettingsFile& file) {
                       settings::kHighlightMatchingBracketsDefault);
     result.scope_lens =
         file.get_bool(settings::kEditorGroup, settings::kScopeLens, settings::kScopeLensDefault);
+    result.scope_lens_band = parse_lens_band(file.get_string(
+        settings::kEditorGroup, settings::kScopeLensBand, settings::kScopeLensBandDefault));
     result.typewriter_mode = file.get_bool(settings::kEditorGroup, settings::kTypewriterMode,
                                            settings::kTypewriterModeDefault);
     result.typewriter_click = file.get_bool(settings::kEditorGroup, settings::kTypewriterClick,
@@ -154,6 +164,10 @@ void store_changes(const EditorSettings& shown, const EditorSettings& chosen, Se
     }
     if (next.scope_lens != now.scope_lens) {
         file.set_bool(settings::kEditorGroup, settings::kScopeLens, next.scope_lens);
+    }
+    if (next.scope_lens_band != now.scope_lens_band) {
+        file.set_string(settings::kEditorGroup, settings::kScopeLensBand,
+                        lens_band_id(next.scope_lens_band));
     }
     if (next.typewriter_mode != now.typewriter_mode) {
         file.set_bool(settings::kEditorGroup, settings::kTypewriterMode, next.typewriter_mode);

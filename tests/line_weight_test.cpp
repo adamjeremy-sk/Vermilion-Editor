@@ -72,7 +72,7 @@ TEST(LineWeight, WordWrapHasAWeightOfItsOwn) {
               kDefaultLongLineLimit);
     ScanResult scan = scan_of(times("e\u0301", 170000));
     EXPECT_EQ(vermilion::reload_warning(scan, kDefaultLongLineLimit, false), OpenWarning::None);
-    EXPECT_EQ(vermilion::reload_warning(scan, kDefaultLongLineLimit, false, std::nullopt, true),
+    EXPECT_EQ(vermilion::reload_warning(scan, kDefaultLongLineLimit, false, true),
               OpenWarning::HeavyLine);
 }
 
@@ -95,7 +95,7 @@ TEST(LineWeight, AnotherEncodingMakesOtherLines) {
 
 TEST(LineWeight, TheQuestions) {
     const vermilion::OpenQuestion open =
-        vermilion::open_question("a.tsv", OpenWarning::HeavyLine, ScanResult{});
+        vermilion::open_question("a.tsv", OpenWarning::HeavyLine, 0);
     EXPECT_EQ(open.message, "\u201ca.tsv\u201d has a line that takes long to display.");
     EXPECT_EQ(open.detail, "Many tabs, piled accents or mixed scripts on one line can make the "
                            "editor slow or stop responding.");

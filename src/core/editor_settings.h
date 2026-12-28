@@ -16,6 +16,12 @@
 
 namespace vermilion {
 
+// The band behind the block that the scope lens shows. The word of settings.ini for one, and back;
+// any other text is Soft.
+enum class LensBand { Soft, Medium, Strong };
+const char* lens_band_id(LensBand band);
+LensBand parse_lens_band(const std::string& id);
+
 struct EditorSettings {
     ColourMode colour_mode = ColourMode::System;
     // An id of core/languages.h, or empty: the system's language.
@@ -34,6 +40,7 @@ struct EditorSettings {
     bool highlight_matching_brackets = settings::kHighlightMatchingBracketsDefault;
     // The lines outside the block of code around the cursor are dimmed.
     bool scope_lens = settings::kScopeLensDefault;
+    LensBand scope_lens_band = LensBand::Soft;
     // The cursor's line stays in the middle of the view; a click centres its line as well.
     bool typewriter_mode = settings::kTypewriterModeDefault;
     bool typewriter_click = settings::kTypewriterClickDefault;
@@ -66,10 +73,11 @@ inline bool operator==(const EditorSettings& a, const EditorSettings& b) {
            a.tab_width == b.tab_width && a.indent_with == b.indent_with &&
            a.auto_indent == b.auto_indent &&
            a.highlight_matching_brackets == b.highlight_matching_brackets &&
-           a.scope_lens == b.scope_lens && a.typewriter_mode == b.typewriter_mode &&
-           a.typewriter_click == b.typewriter_click && a.show_word_count == b.show_word_count &&
-           a.suggest_words == b.suggest_words && a.personal_languages == b.personal_languages &&
-           a.check_spelling == b.check_spelling && a.spelling_language == b.spelling_language &&
+           a.scope_lens == b.scope_lens && a.scope_lens_band == b.scope_lens_band &&
+           a.typewriter_mode == b.typewriter_mode && a.typewriter_click == b.typewriter_click &&
+           a.show_word_count == b.show_word_count && a.suggest_words == b.suggest_words &&
+           a.personal_languages == b.personal_languages && a.check_spelling == b.check_spelling &&
+           a.spelling_language == b.spelling_language &&
            a.spelling_vermilion_words == b.spelling_vermilion_words &&
            a.spelling_personal_words == b.spelling_personal_words &&
            a.confirm_large_reload == b.confirm_large_reload &&

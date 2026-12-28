@@ -233,7 +233,7 @@ TEST_F(SettingsLookTest, EveryControlStartsAtTheSameXOnEveryTab) {
             xs.push_back(at.x);
         }
     }
-    ASSERT_EQ(xs.size(), 10u); // Indent with and both Language rows too
+    ASSERT_EQ(xs.size(), 11u); // Indent with, the lens and both Language rows too
     for (float x : xs) {
         EXPECT_FLOAT_EQ(x, xs.front());
     }

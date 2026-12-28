@@ -80,6 +80,7 @@ void PageLooks::set_scheme(std::shared_ptr<const StyleScheme> scheme) {
     wrong_look_ = {colour(of, "def:error", &TextStyle::foreground),
                    colour(of, "def:error", &TextStyle::background)};
     own_view_cursor(view_).set_colour(colour(of, "cursor", &TextStyle::foreground));
+    mix_lens_band();
     colours_.set_scheme(scheme_);
 }
 
@@ -106,7 +107,30 @@ const GdkRGBA* PageLooks::ground(int line) {
     if (const GdkRGBA* own = colours_.ground(line)) {
         return own;
     }
-    return band_wanted() && text_.line_of(text_.selection().cursor) == line ? &*band_ : nullptr;
+    if (band_wanted() && text_.line_of(text_.selection().cursor) == line) {
+        return &*band_;
+    }
+    return lens_ground_.has_value() && in_block(line) ? &*lens_ground_ : nullptr;
+}
+
+// Between the ground of the text and the band of the cursor's line, which stays the stronger one.
+void PageLooks::mix_lens_band() {
+    const auto under = colour(scheme_.get(), "text", &TextStyle::background);
+    lens_ground_.reset();
+    if (under.has_value() && band_.has_value()) {
+        const float share = lens_band_ == LensBand::Strong   ? 0.75F
+                            : lens_band_ == LensBand::Medium ? 0.55F
+                                                             : 0.35F;
+        const auto mixed = [share](float from, float to) { return from + (to - from) * share; };
+        lens_ground_ = GdkRGBA{mixed(under->red, band_->red), mixed(under->green, band_->green),
+                               mixed(under->blue, band_->blue), 1.0F};
+    }
+}
+
+bool PageLooks::in_block(int line) const {
+    const int start = text_.line_start(line);
+    return block_.has_value() && block_->from <= start &&
+           start < std::max(block_->to, block_->from + 1);
 }
 
 // The letters of the shaded pair, and of what is no text, have colours of their own.
@@ -214,7 +238,12 @@ void PageLooks::rest() {
     }
 }
 
-void PageLooks::set_lens(bool on, int tab_width) {
+void PageLooks::set_lens(bool on, int tab_width, LensBand band) {
+    if (band != lens_band_) {
+        lens_band_ = band;
+        mix_lens_band();
+        gtk_widget_queue_draw(view_);
+    }
     if (on != lens_on_ || (on && tab_width != tab_width_)) {
         lens_on_ = on;
         tab_width_ = tab_width;
@@ -223,15 +252,13 @@ void PageLooks::set_lens(bool on, int tab_width) {
 }
 
 bool PageLooks::dimmed(int line) const {
-    if (!block_.has_value()) {
+    if (!block_.has_value() || in_block(line)) {
         return false;
     }
     const int start = text_.line_start(line);
     const int end = text_.line_start(line + 1);
-    for (const auto& lit : {block_, selected_}) {
-        if (lit.has_value() && lit->from <= start && start < std::max(lit->to, lit->from + 1)) {
-            return false;
-        }
+    if (selected_.has_value() && selected_->from <= start && start < selected_->to) {
+        return false;
     }
     if (matches_ != nullptr) {
         const auto match =

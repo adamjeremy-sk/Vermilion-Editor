@@ -186,17 +186,14 @@ TEST_F(FileOpenerQuestionTest, OpenAnywayChecksTheFileAndOpensIt) {
     EXPECT_EQ(asked_.size(), std::size_t{1});
 }
 
-// GTK keeps some 170 bytes for each line, so a small file of very many lines asks too (SECURITY-2).
-TEST_F(FileOpenerQuestionTest, ASmallFileOfVeryManyLinesAsksAfterItsCheck) {
+// A line costs a few bytes in our own text, so nobody asks about their number (SECURITY-2).
+TEST_F(FileOpenerQuestionTest, ASmallFileOfVeryManyLinesOpensWithoutAQuestion) {
     opener_->set_large_file_limit(1);
     const std::string path = (fs::path(root_) / "lines.txt").string();
-    std::ofstream(path, std::ios::binary) << std::string(100000, '\n');
+    std::ofstream(path, std::ios::binary) << std::string(1000000, '\n');
     opener_->open_paths({path});
-    ASSERT_TRUE(pump_until([this] { return asked_.size() == 1; }));
-    EXPECT_NE(asked_[0].message.find("has 100,000 lines."), std::string::npos) << asked_[0].message;
-    EXPECT_TRUE(opened_.empty());
-    asked_[0].answer(0);
     ASSERT_TRUE(pump_until([this] { return idle_ == 1; }));
+    EXPECT_TRUE(asked_.empty());
     EXPECT_EQ(opened_, std::vector<std::string>{"lines.txt"});
 }
 
