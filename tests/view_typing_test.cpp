@@ -1,0 +1,305 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+// Tests of typing in the view of our own text, with the keys a person presses and an input method
+// (they skip without a display).
+
+#include "ui/view_typing.h"
+
+#include <gtest/gtest.h>
+#include <gtk/gtk.h>
+
+#include <string>
+
+#include "diff_pixels.h"
+#include "ui/own_view.h"
+#include "ui/own_view_input.h"
+#include "ui/row_scroll.h"
+#include "ui/view_cursor.h"
+
+namespace {
+
+using vermilion::OwnText;
+using vermilion::TextLayout;
+using vermilion::TextSelection;
+
+constexpr int kShift = GDK_SHIFT_MASK;
+constexpr int kControl = GDK_CONTROL_MASK;
+constexpr int kAlt = GDK_ALT_MASK;
+
+class ViewTypingTest : public testing::Test {
+protected:
+    static void SetUpTestSuite() { display_ = gtk_init_check() != FALSE; }
+
+    void SetUp() override {
+        if (!display_) {
+            GTEST_SKIP() << "no display";
+        }
+        window_ = gtk_window_new();
+        gtk_window_set_default_size(GTK_WINDOW(window_), 400, 300);
+        GtkWidget* scrolled = gtk_scrolled_window_new();
+        view = vermilion::ui::own_view_new(text);
+        vermilion::ui::own_view_cursor(view).set_on(true);
+        vermilion::ui::own_view_set_editable(view, true);
+        vermilion::ui::own_view_set_tab_width(view, 4);
+        gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolled), view);
+        gtk_window_set_child(GTK_WINDOW(window_), scrolled);
+        gtk_window_present(GTK_WINDOW(window_));
+        gtk_widget_grab_focus(view);
+        diff_pixels::wait_drawn(view);
+    }
+    void TearDown() override {
+        if (window_ != nullptr) {
+            gtk_window_destroy(GTK_WINDOW(window_));
+        }
+    }
+
+    vermilion::ui::ViewTyping& typing() const { return vermilion::ui::own_view_typing(view); }
+    bool key(guint value, int held = 0) const {
+        return vermilion::ui::own_view_key(view, value, static_cast<GdkModifierType>(held));
+    }
+    void type(const std::string& letters) const {
+        for (const char letter : letters) {
+            typing().put_in(std::string(1, letter).c_str());
+        }
+    }
+    // The text with "|" for the cursor, and with "[" for the other end of what is selected.
+    std::string shown() const {
+        const TextSelection now = text.selection();
+        std::string all = text.piece(0, now.start());
+        all += now.empty() || now.cursor == now.start() ? "|" : "[";
+        if (!now.empty()) {
+            all += text.piece(now.start(), now.end()) + (now.cursor == now.end() ? "|" : "[");
+        }
+        return all + text.piece(now.end(), text.characters());
+    }
+    void begin(const std::string& letters, int cursor) {
+        text.load(letters);
+        text.select({cursor, cursor});
+    }
+
+    OwnText text;
+    GtkWidget* view = nullptr;
+
+private:
+    static inline bool display_ = false;
+    GtkWidget* window_ = nullptr;
+};
+
+TEST_F(ViewTypingTest, WordsAreStepsOfUndo) {
+    type("one two");
+    EXPECT_EQ(shown(), "one two|");
+    key(GDK_KEY_z, kControl);
+    EXPECT_EQ(shown(), "one |");
+    key(GDK_KEY_z, kControl);
+    EXPECT_EQ(shown(), "|");
+    key(GDK_KEY_Z, kControl | kShift);
+    key(GDK_KEY_y, kControl);
+    EXPECT_EQ(shown(), "one two|");
+    text.select({0, 3});
+    type("x");
+    EXPECT_EQ(shown(), "x| two");
+}
+
+TEST_F(ViewTypingTest, KeysOfTheNumberPadAreTheOthersEquals) {
+    begin("ab", 1);
+    EXPECT_TRUE(key(GDK_KEY_KP_Enter));
+    EXPECT_EQ(shown(), "a\n|b");
+    EXPECT_TRUE(key(GDK_KEY_KP_Left));
+    EXPECT_TRUE(key(GDK_KEY_KP_Delete));
+    EXPECT_EQ(shown(), "a|b");
+    EXPECT_TRUE(key(GDK_KEY_KP_Insert));
+    EXPECT_TRUE(typing().overwrite());
+    EXPECT_TRUE(key(GDK_KEY_KP_End));
+    EXPECT_EQ(shown(), "ab|");
+}
+
+TEST_F(ViewTypingTest, ReturnAndTabIndent) {
+    typing().set_auto_indent(true);
+    typing().set_types_spaces(true);
+    begin("  a  b", 3);
+    key(GDK_KEY_Return);
+    EXPECT_EQ(shown(), "  a\n  |b");
+    key(GDK_KEY_Return, kShift); // a plain one
+    EXPECT_EQ(shown(), "  a\n  \n|b");
+    EXPECT_FALSE(key(GDK_KEY_Return, kControl)); // Insert Page Break is the window's
+    key(GDK_KEY_Tab);
+    EXPECT_EQ(shown(), "  a\n  \n    |b");
+    key(GDK_KEY_ISO_Left_Tab, kShift);
+    EXPECT_EQ(shown(), "  a\n  \n|b");
+    begin("a\nb", 0);
+    text.select({0, 3});
+    key(GDK_KEY_Tab);
+    EXPECT_EQ(text.all(), "    a\n    b");
+    EXPECT_FALSE(key(GDK_KEY_Tab, kControl));
+}
+
+TEST_F(ViewTypingTest, BackspaceAndDeleteTakeLettersWordsAndLines) {
+    begin("one two\n  three", 11);
+    key(GDK_KEY_BackSpace);
+    EXPECT_EQ(shown(), "one two\n  |hree");
+    key(GDK_KEY_BackSpace, kControl); // the blanks, then the line break
+    key(GDK_KEY_BackSpace, kControl);
+    EXPECT_EQ(shown(), "one two|hree");
+    key(GDK_KEY_BackSpace, kControl);
+    EXPECT_EQ(shown(), "one |hree");
+    key(GDK_KEY_Delete);
+    EXPECT_EQ(shown(), "one |ree");
+    key(GDK_KEY_Delete, kControl);
+    EXPECT_EQ(shown(), "one |");
+    key(GDK_KEY_Delete); // nothing is there
+    EXPECT_EQ(shown(), "one |");
+    begin("one\ntwo\nthree", 5);
+    key(GDK_KEY_Delete, kControl | kShift);
+    EXPECT_EQ(shown(), "one\nt|\nthree");
+    key(GDK_KEY_Delete, kControl | kShift);
+    EXPECT_EQ(shown(), "one\nt|three");
+    key(GDK_KEY_BackSpace, kControl | kShift);
+    key(GDK_KEY_BackSpace, kControl | kShift);
+    EXPECT_EQ(shown(), "one|three");
+    text.select({4, 1});
+    key(GDK_KEY_BackSpace, kShift); // as without: to help with mistyping
+    EXPECT_EQ(shown(), "o|hree");
+    EXPECT_FALSE(key(GDK_KEY_Delete, kShift) && text.all() != "ohree"); // Cut
+}
+
+TEST_F(ViewTypingTest, LettersThatBelongTogetherGoAsTheScriptWants) {
+    begin("ae\u0301", 3); // an accent of its own over the e
+    key(GDK_KEY_BackSpace);
+    EXPECT_EQ(shown(), "a|");
+    begin("\u0e01\u0e33", 2); // Thai: the last sign alone
+    key(GDK_KEY_BackSpace);
+    EXPECT_EQ(shown(), "\u0e01|");
+    begin("e\u0301x", 0);
+    key(GDK_KEY_Delete); // forward all of it
+    EXPECT_EQ(shown(), "|x");
+}
+
+TEST_F(ViewTypingTest, TheCursorGoesByLettersWordsLinesAndPages) {
+    std::string lines;
+    for (int i = 0; i < 200; ++i) {
+        lines += "line_" + std::to_string(i) + " word\n";
+    }
+    begin(lines, 0);
+    key(GDK_KEY_Right);
+    key(GDK_KEY_Right, kControl);
+    EXPECT_EQ(text.selection(), (TextSelection{6, 6}));
+    key(GDK_KEY_Down, kShift);
+    EXPECT_EQ(text.selection(), (TextSelection{6, 18}));
+    key(GDK_KEY_End);
+    EXPECT_EQ(text.selection(), (TextSelection{23, 23}));
+    key(GDK_KEY_Up, kControl);
+    key(GDK_KEY_Up, kControl);
+    EXPECT_EQ(text.selection().cursor, 0);
+    diff_pixels::wait_drawn(view);
+    const int page = vermilion::ui::own_view_scroll(view).whole_rows() - 1;
+    key(GDK_KEY_Page_Down);
+    diff_pixels::wait_drawn(view);
+    EXPECT_EQ(text.line_of(text.selection().cursor), page);
+    EXPECT_EQ(vermilion::ui::own_view_scroll(view).top().line, page);
+    EXPECT_FALSE(key(GDK_KEY_Page_Down, kControl)); // the window's: another tab
+    key(GDK_KEY_End, kControl);
+    diff_pixels::wait_drawn(view);
+    EXPECT_EQ(text.selection().cursor, text.characters());
+    EXPECT_GT(vermilion::ui::own_view_scroll(view).top().line, 150);
+    key(GDK_KEY_Home, kAlt | kShift); // the view alone
+    diff_pixels::wait_drawn(view);
+    EXPECT_EQ(text.selection().cursor, text.characters());
+    EXPECT_EQ(vermilion::ui::own_view_scroll(view).top().line, 0);
+}
+
+TEST_F(ViewTypingTest, AltMovesLinesAndWords) {
+    begin("one two\nthree", 1);
+    key(GDK_KEY_Down, kAlt);
+    EXPECT_EQ(text.all(), "three\none two");
+    key(GDK_KEY_Up, kAlt);
+    EXPECT_EQ(text.all(), "one two\nthree");
+    text.select({1, 1});
+    key(GDK_KEY_Right, kAlt);
+    EXPECT_EQ(text.all(), "two one\nthree");
+    begin("a 7", 3);
+    key(GDK_KEY_x, kControl | kShift);
+    EXPECT_EQ(text.all(), "a 6");
+}
+
+TEST_F(ViewTypingTest, OverwritingTakesTheLettersBehindTheCursor) {
+    begin("abcd\nef", 1);
+    int told = 0;
+    typing().set_overwrite_told([&told] { ++told; });
+    key(GDK_KEY_Insert);
+    EXPECT_EQ(told, 1);
+    type("xy");
+    EXPECT_EQ(shown(), "axy|d\nef");
+    type("zq"); // at the line's end they are put in
+    EXPECT_EQ(shown(), "axyzq|\nef");
+    key(GDK_KEY_z, kControl);
+    EXPECT_EQ(shown(), "a|bcd\nef");
+    text.select({0, 2});
+    type("1"); // what is selected goes, and nothing more
+    EXPECT_EQ(shown(), "1|cd\nef");
+    key(GDK_KEY_Insert);
+    type("2");
+    EXPECT_EQ(shown(), "12|cd\nef");
+    typing().set_overwrite_told({});
+}
+
+TEST_F(ViewTypingTest, ATextThatIsReadStaysAsItIs) {
+    begin("one two", 3);
+    vermilion::ui::own_view_set_editable(view, false);
+    for (const guint one : {GDK_KEY_BackSpace, GDK_KEY_Delete, GDK_KEY_Return, GDK_KEY_Tab}) {
+        key(one);
+        key(one, kControl);
+    }
+    type("x");
+    key(GDK_KEY_Down, kAlt);
+    EXPECT_EQ(shown(), "one| two");
+    key(GDK_KEY_Right); // the cursor goes about in it
+    EXPECT_EQ(shown(), "one |two");
+}
+
+// What an input method is putting together is seen at the cursor, and is not in the text.
+TEST_F(ViewTypingTest, UnfinishedLettersAreShownAndEndWhenTheCursorMoves) {
+    begin("one two", 3);
+    TextLayout& layout = vermilion::ui::own_view_layout(view);
+    const double before = layout.x_of(7);
+    vermilion::ui::own_view_show_unfinished(view, 3, "\u3042\u3044", nullptr);
+    EXPECT_GT(layout.x_of(7), before + 5);
+    EXPECT_EQ(text.all(), "one two");
+    diff_pixels::wait_drawn(view); // it can be drawn
+    text.replace(0, 0, "x");
+    EXPECT_EQ(layout.unfinished().characters, 0);
+    diff_pixels::wait_drawn(view);
+    EXPECT_EQ(shown(), "xone| two");
+}
+
+TEST_F(ViewTypingTest, TheCursorIsPaintedWhereItStands) {
+    begin("iiii", 2);
+    g_object_set(gtk_widget_get_settings(view), "gtk-cursor-blink", FALSE, nullptr);
+    vermilion::ui::own_view_cursor(view).set_colour(GdkRGBA{1, 0, 0, 1});
+    const GdkRGBA white{1, 1, 1, 1}; // a picture begins where something is painted
+    vermilion::ui::OwnViewLooks looks;
+    looks.ground = [&white](int) { return &white; };
+    vermilion::ui::own_view_set_looks(view, looks);
+    vermilion::ui::own_view_cursor(view).show_without_keyboard();
+    const auto red = [this] {
+        diff_pixels::wait_drawn(view);
+        diff_pixels::Picture picture = diff_pixels::picture_of(view);
+        const auto y = static_cast<int>(vermilion::ui::own_view_row_height(view) / 2);
+        int found = -1;
+        for (int x = 0; x < 200 && found < 0; ++x) {
+            found = picture.at(x, y) == "#FF0000" ? x : -1;
+        }
+        return found;
+    };
+    const double at =
+        vermilion::ui::own_view_scroll(view).left() + vermilion::ui::own_view_layout(view).x_of(2);
+    EXPECT_NEAR(red(), at, 1.5);
+    text.select({0, 2});
+    EXPECT_EQ(red(), -1); // not beside what is selected
+    text.select({0, 0});
+    EXPECT_GE(red(), 0);
+    vermilion::ui::own_view_cursor(view).set_on(false);
+    EXPECT_EQ(red(), -1);
+    vermilion::ui::own_view_set_looks(view, {});
+}
+
+} // namespace

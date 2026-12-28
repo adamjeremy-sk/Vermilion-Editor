@@ -22,6 +22,10 @@ class ViewPainter {
 public:
     void set_looks(OwnViewLooks looks) { looks_ = std::move(looks); }
     const OwnViewLooks& looks() const { return looks_; }
+    // Of the letters that an input method has not finished, counted from the first of them.
+    void set_unfinished_looks(PangoAttrList* looks); // borrowed; may be null
+    // How the letters of a line look, those among them; null for a plain line. The caller frees it.
+    PangoAttrList* letters(const OwnText& text, TextLayout& layout, int line) const;
     // How what is selected looks: a ground without a colour is a shade of the text's, and letters
     // without one keep theirs.
     struct Selected {
@@ -45,16 +49,23 @@ public:
 private:
     void paint_ground(GtkSnapshot* snapshot, const LineLayout& line, TextLayout::Row row,
                       double left, double y);
+    int shown(int place) const;
     std::vector<LineLayout::Stretch> selected_in(const TextSelection& selection, int start,
                                                  const LineLayout& line, int row,
                                                  double left) const;
-    void paint_selected(GtkSnapshot* snapshot, const OwnText& text,
-                        const std::shared_ptr<const LineLayout>& line, TextLayout::Row row,
-                        double left, double y);
+    void paint_selected(GtkSnapshot* snapshot, const std::shared_ptr<const LineLayout>& line,
+                        TextLayout::Row row, double left, double y);
     PangoAttrList* letters_of(int line, bool coloured) const;
 
     OwnViewLooks looks_;
+    std::shared_ptr<PangoAttrList> unfinished_looks_;
     // For the picture at hand.
+    const OwnText* text_ = nullptr;
+    TextLayout* layout_ = nullptr;
+    TextState shown_;         // the text, with what is unfinished
+    TextSelection selection_; // in that
+    int unfinished_at_ = 0;
+    int unfinished_ = 0; // characters
     double height_ = 1;
     double baseline_ = 0;
     int width_ = 0;

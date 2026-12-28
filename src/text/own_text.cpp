@@ -202,14 +202,15 @@ void OwnText::run_on(Run run, int from, int to, std::string_view with, bool blan
     tell_after(before);
 }
 
-void OwnText::type(std::string_view text) {
+void OwnText::type(std::string_view text, int over) {
     if (text.empty()) {
         return;
     }
     if (!selection_.empty()) {
         part_steps();
     }
-    run_on(Run::Typing, selection_.start(), selection_.end(), text, is_blank(text),
+    const int end = selection_.empty() ? selection_.end() + over : selection_.end();
+    run_on(Run::Typing, selection_.start(), end, text, is_blank(text),
            text.find('\n') != std::string_view::npos);
 }
 

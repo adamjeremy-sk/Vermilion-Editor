@@ -56,8 +56,9 @@ public:
     std::unique_ptr<Hush> hush() override;
     std::unique_ptr<Listener> listen(Changing changing) override;
 
-    // What the keyboard puts in the place of the selection.
-    void type(std::string_view text);
+    // What the keyboard puts in the place of the selection, or of `over` characters behind the
+    // cursor when nothing is selected.
+    void type(std::string_view text, int over = 0);
     // What Backspace and Delete take away: from `from` up to `to`, beside the cursor.
     void rub_out(int from, int to);
     // The next type() or rub_out() is a step of its own: the cursor was moved, or time went by.

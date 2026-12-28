@@ -89,6 +89,7 @@ void TextLayout::catch_up() {
     if (!changes_.take(&change)) {
         return;
     }
+    forget_unfinished(); // while the lines have the numbers from before
     seen_ = changes_.seen();
     const int first = change.first;
     const int gone = change.gone;
@@ -197,8 +198,11 @@ std::shared_ptr<const LineLayout> TextLayout::line(int line) {
         const int start = seen_.line_start(line);
         const bool last = line + 1 == rows_.lines();
         const int end = last ? seen_.characters() : seen_.line_start(line + 1) - 1;
-        auto layout =
-            std::make_shared<const LineLayout>(measure_(seen_.piece(start, end), line), room_);
+        std::string letters = seen_.piece(start, end);
+        if (unfinished_.characters > 0 && unfinished_.line == line) {
+            letters.insert(seen_.piece(start, unfinished_.at).size(), unfinished_.letters);
+        }
+        auto layout = std::make_shared<const LineLayout>(measure_(letters, line), room_);
         if (const int rows = rows_.rows_of(line); rows != 0 && rows != layout->rows()) {
             rows_.set(line, layout->rows());
         }
@@ -338,18 +342,82 @@ TextLayout::Row TextLayout::moved(Row from, int rows) {
 TextLayout::Row TextLayout::row_of(int place) {
     catch_up();
     const int at = seen_.line_of(place);
-    return {at, line(at)->row_of(place - seen_.line_start(at))};
+    return {at, line(at)->row_of(shown(at, place - seen_.line_start(at)))};
 }
 
 double TextLayout::x_of(int place) {
     catch_up();
     const int at = seen_.line_of(place);
-    return line(at)->x_of(place - seen_.line_start(at));
+    return line(at)->x_of(shown(at, place - seen_.line_start(at)));
+}
+
+int TextLayout::shown(int line, int place) const {
+    const bool behind = unfinished_.characters > 0 && unfinished_.line == line &&
+                        place > unfinished_.at - seen_.line_start(line);
+    return behind ? place + unfinished_.characters : place;
 }
 
 int TextLayout::place_at(Row row, double x) {
     const std::shared_ptr<const LineLayout> here = line(row.line);
-    return seen_.line_start(row.line) + here->place_at(std::clamp(row.row, 0, here->rows() - 1), x);
+    return finished(row.line, here->place_at(std::clamp(row.row, 0, here->rows() - 1), x));
+}
+
+int TextLayout::start_of(Row row) {
+    return finished(row.line, line(row.line)->row_start(row.row));
+}
+
+// The text's place for one that line() counts; those among the unfinished letters are where these
+// stand.
+int TextLayout::finished(int line, int shown) const {
+    const int place = seen_.line_start(line) + shown;
+    if (unfinished_.characters == 0 || unfinished_.line != line || place <= unfinished_.at) {
+        return place;
+    }
+    return std::max(unfinished_.at, place - unfinished_.characters);
+}
+
+void TextLayout::forget_unfinished() {
+    if (unfinished_.characters > 0) {
+        const auto found = kept(unfinished_.line);
+        if (found != kept_.end() && found->line == unfinished_.line) {
+            kept_.erase(found);
+        }
+        const bool widest = widest_line_ == unfinished_.line;
+        unfinished_ = {};
+        if (widest) {
+            forget_widest();
+        }
+    }
+}
+
+void TextLayout::set_unfinished(int at, std::string letters) {
+    catch_up();
+    forget_unfinished();
+    if (letters.empty()) {
+        return;
+    }
+    at = std::clamp(at, 0, seen_.characters());
+    const int line = seen_.line_of(at);
+    const auto count =
+        static_cast<int>(std::count_if(letters.begin(), letters.end(), [](char byte) {
+            return (static_cast<unsigned char>(byte) & 0xC0) != 0x80;
+        }));
+    unfinished_ = {at, line, count, std::move(letters)};
+    measure_again(line, line + 1);
+}
+
+const TextLayout::Unfinished& TextLayout::unfinished() {
+    catch_up();
+    return unfinished_;
+}
+
+TextLayout::Spot TextLayout::spot_in_unfinished(int characters) {
+    catch_up();
+    const int line_number = unfinished_.line;
+    const int place = unfinished_.at - seen_.line_start(line_number) +
+                      std::clamp(characters, 0, unfinished_.characters);
+    const std::shared_ptr<const LineLayout> here = line(line_number);
+    return {{line_number, here->row_of(place)}, here->x_of(place)};
 }
 
 } // namespace vermilion

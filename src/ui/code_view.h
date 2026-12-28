@@ -124,7 +124,6 @@ private:
     void move_by_words(int count, bool extend_selection);
     // Ctrl+Delete and Ctrl+Backspace.
     void delete_words(int count);
-    int place_after_words(int from, int count);
     TextWords& words(); // for one command: what is folded may be other lines at the next
     void show_cursor();
 

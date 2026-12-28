@@ -103,7 +103,7 @@ void RowScroll::find_top() {
 }
 
 void RowScroll::keep_place() {
-    place_ = text_->line_start(top_.line) + layout_->line(top_.line)->row_start(top_.row);
+    place_ = layout_->start_of(top_);
 }
 
 TextLayout::Row RowScroll::top() {

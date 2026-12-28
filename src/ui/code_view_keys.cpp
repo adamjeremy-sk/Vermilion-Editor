@@ -231,7 +231,7 @@ void CodeView::move_by_words(int count, bool extend_selection) {
         count = -count;
     }
     const TextSelection selected = text_->selection();
-    const int at = place_after_words(selected.cursor, count);
+    const int at = place_after_words(words(), selected.cursor, count);
     text_->select({extend_selection ? selected.anchor : at, at});
     show_cursor();
 }
@@ -239,29 +239,12 @@ void CodeView::move_by_words(int count, bool extend_selection) {
 void CodeView::delete_words(int count) {
     gtk_text_view_reset_im_context(view_);
     const int cursor = text_->selection().cursor;
-    const int other = place_after_words(cursor, count);
+    const int other = place_after_words(words(), cursor, count);
     if (editable() && other != cursor) {
         text_->begin_step();
         text_->replace(std::min(cursor, other), std::max(cursor, other), {});
         text_->end_step();
     }
-}
-
-// Where there is none: the end of the line, or of the next one from there, or the line's start.
-int CodeView::place_after_words(int from, int count) {
-    int at = from;
-    if (count > 0 && !forward_word_ends(words(), &at, count)) {
-        const int last = text_->line_of(text_->characters());
-        const auto end_of = [this, last](int line) {
-            return line < last ? text_->line_start(line + 1) - 1 : text_->characters();
-        };
-        const int line = text_->line_of(at);
-        return end_of(at == end_of(line) ? line + 1 : line);
-    }
-    if (count < 0 && !backward_word_starts(words(), &at, -count)) {
-        return text_->line_start(text_->line_of(at));
-    }
-    return at;
 }
 
 TextWords& CodeView::words() {

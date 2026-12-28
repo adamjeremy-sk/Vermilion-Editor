@@ -17,6 +17,10 @@ bool backward_word_start(TextWords& words, int* at);
 bool forward_word_ends(TextWords& words, int* at, int count);
 bool backward_word_starts(TextWords& words, int* at, int count);
 
+// Where the cursor goes from a place by so many words, back when below 0. Where there is no word
+// any more: the end of the line, or of the next one from there; or the line's start.
+int place_after_words(TextWords& words, int from, int count);
+
 // The word at `at`, or the blanks between two words, for a double click.
 PlaceRange word_around(TextWords& words, int at);
 

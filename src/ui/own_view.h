@@ -7,6 +7,7 @@
 #include <gtk/gtk.h>
 
 #include <functional>
+#include <string>
 #include <vector>
 
 #include "text/cursor_moves.h"
@@ -17,6 +18,8 @@
 namespace vermilion::ui {
 
 class RowScroll;
+class ViewCursor;
+class ViewTyping;
 
 // A colour behind characters of a line.
 struct OwnViewMark {
@@ -43,10 +46,18 @@ struct OwnViewLooks {
 // and what is selected, follows the text's edits, and scrolls by whole rows (ui/row_scroll.h). Main
 // loop only.
 //
-// It is for reading: with the mouse and the keys the text is selected (a double click takes a word,
-// a triple one a line) and copied, as plain text. It does not change it, and shows no cursor: so
-// the keys scroll, and with Shift they select.
+// At first it is for reading: with the mouse and the keys the text is selected (a double click
+// takes a word, a triple one a line) and copied, as plain text. It does not change it, and shows no
+// cursor: so the keys scroll, and with Shift they select. With own_view_cursor().set_on() the keys
+// move a cursor, and with own_view_set_editable() the text can be edited.
 GtkWidget* own_view_new(OwnText& text);
+
+ViewCursor& own_view_cursor(GtkWidget* view); // ui/view_cursor.h
+ViewTyping& own_view_typing(GtkWidget* view); // ui/view_typing.h
+void own_view_set_editable(GtkWidget* view, bool on);
+// For ViewTyping: letters that are not finished stand at a place (text/text_layout.h) and look as
+// the input method says (borrowed); none when `letters` is empty.
+void own_view_show_unfinished(GtkWidget* view, int at, std::string letters, PangoAttrList* looks);
 
 bool is_own_view(GtkWidget* widget);
 

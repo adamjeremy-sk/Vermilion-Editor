@@ -6,6 +6,7 @@
 
 #include <gtk/gtk.h>
 
+#include "flow/text_words.h"
 #include "text/own_text.h"
 
 namespace vermilion::ui {
@@ -21,7 +22,22 @@ void install_own_view_actions(GtkWidgetClass* view);
 // When the view is allocated: its menu, if it is open, stays where it points.
 void place_own_view_menu(GtkWidget* view);
 
-// What a key does, for the tests as well; false for one that the view has nothing for.
+// What a key does, for the tests as well; false for one that the view has nothing for. In a view
+// with a cursor they move it, else they scroll; ViewTyping (ui/view_typing.h) has those that change
+// the text.
 bool own_view_key(GtkWidget* view, guint key, GdkModifierType held);
+// What Ctrl goes with in a layout of other letters (Russian, Greek): what the key is in one with
+// Latin ones, as for GTK's own shortcuts.
+guint own_view_latin_key(GtkWidget* view, guint key, guint code);
+// Gets every key before the view does; null for none.
+void own_view_ask_first(GtkWidget* view, GtkIMContext* input_method);
+
+// The words of the text, as its keys and double clicks go by them.
+TextWords& own_view_words(GtkWidget* view);
+void own_view_copy(GtkWidget* view);
+void own_view_select_all(GtkWidget* view);
+// What is selected goes to the desktop, for the middle button of the mouse.
+void own_view_tell_primary(GtkWidget* view);
+void own_view_open_menu(GtkWidget* view); // at the cursor
 
 } // namespace vermilion::ui

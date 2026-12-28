@@ -27,9 +27,33 @@ void ViewPainter::forget() {
     selected_painter_.forget();
 }
 
+void ViewPainter::set_unfinished_looks(PangoAttrList* looks) {
+    unfinished_looks_ = {looks != nullptr ? pango_attr_list_ref(looks) : nullptr,
+                         pango_attr_list_unref};
+}
+
+PangoAttrList* ViewPainter::letters(const OwnText& text, TextLayout& layout, int line) const {
+    PangoAttrList* list = looks_.letters ? looks_.letters(line) : nullptr;
+    const TextLayout::Unfinished& unfinished = layout.unfinished();
+    if (unfinished.characters == 0 || unfinished.line != line) {
+        return list;
+    }
+    PangoAttrList* all = list != nullptr ? pango_attr_list_copy(list) : pango_attr_list_new();
+    g_clear_pointer(&list, pango_attr_list_unref);
+    const std::size_t before = text.piece(text.line_start(line), unfinished.at).size();
+    const auto at = static_cast<int>(before);
+    const auto bytes = static_cast<int>(unfinished.letters.size());
+    if (unfinished_looks_ != nullptr) {
+        pango_attr_list_splice(all, unfinished_looks_.get(), at, bytes);
+    } else {
+        pango_attr_list_update(all, at, 0, bytes);
+    }
+    return all;
+}
+
 // Without their colours where they are selected: bold ones stay as wide as they are.
 PangoAttrList* ViewPainter::letters_of(int line, bool coloured) const {
-    PangoAttrList* list = looks_.letters ? looks_.letters(line) : nullptr;
+    PangoAttrList* list = letters(*text_, *layout_, line);
     if (list == nullptr || coloured) {
         return list;
     }
@@ -45,6 +69,11 @@ PangoAttrList* ViewPainter::letters_of(int line, bool coloured) const {
     return plain;
 }
 
+// A place of the text among the letters that are shown.
+int ViewPainter::shown(int place) const {
+    return place > unfinished_at_ ? place + unfinished_ : place;
+}
+
 void ViewPainter::paint_ground(GtkSnapshot* snapshot, const LineLayout& line, TextLayout::Row row,
                                double left, double y) {
     if (const GdkRGBA* ground = looks_.ground ? looks_.ground(row.line) : nullptr) {
@@ -54,8 +83,12 @@ void ViewPainter::paint_ground(GtkSnapshot* snapshot, const LineLayout& line, Te
     if (looks_.marks) {
         looks_.marks(row.line, marks_);
     }
+    const int start = text_->line_start(row.line);
+    const int shown_start = shown_.line_start(row.line);
     for (const OwnViewMark& mark : marks_) {
-        for (const LineLayout::Stretch& covered : line.stretches(row.row, mark.from, mark.to)) {
+        const int from = shown(start + mark.from) - shown_start;
+        const int to = shown(start + mark.to) - shown_start;
+        for (const LineLayout::Stretch& covered : line.stretches(row.row, from, to)) {
             fill(snapshot, mark.colour, left + covered.x, y, covered.width, height_);
         }
     }
@@ -86,12 +119,12 @@ std::vector<LineLayout::Stretch> ViewPainter::selected_in(const TextSelection& s
     return covered;
 }
 
-void ViewPainter::paint_selected(GtkSnapshot* snapshot, const OwnText& text,
+void ViewPainter::paint_selected(GtkSnapshot* snapshot,
                                  const std::shared_ptr<const LineLayout>& line, TextLayout::Row row,
                                  double left, double y) {
-    const int start = text.line_start(row.line);
+    const int start = shown_.line_start(row.line);
     for (const LineLayout::Stretch& covered :
-         selected_in(text.selection(), start, *line, row.row, left)) {
+         selected_in(selection_, start, *line, row.row, left)) {
         if (!selected_.letters.has_value()) {
             GdkRGBA shade = colour_;
             shade.alpha *= 0.25F;
@@ -102,8 +135,8 @@ void ViewPainter::paint_selected(GtkSnapshot* snapshot, const OwnText& text,
         const graphene_rect_t area = area_of(covered.x, y, covered.width, height_);
         gtk_snapshot_push_clip(snapshot, &area);
         fill(snapshot, selected_.ground.value_or(colour_), covered.x, y, covered.width, height_);
-        selected_painter_.row(snapshot, text.state(), start, line, row.row, left, y, baseline_,
-                              width_, [this, &row] { return letters_of(row.line, false); });
+        selected_painter_.row(snapshot, shown_, start, line, row.row, left, y, baseline_, width_,
+                              [this, &row] { return letters_of(row.line, false); });
         gtk_snapshot_pop(snapshot);
     }
 }
@@ -115,6 +148,15 @@ void ViewPainter::paint(GtkWidget* view, GtkSnapshot* snapshot, const OwnText& t
     width_ = gtk_widget_get_width(view);
     gtk_widget_get_color(view, &colour_);
     selected_ = selected;
+    text_ = &text;
+    layout_ = &layout;
+    const TextLayout::Unfinished& unfinished = layout.unfinished();
+    unfinished_at_ = unfinished.at;
+    unfinished_ = unfinished.characters;
+    shown_ = unfinished_ > 0
+                 ? text.state().replaced(unfinished.at, unfinished.at, unfinished.letters)
+                 : text.state();
+    selection_ = {shown(text.selection().anchor), shown(text.selection().cursor)};
     painter_.begin(view, colour_);
     selected_painter_.begin(view, selected_.letters.value_or(colour_));
     const int bottom = gtk_widget_get_height(view);
@@ -127,12 +169,12 @@ void ViewPainter::paint(GtkWidget* view, GtkSnapshot* snapshot, const OwnText& t
         paint_ground(snapshot, *line, row, place.left, y);
         // A ground without a colour of its own for the letters lies under them.
         if (!selected_.letters.has_value()) {
-            paint_selected(snapshot, text, line, row, place.left, y);
+            paint_selected(snapshot, line, row, place.left, y);
         }
-        painter_.row(snapshot, text.state(), text.line_start(row.line), line, row.row, place.left,
-                     y, baseline_, width_, [this, &row] { return letters_of(row.line, true); });
+        painter_.row(snapshot, shown_, shown_.line_start(row.line), line, row.row, place.left, y,
+                     baseline_, width_, [this, &row] { return letters_of(row.line, true); });
         if (selected_.letters.has_value()) {
-            paint_selected(snapshot, text, line, row, place.left, y);
+            paint_selected(snapshot, line, row, place.left, y);
         }
         const TextLayout::Row next = layout.moved(row, 1);
         if (next.line == row.line && next.row == row.row) {

@@ -727,6 +727,15 @@ target_link_libraries(vermilion_own_view_tests PRIVATE
     vermilion_warnings)
 gtest_discover_tests(vermilion_own_view_tests)
 
+# Typing in that view, with keys and an input method.
+add_executable(vermilion_view_typing_tests view_typing_test.cpp)
+target_link_libraries(vermilion_view_typing_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_warnings)
+gtest_discover_tests(vermilion_view_typing_tests)
+
 # The colours of the diff rows from the style schemes (no display needed).
 add_executable(vermilion_diff_colours_tests diff_colours_test.cpp)
 target_link_libraries(vermilion_diff_colours_tests PRIVATE

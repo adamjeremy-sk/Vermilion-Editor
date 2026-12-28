@@ -18,7 +18,9 @@
 #include "ui/pango_measure.h"
 #include "ui/row_scroll.h"
 #include "ui/selection_look.h"
+#include "ui/view_cursor.h"
 #include "ui/view_painter.h"
+#include "ui/view_typing.h"
 
 namespace {
 
@@ -32,7 +34,8 @@ using vermilion::ui::RowScroll;
 constexpr double kEdge = RowScroll::kEdge;
 
 struct Parts {
-    explicit Parts(GtkWidget* widget) : view(widget), scroll(widget), selection(widget) {}
+    explicit Parts(GtkWidget* widget)
+        : view(widget), scroll(widget), selection(widget), cursor(widget) {}
 
     GtkWidget* view;
     // These are there once own_view_new() is done; GTK sets the adjustments before.
@@ -46,6 +49,8 @@ struct Parts {
     GtkWidget* gutter = nullptr; // a child of the view
     vermilion::ui::ViewPainter painter;
     vermilion::ui::SelectionLook selection;
+    vermilion::ui::ViewCursor cursor;
+    std::unique_ptr<vermilion::ui::ViewTyping> typing;
 
     bool wrap = true;
     int tab_blanks = 4;
@@ -101,6 +106,47 @@ LineRoom room_of(Parts& parts) {
     return room;
 }
 
+// Where the cursor is in the view: a letter that is typed over is covered, and among unfinished
+// letters it stands where the input method says.
+vermilion::ui::ViewCursor::Place cursor_place(Parts& parts) {
+    TextLayout& layout = *parts.layout;
+    const int cursor = parts.text->selection().cursor;
+    const bool unfinished = layout.unfinished().characters > 0;
+    const TextLayout::Spot spot =
+        unfinished ? layout.spot_in_unfinished(parts.typing->unfinished_cursor())
+                   : TextLayout::Spot{layout.row_of(cursor), layout.x_of(cursor)};
+    const TextLayout::Row top = parts.scroll.top();
+    const auto rows = static_cast<double>(layout.rows_above(spot.row.line) + spot.row.row -
+                                          layout.rows_above(top.line) - top.row);
+    vermilion::ui::ViewCursor::Place place{parts.scroll.left() + spot.x, rows * parts.height,
+                                           parts.height, 0};
+    if (parts.typing->overwrite() && parts.typing->editable() && !unfinished) {
+        const std::shared_ptr<const vermilion::LineLayout> line = layout.line(spot.row.line);
+        const int here = cursor - parts.text->line_start(spot.row.line);
+        for (const auto& letter : line->stretches(spot.row.row, here, line->next(here))) {
+            place.x = parts.scroll.left() + letter.x;
+            place.letter = letter.width;
+        }
+        place.letter = place.letter > 0 ? place.letter : parts.height / 2; // behind the last one
+    }
+    return place;
+}
+
+void draw_cursor(Parts& parts, GtkSnapshot* snapshot) {
+    if (!parts.cursor.on()) {
+        return;
+    }
+    const vermilion::ui::ViewCursor::Place place = cursor_place(parts);
+    if (place.y < 0 || place.y >= gtk_widget_get_height(parts.view)) {
+        return;
+    }
+    if (parts.text->selection().empty() || parts.layout->unfinished().characters > 0) {
+        parts.cursor.paint(snapshot, place);
+    }
+    parts.typing->cursor_at(
+        {static_cast<int>(place.x), static_cast<int>(place.y), 1, static_cast<int>(place.height)});
+}
+
 void snapshot(GtkWidget* view, GtkSnapshot* snapshot) {
     Parts& parts = parts_of(view);
     const int beside = parts.scroll.beside();
@@ -111,6 +157,7 @@ void snapshot(GtkWidget* view, GtkSnapshot* snapshot) {
     parts.painter.paint(view, snapshot, *parts.text, *parts.layout,
                         {parts.scroll.top(), parts.scroll.left(), parts.height, parts.baseline},
                         parts.selection.colours());
+    draw_cursor(parts, snapshot);
     gtk_snapshot_pop(snapshot);
     if (parts.gutter != nullptr) {
         gtk_widget_snapshot_child(view, parts.gutter, snapshot);
@@ -228,6 +275,8 @@ void dispose(GObject* object) {
     parts.painter.forget();
     parts.painter.set_looks({});
     parts.selection.drop();
+    parts.cursor.drop();
+    parts.typing->drop();
     g_clear_pointer(&parts.gutter, gtk_widget_unparent);
     parts.edited.reset();
     parts.selected.reset();
@@ -275,8 +324,8 @@ GtkWidget* own_view_new(OwnText& text) {
     parts->text = &text;
     parts->layout =
         std::make_unique<TextLayout>(text, room_of(*parts), [parts](std::string_view line, int at) {
-            const OwnViewLooks& all = parts->painter.looks();
-            PangoAttrList* looks = at >= 0 && all.letters ? all.letters(at) : nullptr;
+            PangoAttrList* looks =
+                at >= 0 ? parts->painter.letters(*parts->text, *parts->layout, at) : nullptr;
             MeasuredLine measured =
                 pango_measure(gtk_widget_get_pango_context(parts->view), line, looks, parts->wrap);
             g_clear_pointer(&looks, pango_attr_list_unref);
@@ -284,8 +333,13 @@ GtkWidget* own_view_new(OwnText& text) {
         });
     parts->moves = std::make_unique<CursorMoves>(text, *parts->layout);
     parts->scroll.set_text(text, *parts->layout);
-    parts->edited = text.listen_after([view] { gtk_widget_queue_allocate(view); });
+    parts->typing = std::make_unique<ViewTyping>(view, text);
+    parts->edited = text.listen_after([parts] {
+        parts->typing->text_moved();
+        gtk_widget_queue_allocate(parts->view);
+    });
     parts->selected = text.listen_selection([parts] {
+        parts->typing->text_moved();
         gtk_widget_queue_draw(parts->view);
         if (parts->gutter != nullptr) {
             gtk_widget_queue_draw(parts->gutter);
@@ -337,6 +391,27 @@ void own_view_set_columns(GtkWidget* view, std::vector<GutterColumn*> columns,
 
 GtkWidget* own_view_gutter(GtkWidget* view) {
     return parts_of(view).gutter;
+}
+
+ViewCursor& own_view_cursor(GtkWidget* view) {
+    return parts_of(view).cursor;
+}
+
+ViewTyping& own_view_typing(GtkWidget* view) {
+    return *parts_of(view).typing;
+}
+
+void own_view_set_editable(GtkWidget* view, bool on) {
+    ViewTyping& typing = own_view_typing(view);
+    typing.set_editable(on);
+    own_view_ask_first(view, on ? typing.input_method() : nullptr);
+}
+
+void own_view_show_unfinished(GtkWidget* view, int at, std::string letters, PangoAttrList* looks) {
+    Parts& parts = parts_of(view);
+    parts.painter.set_unfinished_looks(looks);
+    parts.layout->set_unfinished(at, std::move(letters));
+    parts.scroll.rows_changed();
 }
 
 int own_view_tab_width(GtkWidget* view) {
