@@ -27,6 +27,7 @@
 #include "core/text_scan.h"
 #include "flow/document_observer.h"
 #include "flow/file_probe.h"
+#include "own_text_util.h"
 #include "test_resource.h"
 #include "ui/document_tabs.h"
 
@@ -35,7 +36,10 @@ namespace {
 namespace fs = std::filesystem;
 using vermilion::DocumentId;
 using vermilion::DocumentList;
+using vermilion::OwnText;
 using vermilion::ScanResult;
+using vermilion::test::set_all;
+using vermilion::test::type_in;
 using vermilion::ui::DocumentTabs;
 using vermilion::ui::EditorPage;
 using Outcome = vermilion::DocumentSaver::Outcome;
@@ -187,9 +191,8 @@ protected:
     void edit_and_save(DocumentId id, const std::string& more) {
         EditorPage* page = tabs->editor(id); // borrowed
         ASSERT_NE(page, nullptr);
-        GtkTextIter end;
-        gtk_text_buffer_get_end_iter(GTK_TEXT_BUFFER(page->buffer()), &end);
-        gtk_text_buffer_insert(GTK_TEXT_BUFFER(page->buffer()), &end, more.c_str(), -1);
+        int end = page->document()->characters();
+        page->document()->replace(end, end, more);
         const vermilion::DocumentRecord* record = list.find(id);
         ASSERT_NE(record, nullptr);
         const int before = settled;
@@ -229,7 +232,7 @@ TEST_F(TabsReadBackTest, EveryFormatReadsBackTheSame) {
                         continue; // the encoding has no such character
                     }
                     const std::string whole = std::string(mark) + text;
-                    gtk_text_buffer_set_text(GTK_TEXT_BUFFER(page->buffer()), whole.c_str(), -1);
+                    set_all((*page->document()), whole);
                     vermilion::TextFormat format = list.find(id)->format;
                     format.encoding = encoding;
                     format.line_ending = ending;
@@ -318,16 +321,16 @@ TEST_F(TabsReadBackTest, UndoNeverMakesAWrongSaveClean) {
     const DocumentId id = open(write_file("undo.txt", "one\n"));
     after_write(id, [] { write_file("undo.txt", "wrong\n"); });
     edit_and_save(id, "two\n");
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(tabs->editor(id)->buffer());
-    gtk_text_buffer_insert_at_cursor(buffer, "x", -1);
-    gtk_text_buffer_undo(buffer);
+    OwnText& document = (*tabs->editor(id)->document());
+    type_in(document, "x");
+    document.undo();
     EXPECT_EQ(tabs->editor(id)->text(), "one\ntwo\n");
     EXPECT_TRUE(list.find(id)->modified);
-    gtk_text_buffer_undo(buffer);
+    document.undo();
     EXPECT_TRUE(list.find(id)->modified);
-    gtk_text_buffer_redo(buffer);
+    document.redo();
     EXPECT_TRUE(list.find(id)->modified);
-    EXPECT_NE(gtk_text_buffer_get_modified(buffer), FALSE);
+    EXPECT_NE(document.modified(), FALSE);
 }
 
 // The page saves until its file is read back: nobody saves or reloads it before. Its text can be
@@ -343,19 +346,19 @@ TEST_F(TabsReadBackTest, TheSaveLastsUntilTheFileIsReadBack) {
         wait_for(*go);
     });
     page->save(list.find(id)->path, list.find(id)->format, true);
-    EXPECT_TRUE(gtk_text_view_get_editable(GTK_TEXT_VIEW(page->view())));
+    EXPECT_TRUE(page->editable());
     ASSERT_TRUE(pump_until([written] { return written->load(); }));
     EXPECT_TRUE(page->saving());
     EXPECT_FALSE(page->quiet());
     EXPECT_TRUE(outcomes.empty());
-    EXPECT_TRUE(gtk_text_view_get_editable(GTK_TEXT_VIEW(page->view())));
-    gtk_text_buffer_insert_at_cursor(GTK_TEXT_BUFFER(page->buffer()), "late ", -1);
+    EXPECT_TRUE(page->editable());
+    type_in((*page->document()), "late ");
     *go = true;
     ASSERT_TRUE(pump_until([this] { return !outcomes.empty(); }));
     EXPECT_EQ(outcomes, std::vector<Outcome>{Outcome::Saved});
     EXPECT_TRUE(page->quiet());
     EXPECT_TRUE(list.find(id)->modified);
-    EXPECT_NE(gtk_text_buffer_get_modified(GTK_TEXT_BUFFER(page->buffer())), FALSE);
+    EXPECT_NE(page->document()->modified(), FALSE);
     EXPECT_EQ(observer.told.back(), 'e');
 }
 
@@ -383,8 +386,8 @@ TEST_F(TabsReadBackTest, ALateAnswerIsStillTaken) {
         EXPECT_FALSE(tabs->editor(id)->baseline().has_value());
         EXPECT_TRUE(list.find(id)->modified);
         if (kind == Case::RightButEdited) {
-            GtkTextBuffer* buffer = GTK_TEXT_BUFFER(tabs->editor(id)->buffer());
-            gtk_text_buffer_insert_at_cursor(buffer, "x", -1);
+            OwnText& document = (*tabs->editor(id)->document());
+            type_in(document, "x");
         }
         *go = true;
         ASSERT_TRUE(pump_until([this] { return late == 1; }));
@@ -445,10 +448,10 @@ TEST_F(TabsReadBackTest, ABaselineOfOtherBytesKeepsTheDocumentEdited) {
     other.hash = 1;
     page->set_baseline_stamp(other);
     EXPECT_EQ(page->read_back(), EditorPage::ReadBack::None);
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(page->buffer());
-    gtk_text_buffer_insert_at_cursor(buffer, "x", -1);
-    gtk_text_buffer_undo(buffer);
-    gtk_text_buffer_undo(buffer);
+    OwnText& document = (*page->document());
+    type_in(document, "x");
+    document.undo();
+    document.undo();
     EXPECT_TRUE(list.find(id)->modified);
 }
 

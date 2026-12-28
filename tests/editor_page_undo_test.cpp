@@ -9,12 +9,16 @@
 #include <random>
 #include <string>
 
+#include "own_text_util.h"
 #include "read_back_test_util.h"
 #include "ui/editor_page.h"
 
 using namespace read_back_test; // NOLINT: the names of the fixture
 
 namespace {
+
+using vermilion::test::set_all;
+using vermilion::test::type_in;
 
 class UndoTest : public ReadBackTest {
 protected:
@@ -24,7 +28,7 @@ protected:
             return;
         }
         keep_right();
-        gtk_text_buffer_set_text(buffer(), "one\ntwo\nthree\n", -1);
+        set_all(document(), "one\ntwo\nthree\n");
         ASSERT_TRUE(save_and_wait());
     }
 
@@ -32,20 +36,18 @@ protected:
     bool modified() const { return list_.find(id_)->modified; }
 
     void type(const std::string& words) {
-        gtk_text_buffer_begin_user_action(buffer());
-        gtk_text_buffer_insert_at_cursor(buffer(), words.c_str(), -1);
-        gtk_text_buffer_end_user_action(buffer());
+        document().begin_step();
+        type_in(document(), words);
+        document().end_step();
     }
 
     void erase(int from, int to) {
-        GtkTextIter begin;
-        GtkTextIter end;
-        gtk_text_buffer_get_iter_at_offset(buffer(), &begin, from);
-        gtk_text_buffer_get_iter_at_offset(buffer(), &end, to);
-        gtk_text_buffer_begin_user_action(buffer());
-        gtk_text_buffer_delete(buffer(), &begin, &end);
-        gtk_text_buffer_place_cursor(buffer(), &begin);
-        gtk_text_buffer_end_user_action(buffer());
+        const int begin = from;
+        const int end = to;
+        document().begin_step();
+        document().replace(begin, end, "");
+        document().select({begin, begin});
+        document().end_step();
     }
 };
 
@@ -56,13 +58,13 @@ TEST_F(UndoTest, TextThatAnUndoBringsBackIsNotTakenForSaved) {
     ASSERT_TRUE(save_and_wait());
     ASSERT_EQ(read_file(path_), "one\nthree\n");
     type("x");
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_EQ(text(), "one\nthree\n");
     EXPECT_FALSE(modified());
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_EQ(text(), "one\ntwo\nthree\n");
     EXPECT_TRUE(modified());
-    gtk_text_buffer_redo(buffer());
+    document().redo();
     EXPECT_EQ(text(), "one\nthree\n");
     EXPECT_FALSE(modified());
 }
@@ -75,24 +77,22 @@ TEST_F(UndoTest, WithoutAStarTheTextIsTheFiles) {
     int undone = 0;
     for (int i = 0; i < 1500; ++i) {
         const unsigned what = random() % 100;
-        const int length = gtk_text_buffer_get_char_count(buffer());
+        const int length = document().characters();
         if (what < 40) {
             const int at = static_cast<int>(random() % (length + 1u));
             if (random() % 3 == 0) {
-                GtkTextIter place;
-                gtk_text_buffer_get_iter_at_offset(buffer(), &place, at);
-                gtk_text_buffer_place_cursor(buffer(), &place);
+                document().select({at, at});
             }
             type(std::string(1, "ab \n"[random() % 4]));
         } else if (what < 55 && length > 2) {
             const int from = static_cast<int>(random() % (length - 1u));
             erase(from, from + 1 + static_cast<int>(random() % 2));
         } else if (what < 80) {
-            gtk_text_buffer_undo(buffer());
+            document().undo();
             ++undone;
             ASSERT_EQ(modified(), text() != saved) << "after an Undo, step " << i;
         } else if (what < 96) {
-            gtk_text_buffer_redo(buffer());
+            document().redo();
         } else {
             ASSERT_TRUE(save_and_wait());
             saved = text();
@@ -108,12 +108,12 @@ TEST_F(UndoTest, WithoutAStarTheTextIsTheFiles) {
 TEST_F(UndoTest, AnotherFormatIsNotUndoneByAnUndo) {
     tabs_->editor(id_)->mark_modified(); // as the menus of the encoding and the line endings do
     type("x");
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_EQ(text(), "one\ntwo\nthree\n");
     EXPECT_TRUE(modified());
     ASSERT_TRUE(save_and_wait());
     type("x");
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_FALSE(modified());
 }
 
@@ -133,7 +133,7 @@ TEST_P(FormatDuringSaveTest, AFormatChosenDuringASaveIsNotTakenForSaved) {
     ASSERT_TRUE(pump_until([this] { return !tabs_->editor(id_)->saving(); }));
     EXPECT_TRUE(modified());
     type("x");
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_TRUE(modified());
 }
 
@@ -148,7 +148,7 @@ TEST_F(UndoTest, ALoadedFileIsUnmodifiedAgainInEveryEncoding) {
         open(); // types a line
         const std::string loaded = text().substr(4);
         EXPECT_TRUE(modified());
-        gtk_text_buffer_undo(buffer());
+        document().undo();
         EXPECT_EQ(text(), loaded);
         EXPECT_FALSE(modified()) << loaded;
         tabs_->close(id_);
@@ -158,7 +158,7 @@ TEST_F(UndoTest, ALoadedFileIsUnmodifiedAgainInEveryEncoding) {
 TEST_F(UndoTest, ARecoveredTextStaysModified) {
     tabs_->editor(id_)->restore_text("one\ntwo\nthree\n");
     type("x");
-    gtk_text_buffer_undo(buffer());
+    document().undo();
     EXPECT_TRUE(modified());
 }
 

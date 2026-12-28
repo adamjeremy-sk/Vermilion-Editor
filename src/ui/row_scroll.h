@@ -57,6 +57,14 @@ public:
     // Sideways, so that all between two places of one line is in view, with some room beside it;
     // its start when it is too wide.
     void bring_across(int from, int to);
+    // Room below the last row, so that this one can stand in the middle too.
+    void set_space_below(bool on);
+    // The cursor's row in the middle of the view, as far as the text's start allows it; it stays
+    // there when the view or its rows change, until somebody scrolls or another place is brought
+    // to the top.
+    void centre_cursor();
+    bool centred() const { return centred_; }
+    void end_centred() { centred_ = false; }
     // So many pixels to the right, or to the left when below 0, as far as there is text.
     void scroll_across(double distance);
 
@@ -74,6 +82,8 @@ private:
     double value();
     void follow(int at, int removed, int added);
     void find_top();
+    int least_rows() const; // of the text in view, at its end
+    void put_centre();
     void keep_place();
     void walk(double distance);
     void settle();
@@ -85,8 +95,10 @@ private:
     double height_ = 1; // of a row
     int beside_ = 0;
     TextLayout::Row top_;
-    double rest_ = 0;         // what was scrolled beyond it: less than a row, and not drawn
-    int place_ = 0;           // where that row begins in the text; it moves with the edits
+    double rest_ = 0; // what was scrolled beyond it: less than a row, and not drawn
+    int place_ = 0;   // where that row begins in the text; it moves with the edits
+    bool space_below_ = false;
+    bool centred_ = false;
     bool find_again_ = false; // the row at the top, by that place
     Bar down_;
     Bar across_;

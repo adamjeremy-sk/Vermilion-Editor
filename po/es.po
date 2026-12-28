@@ -1587,6 +1587,10 @@ msgstr "Abrir de todos modos"
 msgid "Cancel"
 msgstr "Cancelar"
 
+#: src/flow/line_jump.h
+msgid "Type a line number, or line:column, for example 120:8."
+msgstr "Escriba un número de línea, o línea:columna, por ejemplo 120:8."
+
 #: src/flow/recovery_controller.cpp
 msgid "Too large for recovery copies"
 msgstr "Demasiado grande para copias de recuperación"
@@ -1960,10 +1964,6 @@ msgstr "Este tema no está disponible: {name}"
 msgid "The manual is still loading."
 msgstr "El manual todavía se está cargando."
 
-#: src/ui/line_jump.h
-msgid "Type a line number, or line:column, for example 120:8."
-msgstr "Escriba un número de línea, o línea:columna, por ejemplo 120:8."
-
 #: src/ui/main_window_languages.cpp
 #, python-brace-format
 msgid "The language file “{file}” is not used. {reason}."
@@ -2035,6 +2035,30 @@ msgstr "_Copiar"
 #: src/ui/own_view_input.cpp src/ui/resources/menus.ui
 msgid "Select _All"
 msgstr "_Seleccionar todo"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "Cu_t"
+msgstr "Cor_tar"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Paste"
+msgstr "_Pegar"
+
+#: src/ui/own_view_input.cpp
+msgid "_Delete"
+msgstr "_Eliminar"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Undo"
+msgstr "_Deshacer"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Redo"
+msgstr "_Rehacer"
+
+#: src/ui/own_view_input.cpp
+msgid "Insert _Emoji"
+msgstr "Insertar _emoji"
 
 #: src/ui/print_job.cpp
 msgid "Text"
@@ -2528,22 +2552,6 @@ msgstr "_Salir"
 #: src/ui/resources/menus.ui
 msgid "_Edit"
 msgstr "_Editar"
-
-#: src/ui/resources/menus.ui
-msgid "_Undo"
-msgstr "_Deshacer"
-
-#: src/ui/resources/menus.ui
-msgid "_Redo"
-msgstr "_Rehacer"
-
-#: src/ui/resources/menus.ui
-msgid "Cu_t"
-msgstr "Cor_tar"
-
-#: src/ui/resources/menus.ui
-msgid "_Paste"
-msgstr "_Pegar"
 
 #: src/ui/resources/menus.ui
 msgid "_Move Line Up"

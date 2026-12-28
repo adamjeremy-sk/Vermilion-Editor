@@ -7,6 +7,7 @@
 #include <gtk/gtk.h>
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -56,6 +57,8 @@ struct OwnViewLooks {
 // cursor: so the keys scroll, and with Shift they select. With own_view_cursor().set_on() the keys
 // move a cursor, and with own_view_set_editable() the text can be edited.
 GtkWidget* own_view_new(OwnText& text);
+// The same for a text that the view keeps as long as it lives.
+GtkWidget* own_view_new(std::shared_ptr<OwnText> text);
 
 ViewCursor& own_view_cursor(GtkWidget* view); // ui/view_cursor.h
 ViewTyping& own_view_typing(GtkWidget* view); // ui/view_typing.h
@@ -89,6 +92,7 @@ GtkWidget* own_view_gutter(GtkWidget* view);
 
 // Where everything stands, in rows; an x is counted from the left edge of the text. After folding
 // lines: gtk_widget_queue_allocate().
+OwnText& own_view_text(GtkWidget* view);
 TextLayout& own_view_layout(GtkWidget* view);
 double own_view_row_height(GtkWidget* view);
 CursorMoves& own_view_moves(GtkWidget* view);
@@ -96,6 +100,13 @@ RowScroll& own_view_scroll(GtkWidget* view);
 // Scrolls only as far as it takes to have what is selected in view, with some rows around it; its
 // end, when that goes over several lines.
 void own_view_show_cursor(GtkWidget* view);
+
+// Where a place is drawn: its row's height, one pixel wide.
+GdkRectangle own_view_rectangle_of(GtkWidget* view, int place);
+// `font` is called when the letters are measured anew: a column of the gutter may need other room.
+// `going` is called once, before the view gives up its children: a popover on it has to be gone.
+void own_view_set_told(GtkWidget* view, std::function<void()> font);
+void own_view_set_going(GtkWidget* view, std::function<void()> going);
 
 // The row at a point of the view, the last one for a point below it; and the nearest place there.
 TextLayout::Row own_view_row_at(GtkWidget* view, double y);

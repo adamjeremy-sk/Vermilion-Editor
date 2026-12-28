@@ -4,22 +4,19 @@
 
 #pragma once
 
-#include <gtk/gtk.h>
-
 #include <functional>
+#include <memory>
 #include <optional>
-#include <vector>
 
 #include "core/text_words.h"
+#include "flow/background_task.h"
 #include "flow/glib_timer.h"
-#include "gtkx/object_ptr.h"
-#include "gtkx/signal.h"
+#include "text/own_text.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
-// Counts while somebody looks (set_wanted), a slice at a time between other work, so that a large
-// document does not stop the window, and again after every edit and change of the selection. Main
-// loop only.
+// Counts while somebody looks (set_wanted), on a worker thread, and again after every edit and
+// change of the selection. Main loop only.
 class TextCounts {
 public:
     // `changed` is called when document() or selection() may be another.
@@ -28,8 +25,9 @@ public:
     TextCounts(const TextCounts&) = delete;
     TextCounts& operator=(const TextCounts&) = delete;
 
-    // The text that is counted from now on; null for none. The same one again changes nothing.
-    void follow(GtkTextBuffer* buffer);
+    // The text that is counted from now on, which this object keeps; null for none. The same one
+    // again changes nothing.
+    void follow(std::shared_ptr<OwnText> text);
     void set_wanted(bool wanted);
 
     // Nothing until it is counted for the first time; while it is counted again the last count.
@@ -38,29 +36,29 @@ public:
     const std::optional<TextCount>& selection() const { return selection_; }
 
 private:
-    // A part of the text that is being counted: the characters from `at` to `end`.
-    struct Part {
-        WordCounter counter;
-        int at = 0;
-        int end = 0;
-    };
+    // One of the two counts, with the pause before it and the thread that makes it.
+    struct Count {
+        GlibTimer soon;
+        std::unique_ptr<BackgroundScope> scope;
 
+        void stop() {
+            soon.stop();
+            scope.reset();
+        }
+    };
     void count_document(unsigned wait_ms);
     void count_selection(unsigned wait_ms);
-    bool step(Part& part) const;
-    void work();
+    void count(Count& count, unsigned wait_ms, bool selected, std::optional<TextCount>& result);
 
     std::function<void()> changed_;
     bool wanted_ = false;
-    gtkx::ObjectPtr<GtkTextBuffer> buffer_;
-    std::vector<gtkx::SignalConnection> signals_;
+    std::shared_ptr<OwnText> text_;
+    std::unique_ptr<EditedText::Listener> edited_;
+    std::unique_ptr<EditedText::Listener> selected_;
     std::optional<TextCount> document_;
     std::optional<TextCount> selection_;
-    std::optional<Part> counting_document_;
-    std::optional<Part> counting_selection_;
-    GlibTimer document_soon_;
-    GlibTimer selection_soon_;
-    GlibTimer next_; // the next slice
+    Count counting_document_;
+    Count counting_selection_;
 };
 
-} // namespace vermilion::ui
+} // namespace vermilion

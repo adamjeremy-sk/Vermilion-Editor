@@ -8,7 +8,6 @@
 #include <cstdio>
 
 #include "flow/code_edit_step.h"
-#include "flow/late_paste.h"
 #include "gtkx/string.h"
 #include "ui/own_view.h"
 #include "ui/own_view_input.h"
@@ -104,7 +103,7 @@ ViewDrag::ViewDrag(GtkWidget* view, OwnText& text) : view_(view), text_(text) {
                          const char* text = colour ? nullptr : g_value_get_string(value);
                          return drag.put_down(at,
                                               of != nullptr     ? colour_text(*of)
-                                              : text != nullptr ? with_line_feeds(text)
+                                              : text != nullptr ? std::string(text)
                                                                 : std::string(),
                                               moves)
                                     ? TRUE

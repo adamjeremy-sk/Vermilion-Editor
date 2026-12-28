@@ -74,7 +74,7 @@ protected:
         return EditorPage::Callbacks{
             [] {},       [](int) {},
             [](bool) {}, [] {},
-            [](int) {},  [](vermilion::ui::DocumentLoader::Outcome) {},
+            [](int) {},  [](vermilion::ui::LoadOutcome) {},
             [] {},       [](vermilion::DocumentSaver::Outcome, const std::string&) {},
             [] {}};
     }

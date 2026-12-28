@@ -1618,6 +1618,10 @@ msgstr "Всё равно открыть"
 msgid "Cancel"
 msgstr "Отмена"
 
+#: src/flow/line_jump.h
+msgid "Type a line number, or line:column, for example 120:8."
+msgstr "Введите номер строки или строка:столбец, например 120:8."
+
 #: src/flow/recovery_controller.cpp
 msgid "Too large for recovery copies"
 msgstr "Слишком большой для копий восстановления"
@@ -1994,10 +1998,6 @@ msgstr "Такого раздела нет: {name}"
 msgid "The manual is still loading."
 msgstr "Руководство ещё загружается."
 
-#: src/ui/line_jump.h
-msgid "Type a line number, or line:column, for example 120:8."
-msgstr "Введите номер строки или строка:столбец, например 120:8."
-
 #: src/ui/main_window_languages.cpp
 #, python-brace-format
 msgid "The language file “{file}” is not used. {reason}."
@@ -2070,6 +2070,30 @@ msgstr "_Копировать"
 #: src/ui/own_view_input.cpp src/ui/resources/menus.ui
 msgid "Select _All"
 msgstr "Выделить _всё"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "Cu_t"
+msgstr "В_ырезать"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Paste"
+msgstr "Вст_авить"
+
+#: src/ui/own_view_input.cpp
+msgid "_Delete"
+msgstr "_Удалить"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Undo"
+msgstr "_Отменить"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Redo"
+msgstr "_Повторить"
+
+#: src/ui/own_view_input.cpp
+msgid "Insert _Emoji"
+msgstr "Вставить _эмодзи"
 
 #: src/ui/print_job.cpp
 msgid "Text"
@@ -2563,22 +2587,6 @@ msgstr "В_ыход"
 #: src/ui/resources/menus.ui
 msgid "_Edit"
 msgstr "_Правка"
-
-#: src/ui/resources/menus.ui
-msgid "_Undo"
-msgstr "_Отменить"
-
-#: src/ui/resources/menus.ui
-msgid "_Redo"
-msgstr "_Повторить"
-
-#: src/ui/resources/menus.ui
-msgid "Cu_t"
-msgstr "В_ырезать"
-
-#: src/ui/resources/menus.ui
-msgid "_Paste"
-msgstr "Вст_авить"
 
 #: src/ui/resources/menus.ui
 msgid "_Move Line Up"

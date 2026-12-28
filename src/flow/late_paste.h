@@ -6,16 +6,12 @@
 
 #include <functional>
 #include <memory>
-#include <string>
 #include <string_view>
 
 #include "text/edited_text.h"
 #include "text/text_ranges.h"
 
 namespace vermilion {
-
-// A text from elsewhere, with the line ends that ours has: LF alone.
-std::string with_line_feeds(std::string_view text);
 
 // Settled when the text is asked for: a place, or what is selected around it, which the text
 // replaces. What is typed, selected or moved to meanwhile comes after it, as if it had come at

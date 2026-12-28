@@ -8,41 +8,45 @@
 
 #include <functional>
 #include <map>
+#include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
-#include "gtkx/object_ptr.h"
+#include "diff_pixels.h"
+#include "own_text_util.h"
+#include "ui/own_view.h"
+#include "ui/own_view_input.h"
+#include "ui/view_cursor.h"
+#include "ui/view_typing.h"
 #include "ui/word_completion.h"
+#include "ui/word_list.h"
 
 namespace {
 
-using vermilion::gtkx::ObjectPtr;
+using vermilion::OwnText;
+using vermilion::test::set_all;
 using vermilion::ui::WordCompletion;
+using vermilion::ui::WordList;
 using Words = std::vector<std::string>;
 
 class WordCompletionTest : public ::testing::Test {
 protected:
-    struct Text {
-        ObjectPtr<GtkTextBuffer> buffer;
-        std::uint64_t edits = 0;
-    };
-
-    std::map<std::uint64_t, Text> texts_;
+    std::map<std::uint64_t, std::unique_ptr<OwnText>> texts_;
     WordCompletion completion_{[this] {
         std::vector<WordCompletion::Source> sources;
         for (const auto& [id, text] : texts_) {
-            sources.push_back({id, text.edits, text.buffer.get()});
+            sources.push_back({id, text->state()});
         }
         return sources;
     }};
 
     void put(std::uint64_t id, const std::string& text) {
-        Text& one = texts_[id];
-        if (!one.buffer) {
-            one.buffer = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
+        std::unique_ptr<OwnText>& one = texts_[id];
+        if (one == nullptr) {
+            one = std::make_unique<OwnText>();
         }
-        gtk_text_buffer_set_text(one.buffer.get(), text.c_str(), static_cast<int>(text.size()));
-        ++one.edits;
+        one->load(text);
     }
 
     Words find(const std::string& begun) {
@@ -92,18 +96,139 @@ TEST_F(WordCompletionTest, AQuestionThatIsOvertakenIsAnsweredToo) {
 }
 
 TEST_F(WordCompletionTest, TheBegunWordStandsBeforeTheCursor) {
-    put(1, "call(my_v\u00e4lue");
-    GtkTextBuffer* buffer = texts_[1].buffer.get();
-    GtkTextIter start;
-    GtkTextIter cursor;
-    EXPECT_EQ(WordCompletion::begun_word(buffer, &start, &cursor), "my_v\u00e4lue");
-    EXPECT_EQ(gtk_text_iter_get_offset(&start), 5);
-    gtk_text_buffer_get_iter_at_offset(buffer, &cursor, 7);
-    gtk_text_buffer_place_cursor(buffer, &cursor);
-    EXPECT_EQ(WordCompletion::begun_word(buffer, &start, &cursor), "my");
-    gtk_text_buffer_get_iter_at_offset(buffer, &cursor, 5);
-    gtk_text_buffer_place_cursor(buffer, &cursor);
-    EXPECT_EQ(WordCompletion::begun_word(buffer, &start, &cursor), "");
+    put(1, "x\ncall(my_v\u00e4lue");
+    OwnText& document = *texts_[1];
+    const auto begun = [&document](int cursor) {
+        document.select({cursor, cursor});
+        int start = 0;
+        const std::string word = WordCompletion::begun_word(document, &start);
+        return word + "@" + std::to_string(start);
+    };
+    EXPECT_EQ(begun(15), "my_v\u00e4lue@7");
+    EXPECT_EQ(begun(9), "my@7");
+    EXPECT_EQ(begun(7), "@7");
+    EXPECT_EQ(begun(2), "@2"); // not over the end of a line
+}
+
+// The list in a view, on a real display (the tests skip without one).
+class SuggestionsTest : public ::testing::Test {
+protected:
+    void SetUp() override {
+        if (!gtk_init_check()) {
+            GTEST_SKIP() << "no display";
+        }
+        window_ = GTK_WINDOW(gtk_window_new());
+        gtk_window_set_default_size(window_, 500, 400);
+        text_ = std::make_shared<OwnText>();
+        view_ = vermilion::ui::own_view_new(text_);
+        vermilion::ui::own_view_cursor(view_).set_on(true);
+        vermilion::ui::own_view_set_editable(view_, true);
+        gtk_window_set_child(window_, view_);
+        gtk_window_present(window_);
+        diff_pixels::wait_drawn(view_);
+    }
+    void TearDown() override {
+        if (window_ != nullptr) {
+            gtk_window_destroy(window_);
+        }
+    }
+
+    void put(const std::string& text) {
+        text_->load(text);
+        text_->select({text_->characters(), text_->characters()});
+    }
+
+    // Whether the view shows a list.
+    bool list_is_open() const {
+        for (GtkWidget* child = gtk_widget_get_first_child(view_); child != nullptr;
+             child = gtk_widget_get_next_sibling(child)) {
+            if (GTK_IS_POPOVER(child) && gtk_widget_get_visible(child) != FALSE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void type(const char* letter) const { vermilion::ui::own_view_typing(view_).put_in(letter); }
+
+    GtkWindow* window_ = nullptr;
+    GtkWidget* view_ = nullptr;
+    std::shared_ptr<OwnText> text_;
+    WordCompletion completion_{
+        [this] { return std::vector<WordCompletion::Source>{{1, text_->state()}}; }};
+};
+
+TEST_F(SuggestionsTest, TheListOpensOnlyWhereTheFocusIs) {
+    completion_.add_to(view_, *text_);
+    completion_.set_while_typing(true);
+    put("result r");
+    gtk_widget_grab_focus(view_);
+    diff_pixels::spin(50);
+    if (gtk_widget_has_focus(view_) == FALSE) {
+        GTEST_SKIP() << "the window has no focus here";
+    }
+    type("e");
+    EXPECT_TRUE(diff_pixels::spin_until([this] { return list_is_open(); }));
+    type("s"); // it follows the word
+    diff_pixels::spin(100);
+    EXPECT_TRUE(list_is_open());
+    put("result r");
+    EXPECT_TRUE(diff_pixels::spin_until([this] { return !list_is_open(); }));
+    gtk_window_set_focus(window_, nullptr); // as while Replace writes into the text
+    type("e");
+    diff_pixels::spin(200);
+    EXPECT_FALSE(list_is_open());
+}
+
+TEST_F(SuggestionsTest, TheViewMayGoWhileTheWordsAreCollected) {
+    completion_.add_to(view_, *text_);
+    std::string text;
+    for (int i = 0; i < 200000; ++i) {
+        text += "word" + std::to_string(i) + " ";
+    }
+    put(text);
+    const auto ask = [this] {
+        return vermilion::ui::own_view_key(view_, GDK_KEY_space, GDK_CONTROL_MASK);
+    };
+    EXPECT_TRUE(ask()); // nothing: no word stands before the cursor
+    put(text + "wo");
+    EXPECT_TRUE(ask());
+    gtk_window_destroy(std::exchange(window_, nullptr));
+    diff_pixels::spin(500);
+}
+
+TEST_F(SuggestionsTest, TheListOfWordsTakesOnlyItsOwnKeys) {
+    constexpr auto kNoKeys = static_cast<GdkModifierType>(0);
+    std::string taken;
+    bool gone = false;
+    WordList list(
+        view_, [&taken](const std::string& word) { taken = word; }, [&gone] { gone = true; });
+    const GdkRectangle start{10, 0, 1, 17};
+    const std::vector<std::string> words{"read", "rest", "result"};
+    list.show(words, 2, start);
+    ASSERT_TRUE(list.open());
+    EXPECT_EQ(list.size(), 3u);
+    EXPECT_EQ(list.chosen(), -1);
+    EXPECT_FALSE(list.key(GDK_KEY_Return, kNoKeys)); // none is chosen: a new line
+    EXPECT_FALSE(list.key(GDK_KEY_x, kNoKeys));
+    EXPECT_TRUE(list.key(GDK_KEY_Down, kNoKeys));
+    EXPECT_EQ(list.chosen(), 0);
+    EXPECT_TRUE(list.key(GDK_KEY_Page_Down, kNoKeys));
+    EXPECT_EQ(list.chosen(), 2);
+    EXPECT_TRUE(list.key(GDK_KEY_Up, kNoKeys));
+    EXPECT_TRUE(list.key(GDK_KEY_Tab, kNoKeys));
+    EXPECT_EQ(taken, "rest");
+    EXPECT_FALSE(list.open());
+    list.show(words, 2, start);
+    EXPECT_TRUE(list.key(GDK_KEY_3, GDK_ALT_MASK));
+    EXPECT_EQ(taken, "result");
+    list.show(words, 2, start);
+    EXPECT_FALSE(gone);
+    EXPECT_FALSE(list.key(GDK_KEY_Escape, kNoKeys)); // the window hears of it too
+    EXPECT_TRUE(gone);
+    EXPECT_FALSE(list.key(GDK_KEY_Down, kNoKeys));
+    list.show({}, 2, start);
+    EXPECT_FALSE(list.open());
 }
 
 } // namespace

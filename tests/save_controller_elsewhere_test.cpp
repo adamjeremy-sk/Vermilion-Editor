@@ -8,6 +8,7 @@
 
 #include "core/save_messages.h"
 #include "core/save_watch.h"
+#include "own_text_util.h"
 #include "read_back_test_util.h"
 
 namespace {
@@ -15,6 +16,7 @@ namespace {
 using namespace read_back_test;
 using vermilion::FileStamp;
 using vermilion::TextFormat;
+using vermilion::test::type_in;
 
 class ElsewhereTest : public ReadBackTest {
 protected:
@@ -75,7 +77,7 @@ TEST_F(ElsewhereTest, SaveAsUnderTheSameNameGoesWhereItLeadsNow) {
     EXPECT_EQ(read_file(target), "two\none\n");
     EXPECT_TRUE(fs::is_symlink(path_));
     // From now on that is the document's place.
-    gtk_text_buffer_insert_at_cursor(GTK_TEXT_BUFFER(tabs_->editor(id_)->buffer()), "x", -1);
+    type_in((*tabs_->editor(id_)->document()), "x");
     EXPECT_TRUE(save_and_wait());
     EXPECT_EQ(read_file(target), "two\nxone\n");
 }

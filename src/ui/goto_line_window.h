@@ -18,14 +18,14 @@ namespace vermilion::ui {
 // 2026-11-13). It is independent of the Find and Replace windows: no shared search, no part in
 // their one-at-a-time rule. It keeps no state of its own: each Go reads the active document at
 // that moment, so a tab change while it is open is followed. All the jumping is jump_to_line()
-// (ui/line_jump.h). Everything runs on the main loop.
+// (flow/line_jump.h). Everything runs on the main loop.
 class GotoLineWindow {
 public:
     // What the window needs from the main window.
     struct Host {
-        // The text view of the active document (borrowed), or nullptr when no document is open.
-        // The view is a code view (ui/code_view.h); the window reads its tab width.
-        std::function<GtkTextView*()> active_view;
+        // The view of the active document (borrowed), or nullptr when no document is open.
+        // It is one of our own text (ui/own_view.h); the window reads its tab width.
+        std::function<GtkWidget*()> active_view;
         // The window was closed (a jump, Esc, Cancel or the title bar): the main window gives the
         // keyboard focus back to the text. The window is already hidden when this is called.
         std::function<void()> closed;
@@ -68,7 +68,7 @@ private:
     // Shows `text` in the status line, in bold when `problem` is true; "" empties it.
     void show_status(const std::string& text, bool problem);
     // Scrolls `view` so that the cursor, which the jump left on its line, is in the middle.
-    void scroll_to_cursor(GtkTextView* view);
+    void scroll_to_cursor(GtkWidget* view);
 
     Host host_;
     GtkWindow* window_ = nullptr; // borrowed; GTK owns the window

@@ -22,24 +22,6 @@ std::vector<LatePaste*>& on_their_way() {
 
 } // namespace
 
-std::string with_line_feeds(std::string_view text) {
-    std::string out;
-    out.reserve(text.size());
-    while (!text.empty()) {
-        const std::size_t end = text.find('\r');
-        out += text.substr(0, end);
-        if (end == std::string_view::npos) {
-            break;
-        }
-        out += '\n';
-        text.remove_prefix(end + 1);
-        if (!text.empty() && text.front() == '\n') {
-            text.remove_prefix(1);
-        }
-    }
-    return out;
-}
-
 LatePaste::LatePaste(EditedText& text, int at, std::function<bool()> editable)
     : text_(text), editable_(std::move(editable)), was_editable_(editable_()),
       characters_(text.characters()), at_(at), chosen_(characters_) {
@@ -87,7 +69,7 @@ bool LatePaste::put_in(std::string_view pasted) {
     }
     const int at = replaced_ ? text_.selection().cursor : at_;
     const int before = text_.characters();
-    text_.replace(at, at, with_line_feeds(pasted));
+    text_.replace(at, at, pasted);
     end_ = at + text_.characters() - before;
     // Those that were asked for later and stand at the same place go behind it.
     const std::vector<LatePaste*>& places = on_their_way();

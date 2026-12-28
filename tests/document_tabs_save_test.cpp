@@ -160,9 +160,8 @@ protected:
     void edit_and_save(DocumentId id, const std::string& more) {
         EditorPage* page = tabs->editor(id); // borrowed
         ASSERT_NE(page, nullptr);
-        GtkTextIter end;
-        gtk_text_buffer_get_end_iter(GTK_TEXT_BUFFER(page->buffer()), &end);
-        gtk_text_buffer_insert(GTK_TEXT_BUFFER(page->buffer()), &end, more.c_str(), -1);
+        int end = page->document()->characters();
+        page->document()->replace(end, end, more);
         const vermilion::DocumentRecord* record = list.find(id);
         ASSERT_NE(record, nullptr);
         const int before = settled;
@@ -217,9 +216,8 @@ TEST_F(TabsSaveTest, AChangeAfterTheSaveStopsTheNextSave) {
     edit_and_save(id, "two\n");
     write_file("next.txt", "changed by someone else\n");
     EditorPage* page = tabs->editor(id); // borrowed
-    GtkTextIter end;
-    gtk_text_buffer_get_end_iter(GTK_TEXT_BUFFER(page->buffer()), &end);
-    gtk_text_buffer_insert(GTK_TEXT_BUFFER(page->buffer()), &end, "three\n", -1);
+    int end = page->document()->characters();
+    page->document()->replace(end, end, "three\n");
     page->save(path, list.find(id)->format, false);
     ASSERT_TRUE(pump_until([this] { return outcomes.size() == 2u; }));
     EXPECT_EQ(outcomes.back(), vermilion::DocumentSaver::Outcome::ChangedOnDisk);

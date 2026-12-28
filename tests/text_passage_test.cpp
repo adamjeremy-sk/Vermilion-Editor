@@ -3,46 +3,33 @@
 // Tests of the passage that Compare with Clipboard keeps: a selection that follows the edits made
 // in it, and the whole text without one (LB-41). No display is needed.
 
-#include "ui/text_passage.h"
+#include "flow/text_passage.h"
+#include "own_text_util.h"
 
 #include <gtest/gtest.h>
-#include <gtk/gtk.h>
 
 #include <memory>
 #include <string>
 
-#include "gtkx/object_ptr.h"
-
 namespace {
 
-using vermilion::ui::TextPassage;
+using vermilion::OwnText;
+using vermilion::TextPassage;
+using vermilion::test::set_all;
 
 class TextPassageTest : public ::testing::Test {
 protected:
-    TextPassageTest()
-        : buffer_(vermilion::gtkx::ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr))) {
-        gtk_text_buffer_set_text(buffer_.get(), "one\ntwo\nthree\n", -1);
-    }
+    TextPassageTest() { document_->load("one\ntwo\nthree\n"); }
 
-    void select(int from, int to) {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_iter_at_offset(buffer_.get(), &start, from);
-        gtk_text_buffer_get_iter_at_offset(buffer_.get(), &end, to);
-        gtk_text_buffer_select_range(buffer_.get(), &start, &end);
-    }
+    void select(int from, int to) { document_->select({from, to}); }
 
-    void insert(int at, const char* text) {
-        GtkTextIter place;
-        gtk_text_buffer_get_iter_at_offset(buffer_.get(), &place, at);
-        gtk_text_buffer_insert(buffer_.get(), &place, text, -1);
-    }
+    void insert(int at, const char* text) { document_->replace(at, at, text); }
 
-    vermilion::gtkx::ObjectPtr<GtkTextBuffer> buffer_;
+    std::shared_ptr<OwnText> document_ = std::make_shared<OwnText>();
 };
 
 TEST_F(TextPassageTest, WithoutASelectionItIsTheWholeTextAsItIsNow) {
-    TextPassage passage(buffer_.get());
+    TextPassage passage(document_);
     EXPECT_FALSE(passage.selection());
     insert(0, "zero\n");
     EXPECT_EQ(passage.text(), "zero\none\ntwo\nthree\n");
@@ -50,7 +37,7 @@ TEST_F(TextPassageTest, WithoutASelectionItIsTheWholeTextAsItIsNow) {
 
 TEST_F(TextPassageTest, ASelectionStaysAfterItIsGoneAndTakesTheEdits) {
     select(4, 8);
-    TextPassage passage(buffer_.get());
+    TextPassage passage(document_);
     EXPECT_TRUE(passage.selection());
     EXPECT_EQ(passage.text(), "two\n");
     select(0, 0);
@@ -61,7 +48,7 @@ TEST_F(TextPassageTest, ASelectionStaysAfterItIsGoneAndTakesTheEdits) {
 
 TEST_F(TextPassageTest, TextTypedAtEitherEndBelongsToIt) {
     select(4, 7);
-    TextPassage passage(buffer_.get());
+    TextPassage passage(document_);
     insert(7, "!");
     insert(4, ">");
     EXPECT_EQ(passage.text(), ">two!");
@@ -70,29 +57,19 @@ TEST_F(TextPassageTest, TextTypedAtEitherEndBelongsToIt) {
 // A reload from disk replaces the whole text: the passage is then all of it.
 TEST_F(TextPassageTest, AReplacedTextIsThePassage) {
     select(4, 7);
-    TextPassage passage(buffer_.get());
-    gtk_text_buffer_set_text(buffer_.get(), "new\n", -1);
+    TextPassage passage(document_);
+    set_all(*document_, "new\n");
     EXPECT_EQ(passage.text(), "new\n");
 }
 
-TEST_F(TextPassageTest, ItKeepsTheBufferAndTakesItsMarksAway) {
+// The document may be closed while its passage is still compared.
+TEST_F(TextPassageTest, ItKeepsTheText) {
     select(4, 7);
-    auto passage = std::make_unique<TextPassage>(buffer_.get());
-    GtkTextBuffer* raw = buffer_.get();
-    g_object_ref(raw);
-    buffer_.reset();
-    EXPECT_EQ(passage->text(), "two");
-    passage.reset();
-    GtkTextIter at;
-    gtk_text_buffer_get_iter_at_offset(raw, &at, 4);
-    GSList* marks = gtk_text_iter_get_marks(&at);
-    int unnamed = 0;
-    for (GSList* mark = marks; mark != nullptr; mark = mark->next) {
-        unnamed += gtk_text_mark_get_name(GTK_TEXT_MARK(mark->data)) == nullptr ? 1 : 0;
-    }
-    g_slist_free(marks);
-    EXPECT_EQ(unnamed, 0);
-    g_object_unref(raw);
+    const TextPassage passage(document_);
+    const std::weak_ptr<OwnText> text = document_;
+    document_.reset();
+    EXPECT_FALSE(text.expired());
+    EXPECT_EQ(passage.text(), "two");
 }
 
 } // namespace

@@ -3,7 +3,6 @@
 // Tests of the diff view on a real display (the tests skip without one): its parts, a report in
 // its panes and status line, the titles, messages, the look and the sizes of its text areas.
 
-#include "ui/code_view.h"
 #include "ui/diff_view.h"
 
 #include <glib.h>
@@ -25,7 +24,6 @@
 #include "diff_pane_harness.h"
 #include "diff_pixels.h"
 #include "test_resource.h"
-#include "ui/text_colours.h"
 
 namespace {
 

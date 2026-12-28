@@ -14,16 +14,15 @@
 
 #include "diff_pixels.h"
 #include "flow/glib_timer.h"
-#include "gtkx/object_ptr.h"
+#include "own_text_util.h"
 #include "ui/replace_window.h"
-#include "ui/text_of_buffer.h"
 
 namespace {
 
 using vermilion::DocumentId;
 using vermilion::GlibTimer;
 using vermilion::ReplaceInTabs;
-using Buffer = vermilion::gtkx::ObjectPtr<GtkTextBuffer>;
+using Buffer = std::shared_ptr<vermilion::OwnText>;
 
 // The first widget in `widget`, itself among them, that `wanted` says yes to.
 GtkWidget* find_widget(GtkWidget* widget, const std::function<bool(GtkWidget*)>& wanted) {
@@ -70,7 +69,7 @@ protected:
             for (const auto& [id, buffer] : buffers_) {
                 const std::string number = std::to_string(id);
                 tabs.push_back({id, id == 3 ? "2.txt" : number + ".txt", "/" + number + "/x.txt",
-                                std::make_shared<vermilion::ui::TextOfBuffer>(buffer.get()), true});
+                                buffer, true});
             }
             return tabs;
         };
@@ -88,17 +87,15 @@ protected:
     }
 
     void open(DocumentId id, const char* text) {
-        buffers_[id] = Buffer::adopt(gtk_text_buffer_new(nullptr));
-        gtk_text_buffer_set_text(buffers_[id].get(), text, -1);
+        buffers_[id] = std::make_shared<vermilion::OwnText>();
+        buffers_[id]->load(text);
     }
 
-    std::string text(DocumentId id) {
-        return vermilion::ui::TextOfBuffer(buffers_[id].get()).all();
-    }
+    std::string text(DocumentId id) { return buffers_[id]->all(); }
 
     // Opens the window over tab 1, to replace "one" by "1" in all tabs, and presses Replace All.
     void replace_all() {
-        search_.search_in(vermilion::ui::searched_text(buffers_[1].get()));
+        search_.search_in(vermilion::test::searched_text(buffers_[1]));
         replace_.set_replacement("1");
         window_->open("one");
         click(window_->window(), "All open _tabs");

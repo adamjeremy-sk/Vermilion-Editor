@@ -10,14 +10,18 @@
 #include <fstream>
 #include <string>
 
+#include "own_text_util.h"
 #include "test_resource.h"
 #include "ui/editor_page.h"
 
 namespace {
 
 using vermilion::DocumentSaver;
-using vermilion::ui::DocumentLoader;
+using vermilion::OwnText;
+using vermilion::test::set_all;
+using vermilion::test::type_in;
 using vermilion::ui::EditorPage;
+using vermilion::ui::LoadOutcome;
 
 struct Told {
     int edits = 0;
@@ -30,7 +34,7 @@ EditorPage::Callbacks counting(Told& told) {
                                  [](bool) {},
                                  [&told] { ++told.cursors; },
                                  [](int) {},
-                                 [](DocumentLoader::Outcome) {},
+                                 [](LoadOutcome) {},
                                  [] {},
                                  [](DocumentSaver::Outcome, const std::string&) {},
                                  [&told] { ++told.edits; }};
@@ -43,34 +47,29 @@ TEST(PageHistoryTest, AnUndoAndARedoOfManyEditsAreToldOnce) {
     test_resource::register_once();
     Told told;
     EditorPage page(counting(told));
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(page.buffer()); // borrowed
-    gtk_text_buffer_set_enable_undo(buffer, TRUE);
-    gtk_text_buffer_set_text(buffer, std::string(400, 'a').c_str(), -1);
-    gtk_text_buffer_begin_user_action(buffer); // as a Replace All makes them
+    OwnText& document = *page.document();
+    set_all(document, std::string(400, 'a'));
+    document.begin_step(); // as a Replace All makes them
     for (int at = 0; at < 400; at += 2) {
-        GtkTextIter begin;
-        GtkTextIter end;
-        gtk_text_buffer_get_iter_at_offset(buffer, &begin, at);
-        gtk_text_buffer_get_iter_at_offset(buffer, &end, at + 1);
-        gtk_text_buffer_delete(buffer, &begin, &end);
-        gtk_text_buffer_insert(buffer, &begin, "b", -1);
+        document.replace(at, at + 1, "");
+        document.replace(at, at, "b");
     }
-    gtk_text_buffer_end_user_action(buffer);
+    document.end_step();
     const std::string replaced = page.text();
     told = Told{};
-    gtk_text_buffer_undo(buffer);
+    document.undo();
     EXPECT_EQ(page.text(), std::string(400, 'a'));
     EXPECT_EQ(told.edits, 1);
-    EXPECT_EQ(told.cursors, 1);
+    EXPECT_LE(told.cursors, 1); // none when it stands where it stood
     told = Told{};
-    gtk_text_buffer_redo(buffer);
+    document.redo();
     EXPECT_EQ(page.text(), replaced);
     EXPECT_EQ(told.edits, 1);
     EXPECT_LE(told.cursors, 1);
     // Afterwards every edit is told again.
     told = Told{};
-    gtk_text_buffer_insert_at_cursor(buffer, "x", -1);
-    gtk_text_buffer_insert_at_cursor(buffer, "y", -1);
+    type_in(document, "x");
+    type_in(document, "y");
     EXPECT_EQ(told.edits, 2);
 }
 
@@ -90,7 +89,7 @@ TEST(PageHistoryTest, AnUndoOfManyEditsNeedsNoMemoryOfItsOwn) {
     test_resource::register_once();
     Told told;
     EditorPage page(counting(told));
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(page.buffer()); // borrowed
+    OwnText& document = *page.document();
     auto* window = GTK_WINDOW(gtk_window_new());
     gtk_window_set_default_size(window, 700, 500);
     gtk_window_set_child(window, page.widget());
@@ -99,7 +98,7 @@ TEST(PageHistoryTest, AnUndoOfManyEditsNeedsNoMemoryOfItsOwn) {
     for (int i = 0; i < kEdits; ++i) {
         text += "foo, and some more of the line that it stands in\n";
     }
-    gtk_text_buffer_set_text(buffer, text.c_str(), -1);
+    set_all(document, text);
     gtk_window_present(window);
     const auto spin = [](int ms) {
         const gint64 end = g_get_monotonic_time() + static_cast<gint64>(ms) * 1000;
@@ -109,26 +108,22 @@ TEST(PageHistoryTest, AnUndoOfManyEditsNeedsNoMemoryOfItsOwn) {
         }
     };
     spin(1500);
-    gtk_text_buffer_begin_user_action(buffer);
+    document.begin_step();
     for (int i = 0; i < kEdits; ++i) {
-        GtkTextIter begin;
-        gtk_text_buffer_get_iter_at_line(buffer, &begin, i);
-        GtkTextIter end = begin;
-        gtk_text_iter_forward_chars(&end, 3);
-        gtk_text_buffer_delete(buffer, &begin, &end);
-        gtk_text_buffer_insert(buffer, &begin, "barr", -1);
+        const int begin = document.line_start(i);
+        document.replace(begin, begin + 3, "");
+        document.replace(begin, begin, "barr");
     }
-    gtk_text_buffer_end_user_action(buffer);
+    document.end_step();
     spin(500);
     const long before = resident_mb();
-    gtk_text_buffer_undo(buffer);
+    document.undo();
     EXPECT_LT(resident_mb() - before, 40); // 120 and more, had the view gone along
     EXPECT_EQ(page.text(), text);
     // The view follows the cursor again.
-    GtkTextIter third;
-    gtk_text_buffer_get_iter_at_line(buffer, &third, 2);
+    int third = document.line_start(2);
     told = Told{};
-    gtk_text_buffer_place_cursor(buffer, &third);
+    document.select({third, third});
     EXPECT_EQ(told.cursors, 1);
     gtk_window_set_child(window, nullptr);
     gtk_window_destroy(window);

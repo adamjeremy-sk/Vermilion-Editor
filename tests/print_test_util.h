@@ -14,16 +14,13 @@
 #include <string>
 #include <vector>
 
-#include "gtkx/object_ptr.h"
+#include "own_text_util.h"
 #include "test_environment.h"
 #include "ui/languages.h"
 #include "ui/print_layout.h"
 #include "ui/print_text.h"
-#include "ui/text_colours.h"
 
 namespace print_test {
-
-using vermilion::gtkx::ObjectPtr;
 
 // Starts GTK, with GTK's own print dialog.
 inline bool display() {
@@ -44,22 +41,29 @@ inline bool pump_until(const std::function<bool()>& done, int seconds = 20) {
     return done();
 }
 
-// A document in the language with this id ("" for none).
-inline ObjectPtr<GtkTextBuffer> document(const std::string& text, const char* language = "") {
-    auto buffer = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
-    vermilion::ui::TextColours::of(buffer.get())
-        .set_language(vermilion::ui::languages().find(language));
-    gtk_text_buffer_set_text(GTK_TEXT_BUFFER(buffer.get()), text.c_str(),
-                             static_cast<int>(text.size()));
-    return buffer;
-}
+// A document in the language with this id ("" for none), and what is printed of it now.
+struct Document {
+    vermilion::OwnText text;
+    const char* language = "";
 
-inline void select(GtkTextBuffer* buffer, int begin, int end) {
-    GtkTextIter from;
-    GtkTextIter to;
-    gtk_text_buffer_get_iter_at_offset(GTK_TEXT_BUFFER(buffer), &from, begin);
-    gtk_text_buffer_get_iter_at_offset(GTK_TEXT_BUFFER(buffer), &to, end);
-    gtk_text_buffer_select_range(GTK_TEXT_BUFFER(buffer), &from, &to);
+    vermilion::ui::PrintText printed() const {
+        return vermilion::ui::PrintText(text, vermilion::ui::languages().find(language));
+    }
+    std::shared_ptr<vermilion::ui::PrintText> shared() const {
+        return std::make_shared<vermilion::ui::PrintText>(
+            text, vermilion::ui::languages().find(language));
+    }
+    std::unique_ptr<vermilion::ui::PrintText> unique() const {
+        return std::make_unique<vermilion::ui::PrintText>(
+            text, vermilion::ui::languages().find(language));
+    }
+};
+
+inline std::unique_ptr<Document> document(const std::string& text, const char* language = "") {
+    auto made = std::make_unique<Document>();
+    vermilion::test::set_all(made->text, text);
+    made->language = language;
+    return made;
 }
 
 // GTK's print dialog (borrowed), once it is there; null after a long wait.

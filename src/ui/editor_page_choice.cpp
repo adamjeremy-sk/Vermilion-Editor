@@ -7,6 +7,8 @@
 
 #include "flow/code_edit_step.h"
 #include "ui/editor_page.h"
+#include "ui/own_view.h"
+#include "ui/view_typing.h"
 
 namespace vermilion::ui {
 
@@ -28,7 +30,7 @@ void EditorPage::decide_all() {
 }
 
 bool EditorPage::editable() const {
-    return !loading() && !locked() && gtk_text_view_get_editable(view_) != FALSE;
+    return !loading() && !locked() && own_view_typing(view_.get()).editable();
 }
 
 // Gives the edit that puts back what was there.
@@ -37,14 +39,13 @@ TextEdit EditorPage::change_text(const TextEdit& edit) {
     const int end = static_cast<int>(edit.end);
     TextEdit back;
     back.begin = edit.begin;
-    back.text = edited_->piece(begin, end);
-    begin_own_step();
-    const int before = edited_->characters();
+    back.text = text_->piece(begin, end);
+    const int before = text_->characters();
     {
-        const OneStep step(*edited_);
-        edited_->replace(begin, end, edit.text);
+        const OneStep step(*text_);
+        text_->replace(begin, end, edit.text);
     }
-    back.end = static_cast<std::size_t>(end + edited_->characters() - before); // of the new text
+    back.end = static_cast<std::size_t>(end + text_->characters() - before); // of the new text
     return back;
 }
 

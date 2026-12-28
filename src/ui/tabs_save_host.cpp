@@ -52,7 +52,7 @@ std::optional<SaveHost::Page> TabsSaveHost::page(DocumentId id) const {
     Page page;
     page.saving = editor->saving();
     page.busy = editor->busy();
-    page.modified = gtk_text_buffer_get_modified(editor->buffer()) != FALSE;
+    page.modified = editor->modified();
     page.read_back = editor->read_back();
     return page;
 }

@@ -200,8 +200,8 @@ DocumentTabs::Page& DocumentTabs::create_page(DocumentId id, std::optional<std::
             [this, id](bool modified) { events_.on_modified(id, modified); },
             [this, id] { notify_if_active(id); },
             [this, id](int percent) { events_.on_load_progress(id, percent); },
-            [this, id](DocumentLoader::Outcome outcome) {
-                events_.on_loaded(id, outcome != DocumentLoader::Outcome::LoadedWithInvalidBytes);
+            [this, id](LoadOutcome outcome) {
+                events_.on_loaded(id, outcome != LoadOutcome::LoadedWithInvalidBytes);
             },
             [this, id] { events_.on_save_begun(id); },
             [this, id](DocumentSaver::Outcome outcome, const std::string& error) {

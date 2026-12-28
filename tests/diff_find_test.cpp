@@ -23,7 +23,7 @@
 #include "flow/debounce_timer.h"
 #include "flow/search_controller.h"
 #include "flow/search_session.h"
-#include "gtkx/object_ptr.h"
+#include "own_text_util.h"
 #include "ui/diff_view.h"
 #include "ui/find_window.h"
 
@@ -33,11 +33,11 @@ using diff_pane_harness::report_of;
 using diff_pane_harness::run_until;
 using diff_pixels::spin_until;
 using vermilion::SearchController;
-using vermilion::gtkx::ObjectPtr;
 using vermilion::ui::DiffFind;
 using vermilion::ui::DiffView;
 
 using vermilion::OwnText;
+using vermilion::test::set_all;
 
 bool g_display = false;
 
@@ -354,33 +354,29 @@ TEST_F(DiffFindTest, ANewReportWhileFindIsClosedStaysFolded) {
 
 // The selection rule of selected_find_text(), on a buffer of its own (no display needed).
 TEST(SelectedFindTextTest, OneLineOfAtMostTwoHundredFiftySixCharactersIsTheText) {
-    auto buffer = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
+    OwnText document;
     const std::string long_line(300, 'x');
     const std::string text = "first line\n" + long_line + "\n";
-    gtk_text_buffer_set_text(buffer.get(), text.c_str(), -1);
-    const auto select = [&buffer](int line, int from, int to_line, int to) {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_iter_at_line_offset(buffer.get(), &start, line, from);
-        gtk_text_buffer_get_iter_at_line_offset(buffer.get(), &end, to_line, to);
-        gtk_text_buffer_select_range(buffer.get(), &start, &end);
+    document.load(text);
+    const auto select = [&document](int line, int from, int to_line, int to) {
+        const int start = document.line_start(line) + from;
+        const int end = document.line_start(to_line) + to;
+        document.select({end, start});
     };
     using vermilion::ui::kMaxFindSelectionChars;
     using vermilion::ui::selected_find_text;
     EXPECT_EQ(kMaxFindSelectionChars, 256);
-    EXPECT_EQ(selected_find_text(buffer.get()), std::nullopt); // no selection
+    EXPECT_EQ(selected_find_text(document), std::nullopt); // no selection
     select(0, 6, 0, 10);
-    EXPECT_EQ(selected_find_text(buffer.get()), std::optional<std::string>("line"));
+    EXPECT_EQ(selected_find_text(document), std::optional<std::string>("line"));
     select(0, 6, 1, 2); // over two lines
-    EXPECT_EQ(selected_find_text(buffer.get()), std::nullopt);
+    EXPECT_EQ(selected_find_text(document), std::nullopt);
     select(1, 0, 1, 256);
-    EXPECT_EQ(selected_find_text(buffer.get()),
-              std::optional<std::string>(long_line.substr(0, 256)));
+    EXPECT_EQ(selected_find_text(document), std::optional<std::string>(long_line.substr(0, 256)));
     select(1, 0, 1, 257);
-    EXPECT_EQ(selected_find_text(buffer.get()), std::nullopt);
+    EXPECT_EQ(selected_find_text(document), std::nullopt);
     select(1, 256, 1, 0); // backwards: the same characters
-    EXPECT_EQ(selected_find_text(buffer.get()),
-              std::optional<std::string>(long_line.substr(0, 256)));
+    EXPECT_EQ(selected_find_text(document), std::optional<std::string>(long_line.substr(0, 256)));
 }
 
 TEST(SelectedFindTextTest, OurOwnTextHasTheSameRule) {

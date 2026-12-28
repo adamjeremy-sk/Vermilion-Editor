@@ -398,6 +398,11 @@ void install_own_view_actions(GtkWidgetClass* klass) {
         [](Self* self, const char*, GVariant*) { own_view_choose_emoji(self); });
 }
 
+void own_view_run(GtkWidget* view, const char* action) {
+    gtk_widget_action_set_enabled(view, action, TRUE);
+    gtk_widget_activate_action(view, action, nullptr);
+}
+
 void own_view_ask_first(GtkWidget* view, GtkIMContext* input_method) {
     gtk_event_controller_key_set_im_context(input_of(view).keys, input_method);
 }

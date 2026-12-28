@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// SpellView over a GtkTextView and the TextColours of its buffer.
+// SpellView over a view of our own text and its looks.
 
 #include "ui/spell_view_of_page.h"
 
 #include <utility>
 
-#include "ui/editor_text_view.h"
-#include "ui/spell_regions.h"
-#include "ui/text_colours.h"
-#include "ui/text_of_buffer.h"
+#include "flow/checked_regions.h"
+#include "ui/row_scroll.h"
 
 namespace vermilion::ui {
 
@@ -17,60 +15,56 @@ namespace {
 
 class SpellViewOfPage : public SpellView {
 public:
-    explicit SpellViewOfPage(GtkWidget* view) : view_(view) {}
+    SpellViewOfPage(GtkWidget* view, OwnText& text, PageLooks& looks)
+        : view_(view), text_(text), looks_(looks) {}
 
     PlaceRange in_view() const override {
-        GtkTextView* view = GTK_TEXT_VIEW(view_);
-        GdkRectangle visible;
-        gtk_text_view_get_visible_rect(view, &visible);
-        GtkTextIter top;
-        GtkTextIter bottom;
-        gtk_text_view_get_line_at_y(view, &top, visible.y, nullptr);
-        gtk_text_view_get_line_at_y(view, &bottom, visible.y + visible.height, nullptr);
-        gtk_text_iter_forward_line(&bottom);
-        return {gtk_text_iter_get_offset(&top), gtk_text_iter_get_offset(&bottom)};
+        RowScroll& scroll = own_view_scroll(view_);
+        const TextLayout::Row top = scroll.top();
+        const TextLayout::Row bottom = own_view_layout(view_).moved(top, scroll.whole_rows());
+        return {text_.line_start(top.line), text_.line_start(bottom.line + 1)};
     }
 
     bool read_to(int place, std::int64_t limit_us) override {
-        const GtkTextIter at = iter_at(place);
-        return TextColours::of(buffer()).read_to(gtk_text_iter_get_line(&at), limit_us);
+        return looks_.colours().know(text_.line_of(place), limit_us);
     }
 
     std::vector<CharRange> checked_regions(int from, int to) override {
-        return ui::checked_regions(buffer(), iter_at(from), iter_at(to));
+        return vermilion::checked_regions(
+            text_, from, to, [this](int line) -> const std::vector<LineLooks::Classes>& {
+                return looks_.colours().classes_of(line);
+            });
     }
 
-    SpellRules rules() const override { return spell_rules_of(buffer()); }
+    SpellRules rules() const override { return spell_rules_of(looks_.colours().language()); }
 
-    void underline(const TextRanges* misspelt) override {
-        editor_text_view_set_underline(view_, misspelt);
-    }
-
+    void underline(const TextRanges* misspelt) override { looks_.show_misspelt(misspelt); }
     void draw() override { gtk_widget_queue_draw(view_); }
 
     void listen(std::function<void()> language, std::function<void(int, int)> reread) override {
-        TextColours::of(buffer()).listen(std::move(language), std::move(reread));
+        looks_.colours().listen(std::move(language), std::move(reread));
     }
 
 private:
-    GtkTextBuffer* buffer() const { return gtk_text_view_get_buffer(GTK_TEXT_VIEW(view_)); }
-
-    GtkTextIter iter_at(int place) const {
-        GtkTextIter at;
-        gtk_text_buffer_get_iter_at_offset(buffer(), &at, place);
-        return at;
-    }
-
-    GtkWidget* view_; // borrowed; the page owns it
+    GtkWidget* view_;
+    OwnText& text_;
+    PageLooks& looks_;
 };
 
 } // namespace
 
-std::unique_ptr<SpellAdapter> spelling_of(GtkWidget* view, SpellChecker& checker,
+SpellRules spell_rules_of(const LanguageInfo* language) {
+    return language != nullptr && (language->section == "Source" || language->section == "Script")
+               ? SpellRules::Code
+               : SpellRules::Text;
+}
+
+std::unique_ptr<SpellAdapter> spelling_of(GtkWidget* view, std::shared_ptr<OwnText> text,
+                                          PageLooks& looks, SpellChecker& checker,
                                           std::function<bool()> busy) {
-    return std::make_unique<SpellAdapter>(
-        std::make_shared<TextOfBuffer>(gtk_text_view_get_buffer(GTK_TEXT_VIEW(view))),
-        std::make_unique<SpellViewOfPage>(view), checker, std::move(busy));
+    auto of_page = std::make_unique<SpellViewOfPage>(view, *text, looks);
+    return std::make_unique<SpellAdapter>(std::move(text), std::move(of_page), checker,
+                                          std::move(busy));
 }
 
 } // namespace vermilion::ui

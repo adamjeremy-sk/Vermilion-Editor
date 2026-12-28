@@ -10,8 +10,6 @@
 
 #include "spell_test_util.h"
 #include "ui/languages.h"
-#include "ui/spell_regions.h"
-#include "ui/text_colours.h"
 
 namespace {
 
@@ -59,13 +57,13 @@ TEST_F(SpellAdapterTest, PlainTextIsAllCheckedByTheTextRules) {
 
 TEST_F(SpellAdapterTest, TheRulesFollowTheLanguagesSection) {
     show("x", nullptr);
-    EXPECT_EQ(vermilion::ui::spell_rules_of(buffer_), SpellRules::Text);
+    EXPECT_EQ(vermilion::ui::spell_rules_of(looks_->colours().language()), SpellRules::Text);
     const std::vector<std::pair<const char*, SpellRules>> cases = {
         {"c", SpellRules::Code},        {"python", SpellRules::Code}, {"sh", SpellRules::Code},
         {"markdown", SpellRules::Text}, {"json", SpellRules::Text},   {"xml", SpellRules::Text}};
     for (const auto& [id, rules] : cases) {
-        vermilion::ui::TextColours::of(buffer_).set_language(vermilion::ui::languages().find(id));
-        EXPECT_EQ(vermilion::ui::spell_rules_of(buffer_), rules) << id;
+        set_language(id);
+        EXPECT_EQ(vermilion::ui::spell_rules_of(looks_->colours().language()), rules) << id;
     }
 }
 
@@ -91,8 +89,7 @@ TEST_F(SpellAdapterTest, AResultForTextThatChangedSinceIsDropped) {
 TEST_F(SpellAdapterTest, AResultOfAnOldLanguageIsDropped) {
     show("// a coment\n", "c");
     ASSERT_TRUE(diff_pixels::spin_until([this] { return adapter_->sending(); }));
-    vermilion::ui::TextColours::of(buffer_).set_language(
-        nullptr); // now plain text: "a" is checked too
+    set_language(nullptr); // now plain text: "a" is checked too
     ASSERT_TRUE(settle());
     EXPECT_EQ(marked(), Words{"coment"});
     EXPECT_EQ(adapter_->language(), "en_US");

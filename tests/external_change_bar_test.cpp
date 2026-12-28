@@ -2,9 +2,12 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests for the version of a file that a bar tells of, and for a reload from another place.
 
+#include "own_text_util.h"
 #include "read_back_test_util.h"
 
 namespace {
+
+using vermilion::test::type_in;
 
 using namespace read_back_test; // NOLINT: the names of the fixture
 
@@ -49,7 +52,7 @@ TEST_F(ChangeBarTest, AReloadFromAnotherPlaceSaysWhere) {
     fs::create_directory_symlink("r1", folder_ + "/current");
     path_ = folder_ + "/current/a.txt";
     open();
-    gtk_text_buffer_undo(buffer()); // the words that open() types
+    document().undo(); // the words that open() types
     ASSERT_FALSE(list_.find(id_)->modified);
     watch();
     messages_.clear();
@@ -59,7 +62,7 @@ TEST_F(ChangeBarTest, AReloadFromAnotherPlaceSaysWhere) {
     ASSERT_TRUE(pump_until([this] { return page()->text() == "release two\n"; }));
     const std::string place = fs::canonical(folder_).string() + "/r2/a.txt";
     EXPECT_EQ(page()->place().target, place);
-    gtk_text_buffer_insert_at_cursor(buffer(), "x", -1);
+    type_in(document(), "x");
     EXPECT_TRUE(save_and_wait());
     EXPECT_EQ(read_file(place), "xrelease two\n");
     EXPECT_EQ(read_file(folder_ + "/r1/a.txt"), "one\n");

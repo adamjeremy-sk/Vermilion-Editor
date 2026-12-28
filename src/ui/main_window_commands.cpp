@@ -16,6 +16,7 @@
 #include "core/translate.h"
 #include "core/version.h"
 #include "ui/editor_page.h"
+#include "ui/own_view_input.h"
 #include "ui/window_title.h"
 
 namespace vermilion::ui {
@@ -70,7 +71,7 @@ void MainWindow::edit(const char* widget_action) {
     const std::string action(widget_action);
     const bool timed = action == "text.undo" || action == "text.redo";
     const std::int64_t begin = g_get_monotonic_time();
-    gtk_widget_activate_action(editor->view(), widget_action, nullptr);
+    own_view_run(editor->view(), widget_action);
     if (timed) {
         // Undo and Redo of a big Replace All are one call that blocks the window: the log shows how
         // long (G_MESSAGES_DEBUG=vermilion).
@@ -82,13 +83,6 @@ void MainWindow::edit(const char* widget_action) {
 
 // By the signals that GTK's own keys use. The view's actions of the same names are on or off as the
 // view last opened its own menu: after a right click without a selection Copy stayed off.
-void MainWindow::use_clipboard(const char* signal) {
-    EditorPage* editor = tabs_.active_editor(); // borrowed
-    if (editor != nullptr) {
-        g_signal_emit_by_name(editor->view(), signal);
-    }
-}
-
 void MainWindow::move_line(bool down) {
     EditorPage* editor = tabs_.active_editor(); // borrowed
     if (editor != nullptr) {

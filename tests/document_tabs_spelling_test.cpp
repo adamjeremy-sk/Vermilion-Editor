@@ -16,11 +16,11 @@
 #include "core/document_list.h"
 #include "diff_pixels.h"
 #include "flow/spell_checker.h"
+#include "own_text_util.h"
 #include "spell_test_util.h"
 #include "test_environment.h"
 #include "test_resource.h"
 #include "ui/document_tabs.h"
-#include "ui/editor_text_view.h"
 
 namespace {
 
@@ -29,6 +29,7 @@ using vermilion::DocumentId;
 using vermilion::DocumentList;
 using vermilion::SpellAdapter;
 using vermilion::SpellChecker;
+using vermilion::test::set_all;
 using vermilion::ui::DocumentTabs;
 
 bool g_display = false;
@@ -85,7 +86,7 @@ protected:
     DocumentId page_with(const char* text) {
         tabs_->add_untitled();
         const DocumentId id = *list_.active();
-        gtk_text_buffer_set_text(GTK_TEXT_BUFFER(tabs_->editor(id)->buffer()), text, -1);
+        set_all(*tabs_->editor(id)->document(), text);
         return id;
     }
 
@@ -119,7 +120,7 @@ TEST_F(TabsSpellingTest, TheAdapterDotsThePagesOwnView) {
     tabs_->set_spell_checker(checker_.get());
     const DocumentId id = page_with("Hello wrold\n");
     GtkWidget* view = tabs_->editor(id)->view();
-    ASSERT_TRUE(vermilion::ui::is_editor_text_view(view));
+    ASSERT_TRUE(vermilion::ui::is_own_view(view));
     EXPECT_TRUE(diff_pixels::spin_until([&] { return marked(id); }));
 }
 
@@ -128,7 +129,7 @@ TEST_F(TabsSpellingTest, ALockedPageIsCheckedOnceItIsUnlocked) {
     tabs_->add_untitled();
     const DocumentId id = *list_.active();
     tabs_->editor(id)->set_locked(true);
-    gtk_text_buffer_set_text(GTK_TEXT_BUFFER(tabs_->editor(id)->buffer()), "Hello wrold\n", -1);
+    set_all(*tabs_->editor(id)->document(), "Hello wrold\n");
     diff_pixels::spin(800);
     EXPECT_FALSE(marked(id));
     tabs_->editor(id)->set_locked(false);

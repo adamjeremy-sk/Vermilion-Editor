@@ -63,27 +63,26 @@ protected:
 
     // One edit of the person's: whole lines, or characters that may join two of them.
     void type_somewhere() {
-        GtkTextIter begin;
-        const int characters = gtk_text_buffer_get_char_count(buffer());
-        gtk_text_buffer_get_iter_at_offset(buffer(), &begin, below(characters + 1));
+        const int characters = document().characters();
+        int begin = below(characters + 1);
         if (below(2) == 0) {
-            const int lines = gtk_text_buffer_get_line_count(buffer());
-            gtk_text_buffer_get_iter_at_line(buffer(), &begin, (focus_ + below(2)) % lines);
+            const int lines = document().state().lines();
+            begin = document().line_start((focus_ + below(2)) % lines);
         }
-        GtkTextIter end = begin;
+        int end = begin;
         if (below(2) == 0) {
-            gtk_text_iter_set_line_offset(&begin, 0);
-            end = begin;
-            gtk_text_iter_forward_line(&end);
+            const int line = document().line_of(begin);
+            begin = document().line_start(line);
+            end = document().line_start(line + 1);
         } else {
-            gtk_text_iter_forward_chars(&end, below(4));
+            end = std::min(end + below(4), characters);
         }
         const std::string words =
             below(4) == 0 ? "" : "mine" + std::to_string(++made_) + (below(3) == 0 ? "" : "\n");
-        gtk_text_buffer_begin_user_action(buffer());
-        gtk_text_buffer_delete(buffer(), &begin, &end);
-        gtk_text_buffer_insert(buffer(), &begin, words.c_str(), -1);
-        gtk_text_buffer_end_user_action(buffer());
+        document().begin_step();
+        document().replace(begin, end, "");
+        document().replace(begin, begin, words);
+        document().end_step();
         see();
     }
 
@@ -217,9 +216,9 @@ TEST_F(RandomMergeTest, NoLineOfTheFileGoesWithoutAWord) {
             } else if (what < 7) {
                 choose_something();
             } else if (what == 7) {
-                gtk_text_buffer_undo(buffer());
+                document().undo();
             } else if (what == 8) {
-                gtk_text_buffer_redo(buffer());
+                document().redo();
             } else if (what < 11) {
                 on_disk_ = read_file(path_);
                 save();

@@ -24,7 +24,6 @@ inline constexpr int kMaxFindSelectionChars = 256;
 // selected characters (hidden ones left out) when the selection lies on one line and has at most
 // kMaxFindSelectionChars characters; nothing without a selection, for a selection over two lines
 // or more, or for a longer one. The main window and the diff window both open Find with it.
-std::optional<std::string> selected_find_text(GtkTextBuffer* buffer);
 std::optional<std::string> selected_find_text(const EditedText& text);
 
 // A small non-modal window over the main window (Adam's design talk of
@@ -35,7 +34,7 @@ class FindWindow {
 public:
     // What the window needs from the main window.
     struct Host {
-        // The view of the active document (borrowed): a text view, or one of our own text. Or
+        // The view of the active document (borrowed): one of our own text (ui/own_view.h). Or
         // nullptr when no document is open.
         std::function<GtkWidget*()> active_view;
         // The window was closed (Esc, the Close button or the title bar): the main window gives

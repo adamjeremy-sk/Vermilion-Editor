@@ -18,6 +18,11 @@
 
 namespace vermilion {
 
+// Every CR LF and every lone CR made one LF.
+std::string with_line_feeds(std::string_view text);
+
+// Its lines end with LF alone: what is put in with other line ends gets that.
+//
 // Everybody who has to do with the document works on the one of these, on the main loop; whoever
 // needs more time takes its state() and reads that on another thread.
 //
@@ -41,7 +46,8 @@ public:
 
     // Another text, valid UTF-8, with nothing to undo and the cursor at its start: a document that
     // is opened.
-    void load(std::string_view text);
+    void load(std::string_view text) { load_state(TextState(text)); }
+    void load_state(TextState text); // the same with one that is made already
 
     int characters() const override { return state_.characters(); }
     std::string all() const override { return state_.all(); }
@@ -76,6 +82,9 @@ public:
     bool modified() const { return !changes_.empty() || history_.number() != saved_; }
     void mark_saved();
 
+    // What the news of listen_after() is about, while it is told.
+    enum class Cause { Edit, Undo, Redo, Load };
+    Cause cause() const { return cause_; }
     // Told after every edit outside a step, every step, Undo, Redo and load(): the text is another
     // one. And when something else is selected, or the cursor is elsewhere, but not during a hush.
     std::unique_ptr<Listener> listen_after(std::function<void()> changed);
@@ -91,14 +100,15 @@ private:
     TextChange change(int from, int to, std::string_view with);
     bool joins(Run run, int at, bool blank, bool breaks) const;
     void run_on(Run run, int from, int to, std::string_view with, bool blank, bool breaks);
-    void go_to(const TextHistory::Way& way);
-    void tell_after(TextSelection before);
+    void go_to(const TextHistory::Way& way, Cause cause);
+    void tell_after(TextSelection before, Cause cause = Cause::Edit);
     void tell_selection();
 
     TextState state_;
     TextSelection selection_;
     TextHistory history_;
     std::uint64_t saved_ = 0;
+    Cause cause_ = Cause::Edit;
     int depth_ = 0;                   // of begin_step()
     std::vector<TextChange> changes_; // of the step that is open
     TextSelection step_selection_;    // from before it

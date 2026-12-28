@@ -209,6 +209,13 @@ bool own_view_key(GtkWidget* view, guint key, GdkModifierType held) {
         own_view_clipboard(view).paste();
         return true;
     }
+    // The percent sign is had with Shift on many keyboards.
+    if (cursor && control && key == GDK_KEY_percent) {
+        return own_view_typing(view).to_other_bracket();
+    }
+    if (cursor && control && !shift && key == GDK_KEY_space) {
+        return own_view_typing(view).open_completion();
+    }
     if (cursor && control && !shift && (key == GDK_KEY_period || key == GDK_KEY_semicolon)) {
         own_view_choose_emoji(view);
         return true;

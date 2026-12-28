@@ -23,7 +23,6 @@
 #include "test_resource.h"
 #include "ui/diff_colours.h"
 #include "ui/editor_scheme.h"
-#include "ui/text_colours.h"
 
 namespace {
 

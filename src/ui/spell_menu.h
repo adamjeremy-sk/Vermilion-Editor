@@ -21,8 +21,8 @@
 
 namespace vermilion::ui {
 
-// The view's extra menu (gtk_text_view_set_extra_menu), filled at each right-click for the place
-// clicked (a press of the secondary button, seen before the view's own; the cursor goes there
+// The part that it adds to the menu of a view of our own text, filled at each right-click for the
+// place clicked (a press of the secondary button, seen before the view's own; the cursor goes there
 // unless the place is inside the selection) or, from the keyboard (Shift+F10, the Menu key), for
 // the cursor. While the document is checked, it holds:
 // - on a misspelt word: up to five corrections (or "No corrections"); then "Add to Vermilion's

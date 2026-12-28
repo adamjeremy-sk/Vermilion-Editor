@@ -3,7 +3,6 @@
 // Tests of the diff pane on a real display (the tests skip without one): its view and buffers,
 // the fill of its text in slices, stopping a fill, and the runs of its rows.
 
-#include "ui/code_view.h"
 #include "ui/diff_pane.h"
 #include "ui/own_view_input.h"
 

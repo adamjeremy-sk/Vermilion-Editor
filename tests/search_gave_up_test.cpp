@@ -17,13 +17,13 @@
 #include "flow/replace_controller.h"
 #include "flow/search_controller.h"
 #include "flow/search_session.h"
-#include "gtkx/object_ptr.h"
-#include "ui/text_of_buffer.h"
+#include "own_text_util.h"
 
 namespace {
 
 using vermilion::DebounceTimer;
 using vermilion::FindResult;
+using vermilion::OwnText;
 using vermilion::ReplaceAllResult;
 using vermilion::ReplaceController;
 using vermilion::ReplaceScope;
@@ -32,8 +32,8 @@ using vermilion::search_gave_up_message;
 using vermilion::SearchController;
 using vermilion::SearchOptions;
 using vermilion::SearchSession;
-using vermilion::gtkx::ObjectPtr;
-using vermilion::ui::SearchedBuffer;
+using vermilion::test::searched_text;
+using vermilion::test::Shown;
 
 // Nested repetition: on a run of 30 letters a that ends in "!", PCRE2 passes its match limit
 // (about 10 million steps) and the library gives up the search.
@@ -120,47 +120,26 @@ private:
 
 class SearchGaveUpTest : public ::testing::Test {
 protected:
-    void SetUp() override {
-        buffer_ = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
-    }
-
-    GtkTextBuffer* text_buffer() const { return GTK_TEXT_BUFFER(buffer_.get()); }
+    OwnText& document() const { return *document_; }
 
     // Puts `text` into buffer_ with the cursor at the start.
     void put(const std::string& text) {
-        gtk_text_buffer_begin_irreversible_action(text_buffer());
-        gtk_text_buffer_set_text(text_buffer(), text.c_str(), -1);
-        gtk_text_buffer_end_irreversible_action(text_buffer());
-        GtkTextIter start;
-        gtk_text_buffer_get_start_iter(text_buffer(), &start);
-        gtk_text_buffer_place_cursor(text_buffer(), &start);
+        document().load(text);
+        document().select({0, 0});
     }
 
     // Selects the whole text.
-    void select_all() {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_bounds(text_buffer(), &start, &end);
-        gtk_text_buffer_select_range(text_buffer(), &end, &start);
-    }
+    void select_all() { document().select({0, document().characters()}); }
 
-    std::string text() const {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_bounds(text_buffer(), &start, &end);
-        gchar* raw = gtk_text_buffer_get_text(text_buffer(), &start, &end, TRUE);
-        std::string result = raw;
-        g_free(raw);
-        return result;
-    }
+    std::string text() const { return document().all(); }
 
-    ObjectPtr<GtkTextBuffer> buffer_;
+    std::shared_ptr<OwnText> document_ = std::make_shared<OwnText>();
 };
 
 TEST_F(SearchGaveUpTest, ACostlyPatternGivesUpAndFindsNothing) {
     put(costly_text());
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(regex_of(kCostly));
     wait_until([&] { return !session.searching(); });
     EXPECT_TRUE(session.gave_up());
@@ -173,8 +152,8 @@ TEST_F(SearchGaveUpTest, ACostlyPatternGivesUpAndFindsNothing) {
 
 TEST_F(SearchGaveUpTest, ACheapPatternOnTheSameTextDoesNotGiveUp) {
     put(costly_text());
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(regex_of("^a+!$"));
     wait_until([&] { return !session.searching(); });
     EXPECT_EQ(session.count(), 1);
@@ -184,8 +163,8 @@ TEST_F(SearchGaveUpTest, ACheapPatternOnTheSameTextDoesNotGiveUp) {
 
 TEST_F(SearchGaveUpTest, ANewPatternEndsTheStop) {
     put(costly_text());
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(regex_of(kCostly));
     wait_until([&] { return session.gave_up(); });
     ASSERT_TRUE(session.gave_up());
@@ -197,8 +176,8 @@ TEST_F(SearchGaveUpTest, ANewPatternEndsTheStop) {
 
 TEST_F(SearchGaveUpTest, APlainSearchForTheSameTextNeverGivesUp) {
     put(costly_text() + "^(a+)+$\n");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(plain(kCostly));
     wait_until([&] { return !session.searching(); });
     EXPECT_EQ(session.count(), 1);
@@ -207,8 +186,8 @@ TEST_F(SearchGaveUpTest, APlainSearchForTheSameTextNeverGivesUp) {
 
 TEST_F(SearchGaveUpTest, ASearchThatIsNotActiveNeverGivesUp) {
     put(costly_text());
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     EXPECT_FALSE(session.gave_up());
     session.set_options(regex_of(kCostly));
     wait_until([&] { return session.gave_up(); });
@@ -221,8 +200,8 @@ TEST_F(SearchGaveUpTest, ASearchThatIsNotActiveNeverGivesUp) {
 
 TEST_F(SearchGaveUpTest, FindNextMeetsTheLimitAtOnceAndSaysSo) {
     put(costly_text());
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     int calls = 0;
     session.set_on_count_changed([&] { ++calls; });
     session.set_options(regex_of(kCostly));
@@ -234,10 +213,10 @@ TEST_F(SearchGaveUpTest, FindNextMeetsTheLimitAtOnceAndSaysSo) {
 
 TEST_F(SearchGaveUpTest, AReplaceAllRunSaysItGaveUpAfterWhatItReplaced) {
     put(cheap_lines_then_costly(kCheapLines));
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(regex_of(kCostly));
-    ASSERT_TRUE(session.begin_replace_run("b", 0, gtk_text_buffer_get_char_count(text_buffer())));
+    ASSERT_TRUE(session.begin_replace_run("b", 0, document().characters()));
     EXPECT_TRUE(session.replace_run_slice(0, 0).finished);
     const ReplaceAllResult result = session.end_replace_run();
     EXPECT_EQ(result.count, 200u);
@@ -247,10 +226,10 @@ TEST_F(SearchGaveUpTest, AReplaceAllRunSaysItGaveUpAfterWhatItReplaced) {
 
 TEST_F(SearchGaveUpTest, AnOrdinaryReplaceAllRunDoesNotSayItGaveUp) {
     put("aa\naa\n");
-    SearchedBuffer searched(buffer_.get());
-    SearchSession session(searched, searched);
+    Shown shown;
+    SearchSession session(*document_, shown);
     session.set_options(regex_of(kCostly));
-    ASSERT_TRUE(session.begin_replace_run("b", 0, gtk_text_buffer_get_char_count(text_buffer())));
+    ASSERT_TRUE(session.begin_replace_run("b", 0, document().characters()));
     EXPECT_TRUE(session.replace_run_slice(0, 0).finished);
     const ReplaceAllResult result = session.end_replace_run();
     EXPECT_EQ(result.count, 2u);
@@ -260,7 +239,7 @@ TEST_F(SearchGaveUpTest, AnOrdinaryReplaceAllRunDoesNotSayItGaveUp) {
 TEST_F(SearchGaveUpTest, TheStatusLineSaysTheSearchStopped) {
     put(costly_text());
     SearchController controller(std::make_unique<StillTimer>());
-    controller.search_in(vermilion::ui::searched_text(buffer_.get()));
+    controller.search_in(searched_text(document_));
     controller.set_regex(true);
     controller.set_text(kCostly);
     controller.apply();
@@ -277,7 +256,7 @@ TEST_F(SearchGaveUpTest, TheStatusLineSaysTheSearchStopped) {
 TEST_F(SearchGaveUpTest, FindNextShowsTheStopAtOnce) {
     put(costly_text());
     SearchController controller(std::make_unique<StillTimer>());
-    controller.search_in(vermilion::ui::searched_text(buffer_.get()));
+    controller.search_in(searched_text(document_));
     controller.set_regex(true);
     controller.set_text(kCostly);
     EXPECT_FALSE(controller.find_next().found);
@@ -291,7 +270,7 @@ TEST_F(SearchGaveUpTest, ReplaceAllSaysHowFarItGotBeforeTheStop) {
     std::unique_ptr<StepTimer> owned = std::make_unique<StepTimer>();
     StepTimer* timer = owned.get();
     ReplaceController replace(search, std::move(owned));
-    search.search_in(vermilion::ui::searched_text(buffer_.get()));
+    search.search_in(searched_text(document_));
     search.set_regex(true);
     search.set_text(kCostly);
     replace.set_replacement("b");
@@ -310,7 +289,7 @@ TEST_F(SearchGaveUpTest, ReplaceAllInASelectionSaysSoBeforeTheStop) {
     std::unique_ptr<StepTimer> owned = std::make_unique<StepTimer>();
     StepTimer* timer = owned.get();
     ReplaceController replace(search, std::move(owned));
-    search.search_in(vermilion::ui::searched_text(buffer_.get()));
+    search.search_in(searched_text(document_));
     select_all();
     replace.capture_selection();
     ASSERT_TRUE(replace.choose_scope(ReplaceScope::SelectionOnly));
@@ -332,7 +311,7 @@ TEST_F(SearchGaveUpTest, ReplaceAllOnAStoppedSearchReplacesNothingAndSaysWhy) {
     std::unique_ptr<StepTimer> owned = std::make_unique<StepTimer>();
     StepTimer* timer = owned.get();
     ReplaceController replace(search, std::move(owned));
-    search.search_in(vermilion::ui::searched_text(buffer_.get()));
+    search.search_in(searched_text(document_));
     search.set_regex(true);
     search.set_text(kCostly);
     search.apply();

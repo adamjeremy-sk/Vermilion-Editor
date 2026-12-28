@@ -21,7 +21,6 @@
 #include "ui/compare_target.h"
 #include "ui/editor_page.h"
 #include "ui/main_window.h"
-#include "ui/text_passage.h"
 
 namespace vermilion::ui {
 
@@ -104,7 +103,7 @@ void MainWindow::compare_with_clipboard() {
     if (!active || editor == nullptr || clipboard_ == nullptr) {
         return;
     }
-    auto passage = std::make_shared<TextPassage>(GTK_TEXT_BUFFER(editor->buffer()));
+    auto passage = std::make_shared<TextPassage>(editor->document());
     auto held = std::make_shared<ClipboardText>();
     const std::string& title = list_.find(*active)->title;
     DiffLauncher::Request request;

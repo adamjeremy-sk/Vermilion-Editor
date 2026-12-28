@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// One document's editor page: buffer, view, tab label, and for a file its source file, load, save.
+// One document's editor page: text, view, tab label, and for a file its source file, load, save.
 
 #pragma once
 
@@ -24,35 +24,37 @@
 #include "core/text_scan.h"
 #include "flow/banner_offer.h"
 #include "flow/document_file.h"
+#include "flow/document_loader.h"
 #include "flow/document_saver.h"
 #include "flow/merge_places.h"
+#include "flow/search_session.h"
 #include "gtkx/object_ptr.h"
-#include "gtkx/signal.h"
-#include "ui/bracket_match.h"
+#include "text/own_text.h"
 #include "ui/change_banner.h"
-#include "ui/document_loader.h"
-#include "ui/kept_by_gtk.h"
+#include "ui/line_numbers.h"
+#include "ui/page_looks.h"
 #include "ui/status_bar.h"
 #include "ui/tab_label.h"
-#include "ui/text_of_buffer.h"
 #include "ui/typewriter_scroll.h"
 #include "ui/view_place.h"
 
 namespace vermilion::ui {
 
+enum class LoadOutcome { Loaded, LoadedWithInvalidBytes };
+
 class EditorPage {
 public:
-    // While a file loads, the buffer's signals are not passed on: the inserted text is not an
-    // edit, and measuring the cursor column after every inserted block of a very long line would
-    // make the load slow. While it saves, what is typed or undone is an edit after the save.
+    // While a file loads nothing is passed on: its text is not an edit. While it saves, what is
+    // typed or undone is an edit after the save.
     struct Callbacks {
         std::function<void()> close;            // the tab's close button or a middle click
         std::function<void(int)> scroll_tabs;   // mouse wheel over the tab: +1 or -1
-        std::function<void(bool)> modified;     // the buffer's modified flag changed
+        std::function<void(bool)> modified;     // the text is edited, or saved, now
         std::function<void()> cursor;           // the cursor moved or the mode was toggled
         std::function<void(int)> load_progress; // percent loaded, only when it changes
-        // The load ended; runs last and may destroy this page.
-        std::function<void(DocumentLoader::Outcome)> loaded;
+        // The load ended, and whether every byte could be shown: a document of which some are
+        // escapes must not be saved. Runs last and may destroy this page.
+        std::function<void(LoadOutcome)> loaded;
         std::function<void()> save_begun; // the writing begins
         // The save ended; runs last and may destroy this page. The error text when Failed.
         std::function<void(DocumentSaver::Outcome, const std::string&)> saved;
@@ -73,17 +75,20 @@ public:
     // kept exactly as in the file: no newline is removed at the end on load or added on save.
     explicit EditorPage(Callbacks callbacks);
 
+    ~EditorPage();
     EditorPage(const EditorPage&) = delete;
     EditorPage& operator=(const EditorPage&) = delete;
 
     // The notebook page: a vertical box with the change banner (hidden) above the scrolled view.
     GtkWidget* widget() const { return root_.get(); }
     GtkWidget* tab() const { return label_->widget(); }
-    GtkWidget* view() const { return GTK_WIDGET(view_); }
-    // The document's text buffer (borrowed); the search runs on it.
-    GtkTextBuffer* buffer() const { return buffer_; }
-    // Whether the pair of the bracket at the cursor is shaded.
-    bool shades_brackets() const { return brackets_->on(); }
+    // A view of our own text (ui/own_view.h; borrowed).
+    GtkWidget* view() const { return view_.get(); }
+    // The text; whoever works on it while the tab may be closed keeps it.
+    const std::shared_ptr<OwnText>& document() const { return text_; }
+    PageLooks& looks() const { return *looks_; }
+    // The same text for a search, which shows its matches here.
+    SearchedText searched() const;
 
     // The strip above the text (ui/change_banner.h). show_banner() shows the offer's text with its
     // buttons (the third only when its label is not empty) and replaces a banner that is already
@@ -100,22 +105,21 @@ public:
     bool contains_close_button(GtkWidget* widget) const;
 
     // Starts loading the bytes that a scan of the file at path (absolute) read (scan.bytes; see
-    // core/text_scan.h) with exactly this encoding, replacing the text. The file is not opened
-    // again: the text is exactly the bytes that were checked, and once the load ends well (Loaded
-    // or LoadedWithInvalidBytes) their stamp (file_stamp(scan)) is the page's baseline, with no
-    // new read of the file (F1). The page cannot be edited, and the text is outside the undo
-    // history, until the load ends.
+    // core/text_scan.h) with exactly this encoding, replacing the text (flow/document_loader.h).
+    // The file is not opened again: the text is exactly the bytes that were checked, and once the
+    // load ends well (Loaded or LoadedWithInvalidBytes) their stamp (file_stamp(scan)) is the
+    // page's baseline, with no new read of the file (F1). The page cannot be edited, and the text
+    // is outside the undo history, until the load ends.
     void load(const std::string& path, TextEncoding encoding, const ScanResult& scan);
     // The same for a file of at most kLargeFileBytes, done when this returns (the page's `loaded`
     // has run), unless some of its bytes cannot be shown. The person may be typing when a file is
-    // loaded again by itself: while a load goes on GTK drops the keys, and the first letters were
-    // lost without a sign. In one go, which takes a tenth of a second for some megabytes, the keys
-    // wait for it and come into the new text.
+    // loaded again by itself: while a load goes on the keys are dropped, and the first letters were
+    // lost without a sign. In one go the keys wait for it and come into the new text.
     void load_at_once(const std::string& path, TextEncoding encoding, const ScanResult& scan);
     bool loading() const { return loader_ != nullptr || at_once_; }
 
     // After a successful load: editable unless read_only, the language guessed from path, the
-    // cursor at the start and the buffer unmodified.
+    // cursor at the start and the text unmodified.
     void finish_load(const std::string& path, bool read_only);
 
     // The times of the latest load (core/open_timing.h): load() sets started_us and clears the
@@ -164,9 +168,9 @@ public:
         file_->set_saved_checker(std::move(checker), limit_ms);
     }
 
-    // Locks the page for a job that edits the buffer in slices (Replace All, Adam 2026-11-16): the
+    // Locks the page for a job that edits the text in slices (Replace All, Adam 2026-11-16): the
     // view cannot be edited (a read-only page stays read-only after the unlock), busy() is true,
-    // and the buffer's edit and cursor notifications are held back and passed on once at the
+    // and the text's edit and cursor notifications are held back and passed on once at the
     // unlock. Locking a page that loads or saves, locking a locked page and unlocking a page that
     // is not locked do nothing.
     void set_locked(bool locked);
@@ -195,7 +199,7 @@ public:
     void mark_modified();
 
     // Replaces the text with the text of a recovery copy (UTF-8 without NUL; at most INT_MAX
-    // bytes): one insert, outside the undo history, with the cursor at the start and the buffer
+    // bytes): one insert, outside the undo history, with the cursor at the start and the text
     // modified. It is not passed on as an edit, because the copy it came from still exists.
     void restore_text(const std::string& copied);
 
@@ -264,6 +268,9 @@ public:
     // Every open place counts as decided as it is.
     void decide_all();
 
+    // Whether there is something to save.
+    bool modified() const { return modified_; }
+
     // The number of changes of the text so far: the same number, the same text.
     std::uint64_t edits() const { return edits_; }
 
@@ -294,16 +301,16 @@ public:
     bool wraps() const;
 
     // Brings the page to this look (core/editor_look.h): the editor scheme (light or dark), the
-    // highlight of the cursor's line, the tab width, the view's auto-indent (Enter starts the new
-    // line with the indentation of the line above), the buffer's shading of the bracket beside the
-    // cursor and its partner, typewriter mode (ui/typewriter_scroll.h), and the class vm-editor on
-    // the text view, so that the font rule of ui/font_style.h reaches it, and the colour of the
-    // misspelt words' dots (ui/editor_text_view.h) of the scheme. The Tab key types a tab or as
-    // many spaces as the tab width (which also is how wide a tab character is drawn):
-    // core/indent_style.h says which, from the language, the text as it was when the language was
-    // guessed (a load, Save As, a recovery) and the look's indent_with. A page made new has
-    // the default look until its tabs give it the wanted one. Nothing else of the page changes: the
-    // text, the cursor and the undo history stay. The code is in editor_page_look.cpp.
+    // highlight of the cursor's line, the tab width, auto-indent (Enter starts the new line with
+    // the indentation of the line above), the shading of the bracket beside the cursor and its
+    // partner, typewriter mode (ui/typewriter_scroll.h), the class vm-editor on the view, so that
+    // the font rule of ui/font_style.h reaches it, and the colour of the misspelt words' dots of
+    // the scheme. The Tab key types a tab or as many spaces as the tab width (which also is how
+    // wide a tab character is drawn): core/indent_style.h says which, from the language, the text
+    // as it was when the language was guessed (a load, Save As, a recovery) and the look's
+    // indent_with. A page made new has the default look until its tabs give it the wanted one.
+    // Nothing else of the page changes: the text, the cursor and the undo history stay. The code is
+    // in editor_page_look.cpp.
     void apply_look(const EditorLook& look);
 
     // Puts `text` in at the cursor, or where the selection begins, which stays in the text, and the
@@ -318,36 +325,36 @@ public:
     // Line, column, mode, tab width and language; the format fields are left to the caller.
     CursorStatus status() const;
 
-    // The whole text as the buffer holds it: UTF-8, every line ending an LF. The byte-order mark
+    // The whole text: UTF-8, every line ending an LF. The byte-order mark
     // and the line ending of the file are the document's format, not its text (core/text_codec.h).
     std::string text() const;
 
-    // The length of the text in characters (the buffer keeps the count, so this is cheap).
+    // The length of the text in characters; cheap.
     std::uint64_t char_count() const;
 
 private:
     void look_at_indent(); // how the text is indented, for the Tab key
     void set_tab_key();
     void begin_load(const std::string& path, const ScanResult& scan, TextEncoding encoding);
-    DocumentLoader::Callbacks loader_callbacks();
-    void on_loaded(DocumentLoader::Outcome outcome);
+    void take_loaded(const LoadedText& loaded);
+    void on_loaded(LoadOutcome outcome);
+    void on_text_changed();
+    void on_cursor_moved();
+    void set_modified(bool modified);
+    void measure_numbers();
     void make_edits(const GatheredEdits& gathered);
-    void begin_own_step();
     bool places_hold() const;
     TextEdit change_text(const TextEdit& edit);
     void leave_banner();
     void drop_banner_answers();
-    void begin_history();
-    void end_history();
-    void allow_history();
 
     Callbacks callbacks_;
-    gtkx::ObjectPtr<GtkWidget> root_;      // the notebook page; the notebook holds a reference too
-    gtkx::ObjectPtr<GtkWidget> scrolled_;  // the text view's scrolled window, a child of root_
-    GtkTextView* view_ = nullptr;          // borrowed; a code view (ui/code_view.h) in scrolled_
-    GtkTextBuffer* buffer_ = nullptr;      // borrowed; the view holds its reference
-    std::unique_ptr<TextOfBuffer> edited_; // the text in it
-    std::unique_ptr<BracketShade> brackets_;
+    gtkx::ObjectPtr<GtkWidget> root_;     // the notebook page; the notebook holds a reference too
+    gtkx::ObjectPtr<GtkWidget> scrolled_; // the text view's scrolled window, a child of root_
+    std::shared_ptr<OwnText> text_;
+    gtkx::ObjectPtr<GtkWidget> view_; // of text_, in scrolled_
+    std::unique_ptr<LineNumbers> numbers_;
+    std::shared_ptr<PageLooks> looks_; // who shows something with it asks whether it is there still
     std::unique_ptr<TypewriterScroll> typewriter_;
     std::unique_ptr<ViewPlace> view_place_;
     std::unique_ptr<TabLabel> label_;
@@ -358,17 +365,12 @@ private:
     std::function<void()> banner_merge_;
     std::unique_ptr<DocumentLoader> loader_; // set while the file loads
     LoadTimes load_times_;                   // load_times()
-    gtkx::SignalConnection modified_changed_;
-    gtkx::SignalConnection cursor_moved_;
-    gtkx::SignalConnection overwrite_toggled_;
-    gtkx::SignalConnection text_changed_;
-    gtkx::SignalConnection inserting_;
-    gtkx::SignalConnection undoing_;
-    gtkx::SignalConnection undone_;
-    gtkx::SignalConnection redoing_;
-    gtkx::SignalConnection redone_;
-    gtkx::SignalConnection lock_keys_; // stops the Undo and Redo keys while the page is locked
-    // load() is emptying the buffer, or restore_text() is filling it: that is not an edit.
+    std::unique_ptr<EditedText::Listener> changed_;
+    std::unique_ptr<EditedText::Listener> moved_;
+    // Whether the text is edited: any change of it says so, a save says no, and after an Undo the
+    // text itself decides (DocumentFile::settle_after_history()).
+    bool modified_ = false;
+    // A load or restore_text() puts the text in: that is not an edit.
     bool clearing_ = false;
     bool at_once_ = false; // load_at_once() is at work
     // How the text is indented, if it is, and what Settings say for a text that is not.
@@ -388,28 +390,24 @@ private:
     static constexpr std::size_t kMostTakenBack = 100; // each holds all the places there were
     std::vector<Chosen> chosen_;
     unsigned loads_ = 0;
-    // set_locked(): the notifications held back while a job edits the buffer, and whether the
+    // set_locked(): the notifications held back while a job edits the text, and whether the
     // view was editable before the lock.
     HeldEvents held_;
-    // The same while one Undo or Redo runs, which can be thousands of edits (a Replace All, a
-    // merge); it does not lock the page. And whether the text was modified before it.
-    HeldEvents in_history_;
-    bool modified_before_history_ = false;
-    std::unique_ptr<QuietSelection> quiet_; // while one runs
+    bool in_history_ = false; // an Undo or a Redo is settled
     bool editable_before_lock_ = true;
-    // What the buffer is to the file's class.
-    class BufferText : public DocumentText {
+    // What the text is to the file's class.
+    class TextForFile : public DocumentText {
     public:
-        explicit BufferText(const EditorPage& page) : page_(page) {}
+        explicit TextForFile(EditorPage& page) : page_(page) {}
         std::string text() const override { return page_.text(); }
-        int characters() const override;
-        bool modified() const override;
-        void set_modified(bool modified) override;
+        int characters() const override { return page_.text_->characters(); }
+        bool modified() const override { return page_.modified_; }
+        void set_modified(bool modified) override { page_.set_modified(modified); }
 
     private:
-        const EditorPage& page_;
+        EditorPage& page_;
     };
-    BufferText buffer_text_{*this};
+    TextForFile for_file_{*this};
     std::unique_ptr<DocumentFile> file_; // last member: it goes first
 };
 

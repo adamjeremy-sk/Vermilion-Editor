@@ -3,7 +3,6 @@
 // Tests of the diff launcher on a real display (the tests skip without one): the one diff window
 // and the comparisons shown in it, run on a worker thread.
 
-#include "ui/code_view.h"
 #include "ui/diff_launcher.h"
 
 #include <glib.h>

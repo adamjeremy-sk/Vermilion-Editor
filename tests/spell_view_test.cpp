@@ -11,150 +11,44 @@
 
 #include "diff_pixels.h"
 #include "spell_test_util.h"
-#include "ui/editor_text_view.h"
 
 namespace {
 
 using spell_test::SpellDisplayTest;
-using vermilion::ui::editor_text_view_set_underline;
-using vermilion::ui::editor_text_view_set_underline_colour;
-using vermilion::ui::editor_text_view_underline_colour;
-using vermilion::ui::is_editor_text_view;
-using vermilion::ui::kMisspeltDark;
 using vermilion::ui::kMisspeltLight;
-
-// How many rows of dots of `colour` the tree under `node` holds: repeat nodes whose child is one
-// square of that colour.
-int dot_rows(GskRenderNode* node, const GdkRGBA& colour) {
-    switch (gsk_render_node_get_node_type(node)) {
-    case GSK_REPEAT_NODE: {
-        GskRenderNode* child = gsk_repeat_node_get_child(node);
-        return gsk_render_node_get_node_type(child) == GSK_COLOR_NODE &&
-                       gdk_rgba_equal(gsk_color_node_get_color(child), &colour)
-                   ? 1
-                   : 0;
-    }
-    case GSK_CONTAINER_NODE: {
-        int found = 0;
-        for (guint i = 0; i < gsk_container_node_get_n_children(node); ++i) {
-            found += dot_rows(gsk_container_node_get_child(node, i), colour);
-        }
-        return found;
-    }
-    case GSK_CLIP_NODE:
-        return dot_rows(gsk_clip_node_get_child(node), colour);
-    case GSK_TRANSFORM_NODE:
-        return dot_rows(gsk_transform_node_get_child(node), colour);
-    case GSK_DEBUG_NODE:
-        return dot_rows(gsk_debug_node_get_child(node), colour);
-    case GSK_ROUNDED_CLIP_NODE:
-        return dot_rows(gsk_rounded_clip_node_get_child(node), colour);
-    case GSK_OPACITY_NODE:
-        return dot_rows(gsk_opacity_node_get_child(node), colour);
-    default:
-        return 0;
-    }
-}
 
 class SpellViewTest : public SpellDisplayTest {
 protected:
-    int rows_of(const char* colour) {
-        diff_pixels::wait_drawn(view_);
-        GskRenderNode* node = diff_pixels::drawing_of(view_);
-        const int rows = node != nullptr ? dot_rows(node, diff_pixels::rgba(colour)) : 0;
-        if (node != nullptr) {
-            gsk_render_node_unref(node);
-        }
-        return rows;
-    }
-
-    // The colours of the bottom pixel line of the line of character `offset`, at its left edge and
-    // kMisspeltDot pixels to the right (the gap after the first dot).
+    // The colours at the foot of the character's row, at its left edge and behind the first dot.
     std::vector<std::string> bottom_at(int offset) {
         diff_pixels::wait_drawn(view_);
-        GtkTextIter at;
-        gtk_text_buffer_get_iter_at_offset(text(), &at, offset);
-        GdkRectangle place;
-        gtk_text_view_get_iter_location(GTK_TEXT_VIEW(view_), &at, &place);
-        int x = 0;
-        int y = 0;
-        gtk_text_view_buffer_to_window_coords(GTK_TEXT_VIEW(view_), GTK_TEXT_WINDOW_WIDGET, place.x,
-                                              place.y + place.height - 1, &x, &y);
-        const diff_pixels::Picture picture = diff_pixels::picture_of(view_);
-        return {picture.at(x, y), picture.at(x + vermilion::ui::kMisspeltDot, y)};
+        const GdkRectangle place = vermilion::ui::own_view_rectangle_of(view_, offset);
+        const diff_pixels::Picture picture =
+            diff_pixels::picture_of(gtk_widget_get_parent(view_)); // with the view's ground
+        const int y = place.y + place.height - 1;
+        return {picture.at(place.x, y), picture.at(place.x + 2, y)};
     }
 };
 
 TEST_F(SpellViewTest, AMisspeltWordGetsARowOfRedDots) {
     show("Hello wrold\n", nullptr);
-    EXPECT_TRUE(is_editor_text_view(view_));
-    EXPECT_FALSE(is_editor_text_view(nullptr));
     ASSERT_TRUE(settle());
-    EXPECT_EQ(rows_of(kMisspeltLight), 1);
-    const std::vector<std::string> bottom = bottom_at(6);
-    EXPECT_EQ(bottom[0], kMisspeltLight);
-    EXPECT_NE(bottom[1], kMisspeltLight);
-    // Nothing under the word that is spelt right.
-    EXPECT_NE(bottom_at(0)[0], kMisspeltLight);
-}
-
-TEST_F(SpellViewTest, TheDotsAreDrawnAboveASelection) {
-    show("Hello wrold\n", nullptr);
-    ASSERT_TRUE(settle());
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_iter_at_offset(text(), &start, 6);
-    gtk_text_buffer_get_iter_at_offset(text(), &end, 11);
-    gtk_text_buffer_select_range(text(), &start, &end);
+    EXPECT_EQ(bottom_at(6)[0], kMisspeltLight);
+    EXPECT_NE(bottom_at(6)[1], kMisspeltLight);
+    EXPECT_NE(bottom_at(0)[0], kMisspeltLight); // the word that is spelt right
+    text().select({6, 11});
     gtk_widget_grab_focus(view_);
     EXPECT_EQ(bottom_at(6)[0], kMisspeltLight);
 }
 
-TEST_F(SpellViewTest, TheColourIsTheOneGivenForTheScheme) {
-    show("Hello wrold\n", nullptr);
-    ASSERT_TRUE(settle());
-    const GdkRGBA dark = diff_pixels::rgba(kMisspeltDark);
-    editor_text_view_set_underline_colour(view_, dark);
-    const GdkRGBA colour = editor_text_view_underline_colour(view_);
-    EXPECT_TRUE(gdk_rgba_equal(&colour, &dark));
-    EXPECT_EQ(rows_of(kMisspeltDark), 1);
-    EXPECT_EQ(rows_of(kMisspeltLight), 0);
-    EXPECT_EQ(bottom_at(6)[0], kMisspeltDark);
-}
-
-TEST_F(SpellViewTest, AWrappedWordGetsARowOnEachLine) {
-    const std::string word(60, 'q');
-    show("x " + word + "\n", nullptr, 200, 300);
-    gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(view_), GTK_WRAP_CHAR);
-    ASSERT_TRUE(settle());
-    ASSERT_EQ(marked(), std::vector<std::string>{word});
-    EXPECT_GE(rows_of(kMisspeltLight), 2);
-}
-
-// In a row with several fonts the first character can be less high than the row (GUI-6 of 0.9.1:
-// the dots ended there).
-TEST_F(SpellViewTest, ARowOfTwoFontsDoesNotEndTheDots) {
-    show("ab wrold\nHello wrold\nHello wrold\n", nullptr);
-    GtkTextTag* large = gtk_text_buffer_create_tag(text(), nullptr, "scale", 1.6, "rise",
-                                                   -4 * PANGO_SCALE, nullptr);
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_iter_at_offset(text(), &start, 1);
-    gtk_text_buffer_get_iter_at_offset(text(), &end, 2);
-    gtk_text_buffer_apply_tag(text(), large, &start, &end);
-    ASSERT_TRUE(settle());
-    EXPECT_EQ(rows_of(kMisspeltLight), 3);
-}
-
-TEST_F(SpellViewTest, WithoutATagOrWithCheckingOffNothingIsDotted) {
+TEST_F(SpellViewTest, WithCheckingOffNothingIsDotted) {
     show("Hello wrold\n", nullptr);
     ASSERT_TRUE(settle());
     adapter_->set_checking(false);
-    EXPECT_EQ(rows_of(kMisspeltLight), 0);
+    EXPECT_NE(bottom_at(6)[0], kMisspeltLight);
     adapter_->set_checking(true);
     ASSERT_TRUE(settle());
-    editor_text_view_set_underline(view_, nullptr);
-    EXPECT_EQ(rows_of(kMisspeltLight), 0);
+    EXPECT_EQ(bottom_at(6)[0], kMisspeltLight);
 }
 
 } // namespace

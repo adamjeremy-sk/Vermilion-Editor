@@ -5,18 +5,16 @@
 
 #pragma once
 
+#include <glib.h>
 #include <gtest/gtest.h>
-#include <gtk/gtk.h>
 
 #include <algorithm>
 #include <functional>
 #include <string>
 
-#include "gtkx/object_ptr.h"
 #include "plain_text.h"
 #include "text/edited_text.h"
 #include "text/own_text.h"
-#include "ui/text_of_buffer.h"
 
 namespace vermilion::test {
 
@@ -59,38 +57,27 @@ inline std::string marked_text(const EditedText& text) {
            (back ? "^" : "|") + end;
 }
 
-inline void put_marked(GtkTextBuffer* buffer, const std::string& text) {
+inline void put_marked(OwnText& document, const std::string& text) {
     const Marked marked = read_marks(text);
-    gtk_text_buffer_set_text(buffer, marked.text.c_str(), static_cast<int>(marked.text.size()));
-    ui::TextOfBuffer(buffer).select(marked.selection);
+    document.load(marked.text);
+    document.select(marked.selection);
 }
 
-inline std::string marked_text(GtkTextBuffer* buffer) {
-    return marked_text(ui::TextOfBuffer(buffer));
-}
-
-// `text` after `run`: in GTK's text, and the same in our own and, where it is ASCII, in the plain
-// one.
+// `text` after `run`: in our own text and, where it is ASCII, the same in the plain one.
 inline std::string after(const std::string& text, const std::function<void(EditedText&)>& run) {
-    const auto buffer = gtkx::ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
-    put_marked(buffer.get(), text);
-    ui::TextOfBuffer gtk(buffer.get());
-    run(gtk);
+    OwnText own;
+    put_marked(own, text);
+    run(own);
     if (g_str_is_ascii(text.c_str()) != FALSE) {
         const Marked marked = read_marks(text);
         PlainText plain(marked.text);
         plain.select(marked.selection);
         run(plain);
-        EXPECT_EQ(marked_text(plain), marked_text(gtk));
+        EXPECT_EQ(marked_text(plain), marked_text(own));
         EXPECT_FALSE(plain.step_open());
         EXPECT_EQ(plain.hushes, 0);
     }
-    OwnText own;
-    own.load(read_marks(text).text);
-    own.select(read_marks(text).selection);
-    run(own);
-    EXPECT_EQ(marked_text(own), marked_text(gtk));
-    return marked_text(gtk);
+    return marked_text(own);
 }
 
 } // namespace vermilion::test

@@ -27,7 +27,6 @@ void DocumentTabs::close(DocumentId id) {
         restore = close_press_->active_before;
     }
     close_press_.reset();
-    const auto text = gtkx::ObjectPtr<GtkTextBuffer>::ref((*it)->editor.buffer());
     // The page's load, connections and label go first, then the notebook page itself.
     pages_.erase(it);
     list_.close(id);
@@ -43,7 +42,6 @@ void DocumentTabs::close(DocumentId id) {
     }
     select_active();
     callbacks_.changed();
-    release_text(GTK_TEXT_BUFFER(text.get()));
 }
 
 void DocumentTabs::select_next() {

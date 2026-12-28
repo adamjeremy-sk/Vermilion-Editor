@@ -27,7 +27,6 @@
 #include "ui/editor_page.h"
 #include "ui/font_style.h"
 #include "ui/style.h"
-#include "ui/text_colours.h"
 
 namespace {
 
@@ -106,8 +105,7 @@ protected:
     }
 
     static std::string scheme_id(const vermilion::ui::EditorPage& page) {
-        const vermilion::StyleScheme* scheme =
-            vermilion::ui::TextColours::of(page.buffer()).scheme();
+        const vermilion::StyleScheme* scheme = page.looks().scheme();
         return scheme != nullptr ? scheme->id() : "";
     }
 

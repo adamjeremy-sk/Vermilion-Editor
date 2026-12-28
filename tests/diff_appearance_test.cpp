@@ -3,7 +3,6 @@
 // Tests of the diff window's own look on a real display (the tests skip without one): the
 // settings and the desktop's answer, given to the style, the font style and the launcher.
 
-#include "ui/code_view.h"
 #include "ui/diff_appearance.h"
 
 #include <glib.h>

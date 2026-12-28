@@ -63,6 +63,7 @@ public:
     void show_matches(const std::vector<TextMatch>* matches);
     void show_misspelt(const TextRanges* misspelt);
     void set_misspelt_colour(const GdkRGBA& colour);
+    const GdkRGBA& misspelt_colour() const { return misspelt_colour_; }
 
     // Characters that stand for bytes which are no text (core/invalid_text.h), in order. They stay
     // marked through every edit; none takes them away.

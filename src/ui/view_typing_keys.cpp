@@ -132,6 +132,23 @@ bool ViewTyping::rub_key(guint key, bool shift, bool control) {
     return true;
 }
 
+bool ViewTyping::open_completion() {
+    if (completion_) {
+        completion_();
+    }
+    return completion_ != nullptr;
+}
+
+bool ViewTyping::to_other_bracket() {
+    const int other = bracket_ ? bracket_(text_.selection().cursor) : -1;
+    if (other >= 0) {
+        end_unfinished();
+        text_.select({other, other});
+        show_cursor();
+    }
+    return bracket_ != nullptr;
+}
+
 bool ViewTyping::alt_key(guint key) {
     switch (key) {
     case GDK_KEY_Up:

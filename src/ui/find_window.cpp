@@ -12,10 +12,7 @@
 
 #include "core/translate.h"
 #include "gtkx/string.h"
-#include "ui/kept_by_gtk.h"
 #include "ui/own_view.h"
-#include "ui/text_of_buffer.h"
-#include "ui/view_place.h"
 
 namespace vermilion::ui {
 namespace {
@@ -32,16 +29,6 @@ bool is_enter(guint keyval) {
 }
 
 } // namespace
-
-std::optional<std::string> selected_find_text(GtkTextBuffer* buffer) {
-    GtkTextIter start;
-    GtkTextIter end;
-    if (gtk_text_buffer_get_selection_bounds(buffer, &start, &end) == FALSE ||
-        !selected_find_text(TextOfBuffer(buffer)).has_value()) {
-        return std::nullopt;
-    }
-    return gtkx::take_string(gtk_text_buffer_get_text(buffer, &start, &end, FALSE));
-}
 
 std::optional<std::string> selected_find_text(const EditedText& text) {
     const TextSelection selection = text.selection();
@@ -245,10 +232,6 @@ void FindWindow::open(const std::optional<std::string>& selection) {
     listening_ = true;
     controller_.refresh_status();
     update_status();
-    // Our own text keeps what is selected by itself.
-    GtkWidget* view = host_.active_view ? host_.active_view() : nullptr;
-    const KeepSelection keep(
-        view != nullptr && GTK_IS_TEXT_VIEW(view) ? GTK_TEXT_VIEW(view) : nullptr, entry_);
     gtk_window_present(window_);
     gtk_widget_grab_focus(entry_);
     gtk_editable_select_region(GTK_EDITABLE(entry_), 0, -1);
@@ -299,14 +282,8 @@ void FindWindow::update_status() {
 }
 
 void FindWindow::scroll_to_match() {
-    if (!host_.active_view) {
-        return;
-    }
-    GtkWidget* view = host_.active_view();
-    if (is_own_view(view)) {
+    if (GtkWidget* view = host_.active_view ? host_.active_view() : nullptr) {
         own_view_show_cursor(view);
-    } else if (view != nullptr) {
-        show_cursor(GTK_TEXT_VIEW(view));
     }
 }
 

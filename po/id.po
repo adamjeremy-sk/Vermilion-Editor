@@ -1556,6 +1556,10 @@ msgstr "Tetap Buka"
 msgid "Cancel"
 msgstr "Batal"
 
+#: src/flow/line_jump.h
+msgid "Type a line number, or line:column, for example 120:8."
+msgstr "Ketik nomor baris, atau baris:kolom, misalnya 120:8."
+
 #: src/flow/recovery_controller.cpp
 msgid "Too large for recovery copies"
 msgstr "Terlalu besar untuk salinan pemulihan"
@@ -1926,10 +1930,6 @@ msgstr "Topik ini tidak tersedia: {name}"
 msgid "The manual is still loading."
 msgstr "Manual masih dimuat."
 
-#: src/ui/line_jump.h
-msgid "Type a line number, or line:column, for example 120:8."
-msgstr "Ketik nomor baris, atau baris:kolom, misalnya 120:8."
-
 #: src/ui/main_window_languages.cpp
 #, python-brace-format
 msgid "The language file “{file}” is not used. {reason}."
@@ -2000,6 +2000,30 @@ msgstr "_Salin"
 #: src/ui/own_view_input.cpp src/ui/resources/menus.ui
 msgid "Select _All"
 msgstr "_Pilih Semua"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "Cu_t"
+msgstr "P_otong"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Paste"
+msgstr "T_empel"
+
+#: src/ui/own_view_input.cpp
+msgid "_Delete"
+msgstr "_Hapus"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Undo"
+msgstr "_Tak Jadi"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Redo"
+msgstr "_Jadi Lagi"
+
+#: src/ui/own_view_input.cpp
+msgid "Insert _Emoji"
+msgstr "Sisipkan _Emoji"
 
 #: src/ui/print_job.cpp
 msgid "Text"
@@ -2493,22 +2517,6 @@ msgstr "_Keluar"
 #: src/ui/resources/menus.ui
 msgid "_Edit"
 msgstr "_Sunting"
-
-#: src/ui/resources/menus.ui
-msgid "_Undo"
-msgstr "_Tak Jadi"
-
-#: src/ui/resources/menus.ui
-msgid "_Redo"
-msgstr "_Jadi Lagi"
-
-#: src/ui/resources/menus.ui
-msgid "Cu_t"
-msgstr "P_otong"
-
-#: src/ui/resources/menus.ui
-msgid "_Paste"
-msgstr "T_empel"
 
 #: src/ui/resources/menus.ui
 msgid "_Move Line Up"

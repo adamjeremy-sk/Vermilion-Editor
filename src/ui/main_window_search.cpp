@@ -17,14 +17,13 @@
 #include "core/shown_name.h"
 #include "gtkx/signal.h"
 #include "ui/editor_page.h"
-#include "ui/text_of_buffer.h"
-#include "ui/view_place.h"
+#include "ui/own_view.h"
 
 namespace vermilion::ui {
 
 void MainWindow::sync_search_buffer() {
     EditorPage* editor = tabs_.active_editor(); // borrowed
-    search_.search_in(searched_text(editor != nullptr ? editor->buffer() : nullptr));
+    search_.search_in(editor != nullptr ? editor->searched() : SearchedText{});
 }
 
 std::optional<std::string> MainWindow::selected_search_text() const {
@@ -32,7 +31,7 @@ std::optional<std::string> MainWindow::selected_search_text() const {
     if (editor == nullptr) {
         return std::nullopt;
     }
-    return selected_find_text(GTK_TEXT_BUFFER(editor->buffer()));
+    return selected_find_text(*editor->document());
 }
 
 void MainWindow::focus_active_view() {
@@ -43,9 +42,9 @@ void MainWindow::focus_active_view() {
     }
 }
 
-GtkTextView* MainWindow::active_text_view() const {
+GtkWidget* MainWindow::active_text_view() const {
     EditorPage* editor = tabs_.active_editor(); // borrowed
-    return editor != nullptr ? GTK_TEXT_VIEW(editor->view()) : nullptr;
+    return editor != nullptr ? editor->view() : nullptr;
 }
 
 void MainWindow::find() {
@@ -82,9 +81,9 @@ void MainWindow::find_again(bool forward) {
 
 // Also called when a search ends that took longer (FindResult::later).
 void MainWindow::show_found(const FindResult& result) {
-    GtkTextView* view = active_text_view(); // borrowed
+    GtkWidget* view = active_text_view(); // borrowed
     if (result.found && view != nullptr) {
-        show_cursor(view);
+        own_view_show_cursor(view);
     }
     // The message for the main status bar: with the windows closed, nothing else shows it.
     std::string message = search_.status();
@@ -123,7 +122,7 @@ void MainWindow::open_find(const std::optional<std::string>& selection) {
     }
     if (!find_) {
         FindWindow::Host host;
-        host.active_view = [this] { return GTK_WIDGET(active_text_view()); };
+        host.active_view = [this] { return active_text_view(); };
         host.closed = [this] { focus_active_view(); };
         host.show_replace = [this] { open_replace(std::nullopt); };
         find_ = std::make_unique<FindWindow>(window_, search_, std::move(host));
@@ -220,8 +219,7 @@ std::vector<ReplaceInTabs::Tab> MainWindow::tabs_for_replace() const {
         if (editor != nullptr) {
             open.push_back({document.id, document.title,
                             document.path.empty() ? "" : shown_path(document.path),
-                            std::make_shared<TextOfBuffer>(editor->buffer()), editor->editable(),
-                            editor->loading()});
+                            editor->document(), editor->editable(), editor->loading()});
         }
     }
     return open;

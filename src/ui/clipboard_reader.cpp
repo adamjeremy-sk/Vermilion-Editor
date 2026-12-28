@@ -16,7 +16,6 @@
 #include "gtkx/signal.h"
 #include "gtkx/soon.h"
 #include "gtkx/string.h"
-#include "ui/paste_place.h"
 
 namespace vermilion::ui {
 
@@ -148,8 +147,7 @@ private:
         }
     }
 
-    // The words that a program puts on the clipboard for itself, and the selection of one of our
-    // texts, which GTK gives as the whole buffer.
+    // The words that this program put on the clipboard.
     std::optional<std::string> own_text() const {
         GdkContentProvider* content = gdk_clipboard_get_content(clipboard_); // borrowed
         std::optional<std::string> text;
@@ -161,20 +159,6 @@ private:
         if (gdk_content_provider_get_value(content, &value, nullptr) != FALSE &&
             g_value_get_string(&value) != nullptr) {
             text = g_value_get_string(&value);
-        }
-        g_value_unset(&value);
-        if (text) {
-            return text;
-        }
-        g_value_init(&value, GTK_TYPE_TEXT_BUFFER);
-        GtkTextIter start;
-        GtkTextIter end;
-        if (gdk_content_provider_get_value(content, &value, nullptr) != FALSE &&
-            g_value_get_object(&value) != nullptr) {
-            GtkTextBuffer* buffer = GTK_TEXT_BUFFER(g_value_get_object(&value)); // borrowed
-            if (gtk_text_buffer_get_selection_bounds(buffer, &start, &end) != FALSE) {
-                text = gtkx::take_string(gtk_text_buffer_get_text(buffer, &start, &end, FALSE));
-            }
         }
         g_value_unset(&value);
         return text;
@@ -229,22 +213,11 @@ std::function<void(ClipboardMiss)>& miss_listener() {
     return listener;
 }
 
-void paste(GdkClipboard* clipboard, const std::shared_ptr<PastePlace>& place) {
-    read_clipboard(clipboard, [place](const ClipboardText& got) {
-        const bool put = got.text && place->put_in(*got.text);
-        const ClipboardMiss miss = got.text ? ClipboardMiss::Locked : got.miss;
-        if (!put && miss != ClipboardMiss::NoText) {
-            tell_missed_paste(miss);
-        }
-    });
-}
-
 } // namespace
 
 bool clipboard_has_text(GdkClipboard* clipboard) {
     GdkContentFormats* formats = gdk_clipboard_get_formats(clipboard); // borrowed
     return gdk_content_formats_contain_gtype(formats, G_TYPE_STRING) != FALSE ||
-           gdk_content_formats_contain_gtype(formats, GTK_TYPE_TEXT_BUFFER) != FALSE ||
            gdk_content_formats_contain_mime_type(formats, kPlain) != FALSE;
 }
 
@@ -260,56 +233,6 @@ void tell_missed_paste(ClipboardMiss miss) {
     if (miss_listener()) {
         miss_listener()(miss);
     }
-}
-
-void paste_plain_text(GtkTextViewClass* klass) {
-    klass->paste_clipboard = [](GtkTextView* view) {
-        GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-        GtkTextIter cursor;
-        gtk_text_buffer_get_iter_at_mark(buffer, &cursor, gtk_text_buffer_get_insert(buffer));
-        paste(gtk_widget_get_clipboard(GTK_WIDGET(view)),
-              std::make_shared<PastePlace>(view, cursor));
-    };
-}
-
-// Ahead of GTK's own gesture, which would paste too. A child of the view, as the line numbers, has
-// clicks of its own. A click into what is selected there is nothing: it would be put in its own
-// place.
-void add_middle_click(GtkTextView* view) {
-    GtkGesture* click = gtk_gesture_click_new();
-    gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(click), GDK_BUTTON_MIDDLE);
-    gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(click), GTK_PHASE_CAPTURE);
-    const auto pressed = +[](GtkGestureClick* gesture, int, double x, double y, gpointer) {
-        GtkWidget* widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(gesture));
-        gboolean on = FALSE;
-        g_object_get(gtk_widget_get_settings(widget), "gtk-enable-primary-paste", &on, nullptr);
-        if (on == FALSE || gtk_widget_pick(widget, x, y, GTK_PICK_DEFAULT) != widget) {
-            return;
-        }
-        gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
-        GtkTextView* text_view = GTK_TEXT_VIEW(widget);
-        gtk_widget_grab_focus(widget); // as GTK's own handler does, which does not come now
-        gtk_text_view_reset_im_context(text_view);
-        GtkTextBuffer* buffer = gtk_text_view_get_buffer(text_view); // borrowed
-        int buffer_x = 0;
-        int buffer_y = 0;
-        gtk_text_view_window_to_buffer_coords(text_view, GTK_TEXT_WINDOW_WIDGET,
-                                              static_cast<int>(x), static_cast<int>(y), &buffer_x,
-                                              &buffer_y);
-        GtkTextIter at;
-        gtk_text_view_get_iter_at_location(text_view, &at, buffer_x, buffer_y);
-        GtkTextIter start;
-        GtkTextIter end;
-        GdkClipboard* primary = gtk_widget_get_primary_clipboard(widget);
-        if (gdk_clipboard_is_local(primary) != FALSE &&
-            gtk_text_buffer_get_selection_bounds(buffer, &start, &end) != FALSE &&
-            gtk_text_iter_compare(&start, &at) <= 0 && gtk_text_iter_compare(&at, &end) <= 0) {
-            return;
-        }
-        paste(primary, std::make_shared<PastePlace>(text_view, at));
-    };
-    g_signal_connect(click, "pressed", G_CALLBACK(pressed), nullptr);
-    gtk_widget_add_controller(GTK_WIDGET(view), GTK_EVENT_CONTROLLER(click)); // takes it over
 }
 
 } // namespace vermilion::ui

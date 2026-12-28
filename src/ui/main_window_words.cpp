@@ -16,7 +16,7 @@ void MainWindow::start_words() {
         for (const DocumentRecord& record : list_.records()) {
             EditorPage* page = tabs_.editor(record.id); // borrowed
             if (page != nullptr && !page->loading()) {
-                sources.push_back(WordCompletion::Source{record.id, page->edits(), page->buffer()});
+                sources.push_back({record.id, page->document()->state()});
             }
         }
         return sources;
@@ -34,10 +34,10 @@ void MainWindow::apply_words(const EditorSettings& settings) {
 void MainWindow::follow_words() {
     EditorPage* editor = tabs_.active_editor(); // borrowed
     if (counts_) {
-        counts_->follow(editor != nullptr ? editor->buffer() : nullptr);
+        counts_->follow(editor != nullptr ? editor->document() : nullptr);
     }
     if (completion_ && editor != nullptr) {
-        completion_->add_to(editor->view());
+        completion_->add_to(editor->view(), *editor->document());
     }
 }
 

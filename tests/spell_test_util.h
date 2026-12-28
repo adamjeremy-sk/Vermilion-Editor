@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Helpers of the spell checking display tests: Enchant's folder, the cache folder, a window with an
-// editor text view, a checker, and the words a buffer has marked.
+// Helpers of the spell checking display tests: Enchant's folder, the cache folder, a window with a
+// view of our own text, a checker, and the words a buffer has marked.
 
 #pragma once
 
@@ -20,10 +20,13 @@
 #include "flow/spell_checker.h"
 #include "spell_test_enchant.h"
 #include "test_environment.h"
-#include "ui/editor_text_view.h"
+#include "text/own_text.h"
+#include "ui/editor_scheme.h"
 #include "ui/languages.h"
+#include "ui/own_view.h"
+#include "ui/page_looks.h"
 #include "ui/spell_view_of_page.h"
-#include "ui/text_colours.h"
+#include "ui/view_cursor.h"
 
 namespace spell_test {
 
@@ -70,6 +73,7 @@ protected:
 
     void TearDown() override {
         adapter_.reset();
+        looks_.reset();
         if (window_ != nullptr) {
             gtk_window_destroy(GTK_WINDOW(window_));
         }
@@ -84,16 +88,16 @@ protected:
               bool checked = true) {
         window_ = gtk_window_new();
         gtk_window_set_default_size(GTK_WINDOW(window_), width, height);
-        buffer_ = gtk_text_buffer_new(nullptr);
-        if (id != nullptr) {
-            vermilion::ui::TextColours::of(buffer_).set_language(
-                vermilion::ui::languages().find(id));
-        }
-        gtk_text_buffer_set_text(GTK_TEXT_BUFFER(buffer_), text.c_str(),
-                                 static_cast<int>(text.size()));
-        view_ = vermilion::ui::editor_text_view_new(buffer_);
-        g_object_unref(buffer_); // the view holds it
-        gtk_text_view_set_monospace(GTK_TEXT_VIEW(view_), TRUE);
+        document_ = std::make_shared<vermilion::OwnText>();
+        document_->load(text);
+        view_ = vermilion::ui::own_view_new(document_);
+        looks_ = std::make_unique<vermilion::ui::PageLooks>(view_, *document_);
+        looks_->set_scheme(vermilion::ui::editor_scheme(false));
+        set_language(id);
+        vermilion::ui::own_view_set_wrap(view_, false);
+        vermilion::ui::own_view_cursor(view_).set_on(true);
+        vermilion::ui::own_view_set_editable(view_, true);
+        gtk_widget_add_css_class(view_, "monospace");
         GtkWidget* scrolled = gtk_scrolled_window_new();
         gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolled), view_);
         gtk_window_set_child(GTK_WINDOW(window_), scrolled);
@@ -109,7 +113,13 @@ protected:
         return diff_pixels::spin_until([this] { return adapter_->settled(); });
     }
 
-    GtkTextBuffer* text() const { return GTK_TEXT_BUFFER(buffer_); }
+    vermilion::OwnText& text() const { return *document_; }
+
+    // Null: plain text.
+    void set_language(const char* id) const {
+        looks_->colours().set_language(id != nullptr ? vermilion::ui::languages().find(id)
+                                                     : nullptr);
+    }
 
     // The marked words, in their order.
     std::vector<std::string> marked() const {
@@ -124,26 +134,23 @@ protected:
 
     // Checks the text shown.
     void attach() {
-        adapter_ = vermilion::ui::spelling_of(view_, *checker_, [this] { return busy_; });
+        adapter_ = vermilion::ui::spelling_of(view_, document_, *looks_, *checker_,
+                                              [this] { return busy_; });
     }
 
     // Replaces the characters [from, to) with `with`, as one edit after the other.
     void replace(int from, int to, const char* with) {
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_iter_at_offset(text(), &start, from);
-        gtk_text_buffer_get_iter_at_offset(text(), &end, to);
-        gtk_text_buffer_delete(text(), &start, &end);
-        gtk_text_buffer_get_iter_at_offset(text(), &start, from);
-        gtk_text_buffer_insert(text(), &start, with, -1);
+        text().replace(from, to, "");
+        text().replace(from, from, with);
     }
 
     std::string root_;
     std::unique_ptr<vermilion::SpellChecker> checker_;
-    GtkWidget* window_ = nullptr;     // owned by GTK; destroyed by TearDown()
-    GtkTextBuffer* buffer_ = nullptr; // owned by the view
-    GtkWidget* view_ = nullptr;       // owned by the window
+    GtkWidget* window_ = nullptr; // owned by GTK; destroyed by TearDown()
+    std::shared_ptr<vermilion::OwnText> document_;
+    GtkWidget* view_ = nullptr; // owned by the window
     bool busy_ = false;
+    std::unique_ptr<vermilion::ui::PageLooks> looks_;
     std::unique_ptr<vermilion::SpellAdapter> adapter_;
 };
 

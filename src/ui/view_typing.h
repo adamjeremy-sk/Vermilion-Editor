@@ -33,12 +33,21 @@ public:
     // What Tab types and an indentation is made of, and whether a new line begins as the one
     // before.
     void set_types_spaces(bool on) { spaces_ = on; }
+    bool types_spaces() const { return spaces_; }
     void set_auto_indent(bool on) { auto_indent_ = on; }
+    bool auto_indent() const { return auto_indent_; }
 
     // Letters take the place of those behind the cursor; `told` after each change.
     void set_overwrite(bool on);
     bool overwrite() const { return overwrite_; }
     void set_overwrite_told(std::function<void()> told) { overwrite_told_ = std::move(told); }
+
+    // Ctrl+Space; and the place of the bracket that belongs to the one at the cursor, -1 for none,
+    // for Ctrl+%, which also goes there in a text that is only read.
+    void set_completion(std::function<void()> open) { completion_ = std::move(open); }
+    void set_other_bracket(std::function<int(int cursor)> other) { bracket_ = std::move(other); }
+    bool to_other_bracket();
+    bool open_completion();
 
     // For the view's key controller, which asks it before any key is ours.
     GtkIMContext* input_method() const { return input_.get(); }
@@ -96,6 +105,8 @@ private:
     bool auto_indent_ = false;
     bool overwrite_ = false;
     std::function<void()> overwrite_told_;
+    std::function<void()> completion_;
+    std::function<int(int)> bracket_;
     bool unfinished_ = false;
     int unfinished_cursor_ = 0;
     int own_ = 0; // of Own

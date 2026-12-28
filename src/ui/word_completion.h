@@ -15,6 +15,7 @@
 
 #include "core/text_words.h"
 #include "flow/background_task.h"
+#include "text/own_text.h"
 
 namespace vermilion::ui {
 
@@ -24,11 +25,10 @@ namespace vermilion::ui {
 // only; the words are collected on a worker thread.
 class WordCompletion {
 public:
-    // A document that gives its words. `edits` is another number after each change of the text.
+    // A document that gives its words, with its text as it is now.
     struct Source {
         std::uint64_t id = 0;
-        std::uint64_t edits = 0;
-        GtkTextBuffer* buffer = nullptr; // borrowed
+        TextState text;
     };
 
     // A document of more characters gives none.
@@ -43,24 +43,24 @@ public:
     WordCompletion(const WordCompletion&) = delete;
     WordCompletion& operator=(const WordCompletion&) = delete;
 
-    // Gives `view`, a code view (ui/code_view.h), the list, until the view goes. A second call for
-    // it does nothing.
-    void add_to(GtkWidget* view);
+    // Gives `view`, a view of our own `text`, the list, until the view goes. A second call for it
+    // does nothing.
+    void add_to(GtkWidget* view, OwnText& text);
 
     // Whether the list opens by itself while a word is typed, in every view.
     void set_while_typing(bool on) { while_typing_ = on; }
     bool while_typing() const { return while_typing_; }
 
-    // What of a word stands before the cursor; and the words that begin with it, once those of
-    // every open document are known.
-    static std::string begun_word(GtkTextBuffer* buffer, GtkTextIter* start, GtkTextIter* cursor);
+    // What of a word stands before the cursor, and where that begins; and the words that begin with
+    // it, once those of every open document are known.
+    static std::string begun_word(const EditedText& text, int* start);
     void find(const std::string& begun, std::function<void(std::vector<std::string>)> done);
     // The same at once, of the words known since the last find().
     std::vector<std::string> narrowed(const std::string& begun) const;
 
 private:
     struct Known {
-        std::uint64_t edits = 0;
+        TextState text;
         std::shared_ptr<const WordsOfText> words;
     };
 

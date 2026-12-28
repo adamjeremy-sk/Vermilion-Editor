@@ -48,9 +48,9 @@ protected:
     }
 
     static PrintJob::Document document(const std::string& text) {
-        const auto buffer = print_test::document(text);
+        const auto page = print_test::document(text);
         PrintJob::Document result;
-        result.text = std::make_shared<PrintText>(buffer.get());
+        result.text = page->shared();
         result.look.name = "a.txt";
         return result;
     }

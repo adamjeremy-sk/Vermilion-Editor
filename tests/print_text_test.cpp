@@ -7,10 +7,10 @@
 
 #include <string>
 
+#include "own_text_util.h"
 #include "print_test_util.h"
 #include "ui/editor_scheme.h"
 #include "ui/print_text.h"
-#include "ui/text_colours.h"
 
 namespace {
 
@@ -50,8 +50,8 @@ std::string colours(PrintText& text, std::size_t line) {
 }
 
 TEST_F(PrintTextTest, LinesWithoutTheirEndsAndNoLineAfterTheLastEnd) {
-    const auto buffer = document("one\r\ntwo\n\nfour\n");
-    PrintText text(buffer.get());
+    const auto page = document("one\r\ntwo\n\nfour\n");
+    PrintText text = page->printed();
     const PrintPart all = text.all();
     ASSERT_EQ(all.lines(), 4U);
     EXPECT_EQ(text.line(all, 0), "one");
@@ -62,16 +62,16 @@ TEST_F(PrintTextTest, LinesWithoutTheirEndsAndNoLineAfterTheLastEnd) {
 }
 
 TEST_F(PrintTextTest, AnEmptyDocumentHasOneLine) {
-    const auto buffer = document("");
-    PrintText text(buffer.get());
+    const auto page = document("");
+    PrintText text = page->printed();
     ASSERT_EQ(text.all().lines(), 1U);
     EXPECT_EQ(text.line(text.all(), 0), "");
 }
 
 TEST_F(PrintTextTest, TheSelectionBeginsAndEndsInsideItsLines) {
-    const auto buffer = document("one\ntwo\nthree\n");
-    print_test::select(buffer.get(), 9, 5); // backwards, "wo\nt"
-    PrintText text(buffer.get());
+    const auto page = document("one\ntwo\nthree\n");
+    page->text.select({9, 5}); // backwards, "wo\nt"
+    PrintText text = page->printed();
     ASSERT_TRUE(text.has_selection());
     const PrintPart part = text.selection();
     ASSERT_EQ(part.lines(), 2U);
@@ -81,41 +81,30 @@ TEST_F(PrintTextTest, TheSelectionBeginsAndEndsInsideItsLines) {
 }
 
 TEST_F(PrintTextTest, ASelectionOfWholeLinesHasNoEmptyLastLine) {
-    const auto buffer = document("one\ntwo\nthree\n");
-    print_test::select(buffer.get(), 0, 8);
-    PrintText text(buffer.get());
+    const auto page = document("one\ntwo\nthree\n");
+    page->text.select({0, 8});
+    PrintText text = page->printed();
     EXPECT_EQ(text.selection().lines(), 2U);
 }
 
 TEST_F(PrintTextTest, WhatComesAfterDoesNotChangeTheCopy) {
-    const auto buffer = document("before\n");
-    PrintText text(buffer.get());
-    gtk_text_buffer_set_text(GTK_TEXT_BUFFER(buffer.get()), "after", -1);
+    const auto page = document("before\n");
+    PrintText text = page->printed();
+    vermilion::test::set_all(page->text, "after");
     EXPECT_EQ(text.line(text.all(), 0), "before");
 }
 
 TEST_F(PrintTextTest, TheLanguageGivesColoursInBytes) {
-    const auto buffer = document("/* \u00e9 */ int a;\n", "c");
-    PrintText text(buffer.get());
+    const auto page = document("/* \u00e9 */ int a;\n", "c");
+    PrintText text = page->printed();
     const std::string got = colours(text, 0);
     EXPECT_EQ(got.rfind("0-8 #", 0), 0U) << got; // the comment: seven characters, eight bytes
     EXPECT_NE(got.find(";9-12 #"), std::string::npos) << got;
 }
 
-// The colours of the light scheme, whatever scheme the document is shown in.
-TEST_F(PrintTextTest, ADarkDocumentPrintsLikeALightOne) {
-    const auto buffer = document("int a = 1; // one\n", "c");
-    PrintText light(buffer.get());
-    vermilion::ui::TextColours::of(buffer.get()).set_scheme(vermilion::ui::editor_scheme(true));
-    PrintText dark(buffer.get());
-    const std::string expected = colours(light, 0);
-    EXPECT_FALSE(expected.empty());
-    EXPECT_EQ(colours(dark, 0), expected);
-}
-
 TEST_F(PrintTextTest, PlainTextHasNoColours) {
-    const auto buffer = document("int a = 1;\n");
-    PrintText text(buffer.get());
+    const auto page = document("int a = 1;\n");
+    PrintText text = page->printed();
     EXPECT_EQ(colours(text, 0), "");
 }
 

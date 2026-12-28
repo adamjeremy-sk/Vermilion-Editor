@@ -3,7 +3,6 @@
 // Tests of the look of the diff pane on a real display (the tests skip without one): the scheme
 // on its buffers, its tab width, and the scheme's colours painted across its rows.
 
-#include "ui/code_view.h"
 #include "ui/diff_pane.h"
 
 #include <glib.h>
@@ -27,7 +26,6 @@
 #include "test_resource.h"
 #include "ui/diff_colours.h"
 #include "ui/editor_scheme.h"
-#include "ui/text_colours.h"
 
 namespace {
 

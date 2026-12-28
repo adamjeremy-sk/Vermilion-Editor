@@ -1570,6 +1570,10 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
+#: src/flow/line_jump.h
+msgid "Type a line number, or line:column, for example 120:8."
+msgstr ""
+
 #: src/flow/recovery_controller.cpp
 msgid "Too large for recovery copies"
 msgstr ""
@@ -1943,10 +1947,6 @@ msgstr ""
 msgid "The manual is still loading."
 msgstr ""
 
-#: src/ui/line_jump.h
-msgid "Type a line number, or line:column, for example 120:8."
-msgstr ""
-
 #: src/ui/main_window_languages.cpp
 #, python-brace-format
 msgid "The language file “{file}” is not used. {reason}."
@@ -2017,6 +2017,30 @@ msgstr ""
 
 #: src/ui/own_view_input.cpp src/ui/resources/menus.ui
 msgid "Select _All"
+msgstr ""
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "Cu_t"
+msgstr ""
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Paste"
+msgstr ""
+
+#: src/ui/own_view_input.cpp
+msgid "_Delete"
+msgstr ""
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Undo"
+msgstr ""
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Redo"
+msgstr ""
+
+#: src/ui/own_view_input.cpp
+msgid "Insert _Emoji"
 msgstr ""
 
 #: src/ui/print_job.cpp
@@ -2510,22 +2534,6 @@ msgstr ""
 
 #: src/ui/resources/menus.ui
 msgid "_Edit"
-msgstr ""
-
-#: src/ui/resources/menus.ui
-msgid "_Undo"
-msgstr ""
-
-#: src/ui/resources/menus.ui
-msgid "_Redo"
-msgstr ""
-
-#: src/ui/resources/menus.ui
-msgid "Cu_t"
-msgstr ""
-
-#: src/ui/resources/menus.ui
-msgid "_Paste"
 msgstr ""
 
 #: src/ui/resources/menus.ui

@@ -20,7 +20,6 @@
 #include "diff_pixels.h"
 #include "test_app.h"
 #include "test_resource.h"
-#include "ui/code_view.h"
 #include "ui/diff_choice_column.h"
 #include "ui/diff_launcher.h"
 

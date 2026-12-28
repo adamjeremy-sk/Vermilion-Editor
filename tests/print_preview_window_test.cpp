@@ -43,9 +43,9 @@ protected:
     }
 
     void show(const std::string& text) {
-        const auto buffer = print_test::document(text);
+        const auto page = print_test::document(text);
         PrintJob::Document document;
-        document.text = std::make_shared<PrintText>(buffer.get());
+        document.text = page->shared();
         document.look.name = "a.txt";
         const auto all = document.text->all();
         preview_->show(std::move(document), all);
@@ -162,9 +162,9 @@ TEST_F(PrintPreviewWindowTest, CtrlPPrintsAndEscapeCloses) {
 
 // The window goes while the text is still laid out: nothing is left to run.
 TEST_F(PrintPreviewWindowTest, ClosedWhileItWorks) {
-    const auto buffer = print_test::document(print_test::lines(60000));
+    const auto page = print_test::document(print_test::lines(60000));
     PrintJob::Document document;
-    document.text = std::make_shared<PrintText>(buffer.get());
+    document.text = page->shared();
     const auto all = document.text->all();
     preview_->show(std::move(document), all);
     EXPECT_EQ(preview_->pages(), 0U);

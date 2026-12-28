@@ -19,6 +19,9 @@ void drop_own_view_input(GtkWidget* view);
 // have for them, and the menu with them: for the view's class.
 void install_own_view_actions(GtkWidgetClass* view);
 
+// Does one of them whatever the menu last said of it: for the window's own menu.
+void own_view_run(GtkWidget* view, const char* action);
+
 // When the view is allocated: its menu, if it is open, stays where it points.
 void place_own_view_menu(GtkWidget* view);
 

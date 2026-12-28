@@ -11,6 +11,7 @@
 #include <optional>
 #include <string>
 
+#include "own_text_util.h"
 #include "read_back_test_util.h"
 #include "ui/editor_page.h"
 
@@ -35,7 +36,7 @@ protected:
             [this](DocumentId) { ++diffs_; }, [this](DocumentId id) { saves_->save(id); });
         external_ = std::make_unique<vermilion::ExternalChangeController>(
             list_, *host_, std::make_unique<vermilion::GlibTimer>());
-        gtk_text_buffer_set_text(buffer(), kBase, -1);
+        vermilion::test::set_all(document(), kBase);
         keep_right();
         ASSERT_TRUE(save_and_wait());
     }
@@ -46,17 +47,13 @@ protected:
 
     // Replaces line `line` (from 0) of the text in the tab.
     void type_over(int line, const std::string& words) {
-        GtkTextIter begin;
-        GtkTextIter end;
-        gtk_text_buffer_get_iter_at_line(buffer(), &begin, line);
-        end = begin;
-        if (gtk_text_iter_ends_line(&end) == FALSE) {
-            gtk_text_iter_forward_to_line_end(&end);
-        }
-        gtk_text_buffer_begin_user_action(buffer());
-        gtk_text_buffer_delete(buffer(), &begin, &end);
-        gtk_text_buffer_insert(buffer(), &begin, words.c_str(), -1);
-        gtk_text_buffer_end_user_action(buffer());
+        const int begin = document().line_start(line);
+        const bool last = line == document().line_of(document().characters());
+        const int end = last ? document().characters() : document().line_start(line + 1) - 1;
+        document().begin_step();
+        document().replace(begin, end, "");
+        document().replace(begin, begin, words);
+        document().end_step();
     }
 
     // Another program writes the file, and the bar comes.
@@ -92,9 +89,9 @@ protected:
     }
 
     void type(const std::string& words) {
-        gtk_text_buffer_begin_user_action(buffer());
-        gtk_text_buffer_insert_at_cursor(buffer(), words.c_str(), -1);
-        gtk_text_buffer_end_user_action(buffer());
+        document().begin_step();
+        vermilion::test::type_in(document(), words);
+        document().end_step();
     }
 
     // The bar says that the file changed, and a save asks before it writes over it.

@@ -14,19 +14,22 @@
 
 #include "core/document_list.h"
 #include "core/editor_look.h"
+#include "own_text_util.h"
 #include "test_resource.h"
-#include "ui/code_view.h"
 #include "ui/document_tabs.h"
 #include "ui/editor_page.h"
-#include "ui/editor_text_view.h"
 #include "ui/font_css.h"
-#include "ui/text_colours.h"
+#include "ui/own_view.h"
+#include "ui/row_scroll.h"
+#include "ui/view_typing.h"
 
 namespace {
 
 namespace fs = std::filesystem;
 using vermilion::DocumentList;
 using vermilion::EditorLook;
+using vermilion::OwnText;
+using vermilion::test::set_all;
 using vermilion::ui::DocumentTabs;
 using vermilion::ui::EditorPage;
 using vermilion::ui::kEditorFontClass;
@@ -74,7 +77,7 @@ protected:
         return EditorPage::Callbacks{
             [] {},       [](int) {},
             [](bool) {}, [] {},
-            [](int) {},  [](vermilion::ui::DocumentLoader::Outcome) {},
+            [](int) {},  [](vermilion::ui::LoadOutcome) {},
             [] {},       [](vermilion::DocumentSaver::Outcome, const std::string&) {},
             [] {}};
     }
@@ -91,13 +94,19 @@ protected:
     }
 
     static std::string scheme_id(const EditorPage& page) {
-        const vermilion::StyleScheme* scheme =
-            vermilion::ui::TextColours::of(page.buffer()).scheme();
+        const vermilion::StyleScheme* scheme = page.looks().scheme();
         return scheme != nullptr ? scheme->id() : "";
     }
 
-    static vermilion::ui::CodeView& code(const EditorPage& page) {
-        return vermilion::ui::CodeView::of(page.view());
+    static vermilion::ui::ViewTyping& typing(const EditorPage& page) {
+        return vermilion::ui::own_view_typing(page.view());
+    }
+    static int tab_width(const EditorPage& page) {
+        return vermilion::ui::own_view_tab_width(page.view());
+    }
+    // What is behind the number of the cursor's line tells whether that is marked.
+    static bool current_line(const EditorPage& page) {
+        return page.looks().number_band() != nullptr;
     }
 
     static EditorLook dark_look() {
@@ -114,13 +123,12 @@ protected:
 TEST_F(LookTest, ANewPageHasTheDefaultLook) {
     EditorPage page(quiet_callbacks());
     EXPECT_EQ(scheme_id(page), std::string(kLightScheme));
-    EXPECT_TRUE(code(page).current_line());
-    EXPECT_EQ(code(page).tab_width(), 4);
-    EXPECT_TRUE(code(page).types_spaces());
+    EXPECT_TRUE(current_line(page));
+    EXPECT_EQ(tab_width(page), 4);
+    EXPECT_TRUE(typing(page).types_spaces());
     EXPECT_TRUE(gtk_widget_has_css_class(page.view(), kEditorFontClass));
 }
 
-// ui/typewriter_scroll.h makes the space below the text, so it tells that the mode is on.
 TEST_F(LookTest, TypewriterModeIsTheLooksToTurnOn) {
     EditorPage page(quiet_callbacks());
     GtkWindow* window = GTK_WINDOW(gtk_window_new()); // toplevel; destroyed below
@@ -130,14 +138,9 @@ TEST_F(LookTest, TypewriterModeIsTheLooksToTurnOn) {
     EditorLook look;
     look.typewriter_mode = true;
     page.apply_look(look);
-    const gint64 end = g_get_monotonic_time() + 5 * G_USEC_PER_SEC;
-    while (gtk_text_view_get_bottom_margin(GTK_TEXT_VIEW(page.view())) < 100 &&
-           g_get_monotonic_time() < end) {
-        g_main_context_iteration(nullptr, FALSE);
-    }
-    EXPECT_GE(gtk_text_view_get_bottom_margin(GTK_TEXT_VIEW(page.view())), 100);
+    EXPECT_TRUE(page.view_position().centred);
     page.apply_look(EditorLook{});
-    EXPECT_EQ(gtk_text_view_get_bottom_margin(GTK_TEXT_VIEW(page.view())), 0);
+    EXPECT_FALSE(page.view_position().centred);
     gtk_window_set_child(window, nullptr);
     gtk_window_destroy(window);
 }
@@ -152,12 +155,12 @@ TEST_F(LookTest, AReloadKeepsThePlaceInTypewriterMode) {
     EditorLook look;
     look.typewriter_mode = true;
     page.apply_look(look);
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(page.buffer()); // borrowed
+    OwnText& document = *page.document();
     std::string text;
     for (int i = 0; i < 300; ++i) {
         text += "a line\n";
     }
-    gtk_text_buffer_set_text(buffer, text.c_str(), -1);
+    set_all(document, text);
     gtk_window_present(window);
     GtkAdjustment* scroll = gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(page.view()));
     const auto settle = [scroll] { // until nothing has moved for a while, on a busy computer too
@@ -172,14 +175,13 @@ TEST_F(LookTest, AReloadKeepsThePlaceInTypewriterMode) {
         }
     };
     const auto put_back = [&](const vermilion::ui::ViewPosition& place) {
-        gtk_text_buffer_set_text(buffer, ("one more\n" + text).c_str(), -1);
+        set_all(document, ("one more\n" + text));
         page.restore_view_position(place);
         settle();
     };
     settle();
-    GtkTextIter line;
-    gtk_text_buffer_get_iter_at_line(buffer, &line, 150);
-    gtk_text_buffer_place_cursor(buffer, &line);
+    int line = document.line_start(150);
+    document.select({line, line});
     settle();
     const double middle = gtk_adjustment_get_value(scroll);
     ASSERT_GT(middle, 500.0);
@@ -191,13 +193,9 @@ TEST_F(LookTest, AReloadKeepsThePlaceInTypewriterMode) {
     vermilion::ui::ViewPosition away = page.view_position();
     away.centred = false; // as after a turn of the wheel
     away.top_line = 8;
-    away.above = 5;
+    away.top_offset = 0;
     put_back(away);
-    GtkTextIter eighth;
-    gtk_text_buffer_get_iter_at_line(buffer, &eighth, 8);
-    int y = 0;
-    gtk_text_view_get_line_yrange(GTK_TEXT_VIEW(page.view()), &eighth, &y, nullptr);
-    EXPECT_NEAR(gtk_adjustment_get_value(scroll), y - 5, 1.0);
+    EXPECT_EQ(vermilion::ui::own_view_scroll(page.view()).top().line, 8);
     EXPECT_FALSE(page.view_position().centred);
     gtk_window_set_child(window, nullptr);
     gtk_window_destroy(window);
@@ -207,9 +205,9 @@ TEST_F(LookTest, TheDarkLookChangesTheSchemeTheLineAndTheTab) {
     EditorPage page(quiet_callbacks());
     page.apply_look(dark_look());
     EXPECT_EQ(scheme_id(page), std::string(kDarkScheme));
-    EXPECT_FALSE(code(page).current_line());
-    EXPECT_EQ(code(page).tab_width(), 8);
-    EXPECT_TRUE(code(page).types_spaces());
+    EXPECT_FALSE(current_line(page));
+    EXPECT_EQ(tab_width(page), 8);
+    EXPECT_TRUE(typing(page).types_spaces());
 }
 
 TEST_F(LookTest, TheLightLookComesBack) {
@@ -217,16 +215,14 @@ TEST_F(LookTest, TheLightLookComesBack) {
     page.apply_look(dark_look());
     page.apply_look(EditorLook{});
     EXPECT_EQ(scheme_id(page), std::string(kLightScheme));
-    EXPECT_TRUE(code(page).current_line());
-    EXPECT_EQ(code(page).tab_width(), 4);
+    EXPECT_TRUE(current_line(page));
+    EXPECT_EQ(tab_width(page), 4);
 }
 
 TEST_F(LookTest, TheMisspeltWordsDotsFollowTheScheme) {
     EditorPage page(quiet_callbacks());
-    ASSERT_TRUE(vermilion::ui::is_editor_text_view(page.view()));
     const auto colour = [&page] {
-        const GdkRGBA rgba = vermilion::ui::editor_text_view_underline_colour(page.view());
-        g_autofree char* text = gdk_rgba_to_string(&rgba);
+        g_autofree char* text = gdk_rgba_to_string(&page.looks().misspelt_colour());
         return std::string(text);
     };
     const auto named = [](const char* hex) {
@@ -252,17 +248,16 @@ TEST_F(LookTest, TheClassIsOnTheTextViewOnceAndOnlyThere) {
 
 TEST_F(LookTest, TheTextTheCursorAndTheModifiedFlagStay) {
     EditorPage page(quiet_callbacks());
-    GtkTextBuffer* buffer = GTK_TEXT_BUFFER(page.buffer()); // borrowed
-    gtk_text_buffer_set_text(buffer, "one\ntwo\nthree", -1);
-    gtk_text_buffer_set_modified(buffer, FALSE);
-    GtkTextIter place;
-    gtk_text_buffer_get_iter_at_offset(buffer, &place, 6);
-    gtk_text_buffer_place_cursor(buffer, &place);
+    OwnText& document = *page.document();
+    document.load("one\ntwo\nthree");
+    const bool modified = page.modified();
+    int place = 6;
+    document.select({place, place});
     page.apply_look(dark_look());
     EXPECT_EQ(page.text(), std::string("one\ntwo\nthree"));
-    EXPECT_FALSE(gtk_text_buffer_get_modified(buffer));
-    gtk_text_buffer_get_iter_at_mark(buffer, &place, gtk_text_buffer_get_insert(buffer));
-    EXPECT_EQ(gtk_text_iter_get_offset(&place), 6);
+    EXPECT_EQ(page.modified(), modified);
+    place = document.selection().cursor;
+    EXPECT_EQ(place, 6);
 }
 
 TEST_F(LookTest, TheTabsHaveTheDefaultLookAtFirst) {
@@ -288,8 +283,8 @@ TEST_F(LookTest, SetLookReachesTheOpenPages) {
         EditorPage* page = tabs.editor(record.id); // borrowed
         ASSERT_NE(page, nullptr);
         EXPECT_EQ(scheme_id(*page), std::string(kDarkScheme));
-        EXPECT_EQ(code(*page).tab_width(), 8);
-        EXPECT_FALSE(code(*page).current_line());
+        EXPECT_EQ(tab_width(*page), 8);
+        EXPECT_FALSE(current_line(*page));
     }
 }
 
@@ -301,7 +296,7 @@ TEST_F(LookTest, APageMadeLaterHasTheLookToo) {
     tabs.add_untitled();
     ASSERT_NE(tabs.active_editor(), nullptr);
     EXPECT_EQ(scheme_id(*tabs.active_editor()), std::string(kDarkScheme));
-    EXPECT_EQ(code(*tabs.active_editor()).tab_width(), 8);
+    EXPECT_EQ(tab_width(*tabs.active_editor()), 8);
 }
 
 TEST_F(LookTest, SetLookTellsTheWindow) {
@@ -316,18 +311,18 @@ TEST_F(LookTest, SetLookTellsTheWindow) {
 
 TEST_F(LookTest, ANewPageIndentsAndLeavesBracketsUnshaded) {
     EditorPage page(quiet_callbacks());
-    EXPECT_TRUE(code(page).auto_indent());
-    EXPECT_FALSE(page.shades_brackets());
+    EXPECT_TRUE(typing(page).auto_indent());
+    EXPECT_FALSE(page.looks().brackets());
 }
 
 TEST_F(LookTest, TheLookSwitchesIndentAndBracketsBothWays) {
     EditorPage page(quiet_callbacks());
     page.apply_look(dark_look());
-    EXPECT_FALSE(code(page).auto_indent());
-    EXPECT_TRUE(page.shades_brackets());
+    EXPECT_FALSE(typing(page).auto_indent());
+    EXPECT_TRUE(page.looks().brackets());
     page.apply_look(EditorLook{});
-    EXPECT_TRUE(code(page).auto_indent());
-    EXPECT_FALSE(page.shades_brackets());
+    EXPECT_TRUE(typing(page).auto_indent());
+    EXPECT_FALSE(page.looks().brackets());
 }
 
 TEST_F(LookTest, EachEditingSwitchActsAlone) {
@@ -335,13 +330,13 @@ TEST_F(LookTest, EachEditingSwitchActsAlone) {
     EditorLook look;
     look.auto_indent = false;
     page.apply_look(look);
-    EXPECT_FALSE(code(page).auto_indent());
-    EXPECT_FALSE(page.shades_brackets());
+    EXPECT_FALSE(typing(page).auto_indent());
+    EXPECT_FALSE(page.looks().brackets());
     look = EditorLook{};
     look.highlight_matching_brackets = true;
     page.apply_look(look);
-    EXPECT_TRUE(code(page).auto_indent());
-    EXPECT_TRUE(page.shades_brackets());
+    EXPECT_TRUE(typing(page).auto_indent());
+    EXPECT_TRUE(page.looks().brackets());
 }
 
 TEST_F(LookTest, SetLookGivesTheEditingSwitchesToEveryPage) {
@@ -356,8 +351,8 @@ TEST_F(LookTest, SetLookGivesTheEditingSwitchesToEveryPage) {
     for (const vermilion::DocumentRecord& record : list.records()) {
         EditorPage* page = tabs.editor(record.id); // borrowed
         ASSERT_NE(page, nullptr);
-        EXPECT_FALSE(code(*page).auto_indent());
-        EXPECT_TRUE(page->shades_brackets());
+        EXPECT_FALSE(typing(*page).auto_indent());
+        EXPECT_TRUE(page->looks().brackets());
     }
 }
 

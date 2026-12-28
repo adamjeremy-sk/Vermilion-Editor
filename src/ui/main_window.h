@@ -30,6 +30,7 @@
 #include "flow/save_controller.h"
 #include "flow/search_controller.h"
 #include "flow/spell_checker.h"
+#include "flow/text_counts.h"
 #include "flow/window_session.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/signal.h"
@@ -55,7 +56,6 @@
 #include "ui/system_theme.h"
 #include "ui/tabs_external_host.h"
 #include "ui/tabs_save_host.h"
-#include "ui/text_counts.h"
 #include "ui/word_completion.h"
 
 namespace vermilion::ui {
@@ -121,8 +121,7 @@ public:
     void compare_with_clipboard();
     void close_active();
     void quit();
-    void edit(const char* widget_action);   // runs e.g. "text.undo" on the active editor
-    void use_clipboard(const char* signal); // "cut-clipboard", "copy-clipboard", "paste-clipboard"
+    void edit(const char* widget_action); // runs e.g. "text.undo" on the active editor
     // Edit > Move Line Up (Alt+Up) and Down: the cursor's line, or the lines of the selection,
     // change places with the line above or below. Insert Page Break (Ctrl+Enter): a form feed at
     // the cursor, where printing begins a page (core/print_pages.h).
@@ -252,7 +251,7 @@ private:
     // Brings the main window forward and puts the keyboard focus in the active text.
     void focus_active_view();
     // The text view of the active document (borrowed), or nullptr without one.
-    GtkTextView* active_text_view() const;
+    GtkWidget* active_text_view() const;
     // Shows the Find or the Replace window and hides the other one (without a focus change).
     // `selection` is the text for "Find what"; nullopt keeps the shared search text, which is what
     // the windows' own Ctrl+F and Ctrl+H use.

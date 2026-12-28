@@ -15,17 +15,18 @@
 #include "core/search_options.h"
 #include "flow/debounce_timer.h"
 #include "flow/search_controller.h"
-#include "gtkx/object_ptr.h"
-#include "ui/text_of_buffer.h"
+#include "own_text_util.h"
 
 namespace {
 
 using vermilion::DebounceTimer;
 using vermilion::FindResult;
+using vermilion::OwnText;
 using vermilion::SearchController;
 using vermilion::SearchOptions;
 using vermilion::SearchSession;
-using vermilion::gtkx::ObjectPtr;
+using vermilion::test::searched_text;
+using vermilion::test::set_all;
 
 // A timer that fires when the test says so.
 class FakeTimer : public DebounceTimer {
@@ -65,44 +66,33 @@ void wait_for_status(const SearchController& controller, const std::string& expe
 }
 
 // Selects the characters from offset `from` to offset `to` (the cursor ends at `to`).
-void select_range(GtkTextBuffer* buffer, int from, int to) {
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_iter_at_offset(buffer, &start, from);
-    gtk_text_buffer_get_iter_at_offset(buffer, &end, to);
-    gtk_text_buffer_select_range(buffer, &end, &start);
+void select_range(OwnText& document, int from, int to) {
+    document.select({from, to});
 }
 
-int selection_start(GtkTextBuffer* buffer) {
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_selection_bounds(buffer, &start, &end);
-    return gtk_text_iter_get_offset(&start);
+int selection_start(OwnText& document) {
+    return document.selection().start();
 }
 
-int selection_end(GtkTextBuffer* buffer) {
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_selection_bounds(buffer, &start, &end);
-    return gtk_text_iter_get_offset(&end);
+int selection_end(OwnText& document) {
+    return document.selection().end();
 }
 
 class SearchControllerTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        buffer_ = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
         std::unique_ptr<FakeTimer> timer = std::make_unique<FakeTimer>();
         timer_ = timer.get();
         controller_ = std::make_unique<SearchController>(std::move(timer));
     }
 
-    GtkTextBuffer* text_buffer() const { return GTK_TEXT_BUFFER(buffer_.get()); }
+    OwnText& document() const { return *document_; }
 
     // Puts `text` into buffer_ with the cursor at the start and makes it the searched buffer.
     void open(const char* text) {
-        gtk_text_buffer_set_text(text_buffer(), text, -1);
-        select_range(text_buffer(), 0, 0);
-        controller_->search_in(vermilion::ui::searched_text(buffer_.get()));
+        set_all(document(), text);
+        select_range(document(), 0, 0);
+        controller_->search_in(searched_text(document_));
     }
 
     // Types `text` and presses Enter.
@@ -111,10 +101,10 @@ protected:
         controller_->apply();
     }
 
-    int start() const { return selection_start(text_buffer()); }
-    int end() const { return selection_end(text_buffer()); }
+    int start() const { return selection_start(document()); }
+    int end() const { return selection_end(document()); }
 
-    ObjectPtr<GtkTextBuffer> buffer_;
+    std::shared_ptr<OwnText> document_ = std::make_shared<OwnText>();
     FakeTimer* timer_ = nullptr; // borrowed; owned by controller_
     std::unique_ptr<SearchController> controller_;
 };
@@ -269,7 +259,7 @@ TEST_F(SearchControllerTest, WrappingIsReportedUntilTheNextFind) {
     open("ab ab ab");
     search("ab");
     wait_for_status(*controller_, "3 matches");
-    select_range(text_buffer(), 6, 8);
+    select_range(document(), 6, 8);
     FindResult result = controller_->find_next();
     EXPECT_TRUE(result.found);
     EXPECT_TRUE(result.wrapped);
@@ -279,7 +269,7 @@ TEST_F(SearchControllerTest, WrappingIsReportedUntilTheNextFind) {
     result = controller_->find_next();
     EXPECT_FALSE(result.wrapped);
     EXPECT_EQ(controller_->status(), "2 of 3 matches");
-    select_range(text_buffer(), 0, 2);
+    select_range(document(), 0, 2);
     result = controller_->find_previous();
     EXPECT_TRUE(result.wrapped);
     EXPECT_EQ(controller_->status(), "Wrapped to the bottom");
@@ -324,7 +314,7 @@ TEST_F(SearchControllerTest, TheStatusFollowsEditsOfTheBuffer) {
     open("ab");
     search("ab");
     wait_for_status(*controller_, "1 match");
-    gtk_text_buffer_set_text(text_buffer(), "ab ab", -1);
+    set_all(document(), "ab ab");
     wait_for_status(*controller_, "2 matches");
     EXPECT_EQ(controller_->status(), "2 matches");
 }
@@ -333,11 +323,11 @@ TEST_F(SearchControllerTest, ChangingTheBufferMovesTheSearch) {
     open("ab ab");
     search("ab");
     wait_for_status(*controller_, "2 matches");
-    ObjectPtr<GtkTextBuffer> other = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
-    GtkTextBuffer* other_text = GTK_TEXT_BUFFER(other.get());
-    gtk_text_buffer_set_text(other_text, "ab ab ab", -1);
+    const auto other = std::make_shared<OwnText>();
+    OwnText& other_text = *other;
+    set_all(other_text, "ab ab ab");
     select_range(other_text, 0, 0);
-    controller_->search_in(vermilion::ui::searched_text(other.get()));
+    controller_->search_in(searched_text(other));
     EXPECT_NE(controller_->searched(), nullptr);
     wait_for_status(*controller_, "3 matches");
     EXPECT_EQ(controller_->status(), "3 matches");
@@ -351,7 +341,7 @@ TEST_F(SearchControllerTest, ChangingTheBufferMovesTheSearch) {
     EXPECT_EQ(controller_->status(), "");
     EXPECT_EQ(controller_->options().text, "ab");
     EXPECT_FALSE(controller_->find_next().found);
-    controller_->search_in(vermilion::ui::searched_text(buffer_.get()));
+    controller_->search_in(searched_text(document_));
     wait_for_status(*controller_, "2 matches");
     EXPECT_EQ(controller_->status(), "2 matches");
 }
@@ -360,7 +350,7 @@ TEST_F(SearchControllerTest, TheSameBufferKeepsTheSession) {
     open("ab ab");
     SearchSession* first = controller_->session();
     ASSERT_NE(first, nullptr);
-    controller_->search_in(vermilion::ui::searched_text(buffer_.get()));
+    controller_->search_in(searched_text(document_));
     EXPECT_EQ(controller_->session(), first);
 }
 
@@ -409,11 +399,11 @@ TEST_F(SearchControllerTest, TheBufferHookRunsBeforeTheOldSessionGoes) {
     EXPECT_EQ(calls, 1);
     EXPECT_FALSE(had_session);
     EXPECT_EQ(seen, nullptr);
-    controller_->search_in(vermilion::ui::searched_text(buffer_.get()));
+    controller_->search_in(searched_text(document_));
     EXPECT_EQ(calls, 1);
-    ObjectPtr<GtkTextBuffer> other = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
+    const auto other = std::make_shared<OwnText>();
     const vermilion::EditedText* old = controller_->searched();
-    controller_->search_in(vermilion::ui::searched_text(other.get()));
+    controller_->search_in(searched_text(other));
     EXPECT_EQ(calls, 2);
     EXPECT_TRUE(had_session);
     EXPECT_EQ(seen, old);
@@ -422,7 +412,7 @@ TEST_F(SearchControllerTest, TheBufferHookRunsBeforeTheOldSessionGoes) {
     EXPECT_EQ(calls, 3);
     EXPECT_EQ(seen, old);
     controller_->set_on_text_changing(nullptr);
-    controller_->search_in(vermilion::ui::searched_text(buffer_.get()));
+    controller_->search_in(searched_text(document_));
     EXPECT_EQ(calls, 3);
 }
 

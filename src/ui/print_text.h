@@ -11,9 +11,11 @@
 #include <limits>
 #include <memory>
 #include <string>
-#include <unordered_map>
 
-#include "gtkx/object_ptr.h"
+#include "core/language_list.h"
+#include "text/own_text.h"
+#include "text/text_ranges.h"
+#include "ui/own_colours.h"
 
 namespace vermilion::ui {
 
@@ -35,8 +37,8 @@ struct PrintPart {
 // Main loop only.
 class PrintText {
 public:
-    // Copies the text of `document` and remembers what is selected in it.
-    explicit PrintText(GtkTextBuffer* document);
+    // Keeps the state of `document` and remembers what is selected in it. `language` may be null.
+    PrintText(const OwnText& document, const LanguageInfo* language);
 
     PrintText(const PrintText&) = delete;
     PrintText& operator=(const PrintText&) = delete;
@@ -64,25 +66,13 @@ public:
                            std::size_t end);
 
 private:
-    // What a tag of the scheme changes; the pointers' memory is the attributes'.
-    struct Look {
-        bool coloured = false;
-        GdkRGBA colour{};
-        int weight = 0; // 0: unchanged
-        PangoStyle style = PANGO_STYLE_NORMAL;
-        bool underlined = false;
-        bool struck = false;
-    };
-    const Look& look_of(GtkTextTag* tag);
     PrintPart part(int begin, int end) const;
-    void line_bounds(const PrintPart& part, std::size_t index, GtkTextIter* begin,
-                     GtkTextIter* end) const;
-    void add_run(PangoAttrList* list, const GtkTextIter& at, std::size_t begin, std::size_t end);
+    PlaceRange bounds(const PrintPart& part, std::size_t index) const;
 
-    gtkx::ObjectPtr<GtkTextBuffer> copy_; // full reference
-    int selection_begin_ = 0;             // character offsets
+    OwnText copy_;
+    std::unique_ptr<OwnColours> colours_;
+    int selection_begin_ = 0; // characters
     int selection_end_ = 0;
-    std::unordered_map<GtkTextTag*, Look> looks_;
 };
 
 } // namespace vermilion::ui

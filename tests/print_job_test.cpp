@@ -36,10 +36,10 @@ protected:
     }
 
     void make(const std::string& text, const char* language = "", int begin = 0, int end = 0) {
-        const auto buffer = print_test::document(text, language);
-        print_test::select(buffer.get(), begin, end);
+        const auto page = print_test::document(text, language);
+        page->text.select({begin, end});
         PrintJob::Document document;
-        document.text = std::make_shared<PrintText>(buffer.get());
+        document.text = page->shared();
         document.look.name = "two words.tar.gz";
         job_ = std::make_unique<PrintJob>(std::move(document), *setup_,
                                           [this](const PrintJob::Outcome& outcome) {
