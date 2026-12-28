@@ -365,6 +365,16 @@ void add_own_view_input(GtkWidget* view, OwnText& text) {
     g_signal_connect(drag, "drag-end", G_CALLBACK(drag_ended), view);
     gtk_widget_add_controller(view, GTK_EVENT_CONTROLLER(drag));
     gtk_gesture_group(click, drag);
+    GtkEventController* first = gtk_event_controller_key_new();
+    gtk_event_controller_set_propagation_phase(first, GTK_PHASE_CAPTURE);
+    g_signal_connect(first, "key-pressed",
+                     G_CALLBACK(+[](GtkEventControllerKey*, guint key, guint, GdkModifierType held,
+                                    gpointer self) -> gboolean {
+                         own_view_typing(GTK_WIDGET(self)).pressed(key, held);
+                         return FALSE;
+                     }),
+                     view);
+    gtk_widget_add_controller(view, first);
     GtkEventController* keys = gtk_event_controller_key_new();
     g_signal_connect(keys, "key-pressed", G_CALLBACK(key_pressed), view);
     gtk_widget_add_controller(view, keys);

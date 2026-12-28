@@ -28,6 +28,7 @@ void DocumentFile::begin_load(const std::string& path, const ScanResult& scan,
     leaving_format_.reset();
     location_ = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(path.c_str()));
     made_from(std::nullopt);
+    refused_unseen_ = refused_unseen_ || refused_.has_value();
     refused_.reset();
     forget_read_back();
     in_no_file_ = false;

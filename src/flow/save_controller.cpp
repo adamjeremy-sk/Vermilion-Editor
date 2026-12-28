@@ -44,7 +44,6 @@ void SaveController::save(DocumentId id, std::function<void(bool)> done) {
 }
 
 void SaveController::save_own(DocumentId id, bool anywhere, std::function<void(bool)> done) {
-    host_.settle_typing(id);
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr || record->read_only) {
         report(done, false);
@@ -64,7 +63,6 @@ void SaveController::save_own(DocumentId id, bool anywhere, std::function<void(b
 
 // Only one Save As dialog is open at a time.
 void SaveController::save_as(DocumentId id, std::function<void(bool)> done) {
-    host_.settle_typing(id);
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr || record->read_only || choosing_ != 0) {
         report(done, false);

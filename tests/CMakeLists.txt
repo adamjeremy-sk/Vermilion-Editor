@@ -737,6 +737,15 @@ target_link_libraries(vermilion_view_typing_tests PRIVATE
     vermilion_warnings)
 gtest_discover_tests(vermilion_view_typing_tests)
 
+# Unfinished letters, with an input method made up for the test.
+add_executable(vermilion_input_method_tests input_method_test.cpp)
+target_link_libraries(vermilion_input_method_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_warnings)
+gtest_discover_tests(vermilion_input_method_tests)
+
 # What lies over and under the letters: matches, brackets, dots, the current line.
 add_executable(vermilion_page_looks_tests page_looks_test.cpp)
 target_link_libraries(vermilion_page_looks_tests PRIVATE

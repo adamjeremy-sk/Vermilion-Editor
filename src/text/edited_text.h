@@ -10,6 +10,9 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
+
+#include "text/text_state.h"
 
 namespace vermilion {
 
@@ -57,6 +60,12 @@ public:
 
     // Puts `with` in the place of the characters from `from` up to `to`; either may be nothing.
     virtual void replace(int from, int to, std::string_view with) = 0;
+
+    // The same, for many small changes that are made at once: `parts` says what they are, in order,
+    // each as if those before it were made. Whoever follows the text is told of them one by one,
+    // and so is an Undo.
+    virtual void replace_parts(int from, int to, std::string_view with,
+                               const std::vector<TextChange>& parts) = 0;
 
     // Everything between the two is one step of Undo; a pair may lie inside another.
     virtual void begin_step() = 0;

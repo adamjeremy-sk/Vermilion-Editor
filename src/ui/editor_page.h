@@ -236,7 +236,7 @@ public:
     bool quiet() const { return !busy(); }
     // Letters that an input method has not finished (ViewTyping).
     bool has_unfinished() const;
-    void end_unfinished();
+    void settle_typing();
 
     // The page's baseline (core/baseline.h), when it has one.
     std::optional<Baseline> baseline() const { return file_->baseline(); }

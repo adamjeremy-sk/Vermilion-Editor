@@ -68,8 +68,10 @@ void DocumentFile::save(const std::string& path, const TextFormat& format, bool 
 // is not a change either (the save then fails or succeeds on its own terms).
 void DocumentFile::check_file(const std::string& path, const std::string& written,
                               const TextFormat& format, bool overwrite_changes) {
-    // What is written over is what the question told of; without one there is nothing to look for.
-    std::optional<Baseline> known = overwrite_changes ? std::move(refused_) : baseline();
+    // What is written over is what the question told of. When that version is not known, the file
+    // has to be as the text knows it, or the question comes again.
+    const bool unseen = std::exchange(refused_unseen_, false);
+    std::optional<Baseline> known = overwrite_changes && !unseen ? std::move(refused_) : baseline();
     refused_.reset();
     if (!needs_baseline_check(known, path, false)) {
         begin_save(path, written, format, std::nullopt);
@@ -93,6 +95,7 @@ void DocumentFile::refuse(const std::string& path, const std::string& written) {
                          refused_ = Baseline{path, stamp_of(version_of(inspection.disk),
                                                             inspection.hash, inspection.looked_us)};
                      }
+                     refused_unseen_ = !refused_.has_value();
                      end_save(DocumentSaver::Outcome::ChangedOnDisk, std::string());
                  });
 }

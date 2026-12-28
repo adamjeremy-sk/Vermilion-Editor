@@ -138,8 +138,8 @@ bool EditorPage::has_unfinished() const {
     return own_view_typing(view_.get()).has_unfinished();
 }
 
-void EditorPage::end_unfinished() {
-    own_view_typing(view_.get()).end_unfinished();
+void EditorPage::settle_typing() {
+    own_view_typing(view_.get()).settle();
 }
 
 void EditorPage::measure_numbers() {

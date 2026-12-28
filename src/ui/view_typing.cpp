@@ -83,9 +83,11 @@ void ViewTyping::show_cursor() {
 // already. What it goes on showing it gives once more at every reset and whenever the view loses
 // the keyboard, so a word that was put in is not put in again before something new is unfinished.
 void ViewTyping::finished(const char* typed) {
-    if (!unfinished_ && typed != nullptr && !given_.empty() && given_ == typed) {
+    const std::string given = std::exchange(given_, {}); // once, and only as the next one
+    if (!unfinished_ && typed != nullptr && !given.empty() && given == typed) {
         return;
     }
+    finished_ = true;
     put_in(typed);
     if (!unfinished_) {
         return;
@@ -128,9 +130,7 @@ void ViewTyping::on_unfinished(GtkIMContext* input, gpointer typing) {
     gtk_im_context_get_preedit_string(input, &text, &looks, &cursor);
     std::string letters = self.editable_ && text != nullptr ? text : "";
     self.letters_ = letters;
-    if (!letters.empty()) {
-        self.given_.clear();
-    }
+    self.given_.clear(); // it shows something else, or nothing: there is nothing left to repeat
     g_free(text);
     std::replace(letters.begin(), letters.end(), '\n', ' '); // it stays in its row
     const bool any = !letters.empty();
@@ -178,6 +178,30 @@ gboolean ViewTyping::on_delete_around(GtkIMContext* /*input*/, int offset, int c
     const Own own(self);
     self.text_.replace(static_cast<int>(from), static_cast<int>(from) + count, {});
     return TRUE;
+}
+
+// One that drops the letters at a reset has them put in by us. GTK's own shows a dead accent or the
+// digits of a character's number, which are no text.
+void ViewTyping::settle() {
+    if (!unfinished_) {
+        return;
+    }
+    const char* const id = gtk_im_multicontext_get_context_id(GTK_IM_MULTICONTEXT(input_.get()));
+    const bool words = g_strcmp0(id, "gtk-im-context-simple") != 0;
+    const std::string letters = letters_;
+    finished_ = false;
+    end_unfinished();
+    if (!finished_ && words) {
+        put_in(letters.c_str());
+    }
+}
+
+// A letter that is typed by itself is never the repetition of a word.
+void ViewTyping::pressed(guint key, GdkModifierType held) {
+    if ((held & (GDK_CONTROL_MASK | GDK_ALT_MASK | GDK_SUPER_MASK)) == 0 &&
+        gdk_keyval_to_unicode(key) > 0x20) {
+        given_.clear();
+    }
 }
 
 // An input method is not reset without a reason: ibus puts what it showed last in once more then.

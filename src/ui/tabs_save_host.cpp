@@ -61,7 +61,7 @@ std::optional<SaveHost::Page> TabsSaveHost::page(DocumentId id) const {
 void TabsSaveHost::settle_typing(DocumentId id) {
     EditorPage* editor = tabs_.editor(id); // borrowed
     if (editor != nullptr) {
-        editor->end_unfinished();
+        editor->settle_typing();
     }
 }
 

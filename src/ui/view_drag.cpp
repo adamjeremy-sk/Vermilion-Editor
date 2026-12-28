@@ -214,6 +214,11 @@ bool ViewDrag::put_down(int at, const std::string& what, bool moves) {
     if (at < 0 || what.empty() || !own_view_typing(view_).editable()) {
         return false;
     }
+    {
+        const FollowedRange here(text_, at, at); // the letters that come now may stand before it
+        own_view_typing(view_).end_unfinished();
+        at = here.to();
+    }
     const bool own = own_ != nullptr && moves;
     const std::optional<TextSelection> held = own ? own_now() : std::nullopt;
     if (own && (!held || (held->start() <= at && at <= held->end()))) {
@@ -222,7 +227,6 @@ bool ViewDrag::put_down(int at, const std::string& what, bool moves) {
         own_.reset();
         return true;
     }
-    own_view_typing(view_).end_unfinished();
     {
         const OneStep step(text_);
         const int before = text_.characters();

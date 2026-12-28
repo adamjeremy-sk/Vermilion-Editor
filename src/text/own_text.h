@@ -64,6 +64,8 @@ public:
     TextSelection selection() const override { return selection_; }
     void select(TextSelection selection) override;
     void replace(int from, int to, std::string_view with) override;
+    void replace_parts(int from, int to, std::string_view with,
+                       const std::vector<TextChange>& parts) override;
     void begin_step() override;
     void end_step() override;
     std::unique_ptr<Hush> hush() override;

@@ -45,7 +45,7 @@ std::optional<ExternalChangeHost::PageState> TabsExternalHost::page_state(Docume
 void TabsExternalHost::settle_typing(DocumentId id) {
     EditorPage* page = tabs_.editor(id); // borrowed
     if (page != nullptr) {
-        page->end_unfinished();
+        page->settle_typing();
     }
 }
 

@@ -72,9 +72,9 @@ struct LineEdit {
     std::string added;
 };
 
-// The lines from `first` up to `last` in blocks, each one change: a change has its own place in the
-// history and everybody who follows the text is told of it, which for millions of lines took most
-// of a minute. `edit` is asked with the blanks at a line's start and what follows them.
+// The lines from `first` up to `last` in blocks: to make a new text for each of millions of lines
+// took most of a minute. Whoever follows the text is told of each line all the same. `edit` is
+// asked with the blanks at a line's start and what follows them.
 template <typename Edit>
 void edit_in_blocks(EditedText& text, int first, int last, const Edit& edit) {
     constexpr int kBlock = 2000; // lines
@@ -82,6 +82,8 @@ void edit_in_blocks(EditedText& text, int first, int last, const Edit& edit) {
         const int start = text.line_start(line);
         const int end = text.line_start(std::min(line + kBlock, last)); // the start of a line
         const std::string before = text.piece(start, end);
+        std::vector<TextChange> parts;
+        int here = start; // where the line begins, those before it changed already
         std::string after;
         after.reserve(before.size() + before.size() / 4);
         for (std::size_t at = 0; at < before.size();) {
@@ -94,11 +96,16 @@ void edit_in_blocks(EditedText& text, int first, int last, const Edit& edit) {
             after += made.added;
             const std::size_t behind = place + static_cast<std::size_t>(made.removed);
             after.append(before, behind, stop - behind);
+            const int added = static_cast<int>(made.added.size());
+            if (made.removed > 0 || added > 0) {
+                parts.push_back({here + made.at, made.removed, added});
+            }
+            here += static_cast<int>(
+                        g_utf8_strlen(before.data() + at, static_cast<gssize>(stop - at))) +
+                    added - made.removed;
             at = stop;
         }
-        if (after != before) {
-            text.replace(start, end, after);
-        }
+        text.replace_parts(start, end, after, parts);
     }
 }
 

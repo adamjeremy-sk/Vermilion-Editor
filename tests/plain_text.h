@@ -56,6 +56,11 @@ public:
         selection_ = {moved(selection_.anchor), moved(selection_.cursor)};
     }
 
+    void replace_parts(int from, int to, std::string_view with,
+                       const std::vector<vermilion::TextChange>& /*parts*/) override {
+        replace(from, to, with);
+    }
+
     void begin_step() override {
         if (depth_++ == 0) {
             ++steps;

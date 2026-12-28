@@ -232,6 +232,7 @@ private:
     std::optional<DocumentFormat> leaving_format_; // keep_format()
     // The version that the last save was refused for: a Save Anyway is about that one.
     std::optional<Baseline> refused_;
+    bool refused_unseen_ = false; // it could not be looked at, or the text was read again since
     std::uint64_t epoch_;
     std::uint64_t newest_;
     bool undone_since_written_ = false;

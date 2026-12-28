@@ -7,6 +7,7 @@
 
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include <glib.h>
 #include <gtest/gtest.h>
@@ -241,6 +242,31 @@ TEST_F(DocumentFileTest, SaveAnywayIsAboutTheVersionThatTheQuestionToldOf) {
     EXPECT_EQ(read(), "other\n");
     EXPECT_EQ(save(true), Outcome::Saved);
     EXPECT_EQ(read(), "mine\n");
+}
+
+// It could not be looked at when the question came, or the text was read again meanwhile: nobody
+// has been told of what is there now.
+TEST_F(DocumentFileTest, SaveAnywayOverAVersionThatNobodyKnowsAsksAgain) {
+    type("one\n");
+    ASSERT_EQ(save(), Outcome::Saved);
+    type("mine\n");
+    write("half a ver");
+    if (geteuid() != 0) { // who may read everything
+        ASSERT_EQ(chmod(path_.c_str(), 0), 0);
+        ASSERT_EQ(save(), Outcome::ChangedOnDisk);
+        ASSERT_EQ(chmod(path_.c_str(), 0644), 0);
+        write("a whole version\n");
+        EXPECT_EQ(save(true), Outcome::ChangedOnDisk);
+        EXPECT_EQ(read(), "a whole version\n");
+        EXPECT_EQ(save(true), Outcome::Saved);
+        EXPECT_EQ(read(), "mine\n");
+    }
+    write("second\n");
+    ASSERT_EQ(save(), Outcome::ChangedOnDisk);
+    read_again("second\n", 2);
+    write("third\n");
+    EXPECT_EQ(save(true), Outcome::ChangedOnDisk);
+    EXPECT_EQ(read(), "third\n");
 }
 
 // Its time alone is another one, as after `touch`: the bytes decide, not a question.
