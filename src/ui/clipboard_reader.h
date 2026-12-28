@@ -35,5 +35,7 @@ void add_middle_click(GtkTextView* view);
 // `listener` hears of every paste of a text that was offered and did not come, and why; empty for
 // nobody.
 void listen_for_missed_pastes(std::function<void(ClipboardMiss)> listener);
+// For who pastes: tells the listener, if there is one.
+void tell_missed_paste(ClipboardMiss miss);
 
 } // namespace vermilion::ui

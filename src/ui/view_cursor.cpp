@@ -125,16 +125,23 @@ gboolean ViewCursor::tick(GtkWidget* view, GdkFrameClock* /*clock*/, gpointer cu
 }
 
 void ViewCursor::paint(GtkSnapshot* snapshot, const Place& place) const {
-    if (!seen() || strength_ <= 0) {
-        return;
+    if (seen() && strength_ > 0) {
+        paint_at(snapshot, place, strength_);
     }
+}
+
+void ViewCursor::paint_still(GtkSnapshot* snapshot, const Place& place) const {
+    paint_at(snapshot, place, 1);
+}
+
+void ViewCursor::paint_at(GtkSnapshot* snapshot, const Place& place, double strength) const {
     GdkRGBA colour;
     if (colour_.has_value()) {
         colour = *colour_;
     } else {
         gtk_widget_get_color(view_, &colour);
     }
-    colour.alpha *= static_cast<float>(strength_);
+    colour.alpha *= static_cast<float>(strength);
     double x = place.x;
     double width = place.letter;
     if (width > 0) {

@@ -271,7 +271,7 @@ TEST_F(OwnViewTest, TheMouseSelectsPlacesWordsAndLines) {
     drag_to(shown, point_of(shown, 1)); // back over the first, which stays selected
     EXPECT_EQ(selected(shown), "one two_three");
     press(shown, 3, 21);
-    EXPECT_EQ(selected(shown), "five six\n");
+    EXPECT_EQ(selected(shown), "five six");
     drag_to(shown, point_of(shown, 30));
     EXPECT_EQ(selected(shown), "five six\nseven");
 }

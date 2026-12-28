@@ -42,8 +42,11 @@ public:
         double letter = 0; // the width of the letter that it covers; 0 for a line between two
     };
     void paint(GtkSnapshot* snapshot, const Place& place) const;
+    // Another one that does not blink, whether this one is seen or not.
+    void paint_still(GtkSnapshot* snapshot, const Place& place) const;
 
 private:
+    void paint_at(GtkSnapshot* snapshot, const Place& place, double strength) const;
     bool seen() const;
     void look(); // whether it has to blink now
     void stop();

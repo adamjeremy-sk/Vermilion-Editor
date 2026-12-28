@@ -8,6 +8,7 @@
 #include "ui/own_view.h"
 #include "ui/own_view_input.h"
 #include "ui/row_scroll.h"
+#include "ui/view_clipboard.h"
 #include "ui/view_cursor.h"
 #include "ui/view_typing.h"
 
@@ -195,7 +196,21 @@ bool own_view_key(GtkWidget* view, guint key, GdkModifierType held) {
         return false;
     }
     if (control && !shift && (key == GDK_KEY_c || key == GDK_KEY_Insert)) {
-        own_view_copy(view);
+        own_view_clipboard(view).copy();
+        return true;
+    }
+    if (cursor &&
+        ((control && !shift && key == GDK_KEY_x) || (shift && !control && key == GDK_KEY_Delete))) {
+        own_view_clipboard(view).cut();
+        return true;
+    }
+    if (cursor &&
+        ((control && !shift && key == GDK_KEY_v) || (shift && !control && key == GDK_KEY_Insert))) {
+        own_view_clipboard(view).paste();
+        return true;
+    }
+    if (cursor && control && !shift && (key == GDK_KEY_period || key == GDK_KEY_semicolon)) {
+        own_view_choose_emoji(view);
         return true;
     }
     if (control && (key == GDK_KEY_a || key == GDK_KEY_slash || key == GDK_KEY_backslash)) {

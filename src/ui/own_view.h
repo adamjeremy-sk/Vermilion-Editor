@@ -18,7 +18,9 @@
 namespace vermilion::ui {
 
 class RowScroll;
+class ViewClipboard;
 class ViewCursor;
+class ViewDrag;
 class ViewTyping;
 
 // A colour behind characters of a line.
@@ -54,6 +56,8 @@ GtkWidget* own_view_new(OwnText& text);
 
 ViewCursor& own_view_cursor(GtkWidget* view); // ui/view_cursor.h
 ViewTyping& own_view_typing(GtkWidget* view); // ui/view_typing.h
+ViewClipboard& own_view_clipboard(GtkWidget* view);
+ViewDrag& own_view_drag(GtkWidget* view);
 void own_view_set_editable(GtkWidget* view, bool on);
 // For ViewTyping: letters that are not finished stand at a place (text/text_layout.h) and look as
 // the input method says (borrowed); none when `letters` is empty.

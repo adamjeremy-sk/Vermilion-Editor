@@ -11,10 +11,14 @@
 #include <string>
 
 #include "diff_pixels.h"
+#include "flow/text_wishes.h"
+#include "ui/clipboard_reader.h"
 #include "ui/own_view.h"
 #include "ui/own_view_input.h"
 #include "ui/row_scroll.h"
+#include "ui/view_clipboard.h"
 #include "ui/view_cursor.h"
+#include "ui/view_drag.h"
 
 namespace {
 
@@ -300,6 +304,162 @@ TEST_F(ViewTypingTest, TheCursorIsPaintedWhereItStands) {
     vermilion::ui::own_view_cursor(view).set_on(false);
     EXPECT_EQ(red(), -1);
     vermilion::ui::own_view_set_looks(view, {});
+}
+
+std::string held(GdkClipboard* clipboard) {
+    std::string text = "(nothing)";
+    vermilion::ui::read_clipboard(clipboard, [&text](const vermilion::ClipboardText& got) {
+        text = got.text.value_or("(nothing)");
+    });
+    return text;
+}
+
+TEST_F(ViewTypingTest, CutCopyAndPaste) {
+    GdkClipboard* clipboard = gtk_widget_get_clipboard(view);
+    begin("one two three", 0);
+    text.select({4, 7});
+    key(GDK_KEY_c, kControl);
+    text.replace(4, 7, "2"); // what was copied stays as it was
+    EXPECT_EQ(held(clipboard), "two");
+    text.select({0, 5});
+    key(GDK_KEY_x, kControl);
+    EXPECT_EQ(shown(), "| three");
+    EXPECT_EQ(held(clipboard), "one 2");
+    key(GDK_KEY_v, kControl);
+    EXPECT_EQ(shown(), "one 2| three");
+    text.select({3, 0});
+    key(GDK_KEY_Insert, kShift);
+    EXPECT_EQ(shown(), "one 2| 2 three");
+    key(GDK_KEY_z, kControl); // in one step
+    EXPECT_EQ(shown(), "|one[ 2 three");
+    key(GDK_KEY_Delete, kShift);
+    EXPECT_EQ(shown(), "| 2 three");
+    EXPECT_EQ(held(clipboard), "one");
+    begin("x", 0);
+    key(GDK_KEY_x, kControl); // nothing is selected: the clipboard keeps what it has
+    EXPECT_EQ(held(clipboard), "one");
+    vermilion::ui::own_view_set_editable(view, false);
+    text.select({0, 1});
+    key(GDK_KEY_v, kControl);
+    key(GDK_KEY_x, kControl);
+    EXPECT_EQ(text.all(), "x");
+    EXPECT_EQ(held(clipboard), "x");
+}
+
+// A view of its own, whose text and window go while the clipboard holds a piece of it.
+TEST_F(ViewTypingTest, WhatWasCopiedOutlivesItsTextAndWhatIsSelectedDoesNot) {
+    GdkClipboard* clipboard = gtk_widget_get_clipboard(view);
+    GdkClipboard* primary = gtk_widget_get_primary_clipboard(view);
+    {
+        OwnText other;
+        other.load("away soon");
+        GtkWidget* window = gtk_window_new();
+        GtkWidget* its = vermilion::ui::own_view_new(other);
+        gtk_window_set_child(GTK_WINDOW(window), its);
+        other.select({0, 4});
+        vermilion::ui::own_view_clipboard(its).copy();
+        vermilion::ui::own_view_clipboard(its).tell_primary();
+        gtk_window_destroy(GTK_WINDOW(window));
+    }
+    EXPECT_EQ(held(clipboard), "away");
+    if (gdk_clipboard_is_local(primary) != FALSE) {
+        EXPECT_EQ(gdk_clipboard_get_content(primary), nullptr);
+    }
+}
+
+TEST_F(ViewTypingTest, WhatIsDraggedIsMovedInOneStep) {
+    vermilion::ui::ViewDrag& drag = vermilion::ui::own_view_drag(view);
+    begin("one two three", 0);
+    text.select({0, 4});
+    drag.begin_own();
+    EXPECT_FALSE(drag.put_down(2, "one ", true)); // onto itself
+    EXPECT_FALSE(drag.put_down(4, "one ", true));
+    EXPECT_TRUE(drag.put_down(8, "one ", true));
+    drag.end_own(true); // GTK says that it was moved: it is gone already
+    EXPECT_EQ(shown(), "two one |three");
+    key(GDK_KEY_z, kControl);
+    EXPECT_EQ(text.all(), "one two three");
+    text.select({8, 13});
+    drag.begin_own();
+    EXPECT_TRUE(drag.put_down(0, "three", true));
+    drag.end_own(true);
+    EXPECT_EQ(shown(), "three|one two ");
+    text.select({0, 5});
+    drag.begin_own();
+    EXPECT_TRUE(drag.put_down(8, " three", false)); // copied, with Ctrl
+    drag.end_own(false);
+    EXPECT_EQ(text.all(), "threeone three two ");
+    text.select({0, 5});
+    drag.begin_own();
+    text.replace(0, 0, "x");
+    drag.end_own(true); // to another program, while something was typed: what was put in at the
+    EXPECT_EQ(text.all(), "one three two "); // edge belongs to it
+    vermilion::ui::own_view_set_editable(view, false);
+    EXPECT_FALSE(drag.put_down(0, "x", false));
+}
+
+TEST_F(ViewTypingTest, OnlyOnWhatIsSelectedAPressMayBeginADrag) {
+    begin("one two\nthree", 0);
+    diff_pixels::wait_drawn(view);
+    text.select({4, 10});
+    TextLayout& layout = vermilion::ui::own_view_layout(view);
+    const double left = vermilion::ui::own_view_scroll(view).left();
+    const double height = vermilion::ui::own_view_row_height(view);
+    const vermilion::ui::ViewDrag& drag = vermilion::ui::own_view_drag(view);
+    EXPECT_FALSE(drag.on_selected(left + layout.x_of(2), height / 2));
+    EXPECT_TRUE(drag.on_selected(left + layout.x_of(5), height / 2));
+    EXPECT_FALSE(drag.on_selected(left + layout.x_of(7) + 40, height / 2));
+    EXPECT_TRUE(drag.on_selected(left + layout.x_of(9), height * 1.5));
+    EXPECT_FALSE(drag.on_selected(left + layout.x_of(9), height * 5));
+}
+
+// As soon as the mouse moves GTK says that it is no click any more: it may be a drag all the same.
+TEST_F(ViewTypingTest, APressOnWhatIsSelectedDragsItOrSetsTheCursor) {
+    begin("one two three", 0);
+    diff_pixels::wait_drawn(view);
+    text.select({4, 7});
+    GtkEventController* click = nullptr;
+    GListModel* all = gtk_widget_observe_controllers(view);
+    for (guint i = 0; i < g_list_model_get_n_items(all) && click == nullptr; ++i) {
+        auto* one = GTK_EVENT_CONTROLLER(g_list_model_get_item(all, i));
+        if (GTK_IS_GESTURE_CLICK(one) &&
+            gtk_gesture_single_get_button(GTK_GESTURE_SINGLE(one)) == GDK_BUTTON_PRIMARY) {
+            click = one;
+        }
+        g_object_unref(one); // the view holds it
+    }
+    g_object_unref(all);
+    ASSERT_NE(click, nullptr);
+    const double x = vermilion::ui::own_view_scroll(view).left() +
+                     vermilion::ui::own_view_layout(view).x_of(5) + 1;
+    g_signal_emit_by_name(click, "pressed", 1, x, 5.0);
+    g_signal_emit_by_name(click, "stopped");
+    EXPECT_TRUE(vermilion::ui::own_view_may_drag(view));
+    EXPECT_EQ(text.selection(), (TextSelection{4, 7}));
+    g_signal_emit_by_name(click, "released", 1, x, 5.0);
+    EXPECT_EQ(text.selection(), (TextSelection{5, 5}));
+    text.select({4, 7});
+    g_signal_emit_by_name(click, "pressed", 3, x, 5.0); // the third press takes the line
+    EXPECT_FALSE(vermilion::ui::own_view_may_drag(view));
+    EXPECT_EQ(text.selection(), (TextSelection{0, 13}));
+}
+
+TEST_F(ViewTypingTest, TheMenuHasWhatCanBeDone) {
+    begin("one", 0);
+    text.select({0, 3});
+    EXPECT_TRUE(key(GDK_KEY_Menu));
+    diff_pixels::wait_drawn(view);
+    EXPECT_TRUE(gtk_widget_activate_action(view, "clipboard.cut", nullptr));
+    EXPECT_EQ(text.all(), "");
+    EXPECT_FALSE(gtk_widget_activate_action(view, "text.redo", nullptr) && !text.all().empty());
+    key(GDK_KEY_Menu);
+    EXPECT_TRUE(gtk_widget_activate_action(view, "text.undo", nullptr));
+    EXPECT_EQ(text.all(), "one");
+    key(GDK_KEY_Menu);
+    EXPECT_TRUE(gtk_widget_activate_action(view, "selection.delete", nullptr));
+    EXPECT_EQ(text.all(), "");
+    key(GDK_KEY_period, kControl); // the emoji, and the view goes with them open
+    diff_pixels::wait_drawn(view);
 }
 
 } // namespace

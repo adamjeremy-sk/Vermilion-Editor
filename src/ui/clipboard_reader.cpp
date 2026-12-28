@@ -233,8 +233,8 @@ void paste(GdkClipboard* clipboard, const std::shared_ptr<PastePlace>& place) {
     read_clipboard(clipboard, [place](const ClipboardText& got) {
         const bool put = got.text && place->put_in(*got.text);
         const ClipboardMiss miss = got.text ? ClipboardMiss::Locked : got.miss;
-        if (!put && miss != ClipboardMiss::NoText && miss_listener()) {
-            miss_listener()(miss);
+        if (!put && miss != ClipboardMiss::NoText) {
+            tell_missed_paste(miss);
         }
     });
 }
@@ -254,6 +254,12 @@ void read_clipboard(GdkClipboard* clipboard, TextWishes::Done done) {
 
 void listen_for_missed_pastes(std::function<void(ClipboardMiss)> listener) {
     miss_listener() = std::move(listener);
+}
+
+void tell_missed_paste(ClipboardMiss miss) {
+    if (miss_listener()) {
+        miss_listener()(miss);
+    }
 }
 
 void paste_plain_text(GtkTextViewClass* klass) {

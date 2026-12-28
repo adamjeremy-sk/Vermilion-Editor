@@ -18,7 +18,9 @@
 #include "ui/pango_measure.h"
 #include "ui/row_scroll.h"
 #include "ui/selection_look.h"
+#include "ui/view_clipboard.h"
 #include "ui/view_cursor.h"
+#include "ui/view_drag.h"
 #include "ui/view_painter.h"
 #include "ui/view_typing.h"
 
@@ -51,6 +53,8 @@ struct Parts {
     vermilion::ui::SelectionLook selection;
     vermilion::ui::ViewCursor cursor;
     std::unique_ptr<vermilion::ui::ViewTyping> typing;
+    std::unique_ptr<vermilion::ui::ViewClipboard> clipboard;
+    std::unique_ptr<vermilion::ui::ViewDrag> drag;
 
     bool wrap = true;
     int tab_blanks = 4;
@@ -108,9 +112,8 @@ LineRoom room_of(Parts& parts) {
 
 // Where the cursor is in the view: a letter that is typed over is covered, and among unfinished
 // letters it stands where the input method says.
-vermilion::ui::ViewCursor::Place cursor_place(Parts& parts) {
+vermilion::ui::ViewCursor::Place cursor_place(Parts& parts, int cursor) {
     TextLayout& layout = *parts.layout;
-    const int cursor = parts.text->selection().cursor;
     const bool unfinished = layout.unfinished().characters > 0;
     const TextLayout::Spot spot =
         unfinished ? layout.spot_in_unfinished(parts.typing->unfinished_cursor())
@@ -133,10 +136,16 @@ vermilion::ui::ViewCursor::Place cursor_place(Parts& parts) {
 }
 
 void draw_cursor(Parts& parts, GtkSnapshot* snapshot) {
+    if (parts.drag->place() >= 0) { // where what is dragged would go
+        vermilion::ui::ViewCursor::Place there = cursor_place(parts, parts.drag->place());
+        there.letter = 0;
+        parts.cursor.paint_still(snapshot, there);
+    }
     if (!parts.cursor.on()) {
         return;
     }
-    const vermilion::ui::ViewCursor::Place place = cursor_place(parts);
+    const vermilion::ui::ViewCursor::Place place =
+        cursor_place(parts, parts.text->selection().cursor);
     if (place.y < 0 || place.y >= gtk_widget_get_height(parts.view)) {
         return;
     }
@@ -277,6 +286,8 @@ void dispose(GObject* object) {
     parts.selection.drop();
     parts.cursor.drop();
     parts.typing->drop();
+    parts.clipboard->drop();
+    parts.drag->drop();
     g_clear_pointer(&parts.gutter, gtk_widget_unparent);
     parts.edited.reset();
     parts.selected.reset();
@@ -334,6 +345,8 @@ GtkWidget* own_view_new(OwnText& text) {
     parts->moves = std::make_unique<CursorMoves>(text, *parts->layout);
     parts->scroll.set_text(text, *parts->layout);
     parts->typing = std::make_unique<ViewTyping>(view, text);
+    parts->clipboard = std::make_unique<ViewClipboard>(view, text);
+    parts->drag = std::make_unique<ViewDrag>(view, text);
     parts->edited = text.listen_after([parts] {
         parts->typing->text_moved();
         gtk_widget_queue_allocate(parts->view);
@@ -399,6 +412,14 @@ ViewCursor& own_view_cursor(GtkWidget* view) {
 
 ViewTyping& own_view_typing(GtkWidget* view) {
     return *parts_of(view).typing;
+}
+
+ViewClipboard& own_view_clipboard(GtkWidget* view) {
+    return *parts_of(view).clipboard;
+}
+
+ViewDrag& own_view_drag(GtkWidget* view) {
+    return *parts_of(view).drag;
 }
 
 void own_view_set_editable(GtkWidget* view, bool on) {

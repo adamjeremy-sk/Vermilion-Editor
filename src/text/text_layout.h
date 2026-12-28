@@ -61,6 +61,8 @@ public:
     void hide(int first, int last);
     void show(int first, int last);
     bool hidden(int line);
+    // False as long as nothing was ever folded away.
+    bool has_folds() const { return folds_; }
 
     // Of all lines, and above a line; guessed for what was not measured.
     std::int64_t rows();
@@ -132,6 +134,7 @@ private:
     std::uint64_t used_ = 0;
     double letter_ = 0; // how wide one is, more or less
     Unfinished unfinished_;
+    bool folds_ = false;
     // The widest line that was measured, though it is kept no longer; -1 for none.
     int widest_line_ = -1;
     double widest_ = 0;

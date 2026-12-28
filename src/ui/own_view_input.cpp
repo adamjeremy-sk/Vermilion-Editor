@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <initializer_list>
 #include <memory>
 #include <string>
 #include <utility>
@@ -14,10 +15,13 @@
 #include "flow/text_words.h"
 #include "flow/word_moves.h"
 #include "gtkx/object_ptr.h"
+#include "ui/clipboard_reader.h"
 #include "ui/own_view.h"
 #include "ui/pango_words.h"
 #include "ui/row_scroll.h"
+#include "ui/view_clipboard.h"
 #include "ui/view_cursor.h"
+#include "ui/view_drag.h"
 #include "ui/view_typing.h"
 
 namespace vermilion::ui {
@@ -55,10 +59,12 @@ struct Input {
     TextWords words;
     GtkEventControllerKey* keys = nullptr; // the view's
     GtkWidget* menu = nullptr;             // the last one, open or closed: a child of the view
+    gtkx::ObjectPtr<GMenuModel> more;      // what others add to the menu
     // What the press selected: a place, a word or a line. It stays selected while the mouse moves.
     PlaceRange pressed;
     int presses = 1;
-    double x = 0; // of the mouse
+    bool may_drag = false; // the press was on what is selected
+    double x = 0;          // of the mouse
     double y = 0;
     guint timer = 0;
 };
@@ -75,32 +81,15 @@ PlaceRange taken(Input& input) {
     }
     if (input.presses >= 3) {
         const int line = own_view_row_at(input.view, input.y).line;
-        return {input.text.line_start(line), input.text.line_start(line + 1)};
+        const int next = input.text.line_start(line + 1);
+        const bool last = line == input.text.line_of(input.text.characters());
+        return {input.text.line_start(line), last ? next : next - 1}; // without its end
     }
     return {place, place};
 }
 
-// What is selected, without the lines that are folded away: nobody sees that those are selected.
-std::string selected_text(Input& input) {
-    const TextSelection selection = input.text.selection();
-    TextLayout& layout = own_view_layout(input.view);
-    const int last = input.text.line_of(selection.end());
-    std::string out;
-    int from = selection.start();
-    for (int line = input.text.line_of(from); line <= last; ++line) {
-        if (layout.hidden(line)) {
-            out += input.text.piece(from, std::max(from, input.text.line_start(line)));
-            from = std::min(input.text.line_start(line + 1), selection.end());
-        }
-    }
-    return out + input.text.piece(from, selection.end());
-}
-
 void tell_primary(Input& input) {
-    if (!input.text.selection().empty()) { // what is selected elsewhere stays there otherwise
-        gdk_clipboard_set_text(gtk_widget_get_primary_clipboard(input.view),
-                               selected_text(input).c_str());
-    }
+    own_view_clipboard(input.view).tell_primary();
 }
 
 void extend(Input& input) {
@@ -153,6 +142,7 @@ void pressed(GtkGestureClick* click, int presses, double x, double y, gpointer v
     Input& input = input_of(view);
     own_view_typing(input.view).end_unfinished();
     own_view_cursor(input.view).rest();
+    input.may_drag = false;
     if (x < own_view_scroll(input.view).beside()) {
         // The gutter had nothing for it: nothing is selected then, as after any click.
         input.pressed = {-1, -1};
@@ -172,14 +162,25 @@ void pressed(GtkGestureClick* click, int presses, double x, double y, gpointer v
         extend(input);
         return;
     }
+    if (presses == 1 && own_view_drag(input.view).on_selected(x, y)) {
+        input.may_drag = true; // the cursor goes there when it was only a click
+        return;
+    }
     input.pressed = taken(input);
     own_view_moves(input.view).to(input.pressed.from, false); // rows begin at its x again
     input.text.select({input.pressed.from, input.pressed.to});
 }
 
+void released(GtkGestureClick*, int, double x, double y, gpointer view) {
+    Input& input = input_of(view);
+    if (std::exchange(input.may_drag, false)) {
+        own_view_moves(input.view).to(own_view_place_at(input.view, x, y), false);
+    }
+}
+
 void dragged(GtkGestureDrag* drag, double x, double y, gpointer view) {
     Input& input = input_of(view);
-    if (input.pressed.from < 0) {
+    if (input.pressed.from < 0 || input.may_drag) {
         return;
     }
     double from_x = 0;
@@ -202,12 +203,8 @@ void dragged(GtkGestureDrag* drag, double x, double y, gpointer view) {
 void drag_ended(GtkGestureDrag*, double, double, gpointer view) {
     Input& input = input_of(view);
     input.stop();
-    tell_primary(input);
-}
-
-void copy(Input& input) {
-    if (!input.text.selection().empty()) {
-        gdk_clipboard_set_text(gtk_widget_get_clipboard(input.view), selected_text(input).c_str());
+    if (!input.may_drag) {
+        tell_primary(input);
     }
 }
 
@@ -218,13 +215,42 @@ void select_all(Input& input) {
 
 // At a point of the view, or at the cursor for the keyboard.
 void open_menu(GtkWidget* view, const GdkRectangle& at) {
-    const auto menu = gtkx::ObjectPtr<GMenu>::adopt(g_menu_new());
-    g_menu_append(menu.get(), tr("_Copy"), "clipboard.copy");
-    g_menu_append(menu.get(), tr("Select _All"), "selection.select-all");
     Input& input = input_of(view);
     input.close_menu();
+    const auto menu = gtkx::ObjectPtr<GMenu>::adopt(g_menu_new());
+    const auto section = [&menu](std::initializer_list<std::pair<const char*, const char*>> all) {
+        const auto items = gtkx::ObjectPtr<GMenu>::adopt(g_menu_new());
+        for (const auto& [label, action] : all) {
+            g_menu_append(items.get(), label, action);
+        }
+        g_menu_append_section(menu.get(), nullptr, G_MENU_MODEL(items.get()));
+    };
     const bool some = !input.text.selection().empty();
     gtk_widget_action_set_enabled(view, "clipboard.copy", some ? TRUE : FALSE);
+    if (!own_view_cursor(view).on()) {
+        section({{tr("_Copy"), "clipboard.copy"}, {tr("Select _All"), "selection.select-all"}});
+    } else {
+        const bool editable = own_view_typing(view).editable();
+        const auto enable = [view, editable](const char* action, bool on) {
+            gtk_widget_action_set_enabled(view, action, editable && on ? TRUE : FALSE);
+        };
+        enable("clipboard.cut", some);
+        enable("clipboard.paste", clipboard_has_text(gtk_widget_get_clipboard(view)));
+        enable("selection.delete", some);
+        enable("text.undo", input.text.can_undo());
+        enable("text.redo", input.text.can_redo());
+        enable("misc.insert-emoji", true);
+        section({{tr("Cu_t"), "clipboard.cut"},
+                 {tr("_Copy"), "clipboard.copy"},
+                 {tr("_Paste"), "clipboard.paste"},
+                 {tr("_Delete"), "selection.delete"}});
+        section({{tr("_Undo"), "text.undo"}, {tr("_Redo"), "text.redo"}});
+        section({{tr("Select _All"), "selection.select-all"},
+                 {tr("Insert _Emoji"), "misc.insert-emoji"}});
+    }
+    if (input.more) {
+        g_menu_append_section(menu.get(), nullptr, input.more.get());
+    }
     GtkWidget* popover = gtk_popover_menu_new_from_model(G_MENU_MODEL(menu.get()));
     gtk_widget_set_parent(popover, view);
     gtk_popover_set_has_arrow(GTK_POPOVER(popover), FALSE);
@@ -240,11 +266,18 @@ void menu_pressed(GtkGestureClick*, int, double x, double y, gpointer view) {
         return;
     }
     gtk_widget_grab_focus(input.view);
+    const int place = own_view_place_at(input.view, x, y);
+    const TextSelection selected = input.text.selection();
+    if (own_view_cursor(input.view).on() &&
+        (selected.empty() || place < selected.start() || place >= selected.end())) {
+        own_view_typing(input.view).end_unfinished();
+        own_view_moves(input.view).to(place, false);
+    }
     open_menu(input.view, {static_cast<int>(x), static_cast<int>(y), 1, 1});
 }
 
-// Menu, or Shift+F10.
-void open_menu_at_cursor(GtkWidget* view) {
+// Where the cursor is, as far as that is in view: its foot.
+GdkRectangle cursor_foot(GtkWidget* view) {
     Input& input = input_of(view);
     const int cursor = input.text.selection().cursor;
     RowScroll& scroll = own_view_scroll(view);
@@ -257,7 +290,7 @@ void open_menu_at_cursor(GtkWidget* view) {
                                 static_cast<double>(gtk_widget_get_height(view)));
     const double x = std::clamp(scroll.left() + layout.x_of(cursor), 0.0,
                                 static_cast<double>(gtk_widget_get_width(view)));
-    open_menu(view, {static_cast<int>(x), static_cast<int>(y), 1, 1});
+    return {static_cast<int>(x), static_cast<int>(y), 1, 1};
 }
 
 gboolean key_pressed(GtkEventControllerKey*, guint key, guint code, GdkModifierType held,
@@ -275,12 +308,12 @@ TextWords& own_view_words(GtkWidget* view) {
     return input_of(view).words;
 }
 
-void own_view_copy(GtkWidget* view) {
-    copy(input_of(view));
-}
-
 void own_view_select_all(GtkWidget* view) {
     select_all(input_of(view));
+}
+
+bool own_view_may_drag(GtkWidget* view) {
+    return input_of(view).may_drag;
 }
 
 void own_view_tell_primary(GtkWidget* view) {
@@ -288,7 +321,30 @@ void own_view_tell_primary(GtkWidget* view) {
 }
 
 void own_view_open_menu(GtkWidget* view) {
-    open_menu_at_cursor(view);
+    open_menu(view, cursor_foot(view));
+}
+
+void own_view_set_more_menu(GtkWidget* view, GMenuModel* more) {
+    input_of(view).more =
+        more != nullptr ? gtkx::ObjectPtr<GMenuModel>::ref(more) : gtkx::ObjectPtr<GMenuModel>();
+}
+
+void own_view_choose_emoji(GtkWidget* view) {
+    Input& input = input_of(view);
+    if (!own_view_typing(view).editable()) {
+        return;
+    }
+    input.close_menu();
+    input.menu = gtk_emoji_chooser_new();
+    gtk_widget_set_parent(input.menu, view);
+    const GdkRectangle at = cursor_foot(view);
+    gtk_popover_set_pointing_to(GTK_POPOVER(input.menu), &at);
+    g_signal_connect_swapped(input.menu, "emoji-picked",
+                             G_CALLBACK(+[](GtkWidget* self, const char* emoji) {
+                                 own_view_typing(self).put_in(emoji);
+                             }),
+                             view);
+    gtk_popover_popup(GTK_POPOVER(input.menu));
 }
 
 void add_own_view_input(GtkWidget* view, OwnText& text) {
@@ -297,6 +353,7 @@ void add_own_view_input(GtkWidget* view, OwnText& text) {
     GtkGesture* click = gtk_gesture_click_new();
     gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(click), GDK_BUTTON_PRIMARY);
     g_signal_connect(click, "pressed", G_CALLBACK(pressed), view);
+    g_signal_connect(click, "released", G_CALLBACK(released), view);
     gtk_widget_add_controller(view, GTK_EVENT_CONTROLLER(click));
     GtkGesture* menu = gtk_gesture_click_new();
     gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(menu), GDK_BUTTON_SECONDARY);
@@ -315,13 +372,30 @@ void add_own_view_input(GtkWidget* view, OwnText& text) {
     gtk_widget_set_cursor_from_name(view, "text");
 }
 
-void install_own_view_actions(GtkWidgetClass* view) {
-    gtk_widget_class_install_action(
-        view, "clipboard.copy", nullptr,
-        [](GtkWidget* self, const char*, GVariant*) { copy(input_of(self)); });
-    gtk_widget_class_install_action(
-        view, "selection.select-all", nullptr,
-        [](GtkWidget* self, const char*, GVariant*) { select_all(input_of(self)); });
+void install_own_view_actions(GtkWidgetClass* klass) {
+    const auto add = [klass](const char* name, GtkWidgetActionActivateFunc run) {
+        gtk_widget_class_install_action(klass, name, nullptr, run);
+    };
+    using Self = GtkWidget;
+    add("clipboard.copy",
+        [](Self* self, const char*, GVariant*) { own_view_clipboard(self).copy(); });
+    add("clipboard.cut",
+        [](Self* self, const char*, GVariant*) { own_view_clipboard(self).cut(); });
+    add("clipboard.paste",
+        [](Self* self, const char*, GVariant*) { own_view_clipboard(self).paste(); });
+    add("selection.delete",
+        [](Self* self, const char*, GVariant*) { own_view_clipboard(self).remove(); });
+    add("selection.select-all",
+        [](Self* self, const char*, GVariant*) { select_all(input_of(self)); });
+    // As the keys do it, which bring the cursor into view.
+    add("text.undo", [](Self* self, const char*, GVariant*) {
+        own_view_typing(self).key(GDK_KEY_z, GDK_CONTROL_MASK);
+    });
+    add("text.redo", [](Self* self, const char*, GVariant*) {
+        own_view_typing(self).key(GDK_KEY_y, GDK_CONTROL_MASK);
+    });
+    add("misc.insert-emoji",
+        [](Self* self, const char*, GVariant*) { own_view_choose_emoji(self); });
 }
 
 void own_view_ask_first(GtkWidget* view, GtkIMContext* input_method) {

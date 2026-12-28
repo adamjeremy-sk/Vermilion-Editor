@@ -234,6 +234,7 @@ void TextLayout::drop_some() {
 void TextLayout::hide(int first, int last) {
     catch_up();
     rows_.set(first, last, 0);
+    folds_ = folds_ || first < last;
 }
 
 void TextLayout::show(int first, int last) {
