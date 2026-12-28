@@ -95,6 +95,14 @@ target_link_libraries(vermilion_search_plain_tests PRIVATE
     vermilion_warnings)
 gtest_discover_tests(vermilion_search_plain_tests)
 
+# Lines as Pango measures them; it needs no display.
+add_executable(vermilion_pango_tests pango_measure_test.cpp)
+target_link_libraries(vermilion_pango_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_warnings)
+gtest_discover_tests(vermilion_pango_tests)
+
 # The text of our own, which knows nothing but C++.
 add_executable(vermilion_own_text_tests line_layout_test.cpp line_rows_test.cpp own_text_test.cpp text_state_test.cpp)
 target_link_libraries(vermilion_own_text_tests PRIVATE
