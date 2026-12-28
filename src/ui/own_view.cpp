@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "gtkx/object_ptr.h"
+#include "ui/own_view_accessible.h"
 #include "ui/own_view_input.h"
 #include "ui/pango_measure.h"
 #include "ui/row_painter.h"
@@ -68,8 +69,13 @@ struct _VermilionOwnView {
     Parts* parts;
 };
 
+static void accessible_text(GtkAccessibleTextInterface* functions) {
+    vermilion::ui::own_view_accessible_text(functions);
+}
+
 G_DEFINE_FINAL_TYPE_WITH_CODE(VermilionOwnView, vermilion_own_view, GTK_TYPE_WIDGET,
-                              G_IMPLEMENT_INTERFACE(GTK_TYPE_SCROLLABLE, nullptr))
+                              G_IMPLEMENT_INTERFACE(GTK_TYPE_SCROLLABLE, nullptr)
+                                  G_IMPLEMENT_INTERFACE(GTK_TYPE_ACCESSIBLE_TEXT, accessible_text))
 
 namespace {
 
@@ -275,6 +281,7 @@ void get_property(GObject* object, guint id, GValue* value, GParamSpec* spec) {
 void dispose(GObject* object) {
     Parts& parts = parts_of(object);
     vermilion::ui::drop_own_view_input(parts.view);
+    vermilion::ui::drop_own_view_accessible(parts.view);
     parts.scroll.drop_adjustments();
     parts.painter.forget();
     parts.looks = {};
@@ -308,6 +315,7 @@ static void vermilion_own_view_class_init(VermilionOwnViewClass* klass) {
     g_object_class_override_property(object, kAcrossPolicy, "hscroll-policy");
     g_object_class_override_property(object, kDownPolicy, "vscroll-policy");
     gtk_widget_class_set_css_name(widget, "textview"); // the looks of a text view are its own
+    gtk_widget_class_set_accessible_role(widget, GTK_ACCESSIBLE_ROLE_TEXT_BOX);
 }
 
 static void vermilion_own_view_init(VermilionOwnView* self) {
@@ -339,6 +347,7 @@ GtkWidget* own_view_new(OwnText& text) {
         }
     });
     add_own_view_input(view, text);
+    add_own_view_accessible(view, text);
     return view;
 }
 

@@ -429,6 +429,50 @@ TEST(OwnViewTest, TheGutterStandsBesideItsLines) {
     EXPECT_EQ(layout.room().width, room);
 }
 
+// As GTK asks for a screen reader.
+struct Heard {
+    std::string text;
+    unsigned int start = 0;
+    unsigned int end = 0;
+};
+
+Heard heard_at(const Shown& shown, unsigned int place, GtkAccessibleTextGranularity what) {
+    Heard heard;
+    auto* functions = static_cast<GtkAccessibleTextInterface*>(
+        g_type_interface_peek(G_OBJECT_GET_CLASS(shown.view), GTK_TYPE_ACCESSIBLE_TEXT));
+    GBytes* bytes = functions->get_contents_at(GTK_ACCESSIBLE_TEXT(shown.view), place, what,
+                                               &heard.start, &heard.end);
+    heard.text = static_cast<const char*>(g_bytes_get_data(bytes, nullptr));
+    g_bytes_unref(bytes);
+    return heard;
+}
+
+TEST(OwnViewTest, AScreenReaderHearsWordsAndLines) {
+    if (!g_display) {
+        GTEST_SKIP() << "no display";
+    }
+    Shown shown("One two. Three\nzażółć\n\nend");
+    EXPECT_EQ(heard_at(shown, 5, GTK_ACCESSIBLE_TEXT_GRANULARITY_CHARACTER).text, "w");
+    EXPECT_EQ(heard_at(shown, 5, GTK_ACCESSIBLE_TEXT_GRANULARITY_WORD).text, "two. ");
+    EXPECT_EQ(heard_at(shown, 2, GTK_ACCESSIBLE_TEXT_GRANULARITY_SENTENCE).text, "One two. ");
+    const Heard line = heard_at(shown, 17, GTK_ACCESSIBLE_TEXT_GRANULARITY_LINE);
+    EXPECT_EQ(line.text, "zażółć\n");
+    EXPECT_EQ(line.start, 15U);
+    EXPECT_EQ(line.end, 22U);
+    EXPECT_EQ(heard_at(shown, 22, GTK_ACCESSIBLE_TEXT_GRANULARITY_LINE).text, "\n");
+    // Places outside, also those that a number below 0 becomes.
+    for (const unsigned int far : {26U, 27U, 100000U, G_MAXUINT, 0x80000000U}) {
+        for (int what = GTK_ACCESSIBLE_TEXT_GRANULARITY_CHARACTER;
+             what <= GTK_ACCESSIBLE_TEXT_GRANULARITY_PARAGRAPH; ++what) {
+            const Heard heard =
+                heard_at(shown, far, static_cast<GtkAccessibleTextGranularity>(what));
+            EXPECT_EQ(heard.end, 26U);
+        }
+    }
+    shown.text.load("");
+    EXPECT_EQ(heard_at(shown, 3, GTK_ACCESSIBLE_TEXT_GRANULARITY_WORD).text, "");
+}
+
 } // namespace
 
 int main(int argc, char** argv) {

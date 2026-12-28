@@ -23,6 +23,11 @@ public:
         int first = 0;
         int gone = 0;
         int come = 0;
+        // The same in characters: those of `before` from `from` up to `before_to` went, and those
+        // up to `now_to` came.
+        int from = 0;
+        int before_to = 0;
+        int now_to = 0;
     };
     bool any() const { return any_; }
     // False when there was no edit since.

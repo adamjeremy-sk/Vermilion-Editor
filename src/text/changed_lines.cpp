@@ -37,6 +37,9 @@ bool ChangedLines::take(Change* change) {
     change->first = change->before.line_of(from_);
     change->gone = change->before.line_of(seen_to_) + 1 - change->first;
     change->come = seen_.line_of(to_) + 1 - change->first;
+    change->from = from_;
+    change->before_to = seen_to_;
+    change->now_to = to_;
     return true;
 }
 
