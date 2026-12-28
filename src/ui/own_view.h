@@ -6,15 +6,43 @@
 
 #include <gtk/gtk.h>
 
+#include <functional>
+#include <vector>
+
+#include "text/cursor_moves.h"
 #include "text/own_text.h"
 #include "text/text_layout.h"
 
 namespace vermilion::ui {
 
+class RowScroll;
+
+// A colour behind characters of a line.
+struct OwnViewMark {
+    int from = 0;
+    int to = 0;
+    GdkRGBA colour{};
+};
+
+// How the lines look. Each may be empty, and is asked for the lines in view alone. After a change
+// of what they answer, own_view_look_again().
+struct OwnViewLooks {
+    // How the letters look, in bytes of the line; null for a plain line. The caller frees it.
+    // Colours behind letters are marks, since what is selected covers them.
+    std::function<PangoAttrList*(int line)> letters;
+    // Adds what is marked, in the order of drawing.
+    std::function<void(int line, std::vector<OwnViewMark>& marks)> marks;
+    // A colour for the whole width of a line; null for none.
+    std::function<const GdkRGBA*(int line)> ground;
+};
+
 // A new view of `text`, which must outlive it, as a floating reference. It draws the rows in view
-// and what is selected, follows the text's edits, and scrolls by whole rows (Adam, 27 December
-// 2026): there is always a whole one at its top. That row stays there when lines above it change,
-// or turn out to have more rows than was guessed. Main loop only.
+// and what is selected, follows the text's edits, and scrolls by whole rows (ui/row_scroll.h). Main
+// loop only.
+//
+// It is for reading: with the mouse and the keys the text is selected (a double click takes a word,
+// a triple one a line) and copied, as plain text. It does not change it, and shows no cursor: so
+// the keys scroll, and with Shift they select.
 GtkWidget* own_view_new(OwnText& text);
 
 bool is_own_view(GtkWidget* widget);
@@ -22,11 +50,20 @@ bool is_own_view(GtkWidget* widget);
 void own_view_set_wrap(GtkWidget* view, bool wrap);
 void own_view_set_tab_width(GtkWidget* view, int blanks);
 
-// Where everything stands, in rows; an x is counted from the left edge of the text.
+void own_view_set_looks(GtkWidget* view, OwnViewLooks looks);
+// The letters of the lines from `first` up to `last` look different; the rest is asked for at each
+// drawing, and needs nothing but gtk_widget_queue_draw().
+void own_view_look_again(GtkWidget* view, int first, int last);
+
+// Where everything stands, in rows; an x is counted from the left edge of the text. After folding
+// lines: gtk_widget_queue_allocate().
 TextLayout& own_view_layout(GtkWidget* view);
 double own_view_row_height(GtkWidget* view);
+CursorMoves& own_view_moves(GtkWidget* view);
+RowScroll& own_view_scroll(GtkWidget* view);
 
-// The row at the top edge.
-TextLayout::Row own_view_top(GtkWidget* view);
+// The row at a point of the view, the last one for a point below it; and the nearest place there.
+TextLayout::Row own_view_row_at(GtkWidget* view, double y);
+int own_view_place_at(GtkWidget* view, double x, double y);
 
 } // namespace vermilion::ui

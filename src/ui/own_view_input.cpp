@@ -1,0 +1,305 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+// Selecting, copying and going about in a text that is read.
+
+#include "ui/own_view_input.h"
+
+#include <algorithm>
+#include <cmath>
+#include <memory>
+#include <string>
+
+#include "flow/text_words.h"
+#include "flow/word_moves.h"
+#include "ui/own_view.h"
+#include "ui/pango_words.h"
+#include "ui/row_scroll.h"
+
+namespace vermilion::ui {
+
+namespace {
+
+constexpr char kInput[] = "vermilion-own-view-input";
+constexpr guint kRowTime = 50; // milliseconds a row, while the mouse is held outside the view
+
+struct Input {
+    Input(GtkWidget* widget, OwnText& own)
+        : view(widget), text(own), words(own, pango_word_breaks, [this](int at) {
+              return own_view_layout(view).hidden(text.line_of(at));
+          }) {}
+    ~Input() { stop(); }
+
+    void stop() {
+        if (timer != 0) {
+            g_source_remove(timer);
+            timer = 0;
+        }
+    }
+
+    GtkWidget* view;
+    OwnText& text;
+    TextWords words;
+    // What the press selected: a place, a word or a line. It stays selected while the mouse moves.
+    PlaceRange pressed;
+    int presses = 1;
+    double x = 0; // of the mouse
+    double y = 0;
+    guint timer = 0;
+};
+
+Input& input_of(gpointer view) {
+    return *static_cast<Input*>(g_object_get_data(G_OBJECT(view), kInput));
+}
+
+// What a click takes at the mouse: once a place, twice a word, three times a line.
+PlaceRange taken(Input& input) {
+    const int place = own_view_place_at(input.view, input.x, input.y);
+    if (input.presses == 2) {
+        return word_around(input.words, place);
+    }
+    if (input.presses >= 3) {
+        const int line = own_view_row_at(input.view, input.y).line;
+        return {input.text.line_start(line), input.text.line_start(line + 1)};
+    }
+    return {place, place};
+}
+
+void tell_primary(Input& input) {
+    const TextSelection selection = input.text.selection();
+    if (!selection.empty()) { // what is selected elsewhere stays there otherwise
+        gdk_clipboard_set_text(gtk_widget_get_primary_clipboard(input.view),
+                               input.text.piece(selection.start(), selection.end()).c_str());
+    }
+}
+
+void extend(Input& input) {
+    const PlaceRange here = taken(input);
+    const bool back = here.from < input.pressed.from;
+    input.text.select({back ? input.pressed.to : input.pressed.from,
+                       back ? here.from : std::max(here.to, input.pressed.to)});
+}
+
+gboolean scroll_on(gpointer view) {
+    Input& input = input_of(view);
+    const int height = gtk_widget_get_height(input.view);
+    if (input.y >= 0 && input.y < height) {
+        input.timer = 0;
+        return G_SOURCE_REMOVE;
+    }
+    // The further away the mouse is, the faster.
+    const double away = input.y < 0 ? input.y : input.y - height;
+    const int rows = std::clamp(static_cast<int>(away / own_view_row_height(input.view)), -9, 9) +
+                     (away < 0 ? -1 : 1);
+    RowScroll& scroll = own_view_scroll(input.view);
+    scroll.put_at_top(own_view_layout(input.view).moved(scroll.top(), rows));
+    extend(input);
+    return G_SOURCE_CONTINUE;
+}
+
+void pressed(GtkGestureClick* click, int presses, double x, double y, gpointer view) {
+    Input& input = input_of(view);
+    gtk_widget_grab_focus(input.view);
+    input.presses = (presses - 1) % 3 + 1;
+    input.x = x;
+    input.y = y;
+    const GdkModifierType held =
+        gtk_event_controller_get_current_event_state(GTK_EVENT_CONTROLLER(click));
+    if ((held & GDK_SHIFT_MASK) != 0 && presses == 1) {
+        const int anchor = input.text.selection().anchor;
+        input.pressed = {anchor, anchor};
+        extend(input);
+        return;
+    }
+    input.pressed = taken(input);
+    input.text.select({input.pressed.from, input.pressed.to});
+}
+
+void dragged(GtkGestureDrag* drag, double x, double y, gpointer view) {
+    Input& input = input_of(view);
+    double from_x = 0;
+    double from_y = 0;
+    gtk_gesture_drag_get_start_point(drag, &from_x, &from_y);
+    if (gtk_drag_check_threshold(input.view, static_cast<int>(from_x), static_cast<int>(from_y),
+                                 static_cast<int>(from_x + x),
+                                 static_cast<int>(from_y + y)) == FALSE &&
+        input.text.selection() == TextSelection{input.pressed.from, input.pressed.to}) {
+        return; // the hand shook in a click
+    }
+    input.x = from_x + x;
+    input.y = from_y + y;
+    extend(input);
+    if (input.timer == 0 && (input.y < 0 || input.y >= gtk_widget_get_height(input.view))) {
+        input.timer = g_timeout_add(kRowTime, scroll_on, view);
+    }
+}
+
+void drag_ended(GtkGestureDrag*, double, double, gpointer view) {
+    Input& input = input_of(view);
+    input.stop();
+    tell_primary(input);
+}
+
+void copy(Input& input) {
+    const TextSelection selection = input.text.selection();
+    if (!selection.empty()) {
+        gdk_clipboard_set_text(gtk_widget_get_clipboard(input.view),
+                               input.text.piece(selection.start(), selection.end()).c_str());
+    }
+}
+
+// The keys of the number pad are the others' equals.
+guint without_pad(guint key) {
+    switch (key) {
+    case GDK_KEY_KP_Left:
+        return GDK_KEY_Left;
+    case GDK_KEY_KP_Right:
+        return GDK_KEY_Right;
+    case GDK_KEY_KP_Up:
+        return GDK_KEY_Up;
+    case GDK_KEY_KP_Down:
+        return GDK_KEY_Down;
+    case GDK_KEY_KP_Home:
+        return GDK_KEY_Home;
+    case GDK_KEY_KP_End:
+        return GDK_KEY_End;
+    case GDK_KEY_KP_Page_Up:
+        return GDK_KEY_Page_Up;
+    case GDK_KEY_KP_Page_Down:
+        return GDK_KEY_Page_Down;
+    case GDK_KEY_KP_Insert:
+        return GDK_KEY_Insert;
+    default:
+        return gdk_keyval_to_lower(key);
+    }
+}
+
+// There is no cursor to be seen, so keys without Shift move the view, as in GTK's text.
+bool scroll_by_key(GtkWidget* view, guint key, bool control) {
+    RowScroll& scroll = own_view_scroll(view);
+    TextLayout& layout = own_view_layout(view);
+    const auto rows = [&](int count) { scroll.put_at_top(layout.moved(scroll.top(), count)); };
+    GtkAdjustment* across = scroll.adjustment(GTK_ORIENTATION_HORIZONTAL);
+    const auto sideways = [across](double to) { gtk_adjustment_set_value(across, to); };
+    const int page = std::max(1, scroll.whole_rows() - 1); // a row of the last page stays in view
+    switch (key) {
+    case GDK_KEY_Up:
+        rows(-1);
+        return true;
+    case GDK_KEY_Down:
+        rows(1);
+        return true;
+    case GDK_KEY_Page_Up:
+        rows(-page);
+        return true;
+    case GDK_KEY_Page_Down:
+        rows(page);
+        return true;
+    case GDK_KEY_Left:
+        sideways(gtk_adjustment_get_value(across) - gtk_adjustment_get_step_increment(across));
+        return true;
+    case GDK_KEY_Right:
+        sideways(gtk_adjustment_get_value(across) + gtk_adjustment_get_step_increment(across));
+        return true;
+    case GDK_KEY_Home:
+        control ? scroll.put_at_top({0, 0}) : sideways(0);
+        return true;
+    case GDK_KEY_End:
+        control ? scroll.put_at_top(layout.at(layout.rows()))
+                : sideways(gtk_adjustment_get_upper(across));
+        return true;
+    default:
+        return false;
+    }
+}
+
+// With Shift they select from where the last click was.
+bool select_by_key(Input& input, guint key, bool control) {
+    CursorMoves& moves = own_view_moves(input.view);
+    switch (key) {
+    case GDK_KEY_Left:
+    case GDK_KEY_Right:
+        if (control) {
+            int at = input.text.selection().cursor;
+            key == GDK_KEY_Right ? forward_word_end(input.words, &at)
+                                 : backward_word_start(input.words, &at);
+            moves.to(at, true);
+        } else {
+            moves.sideways(key == GDK_KEY_Left ? -1 : 1, true);
+        }
+        break;
+    case GDK_KEY_Up:
+    case GDK_KEY_Down:
+        moves.by_rows(key == GDK_KEY_Up ? -1 : 1, true);
+        break;
+    case GDK_KEY_Page_Up:
+    case GDK_KEY_Page_Down: {
+        const int rows = std::max(1, own_view_scroll(input.view).whole_rows() - 1);
+        moves.by_rows(key == GDK_KEY_Page_Up ? -rows : rows, true);
+        break;
+    }
+    case GDK_KEY_Home:
+        control ? moves.to(0, true) : moves.to_row_start(true);
+        break;
+    case GDK_KEY_End:
+        control ? moves.to(input.text.characters(), true) : moves.to_row_end(true);
+        break;
+    default:
+        return false;
+    }
+    own_view_scroll(input.view).bring_into_view(input.text.selection().cursor);
+    tell_primary(input);
+    return true;
+}
+
+gboolean key_pressed(GtkEventControllerKey*, guint key, guint, GdkModifierType held,
+                     gpointer view) {
+    return own_view_key(GTK_WIDGET(view), key, held) ? TRUE : FALSE;
+}
+
+} // namespace
+
+bool own_view_key(GtkWidget* view, guint key, GdkModifierType held) {
+    Input& input = input_of(view);
+    if ((held & (GDK_ALT_MASK | GDK_SUPER_MASK | GDK_META_MASK)) != 0) {
+        return false;
+    }
+    const bool shift = (held & GDK_SHIFT_MASK) != 0;
+    const bool control = (held & GDK_CONTROL_MASK) != 0;
+    key = without_pad(key);
+    if (control && !shift && (key == GDK_KEY_c || key == GDK_KEY_Insert)) {
+        copy(input);
+        return true;
+    }
+    if (control && key == GDK_KEY_a) { // with Shift nothing is selected any more
+        const int end = shift ? input.text.selection().cursor : input.text.characters();
+        input.text.select({shift ? end : 0, end});
+        tell_primary(input);
+        return true;
+    }
+    return shift ? select_by_key(input, key, control) : scroll_by_key(view, key, control);
+}
+
+void add_own_view_input(GtkWidget* view, OwnText& text) {
+    g_object_set_data_full(G_OBJECT(view), kInput, new Input(view, text),
+                           [](gpointer input) { delete static_cast<Input*>(input); });
+    GtkGesture* click = gtk_gesture_click_new();
+    gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(click), GDK_BUTTON_PRIMARY);
+    g_signal_connect(click, "pressed", G_CALLBACK(pressed), view);
+    gtk_widget_add_controller(view, GTK_EVENT_CONTROLLER(click));
+    GtkGesture* drag = gtk_gesture_drag_new();
+    gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(drag), GDK_BUTTON_PRIMARY);
+    g_signal_connect(drag, "drag-update", G_CALLBACK(dragged), view);
+    g_signal_connect(drag, "drag-end", G_CALLBACK(drag_ended), view);
+    gtk_widget_add_controller(view, GTK_EVENT_CONTROLLER(drag));
+    gtk_gesture_group(click, drag);
+    GtkEventController* keys = gtk_event_controller_key_new();
+    g_signal_connect(keys, "key-pressed", G_CALLBACK(key_pressed), view);
+    gtk_widget_add_controller(view, keys);
+    gtk_widget_set_cursor_from_name(view, "text");
+}
+
+void drop_own_view_input(GtkWidget* view) {
+    g_object_set_data(G_OBJECT(view), kInput, nullptr);
+}
+
+} // namespace vermilion::ui

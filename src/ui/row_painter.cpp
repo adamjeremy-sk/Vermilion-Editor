@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <utility>
 
 #include "gtkx/object_ptr.h"
@@ -34,8 +35,8 @@ void RowPainter::begin(GtkWidget* view, const GdkRGBA& colour) {
     std::swap(now_, before_);
 }
 
-void RowPainter::piece(GtkSnapshot* snapshot, std::string_view text, bool right_to_left, double x,
-                       double baseline) const {
+void RowPainter::piece(GtkSnapshot* snapshot, std::string_view text, PangoAttrList* looks,
+                       bool right_to_left, double x, double baseline) const {
     PangoContext* context = gtk_widget_get_pango_context(view_);
     const PangoDirection before = pango_context_get_base_dir(context);
     pango_context_set_base_dir(context, right_to_left ? PANGO_DIRECTION_RTL : PANGO_DIRECTION_LTR);
@@ -43,6 +44,7 @@ void RowPainter::piece(GtkSnapshot* snapshot, std::string_view text, bool right_
     pango_layout_set_auto_dir(layout.get(), FALSE);
     pango_layout_set_single_paragraph_mode(layout.get(), TRUE);
     pango_layout_set_text(layout.get(), text.data(), static_cast<int>(text.size()));
+    pango_layout_set_attributes(layout.get(), looks);
     const double own = pango_layout_get_baseline(layout.get()) / static_cast<double>(PANGO_SCALE);
     const graphene_point_t place =
         GRAPHENE_POINT_INIT(static_cast<float>(x), static_cast<float>(std::round(baseline - own)));
@@ -55,7 +57,7 @@ void RowPainter::piece(GtkSnapshot* snapshot, std::string_view text, bool right_
 
 void RowPainter::row(GtkSnapshot* snapshot, const TextState& text, int start,
                      std::shared_ptr<const LineLayout> line, int row, double left, double top,
-                     double baseline, double width) {
+                     double baseline, double width, const std::function<PangoAttrList*()>& looks) {
     Painted now{std::move(line), row, left, width, nullptr};
     const auto same = std::find_if(before_.begin(), before_.end(), [&now](const Painted& one) {
         return one.line == now.line && one.row == now.row && one.left == now.left &&
@@ -65,10 +67,19 @@ void RowPainter::row(GtkSnapshot* snapshot, const TextState& text, int start,
         now.node = std::exchange(same->node, nullptr);
     } else {
         GtkSnapshot* own = gtk_snapshot_new();
+        PangoAttrList* whole = looks();
         for (const LineLayout::Piece& part : now.line->pieces(row, -left, width - left)) {
-            piece(own, text.piece(start + part.from, start + part.to), part.right_to_left,
+            PangoAttrList* cut = nullptr;
+            if (whole != nullptr) { // its places are counted from the start of the line
+                const std::string before = text.piece(start, start + part.from);
+                cut = pango_attr_list_copy(whole);
+                pango_attr_list_update(cut, 0, static_cast<int>(before.size()), 0);
+            }
+            piece(own, text.piece(start + part.from, start + part.to), cut, part.right_to_left,
                   left + part.x, baseline);
+            g_clear_pointer(&cut, pango_attr_list_unref);
         }
+        g_clear_pointer(&whole, pango_attr_list_unref);
         now.node = gtk_snapshot_free_to_node(own);
     }
     if (now.node != nullptr) {

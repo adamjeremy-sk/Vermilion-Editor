@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Keeps the row at the top, tells the scroll bars where that is, and paints from there down.
+// Measures with Pango, and paints from the row at the top down.
 
 #include "ui/own_view.h"
 
@@ -9,10 +9,14 @@
 #include <cstdint>
 #include <memory>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #include "gtkx/object_ptr.h"
+#include "ui/own_view_input.h"
 #include "ui/pango_measure.h"
 #include "ui/row_painter.h"
+#include "ui/row_scroll.h"
 
 namespace {
 
@@ -21,38 +25,32 @@ using vermilion::LineRoom;
 using vermilion::OwnText;
 using vermilion::TextLayout;
 using vermilion::gtkx::ObjectPtr;
+using vermilion::ui::OwnViewLooks;
+using vermilion::ui::OwnViewMark;
+using vermilion::ui::RowScroll;
 
-constexpr double kEdge = 6; // left and right of the text
-constexpr double kFar = 3;  // pages: a scroll beyond is a jump, not a walk
+constexpr double kEdge = RowScroll::kEdge;
 
 struct Parts {
-    explicit Parts(GtkWidget* widget) : view(widget) {}
+    explicit Parts(GtkWidget* widget) : view(widget), scroll(widget) {}
 
     GtkWidget* view;
-    // Both are there once own_view_new() is done; GTK sets the adjustments before.
+    // These are there once own_view_new() is done; GTK sets the adjustments before.
     OwnText* text = nullptr;
     std::unique_ptr<TextLayout> layout;
-    std::unique_ptr<vermilion::EditedText::Listener> changing;
+    std::unique_ptr<vermilion::CursorMoves> moves;
     std::unique_ptr<vermilion::EditedText::Listener> edited;
     std::unique_ptr<vermilion::EditedText::Listener> selected;
+
+    RowScroll scroll;
+    OwnViewLooks looks;
+    std::vector<OwnViewMark> marks; // of the line that is painted
+    vermilion::ui::RowPainter painter;
 
     bool wrap = true;
     int tab_blanks = 4;
     double height = 1;   // of a row
     double baseline = 0; // from the top of a row
-
-    TextLayout::Row top;
-    double rest = 0;         // what was scrolled beyond it: less than a row, and not drawn
-    int top_place = 0;       // where that row begins in the text; it moves with the edits
-    bool find_again = false; // the row at the top, by that place
-
-    ObjectPtr<GtkAdjustment> across;
-    ObjectPtr<GtkAdjustment> down;
-    gulong across_changed = 0;
-    gulong down_changed = 0;
-    bool telling = false; // it is we who set them
-    vermilion::ui::RowPainter painter;
-
     GtkScrollablePolicy across_policy = GTK_SCROLL_MINIMUM;
     GtkScrollablePolicy down_policy = GTK_SCROLL_MINIMUM;
 };
@@ -80,10 +78,6 @@ Parts& parts_of(gpointer view) {
     return *VERMILION_OWN_VIEW(view)->parts;
 }
 
-double page_of(const Parts& parts) {
-    return std::max(1, gtk_widget_get_height(parts.view));
-}
-
 // The height and the baseline of every row, and the width of a tab: what the font says. A letter of
 // another font can be taller; it then reaches into the row beside it, and all rows stay the same.
 LineRoom room_of(Parts& parts) {
@@ -92,6 +86,7 @@ LineRoom room_of(Parts& parts) {
     int height = 0;
     pango_layout_get_pixel_size(sample.get(), nullptr, &height);
     parts.height = std::max(1, height);
+    parts.scroll.set_row_height(parts.height);
     parts.baseline = pango_layout_get_baseline(sample.get()) / static_cast<double>(PANGO_SCALE);
     pango_layout_set_text(sample.get(), " ", 1);
     int blank = 0;
@@ -103,165 +98,63 @@ LineRoom room_of(Parts& parts) {
     return room;
 }
 
-// The text at the top stays there when lines above it come and go, or the rows are others.
-void find_top(Parts& parts) {
-    parts.find_again = false;
-    parts.top = parts.layout->row_of(parts.top_place);
+PangoAttrList* letters_of(const Parts& parts, int line) {
+    return parts.looks.letters ? parts.looks.letters(line) : nullptr;
 }
 
-void follow(Parts& parts, int at, int removed, int added) {
-    if (at < parts.top_place) {
-        parts.top_place = at + removed <= parts.top_place ? parts.top_place + added - removed : at;
+void fill(GtkSnapshot* snapshot, const GdkRGBA& colour, double x, double y, double width,
+          double height) {
+    const graphene_rect_t area =
+        GRAPHENE_RECT_INIT(static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
+                           static_cast<float>(height));
+    gtk_snapshot_append_color(snapshot, &colour, &area);
+}
+
+// What is behind the letters of a row: the line's own colour, what is marked, what is selected.
+void paint_ground(Parts& parts, GtkSnapshot* snapshot, const LineLayout& line, TextLayout::Row row,
+                  double left, double y, const GdkRGBA& colour) {
+    if (const GdkRGBA* ground = parts.looks.ground ? parts.looks.ground(row.line) : nullptr) {
+        fill(snapshot, *ground, 0, y, gtk_widget_get_width(parts.view), parts.height);
     }
-    parts.find_again = true;
-}
-
-int place_of_top(const Parts& parts) {
-    return parts.text->state().line_start(parts.top.line) +
-           parts.layout->line(parts.top.line)->row_start(parts.top.row);
-}
-
-// How many rows are wholly in view.
-int whole_rows(const Parts& parts) {
-    return std::max(1, static_cast<int>(std::floor(page_of(parts) / parts.height)));
-}
-
-std::int64_t rows_above(Parts& parts, TextLayout::Row row) {
-    return parts.layout->rows_above(row.line) + row.row;
-}
-
-double value_of(Parts& parts) {
-    return static_cast<double>(rows_above(parts, parts.top)) * parts.height + parts.rest;
-}
-
-// Goes so far down, or up when below 0, row by row: what is guessed is put right on the way.
-void walk(Parts& parts, double distance) {
-    const double to = parts.rest + distance;
-    const auto rows = static_cast<int>(std::floor(to / parts.height));
-    const TextLayout::Row from = parts.top;
-    parts.top = parts.layout->moved(from, rows);
-    const bool all = rows_above(parts, parts.top) - rows_above(parts, from) == rows;
-    parts.rest = all ? to - rows * parts.height : 0; // 0 at the text's ends
-}
-
-// Measures what will be in view, and sees that no room is left below the last row.
-void settle(Parts& parts) {
-    if (parts.find_again) {
-        find_top(parts);
+    const auto behind = [&](int from, int to, const GdkRGBA& shade) {
+        for (const LineLayout::Stretch& covered : line.stretches(row.row, from, to)) {
+            fill(snapshot, shade, left + covered.x, y, covered.width, parts.height);
+        }
+    };
+    parts.marks.clear();
+    if (parts.looks.marks) {
+        parts.looks.marks(row.line, parts.marks);
     }
-    parts.top = parts.layout->moved(parts.top, 0); // its line may have fewer rows now
-    const int whole = whole_rows(parts);
-    const TextLayout::Row below = parts.layout->moved(parts.top, whole);
-    if (rows_above(parts, below) - rows_above(parts, parts.top) < whole) {
-        parts.top = parts.layout->moved(below, 1 - whole);
-        parts.rest = 0;
+    for (const OwnViewMark& mark : parts.marks) {
+        behind(mark.from, mark.to, mark.colour);
     }
-    parts.top_place = place_of_top(parts);
-}
-
-void tell_adjustments(Parts& parts) {
-    parts.telling = true;
-    const double page = page_of(parts);
-    // At the end the last row stands below whole ones too.
-    const auto most =
-        static_cast<double>(std::max<std::int64_t>(0, parts.layout->rows() - whole_rows(parts)));
-    if (parts.down) {
-        gtk_adjustment_configure(parts.down.get(), value_of(parts), 0, most * parts.height + page,
-                                 parts.height, page * 0.9, page);
-    }
-    if (parts.across) {
-        const double width = std::max(1, gtk_widget_get_width(parts.view));
-        const double widest = parts.wrap ? 0 : parts.layout->widest() + 2 * kEdge;
-        const double upper = std::max(width, widest);
-        const double value =
-            std::clamp(gtk_adjustment_get_value(parts.across.get()), 0.0, upper - width);
-        gtk_adjustment_configure(parts.across.get(), value, 0, upper, width * 0.1, width * 0.9,
-                                 width);
-    }
-    parts.telling = false;
-}
-
-void down_changed(GtkAdjustment* down, gpointer view) {
-    Parts& parts = parts_of(view);
-    if (parts.telling) {
-        return;
-    }
-    if (parts.find_again) {
-        find_top(parts);
-    }
-    const double value = gtk_adjustment_get_value(down);
-    const double distance = value - value_of(parts);
-    if (std::abs(distance) <= kFar * page_of(parts)) {
-        walk(parts, distance);
-    } else {
-        const double row = std::floor(value / parts.height);
-        parts.top = parts.layout->at(static_cast<std::int64_t>(row));
-        parts.rest = value - row * parts.height;
-    }
-    parts.top_place = place_of_top(parts);
-    gtk_widget_queue_allocate(parts.view); // which measures, tells how far it is now, and draws
-}
-
-void across_changed(GtkAdjustment*, gpointer view) {
-    if (!parts_of(view).telling) {
-        gtk_widget_queue_draw(GTK_WIDGET(view));
-    }
-}
-
-void take_adjustment(Parts& parts, ObjectPtr<GtkAdjustment>& mine, gulong& handler,
-                     GtkAdjustment* next, GCallback changed) {
-    if (mine) {
-        g_signal_handler_disconnect(mine.get(), handler);
-    }
-    mine = next != nullptr
-               ? ObjectPtr<GtkAdjustment>::ref(next)
-               : ObjectPtr<GtkAdjustment>::adopt_floating(gtk_adjustment_new(0, 0, 0, 0, 0, 0));
-    handler = g_signal_connect(mine.get(), "value-changed", changed, parts.view);
-    gtk_widget_queue_allocate(parts.view);
-}
-
-void drop_adjustment(ObjectPtr<GtkAdjustment>& mine, gulong handler) {
-    if (mine) {
-        g_signal_handler_disconnect(mine.get(), handler);
-        mine = {};
-    }
-}
-
-void paint_selected(Parts& parts, GtkSnapshot* snapshot, const LineLayout& line,
-                    TextLayout::Row row, double left, double y, const GdkRGBA& colour) {
     const vermilion::TextSelection selection = parts.text->selection();
-    if (selection.empty()) {
-        return;
-    }
-    const int start = parts.text->state().line_start(row.line);
-    GdkRGBA shade = colour;
-    shade.alpha *= 0.25F;
-    for (const LineLayout::Stretch& covered :
-         line.stretches(row.row, selection.start() - start, selection.end() - start)) {
-        const graphene_rect_t area =
-            GRAPHENE_RECT_INIT(static_cast<float>(left + covered.x), static_cast<float>(y),
-                               static_cast<float>(covered.width), static_cast<float>(parts.height));
-        gtk_snapshot_append_color(snapshot, &shade, &area);
+    if (!selection.empty()) {
+        const int start = parts.text->line_start(row.line);
+        GdkRGBA shade = colour;
+        shade.alpha *= 0.25F;
+        behind(selection.start() - start, selection.end() - start, shade);
     }
 }
 
 void snapshot(GtkWidget* view, GtkSnapshot* snapshot) {
     Parts& parts = parts_of(view);
-    const double page = page_of(parts);
-    const double left =
-        kEdge - (parts.across ? std::round(gtk_adjustment_get_value(parts.across.get())) : 0);
-    const graphene_rect_t whole = GRAPHENE_RECT_INIT(
-        0, 0, static_cast<float>(gtk_widget_get_width(view)), static_cast<float>(page));
+    const int width = gtk_widget_get_width(view);
+    const int height = gtk_widget_get_height(view);
+    const double left = parts.scroll.left();
+    const graphene_rect_t whole =
+        GRAPHENE_RECT_INIT(0, 0, static_cast<float>(width), static_cast<float>(height));
     GdkRGBA colour;
     gtk_widget_get_color(view, &colour);
     parts.painter.begin(view, colour);
     gtk_snapshot_push_clip(snapshot, &whole);
-    TextLayout::Row row = parts.top;
-    for (double y = 0; y < page; y += parts.height) {
+    TextLayout::Row row = parts.scroll.top();
+    for (double y = 0; y < height; y += parts.height) {
         const std::shared_ptr<const LineLayout> line = parts.layout->line(row.line);
-        paint_selected(parts, snapshot, *line, row, left, y, colour);
+        paint_ground(parts, snapshot, *line, row, left, y, colour);
         parts.painter.row(snapshot, parts.text->state(), parts.text->line_start(row.line), line,
-                          row.row, left, y, parts.baseline, gtk_widget_get_width(view));
+                          row.row, left, y, parts.baseline, width,
+                          [&parts, &row] { return letters_of(parts, row.line); });
         const TextLayout::Row next = parts.layout->moved(row, 1);
         if (next.line == row.line && next.row == row.row) {
             break;
@@ -278,10 +171,9 @@ void size_allocate(GtkWidget* view, int, int, int) {
     room.width = std::max(0.0, gtk_widget_get_width(view) - 2 * kEdge);
     if (room.width != parts.layout->room().width) {
         parts.layout->set_room(room);
-        find_top(parts);
+        parts.scroll.rows_changed();
     }
-    settle(parts);
-    tell_adjustments(parts);
+    parts.scroll.allocate();
 }
 
 void measure(GtkWidget*, GtkOrientation, int, int* minimum, int* natural, int* minimum_baseline,
@@ -297,8 +189,7 @@ void look_again(GtkWidget* view) {
     Parts& parts = parts_of(view);
     parts.layout->set_room(room_of(parts));
     parts.layout->measure_again();
-    parts.find_again = true; // the top row begins elsewhere in its line
-    gtk_widget_queue_allocate(view);
+    parts.scroll.rows_changed();
 }
 
 void css_changed(GtkWidget* view, GtkCssStyleChange* change) {
@@ -319,12 +210,12 @@ void set_property(GObject* object, guint id, const GValue* value, GParamSpec* sp
     Parts& parts = parts_of(object);
     switch (id) {
     case kAcross:
-        take_adjustment(parts, parts.across, parts.across_changed,
-                        GTK_ADJUSTMENT(g_value_get_object(value)), G_CALLBACK(across_changed));
+        parts.scroll.set_adjustment(GTK_ORIENTATION_HORIZONTAL,
+                                    GTK_ADJUSTMENT(g_value_get_object(value)));
         break;
     case kDown:
-        take_adjustment(parts, parts.down, parts.down_changed,
-                        GTK_ADJUSTMENT(g_value_get_object(value)), G_CALLBACK(down_changed));
+        parts.scroll.set_adjustment(GTK_ORIENTATION_VERTICAL,
+                                    GTK_ADJUSTMENT(g_value_get_object(value)));
         break;
     case kAcrossPolicy:
         parts.across_policy = static_cast<GtkScrollablePolicy>(g_value_get_enum(value));
@@ -341,10 +232,10 @@ void get_property(GObject* object, guint id, GValue* value, GParamSpec* spec) {
     Parts& parts = parts_of(object);
     switch (id) {
     case kAcross:
-        g_value_set_object(value, parts.across.get());
+        g_value_set_object(value, parts.scroll.adjustment(GTK_ORIENTATION_HORIZONTAL));
         break;
     case kDown:
-        g_value_set_object(value, parts.down.get());
+        g_value_set_object(value, parts.scroll.adjustment(GTK_ORIENTATION_VERTICAL));
         break;
     case kAcrossPolicy:
         g_value_set_enum(value, parts.across_policy);
@@ -359,9 +250,10 @@ void get_property(GObject* object, guint id, GValue* value, GParamSpec* spec) {
 
 void dispose(GObject* object) {
     Parts& parts = parts_of(object);
-    drop_adjustment(parts.across, parts.across_changed);
-    drop_adjustment(parts.down, parts.down_changed);
-    parts.changing.reset();
+    vermilion::ui::drop_own_view_input(parts.view);
+    parts.scroll.drop_adjustments();
+    parts.painter.forget();
+    parts.looks = {};
     parts.edited.reset();
     parts.selected.reset();
     G_OBJECT_CLASS(vermilion_own_view_parent_class)->dispose(object);
@@ -405,13 +297,18 @@ GtkWidget* own_view_new(OwnText& text) {
     Parts* parts = VERMILION_OWN_VIEW(view)->parts;
     parts->text = &text;
     parts->layout =
-        std::make_unique<TextLayout>(text, room_of(*parts), [view](std::string_view line, int) {
-            return pango_measure(gtk_widget_get_pango_context(view), line, nullptr);
+        std::make_unique<TextLayout>(text, room_of(*parts), [parts](std::string_view line, int at) {
+            PangoAttrList* looks = letters_of(*parts, at);
+            MeasuredLine measured =
+                pango_measure(gtk_widget_get_pango_context(parts->view), line, looks);
+            g_clear_pointer(&looks, pango_attr_list_unref);
+            return measured;
         });
-    parts->changing = text.listen(
-        [parts](int at, int removed, int added) { follow(*parts, at, removed, added); });
+    parts->moves = std::make_unique<CursorMoves>(text, *parts->layout);
+    parts->scroll.set_text(text, *parts->layout);
     parts->edited = text.listen_after([view] { gtk_widget_queue_allocate(view); });
     parts->selected = text.listen_selection([view] { gtk_widget_queue_draw(view); });
+    add_own_view_input(view, text);
     return view;
 }
 
@@ -423,16 +320,14 @@ void own_view_set_wrap(GtkWidget* view, bool wrap) {
     Parts& parts = parts_of(view);
     parts.wrap = wrap;
     parts.layout->set_room(room_of(parts));
-    parts.find_again = true;
-    gtk_widget_queue_allocate(view);
+    parts.scroll.rows_changed();
 }
 
 void own_view_set_tab_width(GtkWidget* view, int blanks) {
     Parts& parts = parts_of(view);
     parts.tab_blanks = std::max(1, blanks);
     parts.layout->set_room(room_of(parts));
-    parts.find_again = true;
-    gtk_widget_queue_allocate(view);
+    parts.scroll.rows_changed();
 }
 
 TextLayout& own_view_layout(GtkWidget* view) {
@@ -443,8 +338,35 @@ double own_view_row_height(GtkWidget* view) {
     return parts_of(view).height;
 }
 
-TextLayout::Row own_view_top(GtkWidget* view) {
-    return parts_of(view).top;
+CursorMoves& own_view_moves(GtkWidget* view) {
+    return *parts_of(view).moves;
+}
+
+RowScroll& own_view_scroll(GtkWidget* view) {
+    return parts_of(view).scroll;
+}
+
+void own_view_set_looks(GtkWidget* view, OwnViewLooks looks) {
+    Parts& parts = parts_of(view);
+    parts.looks = std::move(looks);
+    own_view_look_again(view, 0, parts.layout->lines());
+}
+
+// A line that is measured again is another one for the painter too.
+void own_view_look_again(GtkWidget* view, int first, int last) {
+    parts_of(view).layout->measure_again(first, last);
+    gtk_widget_queue_allocate(view);
+}
+
+TextLayout::Row own_view_row_at(GtkWidget* view, double y) {
+    Parts& parts = parts_of(view);
+    const double row = std::floor(std::clamp(y / parts.height, -10000.0, 10000.0));
+    return parts.layout->moved(parts.scroll.top(), static_cast<int>(row));
+}
+
+int own_view_place_at(GtkWidget* view, double x, double y) {
+    Parts& parts = parts_of(view);
+    return parts.layout->place_at(own_view_row_at(view, y), x - parts.scroll.left());
 }
 
 } // namespace vermilion::ui

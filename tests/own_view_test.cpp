@@ -4,6 +4,8 @@
 // top through scrolling, edits and other widths, and that it draws.
 
 #include "ui/own_view.h"
+#include "ui/own_view_input.h"
+#include "ui/row_scroll.h"
 
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
@@ -12,6 +14,7 @@
 #include <cmath>
 #include <random>
 #include <string>
+#include <vector>
 
 #include "diff_pixels.h"
 
@@ -19,11 +22,13 @@ namespace {
 
 using vermilion::OwnText;
 using vermilion::TextLayout;
+using vermilion::ui::own_view_key;
 using vermilion::ui::own_view_layout;
 using vermilion::ui::own_view_new;
 using vermilion::ui::own_view_row_height;
+using vermilion::ui::own_view_scroll;
+using vermilion::ui::own_view_set_looks;
 using vermilion::ui::own_view_set_wrap;
-using vermilion::ui::own_view_top;
 
 bool g_display = false;
 
@@ -70,7 +75,7 @@ public:
         diff_pixels::wait_drawn(view);
     }
     double rows_above_top() const {
-        const TextLayout::Row top = own_view_top(view);
+        const TextLayout::Row top = own_view_scroll(view).top();
         return static_cast<double>(own_view_layout(view).rows_above(top.line) + top.row);
     }
     // The bar is where the view is: less than a row further, which waits for the next step.
@@ -108,13 +113,13 @@ TEST(OwnViewTest, ItScrollsByWholeRowsAndLosesNoSmallStep) {
     std::mt19937 random(1);
     for (int i = 0; i < 60; ++i) {
         // What is in view moves by just as many rows, whatever was guessed above it.
-        const TextLayout::Row before = own_view_top(shown.view);
+        const TextLayout::Row before = own_view_scroll(shown.view).top();
         const double rest =
             gtk_adjustment_get_value(shown.down()) - shown.rows_above_top() * height;
         const double distance = static_cast<double>(random() % 400) - 180;
         shown.scroll_by(distance);
         shown.expect_together();
-        const TextLayout::Row after = own_view_top(shown.view);
+        const TextLayout::Row after = own_view_scroll(shown.view).top();
         if (after.line > 0 || after.row > 0) {
             const auto rows = static_cast<int>(std::floor((rest + distance) / height));
             const TextLayout::Row there = own_view_layout(shown.view).moved(before, rows);
@@ -142,8 +147,8 @@ TEST(OwnViewTest, TheEndAndTheStartAreReached) {
     EXPECT_NEAR(gtk_adjustment_get_value(shown.down()), shown.end(), 0.01);
     gtk_adjustment_set_value(shown.down(), 0);
     diff_pixels::wait_drawn(shown.view);
-    EXPECT_EQ(own_view_top(shown.view).line, 0);
-    EXPECT_EQ(own_view_top(shown.view).row, 0);
+    EXPECT_EQ(own_view_scroll(shown.view).top().line, 0);
+    EXPECT_EQ(own_view_scroll(shown.view).top().row, 0);
 }
 
 TEST(OwnViewTest, WhatIsAtTheTopStaysThroughEditsAboveIt) {
@@ -153,7 +158,7 @@ TEST(OwnViewTest, WhatIsAtTheTopStaysThroughEditsAboveIt) {
     Shown shown(many_lines(2000));
     shown.scroll_by(6000);
     const auto top_text = [&shown] {
-        const TextLayout::Row row = own_view_top(shown.view);
+        const TextLayout::Row row = own_view_scroll(shown.view).top();
         const int start = shown.text.line_start(row.line) +
                           own_view_layout(shown.view).line(row.line)->row_start(row.row);
         return shown.text.piece(start, start + 12);
@@ -178,7 +183,7 @@ TEST(OwnViewTest, WhatIsAtTheTopStaysThroughEditsAboveIt) {
     shown.text.replace(200, shown.text.characters(), "");
     diff_pixels::wait_drawn(shown.view);
     shown.expect_together();
-    EXPECT_EQ(own_view_top(shown.view).line, 0);
+    EXPECT_EQ(own_view_scroll(shown.view).top().line, 0);
 }
 
 TEST(OwnViewTest, WithoutWrappingItScrollsAcrossToTheLongestLine) {
@@ -196,6 +201,180 @@ TEST(OwnViewTest, WithoutWrappingItScrollsAcrossToTheLongestLine) {
     EXPECT_EQ(gtk_adjustment_get_value(shown.across()), 0);
     EXPECT_GT(own_view_layout(shown.view).line(1)->rows(), 5);
     shown.expect_together();
+}
+
+// The view's controller of a type, to be told what the mouse did.
+GtkEventController* controller_of(GtkWidget* view, GType type) {
+    GListModel* all = gtk_widget_observe_controllers(view);
+    GtkEventController* found = nullptr;
+    for (guint i = 0; i < g_list_model_get_n_items(all) && found == nullptr; ++i) {
+        auto* one = GTK_EVENT_CONTROLLER(g_list_model_get_item(all, i));
+        found = G_OBJECT_TYPE(one) == type ? one : nullptr;
+        g_object_unref(one); // the view holds it
+    }
+    g_object_unref(all);
+    return found;
+}
+
+struct Point {
+    double x = 0;
+    double y = 0;
+};
+
+// The middle of the letter at a place in view.
+Point point_of(const Shown& shown, int place) {
+    TextLayout& layout = own_view_layout(shown.view);
+    const TextLayout::Row row = layout.row_of(place);
+    const TextLayout::Row top = own_view_scroll(shown.view).top();
+    const double height = own_view_row_height(shown.view);
+    const auto down = static_cast<double>(layout.rows_above(row.line) + row.row -
+                                          layout.rows_above(top.line) - top.row);
+    return {own_view_scroll(shown.view).left() + layout.x_of(place) + 1, (down + 0.5) * height};
+}
+
+void press(const Shown& shown, int times, int place) {
+    const Point at = point_of(shown, place);
+    g_signal_emit_by_name(controller_of(shown.view, GTK_TYPE_GESTURE_CLICK), "pressed", times, at.x,
+                          at.y);
+}
+
+void drag_to(const Shown& shown, Point to) {
+    g_signal_emit_by_name(controller_of(shown.view, GTK_TYPE_GESTURE_DRAG), "drag-update", to.x,
+                          to.y);
+}
+
+std::string selected(const Shown& shown) {
+    const vermilion::TextSelection selection = shown.text.selection();
+    return shown.text.piece(selection.start(), selection.end());
+}
+
+TEST(OwnViewTest, TheMouseSelectsPlacesWordsAndLines) {
+    if (!g_display) {
+        GTEST_SKIP() << "no display";
+    }
+    const Shown shown("one two_three four\nfive six\nseven");
+    press(shown, 1, 5);
+    EXPECT_EQ(shown.text.selection().cursor, 5);
+    drag_to(shown, point_of(shown, 14));
+    EXPECT_EQ(selected(shown), "wo_three ");
+    press(shown, 2, 6);
+    EXPECT_EQ(selected(shown), "two_three");
+    drag_to(shown, point_of(shown, 25)); // word by word
+    EXPECT_EQ(selected(shown), "two_three four\nfive six");
+    drag_to(shown, point_of(shown, 1)); // back over the first, which stays selected
+    EXPECT_EQ(selected(shown), "one two_three");
+    press(shown, 3, 21);
+    EXPECT_EQ(selected(shown), "five six\n");
+    drag_to(shown, point_of(shown, 30));
+    EXPECT_EQ(selected(shown), "five six\nseven");
+}
+
+TEST(OwnViewTest, HeldOutsideTheMouseScrolls) {
+    if (!g_display) {
+        GTEST_SKIP() << "no display";
+    }
+    const Shown shown(many_lines(500));
+    press(shown, 1, 3);
+    drag_to(shown, {50, 330});
+    EXPECT_TRUE(diff_pixels::spin_until([&shown] { return shown.rows_above_top() > 10; }));
+    g_signal_emit_by_name(controller_of(shown.view, GTK_TYPE_GESTURE_DRAG), "drag-end", 0.0, 0.0);
+    const double there = shown.rows_above_top();
+    diff_pixels::spin(200);
+    EXPECT_EQ(shown.rows_above_top(), there);
+    EXPECT_EQ(shown.text.selection().anchor, 3);
+    EXPECT_GT(shown.text.selection().cursor, 300);
+}
+
+TEST(OwnViewTest, KeysScrollAndWithShiftTheySelect) {
+    if (!g_display) {
+        GTEST_SKIP() << "no display";
+    }
+    const Shown shown(many_lines(500));
+    const auto key = [&shown](guint value, int held = 0) {
+        const bool taken = own_view_key(shown.view, value, static_cast<GdkModifierType>(held));
+        diff_pixels::wait_drawn(shown.view);
+        return taken;
+    };
+    EXPECT_TRUE(key(GDK_KEY_Down));
+    EXPECT_TRUE(key(GDK_KEY_KP_Down));
+    EXPECT_EQ(shown.rows_above_top(), 2);
+    EXPECT_TRUE(shown.text.selection().empty());
+    const int whole = own_view_scroll(shown.view).whole_rows();
+    key(GDK_KEY_Page_Down);
+    EXPECT_EQ(shown.rows_above_top(), whole + 1);
+    key(GDK_KEY_End, GDK_CONTROL_MASK);
+    EXPECT_NEAR(gtk_adjustment_get_value(shown.down()), shown.end(), 0.01);
+    key(GDK_KEY_Home, GDK_CONTROL_MASK);
+    EXPECT_EQ(shown.rows_above_top(), 0);
+    key(GDK_KEY_End, GDK_SHIFT_MASK | GDK_CONTROL_MASK);
+    EXPECT_EQ(shown.text.selection().end(), shown.text.characters());
+    EXPECT_GT(shown.rows_above_top(), 300); // the cursor is in view
+    key(GDK_KEY_a, GDK_SHIFT_MASK | GDK_CONTROL_MASK);
+    EXPECT_TRUE(shown.text.selection().empty());
+    key(GDK_KEY_A, GDK_CONTROL_MASK); // with Caps Lock
+    EXPECT_EQ(shown.text.selection().end(), shown.text.characters());
+    EXPECT_FALSE(key(GDK_KEY_x));
+    EXPECT_FALSE(key(GDK_KEY_Down, GDK_ALT_MASK));
+}
+
+TEST(OwnViewTest, CopyGivesThePlainText) {
+    if (!g_display) {
+        GTEST_SKIP() << "no display";
+    }
+    Shown shown("one\ntwo\nthree");
+    shown.text.select({2, 9});
+    own_view_key(shown.view, GDK_KEY_c, GDK_CONTROL_MASK);
+    std::string got;
+    gdk_clipboard_read_text_async(
+        gtk_widget_get_clipboard(shown.view), nullptr,
+        [](GObject* clipboard, GAsyncResult* result, gpointer data) {
+            char* text = gdk_clipboard_read_text_finish(GDK_CLIPBOARD(clipboard), result, nullptr);
+            *static_cast<std::string*>(data) = text != nullptr ? text : "(nothing)";
+            g_free(text);
+        },
+        &got);
+    diff_pixels::spin_until([&got] { return !got.empty(); });
+    EXPECT_EQ(got, "e\ntwo\nt");
+}
+
+TEST(OwnViewTest, LooksAreDrawnAndTheSelectionCoversMarks) {
+    if (!g_display) {
+        GTEST_SKIP() << "no display";
+    }
+    Shown shown("plain\nmarked words\n\nend");
+    const GdkRGBA ground = diff_pixels::rgba("#00FF00");
+    vermilion::ui::OwnViewLooks looks;
+    looks.ground = [&ground](int line) { return line == 2 ? &ground : nullptr; };
+    looks.marks = [](int line, std::vector<vermilion::ui::OwnViewMark>& marks) {
+        if (line == 1) {
+            marks.push_back({0, 6, diff_pixels::rgba("#0000FF")});
+        }
+    };
+    looks.letters = [](int line) -> PangoAttrList* {
+        if (line != 1) {
+            return nullptr;
+        }
+        PangoAttrList* list = pango_attr_list_new();
+        PangoAttribute* large = pango_attr_scale_new(3);
+        large->start_index = 7;
+        pango_attr_list_insert(list, large);
+        return list;
+    };
+    const double plain = own_view_layout(shown.view).line(1)->right(0);
+    own_view_set_looks(shown.view, looks);
+    diff_pixels::wait_drawn(shown.view);
+    EXPECT_GT(own_view_layout(shown.view).line(1)->right(0), plain * 1.5);
+    const auto height = static_cast<int>(own_view_row_height(shown.view));
+    const int width = gtk_widget_get_width(shown.view);
+    diff_pixels::Picture picture = diff_pixels::picture_of(shown.view);
+    EXPECT_EQ(picture.at(width - 5, height * 2 + 2), "#00FF00"); // an empty line's too
+    EXPECT_NE(picture.at(width - 5, height + 2), "#00FF00");
+    EXPECT_EQ(picture.at(7, height + 1), "#0000FF");
+    shown.text.select({6, 12});
+    diff_pixels::wait_drawn(shown.view);
+    picture = diff_pixels::picture_of(shown.view);
+    EXPECT_NE(picture.at(7, height + 1), "#0000FF");
+    own_view_set_looks(shown.view, {});
 }
 
 } // namespace
