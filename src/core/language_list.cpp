@@ -52,13 +52,8 @@ std::string head_of(std::string_view text) {
 }
 
 // What the head of a language file says.
-Result<LanguageInfo> info_of(std::string_view file_text, std::size_t most_names) {
+Result<LanguageInfo> info_of(const MarkupNode& top, std::size_t most_names) {
     using Read = Result<LanguageInfo>;
-    const Result<MarkupNode> head = parse_markup(head_of(file_text));
-    if (!head.is_ok()) {
-        return Read::err(head.error());
-    }
-    const MarkupNode& top = head.value();
     const auto either = [&top](const char* one, const char* other) {
         const std::string* value = top.attribute(one);
         return value != nullptr ? value : top.attribute(other);
@@ -75,7 +70,6 @@ Result<LanguageInfo> info_of(std::string_view file_text, std::size_t most_names)
     info.name = *name;
     const std::string* section = either("section", "_section");
     info.section = section != nullptr ? *section : "Others";
-    info.text = file_text;
     for (const MarkupNode& part : top.children) {
         for (const MarkupNode& property : part.children) {
             const std::string* key = property.attribute("name");
@@ -92,6 +86,18 @@ Result<LanguageInfo> info_of(std::string_view file_text, std::size_t most_names)
     return Read::ok(std::move(info));
 }
 
+Result<LanguageInfo> info_of(std::string_view file_text, std::size_t most_names) {
+    const Result<MarkupNode> head = parse_markup(head_of(file_text));
+    if (!head.is_ok()) {
+        return Result<LanguageInfo>::err(head.error());
+    }
+    Result<LanguageInfo> info = info_of(head.value(), most_names);
+    if (info.is_ok()) {
+        info.value().text = file_text;
+    }
+    return info;
+}
+
 bool is_a(const std::string& type, const std::string& other) {
     return g_content_type_is_a(type.c_str(), other.c_str()) != FALSE;
 }
@@ -103,7 +109,35 @@ Status LanguageList::add(std::string_view file_text) {
     if (!read.is_ok()) {
         return Status::err(read.error());
     }
-    LanguageInfo info = std::move(read).value();
+    return keep(std::move(read).value());
+}
+
+Status LanguageList::add_heads(std::string_view heads, WholeFile whole) {
+    whole_ = std::move(whole);
+    const Result<MarkupNode> list = parse_markup(std::string(heads));
+    if (!list.is_ok()) {
+        return Status::err(list.error());
+    }
+    for (const MarkupNode& file : list.value().children) {
+        const std::string* name = file.attribute("name");
+        if (name == nullptr || file.children.size() != 1) {
+            return Status::err(Error{"the list of the language files is broken"});
+        }
+        Result<LanguageInfo> read =
+            info_of(file.children.front(), std::numeric_limits<std::size_t>::max());
+        if (!read.is_ok()) {
+            return Status::err(read.error());
+        }
+        LanguageInfo info = std::move(read).value();
+        info.file = *name;
+        if (const Status kept = keep(std::move(info)); !kept.is_ok()) {
+            return kept;
+        }
+    }
+    return Status::ok(Unit{});
+}
+
+Status LanguageList::keep(LanguageInfo info) {
     const std::string key = info.id;
     if (!languages_.emplace(key, std::move(info)).second) {
         return Status::err(Error{"there is a language \"" + key + "\" already"});
@@ -267,7 +301,7 @@ Result<std::shared_ptr<const Language>> LanguageList::read(const LanguageInfo& i
         if (found == nullptr || (found->personal && !info.personal)) {
             return std::nullopt;
         }
-        return std::string(found->text);
+        return found->file.empty() ? std::string(found->text) : whole_(found->file);
     };
     return read_language(info.id, source, !info.personal, until);
 }

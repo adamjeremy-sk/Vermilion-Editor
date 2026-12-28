@@ -92,33 +92,48 @@ add_custom_command(
     VERBATIM)
 # What colours the text is a third resource, made in the same way: the language files
 # (res/languages) and the colour schemes (res/schemes). One file more there is one language more.
-# ui/languages.cpp registers it when it is first needed.
+# ui/languages.cpp registers it when it is first needed. Each language file is packed on its own
+# (zlib), beside a list of what languages there are (language_heads.cmake).
 file(GLOB VERMILION_COLOUR_FILES CONFIGURE_DEPENDS RELATIVE ${PROJECT_SOURCE_DIR}/res
     ${PROJECT_SOURCE_DIR}/res/languages/*.lang ${PROJECT_SOURCE_DIR}/res/schemes/*.xml)
 list(SORT VERMILION_COLOUR_FILES)
 set(VERMILION_COLOUR_ENTRIES "")
 foreach(file IN LISTS VERMILION_COLOUR_FILES)
-    string(APPEND VERMILION_COLOUR_ENTRIES "    <file>${file}</file>\n")
+    set(packed "")
+    if(file MATCHES "\\.lang$")
+        set(packed " compressed=\"true\"")
+    endif()
+    string(APPEND VERMILION_COLOUR_ENTRIES "    <file${packed}>${file}</file>\n")
 endforeach()
 set(VERMILION_COLOURS_XML ${CMAKE_CURRENT_BINARY_DIR}/colours.gresource.xml)
 file(CONFIGURE OUTPUT ${VERMILION_COLOURS_XML} CONTENT [=[<?xml version="1.0" encoding="UTF-8"?>
 <gresources>
   <gresource prefix="/io/github/adamjeremy_sk/Vermilion">
+    <file compressed="true">language_heads.xml</file>
 @VERMILION_COLOUR_ENTRIES@  </gresource>
 </gresources>
 ]=] @ONLY)
 set(VERMILION_COLOURS_CPP ${CMAKE_CURRENT_BINARY_DIR}/vermilion_colours.cpp)
 set(VERMILION_COLOURS_H ${CMAKE_CURRENT_BINARY_DIR}/vermilion_colours.h)
 list(TRANSFORM VERMILION_COLOUR_FILES PREPEND ${PROJECT_SOURCE_DIR}/res/)
+set(VERMILION_LANGUAGE_HEADS ${CMAKE_CURRENT_BINARY_DIR}/language_heads.xml)
+add_custom_command(
+    OUTPUT ${VERMILION_LANGUAGE_HEADS}
+    COMMAND ${CMAKE_COMMAND} -DFOLDER=${PROJECT_SOURCE_DIR}/res/languages
+            -DOUT=${VERMILION_LANGUAGE_HEADS} -P ${CMAKE_CURRENT_SOURCE_DIR}/language_heads.cmake
+    DEPENDS ${VERMILION_COLOUR_FILES} language_heads.cmake
+    VERBATIM)
 add_custom_command(
     OUTPUT ${VERMILION_COLOURS_CPP} ${VERMILION_COLOURS_H}
     COMMAND ${GLIB_COMPILE_RESOURCES} --sourcedir=${PROJECT_SOURCE_DIR}/res
+            --sourcedir=${CMAKE_CURRENT_BINARY_DIR}
             --c-name=vermilion_colours --manual-register --generate-source
             --target=${VERMILION_COLOURS_CPP} ${VERMILION_COLOURS_XML}
     COMMAND ${GLIB_COMPILE_RESOURCES} --sourcedir=${PROJECT_SOURCE_DIR}/res
+            --sourcedir=${CMAKE_CURRENT_BINARY_DIR}
             --c-name=vermilion_colours --manual-register --generate-header
             --target=${VERMILION_COLOURS_H} ${VERMILION_COLOURS_XML}
-    DEPENDS ${VERMILION_COLOURS_XML} ${VERMILION_COLOUR_FILES}
+    DEPENDS ${VERMILION_COLOURS_XML} ${VERMILION_COLOUR_FILES} ${VERMILION_LANGUAGE_HEADS}
     VERBATIM)
 add_library(vermilion_resources STATIC ${VERMILION_RESOURCE_CPP} ${VERMILION_RESOURCE_H}
                                       ${VERMILION_MANUAL_CPP} ${VERMILION_MANUAL_H}

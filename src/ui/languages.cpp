@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Takes the language files out of the program's resources, and asks GIO for a name's content type.
+// Takes the languages out of the program's resources, and asks GIO for a name's content type.
 
 #include "ui/languages.h"
 
@@ -8,7 +8,8 @@
 
 #include <iterator>
 #include <memory>
-#include <string_view>
+#include <optional>
+#include <string>
 #include <utility>
 
 #include "core/language_folder.h"
@@ -19,27 +20,28 @@ namespace vermilion::ui {
 
 namespace {
 
-constexpr char kFolder[] = "/io/github/adamjeremy_sk/Vermilion/languages/";
+constexpr char kFolder[] = "/io/github/adamjeremy_sk/Vermilion/";
 
-// The resources are part of the program, so the texts stay where they are.
+// A file of the resources, unpacked.
+std::optional<std::string> resource_text(const std::string& name) {
+    const std::unique_ptr<GBytes, decltype(&g_bytes_unref)> bytes(
+        g_resources_lookup_data((kFolder + name).c_str(), G_RESOURCE_LOOKUP_FLAGS_NONE, nullptr),
+        &g_bytes_unref);
+    if (!bytes) {
+        return std::nullopt;
+    }
+    gsize size = 0;
+    const char* data = static_cast<const char*>(g_bytes_get_data(bytes.get(), &size));
+    return std::string(data, size);
+}
+
+// The list says what languages there are; a language's own file is unpacked when it is used.
 void add_all(LanguageList* list) {
-    const std::unique_ptr<char*, decltype(&g_strfreev)> names(
-        g_resources_enumerate_children(kFolder, G_RESOURCE_LOOKUP_FLAGS_NONE, nullptr),
-        &g_strfreev);
-    for (char** name = names.get(); name != nullptr && *name != nullptr; ++name) {
-        const std::string path = std::string(kFolder) + *name;
-        const std::unique_ptr<GBytes, decltype(&g_bytes_unref)> bytes(
-            g_resources_lookup_data(path.c_str(), G_RESOURCE_LOOKUP_FLAGS_NONE, nullptr),
-            &g_bytes_unref);
-        if (!bytes) {
-            continue;
-        }
-        gsize size = 0;
-        const char* data = static_cast<const char*>(g_bytes_get_data(bytes.get(), &size));
-        const Status added = list->add(std::string_view(data, size));
-        if (!added.is_ok()) {
-            g_warning("Vermilion: the language file %s: %s", *name, added.error().message.c_str());
-        }
+    const Status added =
+        list->add_heads(resource_text("language_heads.xml").value_or(std::string()),
+                        [](const std::string& file) { return resource_text("languages/" + file); });
+    if (!added.is_ok()) {
+        g_warning("Vermilion: the languages: %s", added.error().message.c_str());
     }
 }
 
