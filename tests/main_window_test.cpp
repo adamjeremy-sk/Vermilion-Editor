@@ -214,11 +214,17 @@ TEST_F(MainWindowTest, FilesThatComeWhileSomebodyTypesOpenBehind) {
     }
     GtkWidget* view = gtk_window_get_focus(window_->window());
     ASSERT_TRUE(view != nullptr && vermilion::ui::is_own_view(view));
-    ASSERT_TRUE(until([view] { // it takes none before the file is in
+    const auto press = [view] {
         return vermilion::ui::own_view_key(view, GDK_KEY_Return, GdkModifierType(0));
-    }));
+    };
+    ASSERT_TRUE(until(press)); // it takes none before the file is in
     window_->open_command_line({file("one.txt"), file("two.txt")}, {}, false);
-    ASSERT_TRUE(until([this] { return tabs().size() == 3U; }));
+    // Somebody types on. One key alone counts for a second, and a slow machine, which draws its
+    // first window, needed longer than that for the files.
+    ASSERT_TRUE(until([&] {
+        press();
+        return tabs().size() == 3U;
+    }));
     until([] { return false; }, 300);
     const Names now = tabs();
     EXPECT_NE(std::find_if(now.begin(), now.end(),
