@@ -64,7 +64,8 @@ public:
     // Of all lines, and above a line; guessed for what was not measured.
     std::int64_t rows();
     std::int64_t rows_above(int line);
-    // The width that no line goes beyond when nothing is wrapped: guessed as well.
+    // The width that no line goes beyond when nothing is wrapped: guessed as well. A line that was
+    // measured once is counted as it is, so that nothing jumps back when it goes out of view.
     double widest();
 
     using Row = LineRows::Place; // a line, and a row of that line
@@ -89,6 +90,9 @@ private:
     int guess(int characters) const;
     void count_lines(int first, int last); // adds their lengths and guesses their rows
     void guess_rows();
+    void forget_widest();
+    void note_width(int line, const LineLayout& layout);
+    int beside(int line, int step) const;
     std::vector<Kept>::iterator kept(int line);
     void drop_some();
 
@@ -101,6 +105,9 @@ private:
     std::vector<Kept> kept_; // in the order of the lines
     std::uint64_t used_ = 0;
     double letter_ = 0; // how wide one is, more or less
+    // The widest line that was measured, though it is kept no longer; -1 for none.
+    int widest_line_ = -1;
+    double widest_ = 0;
 };
 
 } // namespace vermilion

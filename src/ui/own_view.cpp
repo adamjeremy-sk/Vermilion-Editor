@@ -355,7 +355,12 @@ RowScroll& own_view_scroll(GtkWidget* view) {
 
 void own_view_show_cursor(GtkWidget* view) {
     Parts& parts = parts_of(view);
-    parts.scroll.bring_into_view(parts.text->selection().cursor);
+    const vermilion::TextSelection selection = parts.text->selection();
+    constexpr int kMargin = 3; // rows: a match has some of what is around it
+    parts.scroll.bring_into_view(selection.cursor, kMargin);
+    if (parts.text->line_of(selection.start()) == parts.text->line_of(selection.end())) {
+        parts.scroll.bring_across(selection.start(), selection.end());
+    }
 }
 
 void own_view_set_looks(GtkWidget* view, OwnViewLooks looks) {

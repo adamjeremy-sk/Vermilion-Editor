@@ -27,6 +27,7 @@ using vermilion::TextLayout;
 using vermilion::ui::own_view_gutter;
 using vermilion::ui::own_view_key;
 using vermilion::ui::own_view_layout;
+using vermilion::ui::own_view_look_again;
 using vermilion::ui::own_view_new;
 using vermilion::ui::own_view_place_at;
 using vermilion::ui::own_view_row_height;
@@ -34,6 +35,7 @@ using vermilion::ui::own_view_scroll;
 using vermilion::ui::own_view_set_columns;
 using vermilion::ui::own_view_set_looks;
 using vermilion::ui::own_view_set_wrap;
+using vermilion::ui::own_view_show_cursor;
 
 bool g_display = false;
 
@@ -292,6 +294,68 @@ TEST(OwnViewTest, HeldOutsideTheMouseScrolls) {
     EXPECT_GT(shown.text.selection().cursor, 300);
 }
 
+TEST(OwnViewTest, HeldBesideTheMouseScrollsAcross) {
+    if (!g_display) {
+        GTEST_SKIP() << "no display";
+    }
+    const Shown shown(std::string(400, 'a') + "\nshort", false);
+    press(shown, 1, 10);
+    drag_to(shown, {430, 5});
+    EXPECT_TRUE(diff_pixels::spin_until([&shown] { return shown.text.selection().cursor == 400; }));
+    drag_to(shown, {-30, 5});
+    EXPECT_TRUE(diff_pixels::spin_until([&shown] { return shown.text.selection().cursor == 0; }));
+    g_signal_emit_by_name(controller_of(shown.view, GTK_TYPE_GESTURE_DRAG), "drag-end", 0.0, 0.0);
+    EXPECT_EQ(gtk_adjustment_get_value(shown.across()), 0);
+}
+
+// What a search has found is wholly in view, with some rows around it.
+TEST(OwnViewTest, WhatIsFoundIsInViewFromEndToEnd) {
+    if (!g_display) {
+        GTEST_SKIP() << "no display";
+    }
+    std::string text;
+    for (int i = 0; i < 300; ++i) {
+        text += std::string(static_cast<std::size_t>(i % 5 * 120), 'x') + " needle " +
+                std::string(300, 'y') + "\n";
+    }
+    Shown shown(text, false);
+    std::mt19937 random(5);
+    for (int round = 0; round < 60; ++round) {
+        const int line = static_cast<int>(random() % 300);
+        const int at = shown.text.line_start(line) + line % 5 * 120 + 1;
+        const bool back = random() % 2 != 0;
+        shown.text.select({back ? at + 6 : at, back ? at : at + 6});
+        own_view_show_cursor(shown.view);
+        diff_pixels::wait_drawn(shown.view);
+        const Point first = point_of(shown, at);
+        const Point last = point_of(shown, at + 6);
+        ASSERT_GE(first.x, 0) << "round " << round;
+        ASSERT_LE(last.x, gtk_widget_get_width(shown.view)) << "round " << round;
+        const double height = own_view_row_height(shown.view);
+        const double row = first.y / height; // rows above it, and a half
+        ASSERT_GE(row, std::min(line, 3)) << "round " << round;
+        const int whole = own_view_scroll(shown.view).whole_rows();
+        ASSERT_LT(row, whole - std::min(300 - line, 3)) << "round " << round;
+    }
+}
+
+TEST(OwnViewTest, AClickBesideTheTextSelectsNothingAnyMore) {
+    if (!g_display) {
+        GTEST_SKIP() << "no display";
+    }
+    Shown shown("one\ntwo\nthree");
+    vermilion::ui::LineNumbers numbers(shown.view, [] { return 3; });
+    numbers.measure();
+    own_view_set_columns(shown.view, {&numbers}, nullptr);
+    diff_pixels::wait_drawn(shown.view);
+    shown.text.select({0, 6});
+    g_signal_emit_by_name(controller_of(shown.view, GTK_TYPE_GESTURE_CLICK), "pressed", 1, 3.0,
+                          own_view_row_height(shown.view) * 1.5);
+    EXPECT_TRUE(shown.text.selection().empty());
+    EXPECT_EQ(shown.text.selection().cursor, 4);
+    own_view_set_columns(shown.view, {}, nullptr);
+}
+
 TEST(OwnViewTest, KeysScrollAndWithShiftTheySelect) {
     if (!g_display) {
         GTEST_SKIP() << "no display";
@@ -319,6 +383,10 @@ TEST(OwnViewTest, KeysScrollAndWithShiftTheySelect) {
     key(GDK_KEY_a, GDK_SHIFT_MASK | GDK_CONTROL_MASK);
     EXPECT_TRUE(shown.text.selection().empty());
     key(GDK_KEY_A, GDK_CONTROL_MASK); // with Caps Lock
+    EXPECT_EQ(shown.text.selection().end(), shown.text.characters());
+    key(GDK_KEY_backslash, GDK_CONTROL_MASK);
+    EXPECT_TRUE(shown.text.selection().empty());
+    key(GDK_KEY_slash, GDK_CONTROL_MASK);
     EXPECT_EQ(shown.text.selection().end(), shown.text.characters());
     EXPECT_FALSE(key(GDK_KEY_x));
     EXPECT_FALSE(key(GDK_KEY_Down, GDK_ALT_MASK));
@@ -381,6 +449,37 @@ TEST(OwnViewTest, TheSelectionHasTheThemesColours) {
             picture = diff_pixels::picture_of(shown.view);
             EXPECT_EQ(picture.at(x_of(2), y), "#FF0000");
         }
+    }
+    gtk_style_context_remove_provider_for_display(display, GTK_STYLE_PROVIDER(provider));
+    g_object_unref(provider);
+}
+
+// In text of both directions one row can have two parts that are selected, and a picture that is
+// drawn again takes the letters from the one before.
+TEST(OwnViewTest, EveryPartOfASelectionKeepsItsLetters) {
+    if (!g_display) {
+        GTEST_SKIP() << "no display";
+    }
+    GtkCssProvider* provider = gtk_css_provider_new();
+    gtk_css_provider_load_from_string(
+        provider, "textview text selection { background-color: #0000FF; color: #00FF00; }");
+    GdkDisplay* display = gdk_display_get_default();
+    gtk_style_context_add_provider_for_display(display, GTK_STYLE_PROVIDER(provider),
+                                               GTK_STYLE_PROVIDER_PRIORITY_USER);
+    {
+        Shown shown("abc \u05d0\u05d1\u05d2\u05d3\u05d4 def");
+        shown.text.select({1, 7});
+        ASSERT_EQ(own_view_layout(shown.view).line(0)->stretches(0, 1, 7).size(), 2U);
+        const auto picture = [&shown] {
+            diff_pixels::wait_drawn(shown.view);
+            return diff_pixels::picture_of(shown.view).bytes;
+        };
+        const std::vector<guchar> first = picture();
+        for (int i = 0; i < 3; ++i) {
+            EXPECT_EQ(picture(), first);
+        }
+        own_view_look_again(shown.view, 0, 1); // painted anew
+        EXPECT_EQ(picture(), first);
     }
     gtk_style_context_remove_provider_for_display(display, GTK_STYLE_PROVIDER(provider));
     g_object_unref(provider);

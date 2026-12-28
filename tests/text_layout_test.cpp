@@ -200,6 +200,47 @@ TEST(TextLayoutTest, LinesAreMeasuredWhenTheyAreAskedForAndOnce) {
     EXPECT_EQ(asked, (std::vector<int>{501, 502}));
 }
 
+// It is measured once and out of view then; its letters are wider than the guess.
+TEST(TextLayoutTest, TheWidestLineStaysKnownWhenItIsKeptNoLonger) {
+    OwnText text;
+    std::string lines = "abc\n" + std::string(20, 'w');
+    for (int i = 0; i < 2000; ++i) {
+        lines += "\nabc";
+    }
+    text.load(lines);
+    TextLayout layout(text, LineRoom{100, 40, false}, [](std::string_view line, int number) {
+        MeasuredLine out = measure(line, number);
+        for (vermilion::Letter& letter : out.letters) {
+            letter.width *= line.size() == 20 ? 5 : 1;
+        }
+        return out;
+    });
+    layout.line(1);
+    EXPECT_EQ(layout.widest(), 1000);
+    layout.moved({2, 0}, 1500); // the lines that are kept are others now
+    EXPECT_EQ(layout.widest(), 1000);
+    layout.set_room(LineRoom{120, 40, false});
+    EXPECT_EQ(layout.widest(), 1000);
+    text.replace(0, 0, "x\n"); // it is another line now
+    EXPECT_EQ(layout.widest(), 1000);
+    text.replace(6, 26, "");
+    EXPECT_LT(layout.widest(), 1000);
+}
+
+TEST(TextLayoutTest, AFoldOfAMillionLinesIsPassedOverAtOnce) {
+    OwnText text;
+    text.load(std::string(1000000, '\n'));
+    TextLayout layout(text, LineRoom{100, 40, false}, measure);
+    layout.hide(10, 999990);
+    const auto begin = std::chrono::steady_clock::now();
+    for (int i = 0; i < 1000; ++i) {
+        ASSERT_EQ(layout.moved({9, 0}, 1).line, 999990);
+        ASSERT_EQ(layout.moved({999990, 0}, -1).line, 9);
+    }
+    const std::chrono::duration<double, std::milli> time = std::chrono::steady_clock::now() - begin;
+    EXPECT_LT(time.count(), 1000); // line by line it takes 7 seconds
+}
+
 TEST(TextLayoutTest, TheLongestLineIsKnownThroughEdits) {
     LineLengths lengths;
     EXPECT_EQ(lengths.longest(), 0);

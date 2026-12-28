@@ -141,6 +141,17 @@ TEST(LineLayoutTest, OnlyWhatIsInViewIsPaintedCutBetweenWords) {
     EXPECT_TRUE(line.pieces(0, 1000, 2000).empty());
 }
 
+// A line of one word is no reason to paint all of it.
+TEST(LineLayoutTest, WithoutAPlaceToWrapAPieceIsCutNearTheEdges) {
+    const LineLayout line = laid(std::string(100000, 'a'), 0, false, false);
+    const auto pieces = line.pieces(0, 500000, 500800);
+    ASSERT_EQ(pieces.size(), 1U);
+    EXPECT_LE(pieces[0].from, 50000);
+    EXPECT_GE(pieces[0].to, 50080);
+    EXPECT_LT(pieces[0].to - pieces[0].from, 1200);
+    EXPECT_EQ(pieces[0].x, pieces[0].from * 10);
+}
+
 // The same said letter by letter, without runs and halves.
 struct Plain {
     std::vector<std::size_t> order; // from the left to the right

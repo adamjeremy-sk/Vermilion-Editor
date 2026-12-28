@@ -59,21 +59,32 @@ void RowPainter::row(GtkSnapshot* snapshot, const TextState& text, int start,
                      std::shared_ptr<const LineLayout> line, int row, double left, double top,
                      double baseline, double width, const std::function<PangoAttrList*()>& looks) {
     Painted now{std::move(line), row, left, width, nullptr};
-    const auto same = std::find_if(before_.begin(), before_.end(), [&now](const Painted& one) {
+    const auto is_it = [&now](const Painted& one) {
         return one.line == now.line && one.row == now.row && one.left == now.left &&
                one.width == now.width;
-    });
-    if (same != before_.end()) {
+    };
+    const auto same = std::find_if(before_.begin(), before_.end(), is_it);
+    // One that has parts in several places is asked for once for each: it is painted already.
+    const auto again = std::find_if(now_.begin(), now_.end(), is_it);
+    if (again != now_.end()) {
+        now.node = again->node != nullptr ? gsk_render_node_ref(again->node) : nullptr;
+    } else if (same != before_.end()) {
         now.node = std::exchange(same->node, nullptr);
     } else {
         GtkSnapshot* own = gtk_snapshot_new();
         PangoAttrList* whole = looks();
+        // The bytes of the line before a piece, which are counted from the one before it.
+        int place = 0;
+        std::size_t byte = 0;
         for (const LineLayout::Piece& part : now.line->pieces(row, -left, width - left)) {
             PangoAttrList* cut = nullptr;
             if (whole != nullptr) { // its places are counted from the start of the line
-                const std::string before = text.piece(start, start + part.from);
+                const std::string between = text.piece(start + std::min(place, part.from),
+                                                       start + std::max(place, part.from));
+                byte = part.from >= place ? byte + between.size() : byte - between.size();
+                place = part.from;
                 cut = pango_attr_list_copy(whole);
-                pango_attr_list_update(cut, 0, static_cast<int>(before.size()), 0);
+                pango_attr_list_update(cut, 0, static_cast<int>(byte), 0);
             }
             piece(own, text.piece(start + part.from, start + part.to), cut, part.right_to_left,
                   left + part.x, baseline);

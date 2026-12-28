@@ -18,6 +18,10 @@ namespace {
 // at it and goes on to the next.
 constexpr double kAtStop = 0.001;
 
+// Without a place to wrap for so many letters a piece is cut all the same: whole lines can be one
+// word, and no system draws a hundred thousand letters for the sake of some.
+constexpr std::size_t kMostUncut = 500;
+
 double next_stop(double x, double tab) {
     return (std::floor(x / tab + kAtStop) + 1) * tab;
 }
@@ -267,14 +271,16 @@ std::vector<LineLayout::Stretch> LineLayout::stretches(int row, int from, int to
 
 // Where a piece may begin that holds the letter: letters that are drawn together stay together.
 std::size_t LineLayout::cut_before(const Run& run, std::size_t letter) const {
-    while (letter > run.first && !line_.letters[letter].may_wrap) {
+    const std::size_t least = letter > run.first + kMostUncut ? letter - kMostUncut : run.first;
+    while (letter > least && !line_.letters[letter].may_wrap) {
         --letter;
     }
     return letter;
 }
 
 std::size_t LineLayout::cut_behind(const Run& run, std::size_t letter) const {
-    while (letter < run.last && !line_.letters[letter].may_wrap) {
+    const std::size_t most = std::min(run.last, letter + kMostUncut);
+    while (letter < most && !line_.letters[letter].may_wrap) {
         ++letter;
     }
     return letter;

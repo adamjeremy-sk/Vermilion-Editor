@@ -71,7 +71,8 @@ TextLayout& own_view_layout(GtkWidget* view);
 double own_view_row_height(GtkWidget* view);
 CursorMoves& own_view_moves(GtkWidget* view);
 RowScroll& own_view_scroll(GtkWidget* view);
-// Scrolls only as far as it takes to have the end of the selection in view.
+// Scrolls only as far as it takes to have what is selected in view, with some rows around it; its
+// end, when that goes over several lines.
 void own_view_show_cursor(GtkWidget* view);
 
 // The row at a point of the view, the last one for a point below it; and the nearest place there.

@@ -83,8 +83,8 @@ public:
         bool right_to_left = false;
     };
     // What is to be painted of a row to fill it between two x, from the left to the right. A
-    // piece is cut only where a row might begin, so that letters which are drawn together stay so;
-    // it can reach over both ends.
+    // piece is cut only where a row might begin, so that letters which are drawn together stay so,
+    // or some hundred letters beyond the ends; it can reach over both.
     std::vector<Piece> pieces(int row, double from_x, double to_x) const;
 
 private:

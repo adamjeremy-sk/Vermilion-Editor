@@ -107,19 +107,41 @@ void extend(Input& input) {
                        back ? here.from : std::max(here.to, input.pressed.to)});
 }
 
+// How far the mouse is outside of a stretch: below 0 before it, above 0 behind.
+double outside(double at, double from, double to) {
+    return at < from ? at - from : at >= to ? at - to + 1 : 0;
+}
+
+// The further away the mouse is, the faster: so many steps.
+int steps_for(double away, double step) {
+    return away == 0 ? 0 : std::clamp(static_cast<int>(away / step), -9, 9) + (away < 0 ? -1 : 1);
+}
+
+double outside_across(const Input& input) {
+    return own_view_layout(input.view).room().wrap
+               ? 0
+               : outside(input.x, own_view_scroll(input.view).beside(),
+                         gtk_widget_get_width(input.view));
+}
+
+double outside_down(const Input& input) {
+    return outside(input.y, 0, gtk_widget_get_height(input.view));
+}
+
 gboolean scroll_on(gpointer view) {
     Input& input = input_of(view);
-    const int height = gtk_widget_get_height(input.view);
-    if (input.y >= 0 && input.y < height) {
+    const double height = own_view_row_height(input.view);
+    const int rows = steps_for(outside_down(input), height);
+    const int across = steps_for(outside_across(input), height);
+    if (rows == 0 && across == 0) {
         input.timer = 0;
         return G_SOURCE_REMOVE;
     }
-    // The further away the mouse is, the faster.
-    const double away = input.y < 0 ? input.y : input.y - height;
-    const int rows = std::clamp(static_cast<int>(away / own_view_row_height(input.view)), -9, 9) +
-                     (away < 0 ? -1 : 1);
     RowScroll& scroll = own_view_scroll(input.view);
-    scroll.put_at_top(own_view_layout(input.view).moved(scroll.top(), rows));
+    if (rows != 0) {
+        scroll.put_at_top(own_view_layout(input.view).moved(scroll.top(), rows));
+    }
+    scroll.scroll_across(across * height);
     extend(input);
     return G_SOURCE_CONTINUE;
 }
@@ -127,7 +149,10 @@ gboolean scroll_on(gpointer view) {
 void pressed(GtkGestureClick* click, int presses, double x, double y, gpointer view) {
     Input& input = input_of(view);
     if (x < own_view_scroll(input.view).beside()) {
-        input.pressed = {-1, -1}; // the gutter had nothing for it
+        // The gutter had nothing for it: nothing is selected then, as after any click.
+        input.pressed = {-1, -1};
+        const int start = input.text.line_start(own_view_row_at(input.view, y).line);
+        input.text.select({start, start});
         return;
     }
     gtk_widget_grab_focus(input.view);
@@ -163,7 +188,7 @@ void dragged(GtkGestureDrag* drag, double x, double y, gpointer view) {
     input.x = from_x + x;
     input.y = from_y + y;
     extend(input);
-    if (input.timer == 0 && (input.y < 0 || input.y >= gtk_widget_get_height(input.view))) {
+    if (input.timer == 0 && (outside_down(input) != 0 || outside_across(input) != 0)) {
         input.timer = g_timeout_add(kRowTime, scroll_on, view);
     }
 }
@@ -333,9 +358,36 @@ bool select_by_key(Input& input, guint key, bool control) {
     return true;
 }
 
-gboolean key_pressed(GtkEventControllerKey*, guint key, guint, GdkModifierType held,
-                     gpointer view) {
-    return own_view_key(GTK_WIDGET(view), key, held) ? TRUE : FALSE;
+// What Ctrl goes with in a layout of other letters (Russian, Greek): what the key is in one with
+// Latin ones, as for GTK's own shortcuts.
+guint latin_key(GtkWidget* view, guint key, guint code) {
+    if (key < 0x80 || key >= 0xFE00) { // Latin already, or no letter
+        return key;
+    }
+    GdkKeymapKey* places = nullptr;
+    guint* keys = nullptr;
+    int count = 0;
+    if (gdk_display_map_keycode(gtk_widget_get_display(view), code, &places, &keys, &count) !=
+        FALSE) {
+        for (int i = 0; i < count; ++i) {
+            if (places[i].level == 0 && keys[i] > 0x20 && keys[i] < 0x80) {
+                key = keys[i];
+                break;
+            }
+        }
+        g_free(places);
+        g_free(keys);
+    }
+    return key;
+}
+
+gboolean key_pressed(GtkEventControllerKey*, guint key, guint code, GdkModifierType held,
+                     gpointer data) {
+    auto* view = GTK_WIDGET(data);
+    if ((held & GDK_CONTROL_MASK) != 0) {
+        key = latin_key(view, key, code);
+    }
+    return own_view_key(view, key, held) ? TRUE : FALSE;
 }
 
 } // namespace
@@ -352,8 +404,9 @@ bool own_view_key(GtkWidget* view, guint key, GdkModifierType held) {
         copy(input);
         return true;
     }
-    if (control && key == GDK_KEY_a) { // with Shift nothing is selected any more
-        if (shift) {
+    if (control && (key == GDK_KEY_a || key == GDK_KEY_slash || key == GDK_KEY_backslash)) {
+        // With Shift, or the backslash, nothing is selected any more.
+        if (shift || key == GDK_KEY_backslash) {
             const int cursor = input.text.selection().cursor;
             input.text.select({cursor, cursor});
         } else {

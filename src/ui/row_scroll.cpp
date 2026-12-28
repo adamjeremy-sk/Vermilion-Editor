@@ -200,24 +200,46 @@ void RowScroll::put_at_top(TextLayout::Row row) {
     gtk_widget_queue_allocate(view_);
 }
 
-void RowScroll::bring_into_view(int place) {
+void RowScroll::bring_into_view(int place, int margin) {
     find_top();
     const TextLayout::Row row = layout_->row_of(place);
     const int whole = whole_rows();
-    const TextLayout::Row last = layout_->moved(top_, whole - 1);
+    margin = std::clamp(margin, 0, (whole - 1) / 2);
     const auto before = [](TextLayout::Row a, TextLayout::Row b) {
         return a.line < b.line || (a.line == b.line && a.row < b.row);
     };
-    if (before(row, top_)) {
-        put_at_top(row);
-    } else if (before(last, row)) {
-        put_at_top(layout_->moved(row, 1 - whole));
+    // The text's ends need no room beyond them: moved() stops there.
+    if (before(row, top_) || before(layout_->moved(row, -margin), top_)) {
+        put_at_top(layout_->moved(row, -margin));
+    } else if (const TextLayout::Row last = layout_->moved(top_, whole - 1);
+               before(last, layout_->moved(row, margin))) {
+        put_at_top(layout_->moved(layout_->moved(row, margin), 1 - whole));
     }
-    if (GtkAdjustment* across = across_.adjustment.get();
-        across != nullptr && !layout_->room().wrap) {
-        const double x = layout_->x_of(place);
-        gtk_adjustment_set_upper(across, std::max(gtk_adjustment_get_upper(across), x + 2 * kEdge));
-        gtk_adjustment_clamp_page(across, x, x + 2 * kEdge);
+    bring_across(place, place);
+}
+
+void RowScroll::bring_across(int from, int to) {
+    GtkAdjustment* across = across_.adjustment.get();
+    if (across == nullptr || layout_->room().wrap) {
+        return;
+    }
+    const double a = layout_->x_of(from);
+    const double b = layout_->x_of(to);
+    const double page = gtk_adjustment_get_page_size(across);
+    const double beside = std::min(3 * height_, page / 4);
+    const double left = std::max(0.0, std::min(a, b) - beside);
+    const double right = std::max(a, b) + 2 * kEdge + beside;
+    // The bar may not know yet how wide the line is.
+    gtk_adjustment_set_upper(across, std::max(gtk_adjustment_get_upper(across), right));
+    double value = gtk_adjustment_get_value(across);
+    value = std::max(value, right - page);
+    value = std::min(value, left);
+    gtk_adjustment_set_value(across, value);
+}
+
+void RowScroll::scroll_across(double distance) {
+    if (GtkAdjustment* across = across_.adjustment.get()) {
+        gtk_adjustment_set_value(across, gtk_adjustment_get_value(across) + distance);
     }
 }
 

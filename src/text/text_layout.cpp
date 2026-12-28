@@ -102,6 +102,11 @@ void TextLayout::catch_up() {
     for (; to != kept_.end(); ++to) {
         to->line += come - gone;
     }
+    if (widest_line_ >= first + gone) {
+        widest_line_ += come - gone;
+    } else if (widest_line_ >= first) {
+        forget_widest();
+    }
 }
 
 int TextLayout::guess(int characters) const {
@@ -144,14 +149,20 @@ void TextLayout::set_room(const LineRoom& room) {
         return;
     }
     catch_up();
+    const bool as_wide = !room.wrap && !room_.wrap && room.tab == room_.tab;
     room_ = room;
     kept_.clear();
+    if (as_wide) { // no line has other rows, or another width
+        return;
+    }
+    forget_widest();
     guess_rows();
 }
 
 void TextLayout::measure_again() {
     catch_up();
     kept_.clear();
+    forget_widest();
     // Letters of a text as people write it, blanks among them.
     const LineLayout some(measure_("The five boxing wizards jump quickly.", -1),
                           LineRoom{0, room_.tab, false});
@@ -162,6 +173,9 @@ void TextLayout::measure_again() {
 void TextLayout::measure_again(int first, int last) {
     catch_up();
     kept_.erase(kept(first), kept(std::max(first, last)));
+    if (widest_line_ >= first && widest_line_ < last) {
+        forget_widest();
+    }
 }
 
 int TextLayout::lines() {
@@ -187,6 +201,7 @@ std::shared_ptr<const LineLayout> TextLayout::line(int line) {
         if (const int rows = rows_.rows_of(line); rows != 0 && rows != layout->rows()) {
             rows_.set(line, layout->rows());
         }
+        note_width(line, *layout);
         // Looked for anew: who measures may have called measure_again().
         kept_.insert(kept(line), Kept{line, ++used_, layout});
         drop_some();
@@ -246,15 +261,25 @@ std::int64_t TextLayout::rows_above(int line) {
     return rows_.rows_above(line);
 }
 
+// Of those that are kept another one is the widest then.
+void TextLayout::forget_widest() {
+    widest_line_ = -1;
+    widest_ = 0;
+    for (const Kept& one : kept_) {
+        note_width(one.line, *one.layout);
+    }
+}
+
+void TextLayout::note_width(int line, const LineLayout& layout) {
+    if (!room_.wrap && layout.right(0) - layout.left(0) > widest_) {
+        widest_ = layout.right(0) - layout.left(0);
+        widest_line_ = line;
+    }
+}
+
 double TextLayout::widest() {
     catch_up();
-    double widest = lengths_.longest() * letter_;
-    for (const Kept& one : kept_) {
-        for (int row = 0; !room_.wrap && row < one.layout->rows(); ++row) {
-            widest = std::max(widest, one.layout->right(row));
-        }
-    }
-    return widest;
+    return std::max(lengths_.longest() * letter_, widest_);
 }
 
 TextLayout::Row TextLayout::at(std::int64_t row) {
@@ -264,17 +289,23 @@ TextLayout::Row TextLayout::at(std::int64_t row) {
     return found;
 }
 
+// The next line on that side that is not folded away, or -1. A fold may have a million lines: they
+// are passed over by their rows.
+int TextLayout::beside(int line, int step) const {
+    const int next = line + step;
+    if (next < 0 || next >= rows_.lines()) {
+        return -1;
+    }
+    if (rows_.rows_of(next) != 0) {
+        return next;
+    }
+    const std::int64_t row =
+        step > 0 ? rows_.rows_above(next) : rows_.rows_above(line) - 1; // the first, or the last
+    return row >= 0 && row < rows_.rows() ? rows_.at(row).line : -1;
+}
+
 TextLayout::Row TextLayout::moved(Row from, int rows) {
     catch_up();
-    // The next line on that side that is not folded away, or -1.
-    const auto beside = [this](int at, int step) {
-        for (at += step; at >= 0 && at < rows_.lines(); at += step) {
-            if (rows_.rows_of(at) != 0) {
-                return at;
-            }
-        }
-        return -1;
-    };
     int count = line(from.line)->rows();
     from.row = std::clamp(from.row, 0, count - 1);
     while (rows > 0) {

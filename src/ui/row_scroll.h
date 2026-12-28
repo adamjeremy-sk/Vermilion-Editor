@@ -52,8 +52,13 @@ public:
     double left() const;
 
     void put_at_top(TextLayout::Row row);
-    // Only as far as it takes to have the place in view.
-    void bring_into_view(int place);
+    // Only as far as it takes to have the place in view, with so many rows beyond it.
+    void bring_into_view(int place, int margin = 0);
+    // Sideways, so that all between two places of one line is in view, with some room beside it;
+    // its start when it is too wide.
+    void bring_across(int from, int to);
+    // So many pixels to the right, or to the left when below 0, as far as there is text.
+    void scroll_across(double distance);
 
 private:
     struct Bar {
