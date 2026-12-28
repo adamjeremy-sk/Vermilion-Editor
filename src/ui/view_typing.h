@@ -123,6 +123,7 @@ private:
     std::string letters_;   // the unfinished ones, as the input method gave them
     bool finished_ = false; // finished() has put something in; for settle()
     std::string given_;     // a finished word that the input method goes on showing
+    guint forget_ = 0;      // the source that forgets it
     int unfinished_cursor_ = 0;
     int own_ = 0; // of Own
     GdkRectangle cursor_{};

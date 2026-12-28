@@ -9,6 +9,7 @@
 #include <string>
 #include <utility>
 
+#include "gtkx/soon.h"
 #include "ui/own_view.h"
 #include "ui/own_view_input.h"
 #include "ui/row_scroll.h"
@@ -38,6 +39,9 @@ ViewTyping::ViewTyping(GtkWidget* view, OwnText& text)
 
 void ViewTyping::drop() {
     if (view_ != nullptr) {
+        if (forget_ != 0) {
+            g_source_remove(std::exchange(forget_, 0));
+        }
         g_signal_handlers_disconnect_by_data(view_, this);
         g_signal_handlers_disconnect_by_data(input_.get(), this);
         gtk_im_context_set_client_widget(input_.get(), nullptr);
@@ -81,10 +85,12 @@ void ViewTyping::show_cursor() {
 
 // ibus gives the word and does not say that nothing is unfinished any more, unless something new is
 // already. What it goes on showing it gives once more at every reset and whenever the view loses
-// the keyboard, so a word that was put in is not put in again before something new is unfinished.
+// the keyboard, however often and whatever came between. So a word that was put in is not put in
+// again before the input method shows something else. At a reset ibus says that it shows nothing
+// any more and gives the word after that, in the same moment: the word is forgotten when that is
+// over.
 void ViewTyping::finished(const char* typed) {
-    const std::string given = std::exchange(given_, {}); // once, and only as the next one
-    if (!unfinished_ && typed != nullptr && !given.empty() && given == typed) {
+    if (!unfinished_ && typed != nullptr && !given_.empty() && given_ == typed) {
         return;
     }
     finished_ = true;
@@ -130,7 +136,17 @@ void ViewTyping::on_unfinished(GtkIMContext* input, gpointer typing) {
     gtk_im_context_get_preedit_string(input, &text, &looks, &cursor);
     std::string letters = self.editable_ && text != nullptr ? text : "";
     self.letters_ = letters;
-    self.given_.clear(); // it shows something else, or nothing: there is nothing left to repeat
+    if (!letters.empty()) {
+        self.given_.clear(); // it shows something else
+    } else if (self.forget_ == 0 && !self.given_.empty()) {
+        self.forget_ = gtkx::run_soon(
+            [](gpointer typing) {
+                auto& later = *static_cast<ViewTyping*>(typing);
+                later.forget_ = 0;
+                later.given_.clear();
+            },
+            &self);
+    }
     g_free(text);
     std::replace(letters.begin(), letters.end(), '\n', ' '); // it stays in its row
     const bool any = !letters.empty();
@@ -196,10 +212,15 @@ void ViewTyping::settle() {
     }
 }
 
-// A letter that is typed by itself is never the repetition of a word.
+// A letter that is typed by itself is never the repetition of a word, which it can only be taken
+// for when that word is the same one letter.
 void ViewTyping::pressed(guint key, GdkModifierType held) {
-    if ((held & (GDK_CONTROL_MASK | GDK_ALT_MASK | GDK_SUPER_MASK)) == 0 &&
-        gdk_keyval_to_unicode(key) > 0x20) {
+    if ((held & (GDK_CONTROL_MASK | GDK_ALT_MASK | GDK_SUPER_MASK)) != 0) {
+        return;
+    }
+    char letter[7] = {};
+    g_unichar_to_utf8(gdk_keyval_to_unicode(key), letter);
+    if (given_ == letter) {
         given_.clear();
     }
 }

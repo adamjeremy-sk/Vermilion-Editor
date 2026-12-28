@@ -89,6 +89,13 @@ protected:
         shown_letters = letters;
         g_signal_emit_by_name(method_, "preedit-changed");
     }
+    static void a_moment() {
+        bool over = false;
+        g_timeout_add_once(20, [](gpointer done) { *static_cast<bool*>(done) = true; }, &over);
+        while (!over) {
+            g_main_context_iteration(nullptr, TRUE);
+        }
+    }
     void give(const char* word) const { g_signal_emit_by_name(method_, "commit", word); }
 
     OwnText text_;
@@ -109,11 +116,45 @@ TEST_F(InputMethodTest, AWordThatIsStillShownIsPutInOnce) {
     EXPECT_EQ(text_.all(), "日本日本");
 }
 
+// And at every reset after that, also when something else was typed between.
+TEST_F(InputMethodTest, AWordThatIsStillShownIsPutInOnceForAllResets) {
+    const auto lose_the_keyboard = [this] { g_signal_emit_by_name(method_, "commit", "日本"); };
+    show("日本");
+    give("日本");
+    lose_the_keyboard(); // an arrow key
+    lose_the_keyboard(); // the Find window
+    EXPECT_EQ(text_.all(), "日本");
+    typing().pressed(GDK_KEY_space, GdkModifierType(0));
+    give("　"); // it comes by itself, and the word is still shown
+    typing().pressed(GDK_KEY_x, GdkModifierType(0));
+    give("x");
+    lose_the_keyboard();
+    EXPECT_EQ(text_.all(), "日本　x");
+    show("本");
+    show("日本"); // written again
+    give("日本");
+    lose_the_keyboard();
+    EXPECT_EQ(text_.all(), "日本　x日本");
+}
+
+// As GTK's module for ibus does it at a reset: nothing is shown any more, and then the word.
+TEST_F(InputMethodTest, AWordThatComesOnceMoreAfterTheEndIsPutInOnce) {
+    show("日本");
+    give("日本");
+    show("");
+    give("日本");
+    EXPECT_EQ(text_.all(), "日本");
+    a_moment();
+    give("日本"); // this one is new
+    EXPECT_EQ(text_.all(), "日本日本");
+}
+
 // Letters that come by themselves are never taken for the repetition of a word.
 TEST_F(InputMethodTest, PlainLettersAfterAWordAllCome) {
     show("a");
     give("啊");
     show("");
+    a_moment();
     for (const char* letter : {"b", "a", "n", "a", "n", "a"}) {
         give(letter);
     }
