@@ -47,8 +47,7 @@ private:
         GskRenderNode* node = nullptr; // nothing for a row without letters
     };
     static void drop(std::vector<Painted>& painted);
-    void piece(GtkSnapshot* snapshot, std::string_view text, PangoAttrList* looks,
-               bool right_to_left, double x, double baseline) const;
+    void piece(GtkSnapshot* snapshot, PangoLayout* layout, double x, double baseline) const;
 
     GtkWidget* view_ = nullptr;
     GdkRGBA colour_{};

@@ -6,6 +6,7 @@
 #pragma once
 
 #include <cstddef>
+#include <memory>
 #include <vector>
 
 namespace vermilion {
@@ -21,11 +22,16 @@ struct Letter {
     bool tab = false;
 };
 
+// What the system found out about the line and needs to paint a part of it in the same way: a part
+// by itself can come out in other fonts, which are wider or narrower. It is the system's own.
+struct LineFonts;
+
 // A line as the system measured it, which knows the fonts and the scripts.
 struct MeasuredLine {
-    std::vector<Letter> letters; // in the order of the text
-    int characters = 0;          // without the line's end
-    bool right_to_left = false;  // the line begins at the right
+    std::vector<Letter> letters;            // in the order of the text
+    int characters = 0;                     // without the line's end
+    bool right_to_left = false;             // the line begins at the right
+    std::shared_ptr<const LineFonts> fonts; // nothing when all of it is in the text's own font
 };
 
 // The room for a line.
@@ -44,6 +50,7 @@ public:
 
     int characters() const { return line_.characters; }
     bool right_to_left() const { return line_.right_to_left; }
+    const LineFonts* fonts() const { return line_.fonts.get(); }
 
     // At least one.
     int rows() const { return static_cast<int>(rows_.size()); }
