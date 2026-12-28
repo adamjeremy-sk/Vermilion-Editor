@@ -154,12 +154,13 @@ void EditorPage::on_text_changed() {
     }
     const bool before = modified_;
     in_history_ = true; // the flag is told below, once it is settled
+    const bool modified = file_->settle_after_history();
+    in_history_ = false;
+    // Settled first: both may ask for a look at the file, and that goes by the flag.
     if (cause == OwnText::Cause::Undo) {
         file_->undone();
     }
     file_->went_to(text_->epoch());
-    const bool modified = file_->settle_after_history();
-    in_history_ = false;
     if (!held_.hold_edited()) {
         callbacks_.edited();
     }
