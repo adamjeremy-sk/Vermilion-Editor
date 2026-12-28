@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Keeps the places of a merge as marks in the text.
+// Keeps the places of a merge where their lines are.
 
-#include "ui/merge_places.h"
+#include "flow/merge_places.h"
+
+#include <glib.h>
 
 #include <algorithm>
 #include <limits>
@@ -11,7 +13,7 @@
 #include "core/diff_source.h"
 #include "core/text_lines.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 void MergePlaces::set(std::shared_ptr<const std::string> theirs, const std::string& text,
                       const std::vector<DiffPlace>& places) {
@@ -34,12 +36,23 @@ void MergePlaces::clear() {
 }
 
 void MergePlaces::drop(std::size_t first, std::size_t last) {
-    for (std::size_t i = first; i < last; ++i) {
-        gtk_text_buffer_delete_mark(buffer_, spots_[i].begin.get());
-        gtk_text_buffer_delete_mark(buffer_, spots_[i].end.get());
-    }
     spots_.erase(spots_.begin() + static_cast<std::ptrdiff_t>(first),
                  spots_.begin() + static_cast<std::ptrdiff_t>(last));
+    if (spots_.empty()) {
+        changes_.reset();
+    }
+}
+
+// Both ends stay before what is typed at them: a line typed at the start of the place is in it, one
+// typed right below it is not.
+void MergePlaces::changing(int at, int removed, int added) {
+    const auto moved = [&](int place) {
+        return place > at + removed ? place - removed + added : std::min(place, at);
+    };
+    for (Spot& spot : spots_) {
+        spot.begin = moved(spot.begin);
+        spot.end = moved(spot.end);
+    }
 }
 
 std::vector<MergePlaces::Group> MergePlaces::groups(const std::string& text) const {
@@ -102,14 +115,9 @@ MergePlaces::State MergePlaces::state() const {
     State state;
     state.theirs = theirs_;
     for (const Spot& spot : spots_) {
-        GtkTextIter begin;
-        GtkTextIter end;
-        gtk_text_buffer_get_iter_at_mark(buffer_, &begin, spot.begin.get());
-        gtk_text_buffer_get_iter_at_mark(buffer_, &end, spot.end.get());
         state.lines.push_back(spot.theirs);
-        state.places.push_back(
-            CharacterSpan{static_cast<std::size_t>(gtk_text_iter_get_offset(&begin)),
-                          static_cast<std::size_t>(gtk_text_iter_get_offset(&end))});
+        state.places.push_back(CharacterSpan{static_cast<std::size_t>(spot.begin),
+                                             static_cast<std::size_t>(spot.end)});
     }
     return state;
 }
@@ -133,26 +141,19 @@ void MergePlaces::follow(const State& before, const TextEdit& edit,
     restore(after);
 }
 
-// Both marks stay before what is typed at them: a line typed at the start of the place is in it,
-// one typed right below it is not.
 void MergePlaces::restore(const State& state) {
     clear();
     theirs_ = state.theirs;
+    const auto size = static_cast<std::size_t>(text_.characters());
     for (std::size_t i = 0; i < state.places.size(); ++i) {
-        GtkTextIter begin;
-        GtkTextIter end;
-        gtk_text_buffer_get_iter_at_offset(buffer_, &begin,
-                                           static_cast<int>(state.places[i].begin));
-        gtk_text_buffer_get_iter_at_offset(buffer_, &end, static_cast<int>(state.places[i].end));
-        Spot spot;
-        spot.theirs = state.lines[i];
-        // Borrowed from the buffer, which owns them until drop().
-        spot.begin = gtkx::ObjectPtr<GtkTextMark>::ref(
-            gtk_text_buffer_create_mark(buffer_, nullptr, &begin, TRUE));
-        spot.end = gtkx::ObjectPtr<GtkTextMark>::ref(
-            gtk_text_buffer_create_mark(buffer_, nullptr, &end, TRUE));
-        spots_.push_back(std::move(spot));
+        spots_.push_back(Spot{state.lines[i],
+                              static_cast<int>(std::min(state.places[i].begin, size)),
+                              static_cast<int>(std::min(state.places[i].end, size))});
+    }
+    if (!spots_.empty()) {
+        changes_ =
+            text_.listen([this](int at, int removed, int added) { changing(at, removed, added); });
     }
 }
 
-} // namespace vermilion::ui
+} // namespace vermilion

@@ -7,7 +7,7 @@ add_library(vermilion_flow STATIC code_edit.cpp code_edit_lines.cpp external_cha
     search_controller.cpp search_session.cpp recovery_prompt.cpp argument_looks.cpp background_task.cpp
     document_events.cpp document_file.cpp document_file_save.cpp
     document_saver.cpp file_inspector.cpp file_opener.cpp file_probe.cpp file_watcher.cpp glib_timer.cpp
-    look_limit.cpp save_controller.cpp save_controller_place.cpp save_controller_quit.cpp
+    look_limit.cpp merge_places.cpp save_controller.cpp save_controller_place.cpp save_controller_quit.cpp
     save_controller_undecided.cpp spare_memory.cpp spell_adapter.cpp
     spell_adapter_marks.cpp spell_adapter_pass.cpp spell_checker.cpp spell_dictionary.cpp spell_pool.cpp
     text_words.cpp word_moves.cpp

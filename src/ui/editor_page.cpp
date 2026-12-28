@@ -87,8 +87,9 @@ EditorPage::EditorPage(Callbacks callbacks)
     gtk_box_append(GTK_BOX(root_.get()), banner_->widget());
     gtk_box_append(GTK_BOX(root_.get()), scrolled_.get());
     buffer_ = buffer.get();
+    edited_ = std::make_unique<TextOfBuffer>(buffer_);
     brackets_ = std::make_unique<BracketShade>(buffer_);
-    places_ = std::make_unique<MergePlaces>(buffer_);
+    places_ = std::make_unique<MergePlaces>(*edited_);
     file_ = std::make_unique<DocumentFile>(
         buffer_text_,
         DocumentFile::Callbacks{callbacks_.save_begun, callbacks_.saved, callbacks_.modified,

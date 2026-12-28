@@ -5,7 +5,7 @@
 
 #include <utility>
 
-#include "gtkx/string.h"
+#include "flow/code_edit_step.h"
 #include "ui/editor_page.h"
 
 namespace vermilion::ui {
@@ -33,20 +33,18 @@ bool EditorPage::editable() const {
 
 // Gives the edit that puts back what was there.
 TextEdit EditorPage::change_text(const TextEdit& edit) {
-    GtkTextBuffer* buffer = buffer_;
-    GtkTextIter begin;
-    GtkTextIter end;
-    gtk_text_buffer_get_iter_at_offset(buffer, &begin, static_cast<int>(edit.begin));
-    gtk_text_buffer_get_iter_at_offset(buffer, &end, static_cast<int>(edit.end));
+    const int begin = static_cast<int>(edit.begin);
+    const int end = static_cast<int>(edit.end);
     TextEdit back;
     back.begin = edit.begin;
-    back.text = gtkx::take_string(gtk_text_buffer_get_text(buffer, &begin, &end, TRUE));
+    back.text = edited_->piece(begin, end);
     begin_own_step();
-    gtk_text_buffer_begin_user_action(buffer);
-    gtk_text_buffer_delete(buffer, &begin, &end); // begin is where the text was
-    gtk_text_buffer_insert(buffer, &begin, edit.text.c_str(), static_cast<int>(edit.text.size()));
-    gtk_text_buffer_end_user_action(buffer);
-    back.end = static_cast<std::size_t>(gtk_text_iter_get_offset(&begin)); // now after the new text
+    const int before = edited_->characters();
+    {
+        const OneStep step(*edited_);
+        edited_->replace(begin, end, edit.text);
+    }
+    back.end = static_cast<std::size_t>(end + edited_->characters() - before); // of the new text
     return back;
 }
 

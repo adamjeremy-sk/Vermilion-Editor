@@ -87,7 +87,7 @@ gtest_discover_tests(vermilion_recovery_prompt_tests)
 
 # The search session on a text that is not GTK's: it needs no more than text/edited_text.h asks.
 add_executable(vermilion_search_plain_tests search_plain_text_test.cpp followed_range_test.cpp
-    replace_plain_text_test.cpp text_ranges_test.cpp)
+    merge_places_test.cpp replace_plain_text_test.cpp text_ranges_test.cpp)
 target_link_libraries(vermilion_search_plain_tests PRIVATE
     GTest::gtest_main
     vermilion_flow
