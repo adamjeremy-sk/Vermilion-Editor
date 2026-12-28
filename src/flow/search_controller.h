@@ -121,6 +121,10 @@ public:
     // refreshes at once. Freezing twice, or unfreezing when not frozen, does nothing more.
     void set_status_frozen(bool frozen);
 
+    // While resting nothing is searched for or highlighted, whichever text it is in, and the
+    // options stay: for work on many texts that would have the search start again at every edit.
+    void set_resting(bool resting);
+
 private:
     // Makes applied_ equal to typed_. When that changes it: drops the message, gives the options
     // to the session (when there is one) and refreshes the status. Never touches the timer.
@@ -144,6 +148,7 @@ private:
     std::function<void(const FindResult&)> on_found_later_;
     std::function<void()> on_text_changing_;
     bool frozen_ = false;
+    bool resting_ = false;
 };
 
 } // namespace vermilion

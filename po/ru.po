@@ -1642,6 +1642,16 @@ msgstr "Удалить"
 msgid "That recovery copy is gone: another window has recovered or deleted it."
 msgstr "Этой копии для восстановления больше нет: её восстановило или удалило другое окно."
 
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}: {names}"
+msgstr "{what}: {names}"
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}. Left out, because it cannot be edited now: {names}"
+msgstr "{what}. Пропущено, потому что сейчас нельзя изменить: {names}"
+
 #: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
 msgid "Save"
 msgstr "Сохранить"
@@ -2152,7 +2162,7 @@ msgstr "Замена"
 msgid "Find Pre_vious"
 msgstr "Найти _ранее"
 
-#: src/ui/replace_window.cpp
+#: src/ui/replace_window.cpp src/ui/tabs_question.cpp
 msgid "_Replace"
 msgstr "_Заменить"
 
@@ -2172,9 +2182,13 @@ msgstr "Весь д_окумент"
 msgid "_Selection only"
 msgstr "Только в_ыделение"
 
-#: src/ui/replace_window.cpp
+#: src/ui/replace_window.cpp src/ui/tabs_question.cpp
 msgid "C_ancel"
 msgstr "О_тмена"
+
+#: src/ui/replace_window_scope.cpp
+msgid "All open _tabs"
+msgstr "Все открытые в_кладки"
 
 #: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
 msgid "System"
@@ -2462,6 +2476,14 @@ msgstr "Закрыть вкладку"
 #: src/ui/tabs_external_host.cpp
 msgid "Reload Anyway"
 msgstr "Всё равно загрузить"
+
+#: src/ui/tabs_question.cpp
+msgid "Replace in All Open Tabs"
+msgstr "Замена во всех открытых вкладках"
+
+#: src/ui/tabs_question.cpp
+msgid "Replace all matches in these tabs?"
+msgstr "Заменить все совпадения в этих вкладках?"
 
 #. Translators: a window's title: "Vermilion Editor Settings", "Vermilion Editor Help".
 #: src/ui/window_title.cpp

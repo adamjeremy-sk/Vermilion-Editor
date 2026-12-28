@@ -1580,6 +1580,16 @@ msgstr "Hapus"
 msgid "That recovery copy is gone: another window has recovered or deleted it."
 msgstr "Salinan pemulihan itu sudah tidak ada: jendela lain telah memulihkan atau menghapusnya."
 
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}: {names}"
+msgstr "{what}: {names}"
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}. Left out, because it cannot be edited now: {names}"
+msgstr "{what}. Dilewati, karena tidak dapat disunting sekarang: {names}"
+
 #: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
 msgid "Save"
 msgstr "Simpan"
@@ -2084,7 +2094,7 @@ msgstr "Ganti"
 msgid "Find Pre_vious"
 msgstr "Cari _Sebelumnya"
 
-#: src/ui/replace_window.cpp
+#: src/ui/replace_window.cpp src/ui/tabs_question.cpp
 msgid "_Replace"
 msgstr "_Ganti"
 
@@ -2104,9 +2114,13 @@ msgstr "Seluruh d_okumen"
 msgid "_Selection only"
 msgstr "Hanya _pilihan"
 
-#: src/ui/replace_window.cpp
+#: src/ui/replace_window.cpp src/ui/tabs_question.cpp
 msgid "C_ancel"
 msgstr "B_atal"
+
+#: src/ui/replace_window_scope.cpp
+msgid "All open _tabs"
+msgstr "Semua tab _yang terbuka"
 
 #: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
 msgid "System"
@@ -2394,6 +2408,14 @@ msgstr "Tutup Tab"
 #: src/ui/tabs_external_host.cpp
 msgid "Reload Anyway"
 msgstr "Tetap Muat Ulang"
+
+#: src/ui/tabs_question.cpp
+msgid "Replace in All Open Tabs"
+msgstr "Ganti di Semua Tab yang Terbuka"
+
+#: src/ui/tabs_question.cpp
+msgid "Replace all matches in these tabs?"
+msgstr "Ganti semua kecocokan di tab ini?"
 
 #. Translators: a window's title: "Vermilion Editor Settings", "Vermilion Editor Help".
 #: src/ui/window_title.cpp

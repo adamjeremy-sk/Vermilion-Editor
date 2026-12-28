@@ -193,6 +193,12 @@ private:
     void replace_job_started();
     void replace_job_ended();
     void end_replace_job();
+    // Whether one is under way, in one document or in several.
+    bool replacing() const;
+    // The same for all open tabs (ReplaceInTabs::Host).
+    std::vector<ReplaceInTabs::Tab> tabs_for_replace() const;
+    bool lock_for_replace(DocumentId id);
+    void unlock_after_replace(DocumentId id);
     void set_enabled(const char* action, bool enabled);
     void show_error(const std::string& message, const std::string& detail);
     // Starts the start-up question about the recovery copies (main_window_recovery.cpp); its

@@ -7,11 +7,13 @@
 #include <gtk/gtk.h>
 
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "flow/replace_controller.h"
+#include "flow/replace_in_tabs.h"
 #include "flow/search_controller.h"
 #include "gtkx/signal.h"
 
@@ -50,6 +52,11 @@ public:
         // A line for the main status bar: the progress while a job runs and how it ended. May be
         // empty.
         std::function<void(const std::string&)> message;
+        // For the scope "All open tabs" (ReplaceInTabs::Host). May be empty: then it is not
+        // offered.
+        std::function<std::vector<ReplaceInTabs::Tab>()> open_tabs = {};
+        std::function<bool(DocumentId)> lock_tab = {};
+        std::function<void(DocumentId)> unlock_tab = {};
     };
 
     // Builds the window, hidden, as a transient child of parent (borrowed; the window is destroyed
@@ -68,6 +75,10 @@ public:
 
     // True while the window is shown.
     bool is_open() const;
+
+    // Whether a Replace All is under way, in one document or in several; cancel() ends it.
+    bool running() const { return replace_.job_active() || (in_tabs_ && in_tabs_->active()); }
+    void cancel();
 
     // Brings the shown window forward and changes nothing in it (Search > Replace while a Replace
     // All job runs: the Cancel button is here).
@@ -102,7 +113,7 @@ private:
     void build(GtkWindow* parent);
     // The three checkboxes.
     void build_options(GtkWidget* grid);
-    // The two scope radio buttons and the status line.
+    // The scope radio buttons and the status line.
     void build_scope(GtkWidget* grid);
     void connect_text_signals();
     void connect_option_signals();
@@ -120,6 +131,11 @@ private:
     // The replace controller's job callbacks: show the progress; show the end and tell the host.
     void on_job_progress();
     void on_job_done(const ReplaceJobResult& result);
+    // The same for all open tabs (replace_window_scope.cpp).
+    void build_tabs(GtkWidget* grid, int row);
+    void replace_in_tabs();
+    void ask_for_tabs(const std::vector<ReplaceInTabs::Counted>& found);
+    void on_tabs_done(const std::string& message);
     // Greys out the controls that must not be used while a job runs and turns Replace All into
     // Cancel (its access key stays A), or puts everything back.
     void show_job_running(bool running);
@@ -145,6 +161,9 @@ private:
     GtkWidget* regex_ = nullptr;
     GtkWidget* whole_document_ = nullptr;
     GtkWidget* selection_only_ = nullptr;
+    GtkWidget* open_tabs_ = nullptr; // null when the host has no tabs
+    GtkWindow* question_ = nullptr;  // which tabs, while it is open
+    std::unique_ptr<ReplaceInTabs> in_tabs_;
     GtkWidget* status_ = nullptr;
     GtkWidget* find_next_button_ = nullptr;
     GtkWidget* find_previous_button_ = nullptr;

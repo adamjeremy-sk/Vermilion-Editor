@@ -76,8 +76,8 @@ bool ReplaceController::selection_available() const {
 }
 
 bool ReplaceController::choose_scope(ReplaceScope scope) {
-    if (scope == ReplaceScope::WholeDocument) {
-        scope_ = ReplaceScope::WholeDocument;
+    if (scope != ReplaceScope::SelectionOnly) {
+        scope_ = scope;
         return true;
     }
     const EditedText* text = search_.searched();

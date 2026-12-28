@@ -19,7 +19,8 @@ namespace vermilion {
 
 // Where Replace All works (Adam, 2026-11-13, design talk topic 5). Replace and Find Next always
 // work on the whole document.
-enum class ReplaceScope { WholeDocument, SelectionOnly };
+// OpenTabs is remembered here and carried out by ReplaceInTabs.
+enum class ReplaceScope { WholeDocument, SelectionOnly, OpenTabs };
 
 // What start_replace_all() did.
 enum class ReplaceStart {
@@ -109,9 +110,9 @@ public:
     // document has a selection right now.
     bool selection_available() const;
 
-    // The user's choice. WholeDocument always works. SelectionOnly takes the document's current
-    // selection as the range when there is one; otherwise it keeps a usable remembered range;
-    // otherwise it does nothing and returns false. Returns true when the scope was set.
+    // The user's choice. WholeDocument and OpenTabs always work. SelectionOnly takes the document's
+    // current selection as the range when there is one; otherwise it keeps a usable remembered
+    // range; otherwise it does nothing and returns false. Returns true when the scope was set.
     bool choose_scope(ReplaceScope scope);
 
     // The scope that was chosen. It stays SelectionOnly when the range is no longer usable
@@ -128,7 +129,8 @@ public:
     // nothing and returns an empty result.
     ReplaceResult replace();
 
-    // Starts Replace All as a job. Busy, and nothing else, when a job runs. Otherwise it applies
+    // Starts Replace All as a job, for any scope but OpenTabs. Busy, and nothing else, when a job
+    // runs. Otherwise it applies
     // the typed search text and then, in this order: NothingToReplace without a text; Refused
     // when the pattern or the replacement is not valid, or when the range has gone; it
     // takes the range (the whole document, or the remembered range for the SelectionOnly scope) and

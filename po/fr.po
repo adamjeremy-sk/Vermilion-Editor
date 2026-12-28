@@ -1611,6 +1611,16 @@ msgstr "Supprimer"
 msgid "That recovery copy is gone: another window has recovered or deleted it."
 msgstr "Cette copie de récupération n’est plus là : une autre fenêtre l’a récupérée ou supprimée."
 
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}: {names}"
+msgstr "{what} : {names}"
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}. Left out, because it cannot be edited now: {names}"
+msgstr "{what}. Laissé de côté, car non modifiable pour le moment : {names}"
+
 #: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
 msgid "Save"
 msgstr "Enregistrer"
@@ -2118,7 +2128,7 @@ msgstr "Remplacer"
 msgid "Find Pre_vious"
 msgstr "Pr_écédent"
 
-#: src/ui/replace_window.cpp
+#: src/ui/replace_window.cpp src/ui/tabs_question.cpp
 msgid "_Replace"
 msgstr "Re_mplacer"
 
@@ -2138,9 +2148,13 @@ msgstr "Tout le _document"
 msgid "_Selection only"
 msgstr "_Sélection seulement"
 
-#: src/ui/replace_window.cpp
+#: src/ui/replace_window.cpp src/ui/tabs_question.cpp
 msgid "C_ancel"
 msgstr "A_nnuler"
+
+#: src/ui/replace_window_scope.cpp
+msgid "All open _tabs"
+msgstr "Tous les _onglets ouverts"
 
 #: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
 msgid "System"
@@ -2428,6 +2442,14 @@ msgstr "Fermer l’onglet"
 #: src/ui/tabs_external_host.cpp
 msgid "Reload Anyway"
 msgstr "Recharger quand même"
+
+#: src/ui/tabs_question.cpp
+msgid "Replace in All Open Tabs"
+msgstr "Remplacer dans tous les onglets ouverts"
+
+#: src/ui/tabs_question.cpp
+msgid "Replace all matches in these tabs?"
+msgstr "Remplacer tous les résultats dans ces onglets ?"
 
 #. Translators: a window's title: "Vermilion Editor Settings", "Vermilion Editor Help".
 #: src/ui/window_title.cpp

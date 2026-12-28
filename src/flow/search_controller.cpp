@@ -36,7 +36,7 @@ void SearchController::search_in(SearchedText text) {
                 on_found_later_(result);
             }
         });
-        session_->set_options(applied_);
+        session_->set_options(resting_ ? SearchOptions{} : applied_);
     }
     refresh_status();
 }
@@ -65,7 +65,7 @@ void SearchController::apply_options() {
     applied_ = typed_;
     message_.clear();
     if (session_ != nullptr) {
-        session_->set_options(applied_);
+        session_->set_options(resting_ ? SearchOptions{} : applied_);
     }
     refresh_status();
 }
@@ -164,6 +164,16 @@ void SearchController::set_on_status_changed(std::function<void()> callback) {
 
 void SearchController::set_on_text_changing(std::function<void()> callback) {
     on_text_changing_ = std::move(callback);
+}
+
+void SearchController::set_resting(bool resting) {
+    if (resting_ == resting) {
+        return;
+    }
+    resting_ = resting;
+    if (session_ != nullptr) {
+        session_->set_options(resting_ ? SearchOptions{} : applied_);
+    }
 }
 
 void SearchController::set_status_frozen(bool frozen) {

@@ -1611,6 +1611,16 @@ msgstr "Excluir"
 msgid "That recovery copy is gone: another window has recovered or deleted it."
 msgstr "Essa cópia de recuperação não existe mais: outra janela a recuperou ou excluiu."
 
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}: {names}"
+msgstr "{what}: {names}"
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}. Left out, because it cannot be edited now: {names}"
+msgstr "{what}. Ignorado, porque não pode ser editado agora: {names}"
+
 #: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
 msgid "Save"
 msgstr "Salvar"
@@ -2118,7 +2128,7 @@ msgstr "Substituir"
 msgid "Find Pre_vious"
 msgstr "_Anterior"
 
-#: src/ui/replace_window.cpp
+#: src/ui/replace_window.cpp src/ui/tabs_question.cpp
 msgid "_Replace"
 msgstr "Su_bstituir"
 
@@ -2138,9 +2148,13 @@ msgstr "Todo o doc_umento"
 msgid "_Selection only"
 msgstr "_Só a seleção"
 
-#: src/ui/replace_window.cpp
+#: src/ui/replace_window.cpp src/ui/tabs_question.cpp
 msgid "C_ancel"
 msgstr "_Cancelar"
+
+#: src/ui/replace_window_scope.cpp
+msgid "All open _tabs"
+msgstr "Todas as abas ab_ertas"
 
 #: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
 msgid "System"
@@ -2428,6 +2442,14 @@ msgstr "Fechar aba"
 #: src/ui/tabs_external_host.cpp
 msgid "Reload Anyway"
 msgstr "Recarregar mesmo assim"
+
+#: src/ui/tabs_question.cpp
+msgid "Replace in All Open Tabs"
+msgstr "Substituir em todas as abas abertas"
+
+#: src/ui/tabs_question.cpp
+msgid "Replace all matches in these tabs?"
+msgstr "Substituir todas as ocorrências nestas abas?"
 
 #. Translators: a window's title: "Vermilion Editor Settings", "Vermilion Editor Help".
 #: src/ui/window_title.cpp

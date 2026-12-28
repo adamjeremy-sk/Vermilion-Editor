@@ -345,7 +345,7 @@ void MainWindow::update_state() {
     for (const char* action : kDocumentActions) {
         set_enabled(action, has_document);
     }
-    const bool editing = has_document && !replace_.job_active();
+    const bool editing = has_document && !replacing();
     for (const char* action : kEditingActions) {
         set_enabled(action, editing);
     }

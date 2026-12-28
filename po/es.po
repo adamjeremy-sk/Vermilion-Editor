@@ -1611,6 +1611,16 @@ msgstr "Eliminar"
 msgid "That recovery copy is gone: another window has recovered or deleted it."
 msgstr "Esa copia de recuperación ya no está: otra ventana la recuperó o la eliminó."
 
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}: {names}"
+msgstr "{what}: {names}"
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}. Left out, because it cannot be edited now: {names}"
+msgstr "{what}. Se omitió, porque ahora no se puede editar: {names}"
+
 #: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
 msgid "Save"
 msgstr "Guardar"
@@ -2118,7 +2128,7 @@ msgstr "Reemplazar"
 msgid "Find Pre_vious"
 msgstr "Buscar _anterior"
 
-#: src/ui/replace_window.cpp
+#: src/ui/replace_window.cpp src/ui/tabs_question.cpp
 msgid "_Replace"
 msgstr "_Reemplazar"
 
@@ -2138,9 +2148,13 @@ msgstr "Todo el _documento"
 msgid "_Selection only"
 msgstr "Solo la se_lección"
 
-#: src/ui/replace_window.cpp
+#: src/ui/replace_window.cpp src/ui/tabs_question.cpp
 msgid "C_ancel"
 msgstr "_Cancelar"
+
+#: src/ui/replace_window_scope.cpp
+msgid "All open _tabs"
+msgstr "T_odas las pestañas abiertas"
 
 #: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
 msgid "System"
@@ -2428,6 +2442,14 @@ msgstr "Cerrar pestaña"
 #: src/ui/tabs_external_host.cpp
 msgid "Reload Anyway"
 msgstr "Recargar de todos modos"
+
+#: src/ui/tabs_question.cpp
+msgid "Replace in All Open Tabs"
+msgstr "Reemplazar en todas las pestañas abiertas"
+
+#: src/ui/tabs_question.cpp
+msgid "Replace all matches in these tabs?"
+msgstr "¿Reemplazar todas las coincidencias en estas pestañas?"
 
 #. Translators: a window's title: "Vermilion Editor Settings", "Vermilion Editor Help".
 #: src/ui/window_title.cpp
