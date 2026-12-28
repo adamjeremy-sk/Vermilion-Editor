@@ -637,6 +637,9 @@ TEST_F(DiffLauncherTest, ManyRefreshesAreOneComparisonAndOneMore) {
     launcher_->compare(text_request(left, right));
     for (int i = 0; i < 40; ++i) {
         activate("win.refresh");
+        if (i % 4 != 0) {
+            continue; // at once: a comparison may be done in less time than any wait here
+        }
         const gint64 end = g_get_monotonic_time() + 5000;
         while (g_get_monotonic_time() < end) {
             g_main_context_iteration(nullptr, FALSE);
