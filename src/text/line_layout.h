@@ -57,6 +57,13 @@ public:
 
     // Where the cursor is drawn at a place, in the row of that place.
     double x_of(int place) const;
+    // The next place where the cursor may stand, and the one before; the line's end and start when
+    // there is none.
+    int next(int place) const;
+    int previous(int place) const;
+    // The place that the eye sees beside this one in its row, to the left for -1 or to the right
+    // for 1; -1 at the row's edge.
+    int beside(int place, int direction) const;
     // The place of the row whose cursor is drawn nearest to the x.
     int place_at(int row, double x) const;
 

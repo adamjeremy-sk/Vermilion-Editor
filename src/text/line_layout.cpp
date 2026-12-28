@@ -157,6 +157,58 @@ double LineLayout::x_of(int place) const {
     return line_.right_to_left ? row.left : right(at);
 }
 
+int LineLayout::next(int place) const {
+    return place_of(letter_from(place + 1));
+}
+
+int LineLayout::previous(int place) const {
+    const std::size_t letter = letter_from(place);
+    return letter > 0 ? place_of(letter - 1) : 0;
+}
+
+int LineLayout::beside(int place, int direction) const {
+    const int at = row_of(place);
+    const Row& here = row_at(at);
+    const bool plain =
+        here.runs_end == here.runs || (here.runs_end == here.runs + 1 &&
+                                       (runs_[here.runs].level % 2 != 0) == line_.right_to_left);
+    if (plain) { // in the order of the text, with the letters that have no width
+        const int there = (direction > 0) != line_.right_to_left ? next(place) : previous(place);
+        return there != place && row_of(there) == at ? there : -1;
+    }
+    // The nearest of the places that are drawn further on that side, one or two in each run.
+    constexpr double kSame = 1e-6; // what a sum of fractions loses
+    const double x = x_of(place);
+    int best = -1;
+    double distance = std::numeric_limits<double>::infinity();
+    const auto look = [&](int there, double to) {
+        const double away = (to - x) * direction;
+        if (away > kSame && away < distance) {
+            distance = away;
+            best = there;
+        }
+    };
+    for (std::size_t i = here.runs; i < here.runs_end; ++i) {
+        const Run& run = runs_[i];
+        const bool turned = run.level % 2 != 0;
+        const double along = before_[run.first] + (turned ? run.x + width_of(run) - x : x - run.x);
+        const auto from = before_.begin() + static_cast<std::ptrdiff_t>(run.first);
+        const auto to = before_.begin() + static_cast<std::ptrdiff_t>(run.last);
+        const bool on = (direction > 0) != turned;
+        const auto near = on ? std::upper_bound(from, to, along + kSame)
+                             : std::lower_bound(from, to, along - kSame);
+        if (on ? near != to : near != from) {
+            const auto letter =
+                static_cast<std::size_t>(std::distance(before_.begin(), on ? near : near - 1));
+            look(place_of(letter), edge(run, letter));
+        }
+    }
+    if (here.last == line_.letters.size()) {
+        look(characters(), x_of(characters()));
+    }
+    return best;
+}
+
 int LineLayout::place_at(int row, double x) const {
     const Row& here = row_at(row);
     int best = row_start(row);
