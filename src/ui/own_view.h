@@ -50,6 +50,10 @@ GtkWidget* own_view_new(OwnText& text);
 
 bool is_own_view(GtkWidget* widget);
 
+// How high a row is in the context's font, in whole pixels: the nearest to what the font says,
+// which is a fraction on newer systems.
+int own_view_row_height_in(PangoContext* context);
+
 void own_view_set_wrap(GtkWidget* view, bool wrap);
 void own_view_set_tab_width(GtkWidget* view, int blanks);
 int own_view_tab_width(GtkWidget* view);

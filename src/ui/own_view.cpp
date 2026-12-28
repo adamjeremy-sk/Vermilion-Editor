@@ -88,9 +88,7 @@ Parts& parts_of(gpointer view) {
 LineRoom room_of(Parts& parts) {
     const auto sample =
         ObjectPtr<PangoLayout>::adopt(gtk_widget_create_pango_layout(parts.view, "Ag"));
-    int height = 0;
-    pango_layout_get_pixel_size(sample.get(), nullptr, &height);
-    parts.height = std::max(1, height);
+    parts.height = vermilion::ui::own_view_row_height_in(gtk_widget_get_pango_context(parts.view));
     parts.scroll.set_row_height(parts.height);
     parts.baseline = pango_layout_get_baseline(sample.get()) / static_cast<double>(PANGO_SCALE);
     pango_layout_set_text(sample.get(), " ", 1);
@@ -296,6 +294,14 @@ GtkWidget* own_view_new(OwnText& text) {
     add_own_view_input(view, text);
     add_own_view_accessible(view, text);
     return view;
+}
+
+int own_view_row_height_in(PangoContext* context) {
+    const auto sample = gtkx::ObjectPtr<PangoLayout>::adopt(pango_layout_new(context));
+    pango_layout_set_text(sample.get(), "Ag", -1);
+    int height = 0;
+    pango_layout_get_size(sample.get(), nullptr, &height);
+    return std::max(1, static_cast<int>(std::lround(height / static_cast<double>(PANGO_SCALE))));
 }
 
 bool is_own_view(GtkWidget* widget) {

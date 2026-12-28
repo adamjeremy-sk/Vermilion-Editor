@@ -56,11 +56,10 @@ Measure measure_font(GtkWidget* view) {
     const auto layout = gtkx::ObjectPtr<PangoLayout>::adopt(pango_layout_new(context.get()));
     pango_layout_set_text(layout.get(), "0000000000", -1);
     int width = 0;
-    int height = 0;
-    pango_layout_get_size(layout.get(), &width, &height);
+    pango_layout_get_size(layout.get(), &width, nullptr);
     Measure m;
     m.advance = static_cast<double>(width) / (10.0 * PANGO_SCALE);
-    m.height = static_cast<int>(std::lround(static_cast<double>(height) / PANGO_SCALE));
+    m.height = own_view_row_height_in(context.get());
     return m;
 }
 

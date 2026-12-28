@@ -303,9 +303,11 @@ TEST(OwnViewTest, HeldBesideTheMouseScrollsAcross) {
     drag_to(shown, {430, 5});
     EXPECT_TRUE(diff_pixels::spin_until([&shown] { return shown.text.selection().cursor == 400; }));
     drag_to(shown, {-30, 5});
-    EXPECT_TRUE(diff_pixels::spin_until([&shown] { return shown.text.selection().cursor == 0; }));
+    // The mouse is beside the start of the line before all of it is in view: it goes on until then.
+    EXPECT_TRUE(diff_pixels::spin_until(
+        [&shown] { return gtk_adjustment_get_value(shown.across()) == 0; }));
+    EXPECT_EQ(shown.text.selection().cursor, 0);
     g_signal_emit_by_name(controller_of(shown.view, GTK_TYPE_GESTURE_DRAG), "drag-end", 0.0, 0.0);
-    EXPECT_EQ(gtk_adjustment_get_value(shown.across()), 0);
 }
 
 // What a search has found is wholly in view, with some rows around it.
@@ -428,8 +430,8 @@ TEST(OwnViewTest, TheSelectionHasTheThemesColours) {
     gtk_style_context_add_provider_for_display(display, GTK_STYLE_PROVIDER(provider),
                                                GTK_STYLE_PROVIDER_PRIORITY_USER);
     {
-        Shown shown("\u2588\u2588 text"); // full blocks: all of it is the letters' colour
-        shown.text.select({1, 4});
+        Shown shown("\u2588\u2588     text"); // full blocks: all of it is the letters' colour
+        shown.text.select({1, 7});
         gtk_window_set_focus(GTK_WINDOW(gtk_widget_get_root(shown.view)), nullptr);
         diff_pixels::wait_drawn(shown.view);
         const auto x_of = [&shown](int place) {
@@ -438,7 +440,7 @@ TEST(OwnViewTest, TheSelectionHasTheThemesColours) {
         const int y = static_cast<int>(own_view_row_height(shown.view) / 2);
         diff_pixels::Picture picture = diff_pixels::picture_of(shown.view);
         EXPECT_EQ(picture.at(x_of(1), y), "#00FF00");
-        EXPECT_EQ(picture.at(x_of(2), y), "#0000FF");
+        EXPECT_EQ(picture.at(x_of(4), y), "#0000FF");
         EXPECT_NE(picture.at(x_of(0), y), "#00FF00");
         gtk_widget_grab_focus(shown.view);
         for (int i = 0; i < 100 && gtk_widget_has_focus(shown.view) == FALSE; ++i) {
@@ -447,7 +449,7 @@ TEST(OwnViewTest, TheSelectionHasTheThemesColours) {
         diff_pixels::wait_drawn(shown.view);
         if (gtk_widget_has_focus(shown.view) != FALSE) { // not every display gives a window it
             picture = diff_pixels::picture_of(shown.view);
-            EXPECT_EQ(picture.at(x_of(2), y), "#FF0000");
+            EXPECT_EQ(picture.at(x_of(4), y), "#FF0000");
         }
     }
     gtk_style_context_remove_provider_for_display(display, GTK_STYLE_PROVIDER(provider));
