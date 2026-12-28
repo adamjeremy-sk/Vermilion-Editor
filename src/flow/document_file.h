@@ -51,6 +51,9 @@ public:
     // Whether another reading of the file would take the place of this text in the history, so that
     // no Undo comes back to it (TextHistory::joins_reading()).
     virtual bool joins_reading() const { return false; }
+    // It is about to be saved as it is: what is typed next is a step of its own, so that an Undo
+    // stops at what the file holds.
+    virtual void part_steps() {}
 };
 
 // Main loop only. The page tells it of every change, Undo, load and merge; it tells the page what

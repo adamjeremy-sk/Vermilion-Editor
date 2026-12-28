@@ -6,6 +6,7 @@
 
 #include <glib/gstdio.h>
 
+#include <algorithm>
 #include <cerrno>
 #include <cstddef>
 #include <string>
@@ -81,7 +82,9 @@ std::string SettingsFile::default_path() {
 }
 
 SettingsLoad SettingsFile::load() {
-    changes_.clear();
+    if (!save_failed_) {
+        changes_.clear();
+    }
     KeyFilePtr fresh = new_key_file();
     const SettingsLoad result = read_into(fresh.get(), path_);
     state_ = result;
@@ -90,6 +93,7 @@ SettingsLoad SettingsFile::load() {
     } else {
         keys_ = new_key_file();
     }
+    put_changes(keys_.get()); // what could not be saved is in use all the same
     return state_;
 }
 
@@ -110,13 +114,17 @@ void SettingsFile::set_bool(const char* group, const char* key, bool value) {
 }
 
 int SettingsFile::get_int(const char* group, const char* key, int fallback) const {
-    GError* raw = nullptr;
-    const gint value = g_key_file_get_integer(keys_.get(), group, key, &raw);
-    if (raw != nullptr) {
-        g_error_free(raw);
+    // By hand: GLib tells of a number that is too large as of one that is none.
+    g_autofree char* text = g_key_file_get_value(keys_.get(), group, key, nullptr);
+    if (text == nullptr) {
         return fallback;
     }
-    return value;
+    char* end = nullptr;
+    const gint64 value = g_ascii_strtoll(text, &end, 10); // the nearest end when it is too large
+    if (end == text || *g_strchug(end) != '\0') {
+        return fallback;
+    }
+    return static_cast<int>(std::clamp<gint64>(value, G_MININT, G_MAXINT));
 }
 
 void SettingsFile::set_int(const char* group, const char* key, int value) {
@@ -167,11 +175,26 @@ void SettingsFile::remember(const char* group, const char* key, const char* text
 Status SettingsFile::save() {
     for (int i = 1; !changes_.empty(); ++i) {
         const Result<bool> saved = try_save(i >= kMostRewrites);
+        save_failed_ = !saved;
         if (!saved) {
             return Status::err(saved.error());
         }
     }
+    save_failed_ = false;
     return ok_status();
+}
+
+void SettingsFile::put_changes(GKeyFile* keys) const {
+    for (const Change& change : changes_) {
+        if (change.change) {
+            g_autofree char* old =
+                g_key_file_get_string(keys, change.group.c_str(), change.key.c_str(), nullptr);
+            g_key_file_set_string(keys, change.group.c_str(), change.key.c_str(),
+                                  change.change(old != nullptr ? old : "").c_str());
+            continue;
+        }
+        g_key_file_set_value(keys, change.group.c_str(), change.key.c_str(), change.value.c_str());
+    }
 }
 
 Result<bool> SettingsFile::try_save(bool last) {
@@ -211,17 +234,7 @@ Result<bool> SettingsFile::try_save(bool last) {
         seen = FileMark::of(path_);
     }
 
-    for (const Change& change : changes_) {
-        if (change.change) {
-            g_autofree char* old = g_key_file_get_string(merged.get(), change.group.c_str(),
-                                                         change.key.c_str(), nullptr);
-            g_key_file_set_string(merged.get(), change.group.c_str(), change.key.c_str(),
-                                  change.change(old != nullptr ? old : "").c_str());
-            continue;
-        }
-        g_key_file_set_value(merged.get(), change.group.c_str(), change.key.c_str(),
-                             change.value.c_str());
-    }
+    put_changes(merged.get());
 
     gsize length = 0;
     g_autofree char* text = g_key_file_to_data(merged.get(), &length, nullptr);

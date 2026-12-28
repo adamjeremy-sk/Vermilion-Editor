@@ -5,9 +5,10 @@
 #include "ui/word_completion.h"
 
 #include <algorithm>
+#include <iterator>
+#include <set>
 #include <utility>
 
-#include "flow/glib_timer.h"
 #include "ui/own_view.h"
 #include "ui/view_typing.h"
 #include "ui/word_list.h"
@@ -188,7 +189,22 @@ void WordCompletion::add_to(GtkWidget* view, OwnText& text) {
         return;
     }
     followers_.emplace(view, std::make_unique<Follower>(*this, view, text));
-    own_view_set_going(view, [this, view] { followers_.erase(view); });
+    own_view_set_going(view, [this, view] {
+        followers_.erase(view);
+        constexpr unsigned kMomentMs = 500; // many may close, and the list has this one still
+        closed_.start(kMomentMs, [this] { forget_closed(); });
+    });
+}
+
+// Each holds its text and all its words.
+void WordCompletion::forget_closed() {
+    std::set<std::uint64_t> open;
+    for (const Source& source : sources_()) {
+        open.insert(source.id);
+    }
+    for (auto one = known_.begin(); one != known_.end();) {
+        one = open.count(one->first) != 0 ? std::next(one) : known_.erase(one);
+    }
 }
 
 std::string WordCompletion::begun_word(const EditedText& text, int* start) {

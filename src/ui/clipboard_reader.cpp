@@ -69,7 +69,10 @@ void on_piece(GObject* source, GAsyncResult* result, gpointer data) {
         return;
     }
     std::string& text = transfer->text;
-    text.resize(std::min(text.size(), text.find('\0')));
+    while (!text.empty() && text.back() == '\0') { // some programs send the end of a C string
+        text.pop_back();
+    }
+    // One in the middle is no text to us, and a part of it would be put in without a word.
     const bool right = size == 0 && g_utf8_validate(text.data(), static_cast<gssize>(text.size()),
                                                     nullptr) != FALSE;
     transfer->wishes->answered(

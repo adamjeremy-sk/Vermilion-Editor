@@ -22,6 +22,8 @@ constexpr char kKey[] = "vermilion-own-view-accessible";
 constexpr int kMostTold = 100000;
 // Around a place in an enormous line words are looked for within so many characters.
 constexpr int kAround = 2000;
+// The most that is given at once: D-Bus throws a program off that sends more than 128 MiB.
+constexpr std::size_t kMostGiven = 100000000; // bytes
 
 struct Reader {
     Reader(GtkWidget* widget, OwnText& own) : view(widget), text(own), changes(own) {}
@@ -55,7 +57,12 @@ GBytes* contents(GtkAccessibleText* self, unsigned int start, unsigned int end) 
         return bytes_of({});
     }
     const TextState& text = reader->state();
-    return bytes_of(text.piece(place_in(text, start), place_in(text, end)));
+    std::string piece = text.piece(place_in(text, start), place_in(text, end));
+    if (piece.size() > kMostGiven) {
+        const char* const cut = g_utf8_find_prev_char(piece.data(), piece.data() + kMostGiven);
+        piece.resize(static_cast<std::size_t>(cut - piece.data()));
+    }
+    return bytes_of(piece);
 }
 
 struct Range {

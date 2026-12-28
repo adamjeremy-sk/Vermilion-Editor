@@ -120,6 +120,8 @@ private:
     std::string path_;
     std::unique_ptr<GKeyFile, decltype(&g_key_file_free)> keys_;
     std::vector<Change> changes_;
+    bool save_failed_ = false; // they are in use, but not in the file
+    void put_changes(GKeyFile* keys) const;
     SettingsLoad state_ = SettingsLoad::Missing;
 };
 

@@ -28,11 +28,23 @@ public:
     PatternPtr get(const std::string& text, bool anchored);
     // The patterns of a language that is not trusted took too long to compile: there are no more.
     bool exhausted() const { return exhausted_; }
+    // What the reading of a text keeps for good, the contexts and the states, has one limit for a
+    // language: a file of brackets in ever new nests took 1,100 times its size. False when these
+    // bytes are too many; what is known already is used on, and nothing new is told apart.
+    bool may_keep(std::size_t bytes) {
+        constexpr std::size_t kMostKept = 100000000;
+        if (kept_ + bytes > kMostKept) {
+            return false;
+        }
+        kept_ += bytes;
+        return true;
+    }
 
 private:
     bool trusted_;                                           // LanguagePattern::make()
     std::unordered_map<std::string, PatternPtr> by_text_[2]; // [1]: the anchored ones
     std::size_t bytes_ = 0;
+    std::size_t kept_ = 0;
     std::int64_t spent_us_ = 0;
     bool exhausted_ = false;
 };
@@ -48,8 +60,9 @@ public:
     HighlightContext(const HighlightContext&) = delete;
     HighlightContext& operator=(const HighlightContext&) = delete;
 
-    // What `child` is inside this one. The start of the child has just matched.
-    HighlightContext& inside(const ContextChild& child);
+    // What `child` is inside this one; null when no more are kept. The start of the child has just
+    // matched.
+    HighlightContext* inside(const ContextChild& child);
 
     const ContextDefinition& definition() const { return definition_; }
     HighlightContext* parent() const { return parent_; }

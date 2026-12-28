@@ -70,7 +70,7 @@ bool HighlightContext::extends_parent() const {
     return parent_ == nullptr || parent_->parent_ == nullptr || definition_.extends_parent;
 }
 
-HighlightContext& HighlightContext::inside(const ContextChild& child) {
+HighlightContext* HighlightContext::inside(const ContextChild& child) {
     const ContextDefinition& definition = *child.definition;
     const LanguagePattern* start = definition.start.get();
     const auto group = [start](int number) {
@@ -83,8 +83,17 @@ HighlightContext& HighlightContext::inside(const ContextChild& child) {
     if (!definition.end_text.empty()) {
         matched = start->matched(group(0).first, group(0).second);
     }
+    const auto known = children_.find({&definition, matched});
+    if (known != children_.end()) {
+        return known->second.get();
+    }
+    // It lists all around it that can end it.
+    if (!patterns_->may_keep(sizeof(HighlightContext) + 150 + matched.size() * 2 +
+                             (enders_.size() + 1) * sizeof(void*))) {
+        return nullptr;
+    }
     std::unique_ptr<HighlightContext>& place = children_[{&definition, matched}];
-    if (place == nullptr) {
+    {
         place = std::make_unique<HighlightContext>(this, definition, patterns_);
         place->no_styles_ = no_styles_ || (child.own_style && child.style.empty());
         if (!no_styles_) {
@@ -102,7 +111,7 @@ HighlightContext& HighlightContext::inside(const ContextChild& child) {
                 });
         }
     }
-    return *place;
+    return place.get();
 }
 
 PatternPtr HighlightContext::end() const {

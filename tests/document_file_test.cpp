@@ -48,10 +48,12 @@ public:
     std::uint64_t epoch() const override { return reading; }
     bool modified() const override { return flag; }
     void set_modified(bool modified) override { flag = modified; }
+    void part_steps() override { ++parted; }
 
     std::string now;
     std::uint64_t reading = 1;
     bool flag = false;
+    int parted = 0;
 };
 
 class DocumentFileTest : public ::testing::Test {
@@ -170,6 +172,7 @@ TEST_F(DocumentFileTest, AGoodSaveKnowsItsFile) {
     EXPECT_EQ(read(), "one\n");
     EXPECT_FALSE(text_.flag);
     EXPECT_EQ(told_, std::vector<bool>{false});
+    EXPECT_EQ(text_.parted, 1); // an Undo stops here
     EXPECT_EQ(file_->read_back(), ReadBack::Same);
     ASSERT_TRUE(file_->baseline());
     EXPECT_EQ(file_->baseline()->path, path_);

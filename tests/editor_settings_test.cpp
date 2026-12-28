@@ -209,8 +209,8 @@ TEST_F(EditorSettingsFileTest, TextThatIsNotAValueGivesTheDefault) {
         "long_line_limit=abc\n");
     EXPECT_TRUE(read_back() == default_settings());
 
-    put("[files]\nlong_line_limit=99999999999\n");
-    EXPECT_EQ(read_back().long_line_limit, std::uint64_t{350000});
+    put("[files]\nlong_line_limit=99999999999\n"); // the nearest end
+    EXPECT_EQ(read_back().long_line_limit, std::uint64_t{5000000});
 }
 
 TEST_F(EditorSettingsFileTest, TheColourModeIgnoresCase) {

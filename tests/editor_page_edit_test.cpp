@@ -70,6 +70,17 @@ protected:
     std::unique_ptr<EditorPage> page_;
 };
 
+// A Redo selects what the command had: with the line selected the next letter took its place.
+TEST_F(EditorPageEditTest, ARedoOfAMovedLineSelectsNothing) {
+    for (const bool down : {true, false}) {
+        const std::string after = moved("one\ntw|o\nthree\n", down);
+        document().undo();
+        EXPECT_EQ(got(), "one\ntw|o\nthree\n");
+        document().redo();
+        EXPECT_EQ(got(), after);
+    }
+}
+
 // The view leaves a line that it moved selected, and the next key typed would replace it.
 TEST_F(EditorPageEditTest, TheCursorGoesWithItsLine) {
     EXPECT_EQ(moved("one\ntw|o\nthree\n", false), "tw|o\none\nthree\n");

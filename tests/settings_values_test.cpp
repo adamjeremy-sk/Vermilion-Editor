@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 
+#include <climits>
 #include <string>
 
 #include "core/result.h"
@@ -59,14 +60,16 @@ TEST_F(SettingsValuesTest, ANegativeIntegerAndZeroRoundTrip) {
 }
 
 TEST_F(SettingsValuesTest, ATextThatIsNotAWholeNumberGivesTheFallback) {
-    put("[t]\nword=abc\nfraction=1.5\nempty=\ntrailing=12abc\nhuge=99999999999\n");
+    put("[t]\nword=abc\nfraction=1.5\nempty=\ntrailing=12abc\nhuge=99999999999\nlow=-"
+        "99999999999999999999999\n");
     SettingsFile settings(path_);
     ASSERT_EQ(settings.load(), SettingsLoad::Loaded);
     EXPECT_EQ(settings.get_int("t", "word", 7), 7);
     EXPECT_EQ(settings.get_int("t", "fraction", 7), 7);
     EXPECT_EQ(settings.get_int("t", "empty", 7), 7);
     EXPECT_EQ(settings.get_int("t", "trailing", 7), 7);
-    EXPECT_EQ(settings.get_int("t", "huge", 7), 7);
+    EXPECT_EQ(settings.get_int("t", "huge", 7), INT_MAX); // the nearest end
+    EXPECT_EQ(settings.get_int("t", "low", 7), INT_MIN);
 }
 
 TEST_F(SettingsValuesTest, TheLastIntegerSetBeforeSaveIsWrittenOnce) {

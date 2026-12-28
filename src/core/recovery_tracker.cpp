@@ -152,10 +152,10 @@ std::optional<RecoveryJob> RecoveryTracker::begin_next(Millis now, std::int64_t 
     return std::nullopt;
 }
 
-std::optional<RecoveryJob> RecoveryTracker::copy_now(DocumentId id, std::uint64_t chars,
+std::optional<RecoveryJob> RecoveryTracker::copy_now(DocumentId id, std::uint64_t bytes,
                                                      std::int64_t copied_us) {
     const DocumentRecord* record = list_.find(id);
-    if (record == nullptr || record->read_only || !recovery_size_allowed(chars)) {
+    if (record == nullptr || record->read_only || bytes > kRecoveryMostBytes) {
         return std::nullopt;
     }
     Entry& entry = entries_[id];

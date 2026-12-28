@@ -28,6 +28,7 @@ void DocumentFile::save(const std::string& path, const TextFormat& format, bool 
     // A recovered document has no location before its first save, but it knows whose text it is.
     saving_own_ = location_ ? g_file_equal(location_.get(), target.get()) != FALSE
                             : baseline_ && baseline_->path == path;
+    text_.part_steps();
     saving_state_ = text_.state();
     modified_before_save_ = text_.modified();
     edited_while_writing_ = false;

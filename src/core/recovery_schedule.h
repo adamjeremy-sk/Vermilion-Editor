@@ -34,6 +34,10 @@ inline constexpr std::uint64_t kRecoveryCeilingChars = 100000000;
 // True for a document of this many characters or fewer.
 bool recovery_size_allowed(std::uint64_t chars);
 
+// The most bytes of a copy that is made for the moment in which a file is written in place, when
+// nothing else is whole: that one is made of a larger text too, as large as can be read again.
+inline constexpr std::uint64_t kRecoveryMostBytes = kRecoveryCeilingChars * 4;
+
 // The state machine behind the recovery copies. The editor tells it about changes, asks which
 // document is due, and reports each copy as it begins and ends. It holds only times and ids: no
 // text, no files, no widgets.

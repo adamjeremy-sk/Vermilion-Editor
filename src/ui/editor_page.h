@@ -427,6 +427,7 @@ private:
         explicit TextForFile(EditorPage& page) : page_(page) {}
         TextState state() const override { return page_.text_->state(); }
         std::uint64_t epoch() const override { return page_.text_->epoch(); }
+        void part_steps() override { page_.text_->part_steps(); }
         bool joins_reading() const override { return page_.text_->history().joins_reading(); }
         bool modified() const override { return page_.modified_; }
         void set_modified(bool modified) override { page_.set_modified(modified); }

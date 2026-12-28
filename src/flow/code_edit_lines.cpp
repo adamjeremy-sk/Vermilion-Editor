@@ -11,14 +11,14 @@ namespace vermilion {
 
 // The lines are taken out whole, with the break behind them, and put in before or behind the
 // neighbour. The last line of a text may have no break: it gets one for the time.
-void move_lines(EditedText& text, bool down) {
+bool move_lines(EditedText& text, bool down) {
     const TextSelection selected = text.selection();
     const int first = text.line_of(selected.start());
     const int last = text.line_of(selected.end());
     const int start = text.line_start(first);
     const bool behind = last != first && text.starts_line(selected.end()); // nothing of the last
     if (down ? last == text.line_of(text.characters()) && !behind : start == 0) {
-        return;
+        return false;
     }
     int end = behind ? selected.end() : text.line_start(last + 1);
     const OneStep step(text);
@@ -43,6 +43,7 @@ void move_lines(EditedText& text, bool down) {
     if (added && text.starts_line(size) && size > 0) {
         text.replace(size - 1, size, {});
     }
+    return true;
 }
 
 } // namespace vermilion

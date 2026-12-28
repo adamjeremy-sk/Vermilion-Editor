@@ -50,6 +50,7 @@ using JitStack = std::unique_ptr<pcre2_jit_stack, Free<pcre2_jit_stack_free>>;
 struct Watch {
     std::int64_t until = 0;
     unsigned calls = 0;
+    bool strange = false; // the pattern is not trusted: a single part of it can take long
 };
 Watch& the_watch() {
     static Watch watch;
@@ -61,8 +62,8 @@ Watch& the_watch() {
 int watch(pcre2_callout_block* /*block*/, void* /*data*/) {
     constexpr unsigned kLookEvery = 256;
     Watch& now = the_watch();
-    return ++now.calls % kLookEvery == 0 && g_get_monotonic_time() > now.until ? PCRE2_ERROR_CALLOUT
-                                                                               : 0;
+    const bool look = now.strange || ++now.calls % kLookEvery == 0;
+    return look && g_get_monotonic_time() > now.until ? PCRE2_ERROR_CALLOUT : 0;
 }
 
 // The limits of every match, and the stack that the matches share: there is only one at a time.
@@ -317,6 +318,7 @@ bool LanguagePattern::match(std::string_view line, std::size_t from, std::int64_
     const bool is_long = line.size() - from > kShort;
     const bool timed = until != std::numeric_limits<std::int64_t>::max() &&
                        (line.size() - from > kWatched || !compiled_->trusted);
+    the_watch().strange = !compiled_->trusted;
     if (!compiled_->anchored && is_long) {
         the_watch().until = until;
         compiled_->groups = search(line, from, until, timed);

@@ -163,8 +163,8 @@ TEST_F(StartSettingsFile, TextThatIsNotAValueGivesTheDefault) {
 
     put("[window]\nwidth=99999999999\nheight=99999999999\n");
     const EditorSettings settings = read_back();
-    EXPECT_EQ(settings.window_width, 1100);
-    EXPECT_EQ(settings.window_height, 700);
+    EXPECT_EQ(settings.window_width, 7680);
+    EXPECT_EQ(settings.window_height, 4320);
 }
 
 TEST_F(StartSettingsFile, TheOnStartWordIgnoresCase) {

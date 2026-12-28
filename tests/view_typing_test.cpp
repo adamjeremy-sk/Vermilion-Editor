@@ -346,6 +346,54 @@ TEST_F(ViewTypingTest, CutCopyAndPaste) {
     EXPECT_EQ(held(clipboard), "x");
 }
 
+// GTK's own writer stood still for ever on X11 when another program took more than 256 KB, so the
+// text is written by us, for whoever asks for bytes.
+TEST_F(ViewTypingTest, WhatIsCopiedIsWrittenByUs) {
+    begin("Zażółć 日本", 0);
+    text.select({0, text.characters()});
+    const auto content = vermilion::ui::own_view_clipboard(view).selected();
+    for (const auto& [type, wanted] :
+         {std::pair<const char*, std::string>("text/plain;charset=utf-8", "Zażółć 日本"),
+          {"text/plain", ""}}) {
+        GOutputStream* to = g_memory_output_stream_new_resizable();
+        bool done = false;
+        gdk_content_provider_write_mime_type_async(
+            content.get(), g_intern_string(type), to, G_PRIORITY_DEFAULT, nullptr,
+            [](GObject* from, GAsyncResult* result, gpointer ended) {
+                EXPECT_TRUE(gdk_content_provider_write_mime_type_finish(GDK_CONTENT_PROVIDER(from),
+                                                                        result, nullptr));
+                *static_cast<bool*>(ended) = true;
+            },
+            &done);
+        while (!done) {
+            g_main_context_iteration(nullptr, TRUE);
+        }
+        auto* memory = G_MEMORY_OUTPUT_STREAM(to);
+        const std::string got(static_cast<const char*>(g_memory_output_stream_get_data(memory)),
+                              g_memory_output_stream_get_data_size(memory));
+        if (!wanted.empty()) {
+            EXPECT_EQ(got, wanted);
+        } else {
+            EXPECT_TRUE(g_str_is_ascii(got.c_str())) << got;
+        }
+        g_object_unref(to);
+    }
+}
+
+// Shift and Ctrl alone end nothing that is unfinished; an input method that gives a word and goes
+// on showing it gives it once more at every reset (ibus).
+TEST_F(ViewTypingTest, AFinishedWordIsPutInOnce) {
+    begin("", 0);
+    vermilion::ui::ViewTyping& typing = vermilion::ui::own_view_typing(view);
+    g_signal_emit_by_name(typing.input_method(), "commit", "日本");
+    EXPECT_EQ(text.all(), "日本");
+    g_signal_emit_by_name(typing.input_method(), "commit", "日本"); // typed without anything shown
+    EXPECT_EQ(text.all(), "日本日本");
+    key(GDK_KEY_Shift_L, GdkModifierType(0));
+    key(GDK_KEY_Control_L, GdkModifierType(0));
+    EXPECT_FALSE(typing.has_unfinished());
+}
+
 // A view of its own, whose text and window go while the clipboard holds a piece of it.
 TEST_F(ViewTypingTest, WhatWasCopiedOutlivesItsTextAndWhatIsSelectedDoesNot) {
     GdkClipboard* clipboard = gtk_widget_get_clipboard(view);
