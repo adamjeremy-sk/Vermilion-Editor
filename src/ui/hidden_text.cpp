@@ -35,6 +35,21 @@ bool is_hidden(const GtkTextIter& at) {
     return hidden != FALSE;
 }
 
+bool HiddenText::at(int place) {
+    if (place < from_ || place >= to_) {
+        GtkTextIter start = at_offset(buffer_, place);
+        GtkTextIter end = start;
+        hidden_ = is_hidden(start);
+        if (gtk_text_iter_toggles_tag(&start, nullptr) == FALSE) {
+            gtk_text_iter_backward_to_tag_toggle(&start, nullptr);
+        }
+        gtk_text_iter_forward_to_tag_toggle(&end, nullptr);
+        from_ = gtk_text_iter_get_offset(&start);
+        to_ = gtk_text_iter_get_offset(&end);
+    }
+    return hidden_;
+}
+
 std::vector<TextMatch> hidden_ranges(GtkTextBuffer* buffer) {
     std::vector<GtkTextTag*> hiding; // borrowed
     gtk_text_tag_table_foreach(

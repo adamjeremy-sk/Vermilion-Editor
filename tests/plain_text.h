@@ -50,7 +50,7 @@ public:
         }
         text_.replace(static_cast<std::size_t>(from), static_cast<std::size_t>(to - from), with);
         const auto moved = [&](int at) {
-            return at <= from ? at : (at < to ? from : at + added - (to - from));
+            return at < from ? at : added + (at <= to ? from : at - (to - from));
         };
         selection_ = {moved(selection_.anchor), moved(selection_.cursor)};
     }

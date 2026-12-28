@@ -1,35 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Two kinds of words together: GTK's, joined by "_", and everything between two blanks.
+// Two kinds of words together: those of the script, joined by "_", and everything between two
+// blanks.
 
-#include "ui/word_moves.h"
+#include "flow/word_moves.h"
 
-namespace vermilion::ui {
+#include <algorithm>
+
+namespace vermilion {
 
 namespace {
 
-constexpr auto kSearch =
-    static_cast<GtkTextSearchFlags>(GTK_TEXT_SEARCH_VISIBLE_ONLY | GTK_TEXT_SEARCH_TEXT_ONLY);
-
-bool blank(const GtkTextIter& at) {
-    return g_unichar_isspace(gtk_text_iter_get_char(&at)) != FALSE;
+// One place back; false at the start of the text.
+bool before(TextWords& words, int at, int* place) {
+    *place = at;
+    return words.backward_cursor(place);
 }
 
-// One place back; false at the start of the text.
-bool before(const GtkTextIter& at, GtkTextIter* place) {
-    *place = at;
-    return gtk_text_iter_backward_visible_cursor_position(place) != FALSE;
+bool is_end(const TextWords& words, int at) {
+    return at == words.text().characters();
 }
 
 // Between blanks: behind the run of other characters that `at` is in or that comes next.
-void forward_run_end(GtkTextIter* at) {
-    GtkTextIter place = *at;
-    while (blank(place) && gtk_text_iter_forward_visible_cursor_position(&place) != FALSE) {
+void forward_run_end(TextWords& words, int* at) {
+    int place = *at;
+    while (words.blank(place) && words.forward_cursor(&place)) {
     }
     bool moved = false;
-    while (gtk_text_iter_is_end(&place) == FALSE && !blank(place)) {
+    while (!is_end(words, place) && !words.blank(place)) {
         moved = true;
-        if (gtk_text_iter_forward_visible_cursor_position(&place) == FALSE) {
+        if (!words.forward_cursor(&place)) {
             break;
         }
     }
@@ -38,14 +38,14 @@ void forward_run_end(GtkTextIter* at) {
     }
 }
 
-void backward_run_start(GtkTextIter* at) {
-    GtkTextIter place = *at;
-    GtkTextIter previous;
-    while (before(place, &previous) && blank(previous)) {
+void backward_run_start(TextWords& words, int* at) {
+    int place = *at;
+    int previous = 0;
+    while (before(words, place, &previous) && words.blank(previous)) {
         place = previous;
     }
     bool moved = false;
-    while (before(place, &previous) && !blank(previous)) {
+    while (before(words, place, &previous) && !words.blank(previous)) {
         place = previous;
         moved = true;
     }
@@ -54,192 +54,180 @@ void backward_run_start(GtkTextIter* at) {
     }
 }
 
-bool starts_run(const GtkTextIter& at) {
-    GtkTextIter previous;
-    return gtk_text_iter_is_end(&at) == FALSE && !blank(at) &&
-           (!before(at, &previous) || blank(previous));
+bool starts_run(TextWords& words, int at) {
+    int previous = 0;
+    return !is_end(words, at) && !words.blank(at) &&
+           (!before(words, at, &previous) || words.blank(previous));
 }
 
-bool ends_run(const GtkTextIter& at) {
-    GtkTextIter previous;
-    return before(at, &previous) && !blank(previous) &&
-           (gtk_text_iter_is_end(&at) != FALSE || blank(at));
+bool ends_run(TextWords& words, int at) {
+    int previous = 0;
+    return before(words, at, &previous) && !words.blank(previous) &&
+           (is_end(words, at) || words.blank(at));
 }
 
-// GTK's words, and "_", as one: "one_two" and "__init__".
-void forward_name_end(GtkTextIter* at) {
-    GtkTextIter word = *at;
-    const bool has_word = gtk_text_iter_forward_visible_word_end(&word) != FALSE;
-    GtkTextIter line = *at;
-    *at = gtk_text_iter_forward_search(at, "_", kSearch, nullptr, &line,
-                                       has_word ? &word : nullptr) != FALSE
-              ? line
-              : word;
+// The words of the script, and "_", as one: "one_two" and "__init__".
+void forward_name_end(TextWords& words, int* at) {
+    int word = *at;
+    const bool has_word = words.forward_visible_word_end(&word);
+    int line = *at;
+    *at = words.find(U'_', &line, has_word ? word : words.text().characters()) ? line : word;
     for (;;) {
-        if (gtk_text_iter_get_char(at) == '_') {
-            if (gtk_text_iter_forward_visible_cursor_position(at) == FALSE) {
+        if (words.character(*at) == U'_') {
+            if (!words.forward_cursor(at)) {
                 return;
             }
-        } else if (gtk_text_iter_starts_word(at) == FALSE ||
-                   gtk_text_iter_forward_visible_word_end(at) == FALSE) {
+        } else if (!words.starts_word(*at) || !words.forward_visible_word_end(at)) {
             return;
         }
     }
 }
 
-void backward_name_start(GtkTextIter* at) {
-    GtkTextIter word = *at;
-    const bool has_word = gtk_text_iter_backward_visible_word_start(&word) != FALSE;
-    GtkTextIter line = *at;
-    *at = gtk_text_iter_backward_search(at, "_", kSearch, &line, nullptr,
-                                        has_word ? &word : nullptr) != FALSE
-              ? line
-              : word;
-    GtkTextIter previous;
-    while (before(*at, &previous)) {
-        if (gtk_text_iter_get_char(&previous) == '_') {
+void backward_name_start(TextWords& words, int* at) {
+    int word = *at;
+    const bool has_word = words.backward_visible_word_start(&word);
+    int line = *at;
+    *at = words.find_back(U'_', &line, has_word ? word : 0) ? line : word;
+    int previous = 0;
+    while (before(words, *at, &previous)) {
+        if (words.character(previous) == U'_') {
             *at = previous;
-        } else if (gtk_text_iter_ends_word(at) == FALSE ||
-                   gtk_text_iter_backward_visible_word_start(at) == FALSE) {
+        } else if (!words.ends_word(*at) || !words.backward_visible_word_start(at)) {
             return;
         }
     }
 }
 
-bool starts_name(const GtkTextIter& at) {
-    const bool word = gtk_text_iter_starts_word(&at) != FALSE;
-    const bool line = gtk_text_iter_get_char(&at) == '_';
-    GtkTextIter previous;
-    if (!before(at, &previous)) {
+bool starts_name(TextWords& words, int at) {
+    const bool word = words.starts_word(at);
+    const bool line = words.character(at) == U'_';
+    int previous = 0;
+    if (!before(words, at, &previous)) {
         return word || line;
     }
-    const bool after_line = gtk_text_iter_get_char(&previous) == '_';
-    return word ? !after_line : line && !after_line && gtk_text_iter_ends_word(&at) == FALSE;
+    const bool after_line = words.character(previous) == U'_';
+    return word ? !after_line : line && !after_line && !words.ends_word(at);
 }
 
-bool ends_name(const GtkTextIter& at) {
-    GtkTextIter previous;
-    if (!before(at, &previous)) {
+bool ends_name(TextWords& words, int at) {
+    int previous = 0;
+    if (!before(words, at, &previous)) {
         return false;
     }
-    const bool word = gtk_text_iter_ends_word(&at) != FALSE;
-    const bool after_line = gtk_text_iter_get_char(&previous) == '_';
-    if (gtk_text_iter_is_end(&at) != FALSE) {
+    const bool word = words.ends_word(at);
+    const bool after_line = words.character(previous) == U'_';
+    if (is_end(words, at)) {
         return word || after_line;
     }
-    const bool line = gtk_text_iter_get_char(&at) == '_';
-    return word ? !line : after_line && !line && gtk_text_iter_starts_word(&at) == FALSE;
+    const bool line = words.character(at) == U'_';
+    return word ? !line : after_line && !line && !words.starts_word(at);
 }
 
 // A place between a name and other signs both ends the one and starts the other.
-bool starts_word(const GtkTextIter& at) {
-    return starts_run(at) || starts_name(at) || (!ends_run(at) && ends_name(at));
+bool starts_word(TextWords& words, int at) {
+    return starts_run(words, at) || starts_name(words, at) ||
+           (!ends_run(words, at) && ends_name(words, at));
 }
 
-bool ends_word(const GtkTextIter& at) {
-    return ends_run(at) || ends_name(at) || (!starts_run(at) && starts_name(at));
+bool ends_word(TextWords& words, int at) {
+    return ends_run(words, at) || ends_name(words, at) ||
+           (!starts_run(words, at) && starts_name(words, at));
 }
 
-bool inside_word(const GtkTextIter& at) {
-    if (starts_word(at)) {
+bool inside_word(TextWords& words, int at) {
+    if (starts_word(words, at)) {
         return true;
     }
-    GtkTextIter start = at;
-    if (!backward_word_start(&start)) {
+    int start = at;
+    if (!backward_word_start(words, &start)) {
         return false;
     }
-    GtkTextIter end = start;
-    forward_word_end(&end);
-    return gtk_text_iter_compare(&start, &at) <= 0 && gtk_text_iter_compare(&at, &end) < 0;
+    int end = start;
+    forward_word_end(words, &end);
+    return start <= at && at < end;
 }
 
-bool moved_on(const GtkTextIter& from, const GtkTextIter& at) {
-    return gtk_text_iter_equal(&from, &at) == FALSE && gtk_text_iter_is_end(&at) == FALSE;
+bool moved_on(TextWords& words, int from, int at) {
+    return from != at && !is_end(words, at);
 }
 
 } // namespace
 
-bool forward_word_end(GtkTextIter* at) {
-    const GtkTextIter from = *at;
-    GtkTextIter run = from;
-    GtkTextIter name = from;
-    forward_run_end(&run);
-    forward_name_end(&name);
-    if (gtk_text_iter_compare(&run, &name) < 0 || gtk_text_iter_equal(&from, &name) != FALSE) {
+bool forward_word_end(TextWords& words, int* at) {
+    const int from = *at;
+    int run = from;
+    int name = from;
+    forward_run_end(words, &run);
+    forward_name_end(words, &name);
+    if (run < name || from == name) {
         *at = run; // no name in this run
     } else {
-        GtkTextIter start = name;
-        backward_name_start(&start);
+        int start = name;
+        backward_name_start(words, &start);
         // Other signs before the name are a word of their own.
-        *at = gtk_text_iter_compare(&start, &from) <= 0 || starts_run(start) ? name : start;
+        *at = start <= from || starts_run(words, start) ? name : start;
     }
-    return moved_on(from, *at);
+    return moved_on(words, from, *at);
 }
 
-bool backward_word_start(GtkTextIter* at) {
-    const GtkTextIter from = *at;
-    GtkTextIter run = from;
-    GtkTextIter name = from;
-    backward_run_start(&run);
-    backward_name_start(&name);
-    if (gtk_text_iter_compare(&name, &run) < 0 || gtk_text_iter_equal(&from, &name) != FALSE) {
+bool backward_word_start(TextWords& words, int* at) {
+    const int from = *at;
+    int run = from;
+    int name = from;
+    backward_run_start(words, &run);
+    backward_name_start(words, &name);
+    if (name < run || from == name) {
         *at = run;
     } else {
-        GtkTextIter end = name;
-        forward_name_end(&end);
-        *at = gtk_text_iter_compare(&from, &end) <= 0 || ends_run(end) ? name : end;
+        int end = name;
+        forward_name_end(words, &end);
+        *at = from <= end || ends_run(words, end) ? name : end;
     }
-    return moved_on(from, *at);
+    return moved_on(words, from, *at);
 }
 
-bool forward_word_ends(GtkTextIter* at, int count) {
-    const GtkTextIter from = *at;
-    while (count-- > 0 && forward_word_end(at)) {
+bool forward_word_ends(TextWords& words, int* at, int count) {
+    const int from = *at;
+    while (count-- > 0 && forward_word_end(words, at)) {
     }
-    return moved_on(from, *at);
+    return moved_on(words, from, *at);
 }
 
-bool backward_word_starts(GtkTextIter* at, int count) {
-    const GtkTextIter from = *at;
-    while (count-- > 0 && backward_word_start(at)) {
+bool backward_word_starts(TextWords& words, int* at, int count) {
+    const int from = *at;
+    while (count-- > 0 && backward_word_start(words, at)) {
     }
-    return moved_on(from, *at);
+    return moved_on(words, from, *at);
 }
 
-void word_around(const GtkTextIter& at, GtkTextIter* start, GtkTextIter* end) {
-    *start = at;
-    *end = at;
-    if (inside_word(at)) {
-        if (!starts_word(at)) {
-            backward_word_start(start);
+PlaceRange word_around(TextWords& words, int at) {
+    PlaceRange found{at, at};
+    if (inside_word(words, at)) {
+        if (!starts_word(words, at)) {
+            backward_word_start(words, &found.from);
         }
-        if (!ends_word(at)) {
-            forward_word_end(end);
+        if (!ends_word(words, at)) {
+            forward_word_end(words, &found.to);
         }
-        return;
+        return found;
     }
     // The blanks: from the end of the word before to the start of the next, in this line.
-    GtkTextIter place = at;
-    if (backward_word_start(&place)) {
-        forward_word_end(&place);
+    const EditedText& text = words.text();
+    const int line = text.line_of(at);
+    int place = at;
+    if (backward_word_start(words, &place)) {
+        forward_word_end(words, &place);
     }
-    if (gtk_text_iter_get_line(&place) == gtk_text_iter_get_line(&at)) {
-        *start = place;
-    } else {
-        gtk_text_iter_set_line_offset(start, 0);
-    }
+    found.from = std::max(place, text.line_start(line));
     place = at;
-    if (!forward_word_end(&place)) {
-        gtk_text_iter_forward_to_end(&place);
+    if (!forward_word_end(words, &place)) {
+        place = text.characters();
     }
-    if (ends_word(place)) {
-        backward_word_start(&place);
+    if (ends_word(words, place)) {
+        backward_word_start(words, &place);
     }
-    if (gtk_text_iter_get_line(&place) == gtk_text_iter_get_line(&at)) {
-        *end = place;
-    } else {
-        gtk_text_iter_forward_to_line_end(end);
-    }
+    found.to = text.line_of(place) == line ? place : text.line_start(line + 1) - 1;
+    return found;
 }
 
-} // namespace vermilion::ui
+} // namespace vermilion

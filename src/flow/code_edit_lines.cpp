@@ -2,82 +2,47 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Moving lines up and down.
 
-#include "gtkx/string.h"
-#include "ui/code_edit.h"
-#include "ui/kept_by_gtk.h"
+#include <string>
 
-namespace vermilion::ui {
+#include "flow/code_edit.h"
+#include "flow/code_edit_step.h"
 
-namespace {
-
-int line_of(const GtkTextIter& at) {
-    return gtk_text_iter_get_line(&at);
-}
-
-// The line break that move_lines() had to add goes again, with a line that is empty now.
-void drop_added_break(GtkTextBuffer* buffer) {
-    GtkTextIter end;
-    gtk_text_buffer_get_end_iter(buffer, &end);
-    GtkTextIter start = end;
-    gtk_text_iter_set_line_offset(&start, 0);
-    if (gtk_text_iter_ends_line(&start) != FALSE && gtk_text_iter_backward_line(&start) != FALSE) {
-        if (gtk_text_iter_ends_line(&start) == FALSE) {
-            gtk_text_iter_forward_to_line_end(&start);
-        }
-        gtk_text_buffer_delete(buffer, &start, &end);
-    }
-}
-
-void insert_at(GtkTextBuffer* buffer, GtkTextIter* at, const std::string& text) {
-    gtk_text_buffer_insert(buffer, at, text.data(), static_cast<int>(text.size()));
-}
-
-} // namespace
+namespace vermilion {
 
 // The lines are taken out whole, with the break behind them, and put in before or behind the
 // neighbour. The last line of a text may have no break: it gets one for the time.
-void move_lines(GtkTextBuffer* buffer, bool down) {
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_selection_bounds(buffer, &start, &end);
-    const int lines = gtk_text_buffer_get_line_count(buffer);
-    const bool several = line_of(start) != line_of(end);
-    const bool at_end =
-        line_of(end) == lines - 1 && !(several && gtk_text_iter_starts_line(&end) != FALSE);
-    gtk_text_iter_set_line_offset(&start, 0);
-    if (down ? at_end : gtk_text_iter_is_start(&start) != FALSE) {
+void move_lines(EditedText& text, bool down) {
+    const TextSelection selected = text.selection();
+    const int first = text.line_of(selected.start());
+    const int last = text.line_of(selected.end());
+    const int start = text.line_start(first);
+    const bool behind = last != first && text.starts_line(selected.end()); // nothing of the last
+    if (down ? last == text.line_of(text.characters()) && !behind : start == 0) {
         return;
     }
-    if (gtk_text_iter_starts_line(&end) == FALSE || !several) {
-        gtk_text_iter_forward_line(&end);
-    }
-    const QuietSelection quiet(buffer);
-    gtk_text_buffer_begin_user_action(buffer);
-    const int first = line_of(start);
+    int end = behind ? selected.end() : text.line_start(last + 1);
+    const OneStep step(text);
     bool added = false;
-    if (gtk_text_iter_is_end(&end) != FALSE &&
-        (line_of(start) == line_of(end) || gtk_text_iter_starts_line(&end) == FALSE)) {
-        insert_at(buffer, &end, "\n");
+    const auto add_break = [&] {
+        text.replace(text.characters(), text.characters(), "\n");
         added = true;
-        gtk_text_buffer_get_iter_at_line(buffer, &start, first);
+    };
+    if (end == text.characters() && (start == end || !text.starts_line(end))) {
+        add_break();
+        ++end;
     }
-    const std::string text =
-        gtkx::take_string(gtk_text_buffer_get_text(buffer, &start, &end, TRUE));
-    gtk_text_buffer_delete(buffer, &start, &end);
-    const int place = down ? first + 1 : first - 1;
-    if (down && first == gtk_text_buffer_get_line_count(buffer) - 1) {
-        gtk_text_buffer_get_end_iter(buffer, &end);
-        insert_at(buffer, &end, "\n");
-        added = true;
+    const std::string lines = text.piece(start, end);
+    text.replace(start, end, {});
+    if (down && first == text.line_of(text.characters())) {
+        add_break();
     }
-    gtk_text_buffer_get_iter_at_line(buffer, &end, place);
-    insert_at(buffer, &end, text);
-    gtk_text_buffer_get_iter_at_line(buffer, &start, place);
-    gtk_text_buffer_select_range(buffer, &start, &end);
-    if (added) {
-        drop_added_break(buffer);
+    const int place = text.line_start(down ? first + 1 : first - 1);
+    text.replace(place, place, lines);
+    text.select({place + (end - start), place});
+    const int size = text.characters();
+    if (added && text.starts_line(size) && size > 0) {
+        text.replace(size - 1, size, {});
     }
-    gtk_text_buffer_end_user_action(buffer);
 }
 
-} // namespace vermilion::ui
+} // namespace vermilion

@@ -1,7 +1,7 @@
 # What happens at an open, a save, a close, a reload and after a crash, and which question comes
 # next. It draws nothing and knows no toolkit: it is built without GTK's headers, asks through
 # interfaces that src/ui fills in, and tools/check_layers.sh sees that it stays so.
-add_library(vermilion_flow STATIC external_change_controller.cpp external_change_look.cpp
+add_library(vermilion_flow STATIC code_edit.cpp code_edit_lines.cpp external_change_controller.cpp external_change_look.cpp
     external_change_reload.cpp external_change_answers.cpp external_change_merge.cpp recovery_clock.cpp recovery_controller.cpp
     recovery_encrypted.cpp recovery_io.cpp replace_controller.cpp replace_controller_job.cpp replace_run.cpp
     search_controller.cpp search_session.cpp recovery_prompt.cpp argument_looks.cpp background_task.cpp
@@ -10,6 +10,7 @@ add_library(vermilion_flow STATIC external_change_controller.cpp external_change
     look_limit.cpp save_controller.cpp save_controller_place.cpp save_controller_quit.cpp
     save_controller_undecided.cpp spare_memory.cpp spell_adapter.cpp
     spell_adapter_marks.cpp spell_adapter_pass.cpp spell_checker.cpp spell_dictionary.cpp spell_pool.cpp
+    text_words.cpp word_moves.cpp
     text_wishes.cpp window_session.cpp)
 target_include_directories(vermilion_flow PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(vermilion_flow

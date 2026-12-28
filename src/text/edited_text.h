@@ -44,6 +44,7 @@ public:
     // The first place of the line, or characters() when there is no such line.
     virtual int line_start(int line) const = 0;
 
+    // Both ends stay with their text through every change; what is put in at one comes before it.
     virtual TextSelection selection() const = 0;
     virtual void select(TextSelection selection) = 0;
 

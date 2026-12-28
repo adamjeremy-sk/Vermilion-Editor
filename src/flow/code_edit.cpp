@@ -1,333 +1,277 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Indenting, moving words and changing numbers, on a GtkTextBuffer.
+// Indenting, moving words and changing numbers.
 
-#include "ui/code_edit.h"
+#include "flow/code_edit.h"
 
+#include <glib.h>
+
+#include <algorithm>
+#include <cstdint>
 #include <string>
 
-#include "gtkx/string.h"
-#include "ui/kept_by_gtk.h"
+#include "flow/code_edit_step.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 namespace {
 
-// Everything until its end is one step of Undo.
-class OneStep {
-public:
-    explicit OneStep(GtkTextBuffer* buffer) : buffer_(buffer), quiet_(buffer) {
-        gtk_text_buffer_begin_user_action(buffer_);
-    }
-    ~OneStep() { gtk_text_buffer_end_user_action(buffer_); }
-    OneStep(const OneStep&) = delete;
-    OneStep& operator=(const OneStep&) = delete;
+// What a line is read in: hardly one begins with more blanks.
+constexpr int kReadAtOnce = 64;
 
-private:
-    GtkTextBuffer* buffer_;
-    QuietSelection quiet_; // its end comes after the step's
+struct Run {
+    std::string text;
+    gunichar next = '\n'; // what follows it, or this at the end of the text
 };
 
-// A place that stays with its text; with `left`, before what is inserted at it.
-class Keep {
-public:
-    Keep(GtkTextBuffer* buffer, const GtkTextIter& at, bool left)
-        : buffer_(buffer),
-          mark_(gtk_text_buffer_create_mark(buffer, nullptr, &at, left ? TRUE : FALSE)) {}
-    ~Keep() { gtk_text_buffer_delete_mark(buffer_, mark_); }
-    Keep(const Keep&) = delete;
-    Keep& operator=(const Keep&) = delete;
-
-    GtkTextIter at() const {
-        GtkTextIter at;
-        gtk_text_buffer_get_iter_at_mark(buffer_, &at, mark_);
-        return at;
+// The characters from `from` on for as long as `wanted` wants them: it is to want no line break.
+template <typename Wanted>
+Run run_of(const EditedText& text, int from, const Wanted& wanted) {
+    Run run;
+    const int last = text.characters();
+    while (from < last) {
+        const int to = std::min(from + kReadAtOnce, last);
+        const std::string piece = text.piece(from, to);
+        const char* const end = piece.data() + piece.size();
+        const char* at = piece.data();
+        while (at < end && wanted(g_utf8_get_char(at))) {
+            at = g_utf8_next_char(at);
+        }
+        run.text.append(piece.data(), at);
+        if (at < end) {
+            run.next = g_utf8_get_char(at);
+            break;
+        }
+        from = to;
     }
-
-private:
-    GtkTextBuffer* buffer_;
-    GtkTextMark* mark_; // the buffer's
-};
-
-GtkTextIter cursor_of(GtkTextBuffer* buffer) {
-    GtkTextIter at;
-    gtk_text_buffer_get_iter_at_mark(buffer, &at, gtk_text_buffer_get_insert(buffer));
-    return at;
+    return run;
 }
 
-std::string text_between(GtkTextBuffer* buffer, const GtkTextIter& start, const GtkTextIter& end) {
-    return gtkx::take_string(gtk_text_buffer_get_text(buffer, &start, &end, TRUE));
+bool ends_line(gunichar c) {
+    return c == '\n' || c == '\r' || c == 0x2029;
 }
 
-void put(GtkTextBuffer* buffer, GtkTextIter* at, const std::string& text) {
-    gtk_text_buffer_insert(buffer, at, text.data(), static_cast<int>(text.size()));
+std::string blanks_at(const EditedText& text, int from) {
+    return run_of(text, from,
+                  [](gunichar c) { return !ends_line(c) && g_unichar_isspace(c) != FALSE; })
+        .text;
 }
 
-bool blank_in_line(const GtkTextIter& at) {
-    return gtk_text_iter_ends_line(&at) == FALSE &&
-           g_unichar_isspace(gtk_text_iter_get_char(&at)) != FALSE;
+int length(const std::string& text) {
+    return static_cast<int>(g_utf8_strlen(text.data(), static_cast<gssize>(text.size())));
 }
 
-// The end of the blanks that the line of `at` begins with.
-GtkTextIter end_of_indent(const GtkTextIter& at) {
-    GtkTextIter end = at;
-    gtk_text_iter_set_line_offset(&end, 0);
-    while (blank_in_line(end)) {
-        gtk_text_iter_forward_char(&end);
-    }
-    return end;
+std::string repeated(int count, char c) {
+    return std::string(static_cast<std::size_t>(count), c);
 }
 
-// Runs `edit` for each line of the selection; a line that is only touched at its start is left
-// out. The selection moves with its text, and one from the start of a line still starts there:
-// otherwise the next Tab would find less than the line selected, and put a tab in the place of it.
-// It is never let go: on X11 what is selected belongs to
-// one program at a time, and the news that it was given up comes after it was taken again.
+// Runs `edit` for the start of each line of the selection; a line that is only touched at its start
+// is left out. The selection moves with its text, and one from the start of a line still starts
+// there: otherwise the next Tab would find less than the line selected, and put a tab in the place
+// of it. It is never let go: on X11 what is selected belongs to one program at a time, and the news
+// that it was given up comes after it was taken again.
 template <typename Edit>
-void for_selected_lines(GtkTextBuffer* buffer, const Edit& edit) {
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_selection_bounds(buffer, &start, &end);
-    const bool whole =
-        gtk_text_iter_starts_line(&start) != FALSE && gtk_text_iter_equal(&start, &end) == FALSE;
-    const int first = gtk_text_iter_get_line(&start);
-    int last = gtk_text_iter_get_line(&end);
-    if (last > first && gtk_text_iter_get_visible_line_offset(&end) == 0) {
+void for_selected_lines(EditedText& text, const Edit& edit) {
+    const TextSelection selected = text.selection();
+    const bool whole = !selected.empty() && text.starts_line(selected.start());
+    const int first = text.line_of(selected.start());
+    int last = text.line_of(selected.end());
+    if (last > first && text.starts_line(selected.end())) {
         --last;
     }
-    const OneStep step(buffer);
+    const OneStep step(text);
     for (int line = first; line <= last; ++line) {
-        GtkTextIter at;
-        gtk_text_buffer_get_iter_at_line(buffer, &at, line);
-        edit(&at);
+        edit(text.line_start(line));
     }
     if (whole) {
-        gtk_text_buffer_get_iter_at_line(buffer, &start, first);
-        GtkTextIter cursor = cursor_of(buffer);
-        gtk_text_buffer_get_iter_at_mark(buffer, &end, gtk_text_buffer_get_selection_bound(buffer));
-        gtk_text_buffer_move_mark(buffer,
-                                  gtk_text_iter_compare(&cursor, &end) < 0
-                                      ? gtk_text_buffer_get_insert(buffer)
-                                      : gtk_text_buffer_get_selection_bound(buffer),
-                                  &start);
+        TextSelection now = text.selection();
+        (now.cursor < now.anchor ? now.cursor : now.anchor) = text.line_start(first);
+        text.select(now);
     }
 }
 
 } // namespace
 
-int visual_column(const GtkTextIter& at, int tab_width) {
+int visual_column(const EditedText& text, int at, int tab_width) {
     int column = 0;
-    GtkTextIter place = at;
-    gtk_text_iter_set_line_offset(&place, 0);
-    while (gtk_text_iter_equal(&place, &at) == FALSE) {
-        column += gtk_text_iter_get_char(&place) == '\t' ? tab_width - column % tab_width : 1;
-        if (gtk_text_iter_forward_char(&place) == FALSE) {
-            break;
-        }
+    const std::string before = text.piece(text.line_start(text.line_of(at)), at);
+    const char* const end = before.data() + before.size();
+    for (const char* c = before.data(); c < end; c = g_utf8_next_char(c)) {
+        column += *c == '\t' ? tab_width - column % tab_width : 1;
     }
     return column;
 }
 
 // The new blanks go behind the tabs that are there. Where tabs are wanted, the spaces that follow
 // those are made tabs too as far as they fill one.
-void indent_lines(GtkTextBuffer* buffer, const IndentUnit& unit) {
-    for_selected_lines(buffer, [&](GtkTextIter* at) {
-        if (gtk_text_iter_ends_line(at) != FALSE) {
+void indent_lines(EditedText& text, const IndentUnit& unit) {
+    for_selected_lines(text, [&](int start) {
+        const Run run = run_of(text, start, [](gunichar c) { return c == '\t' || c == ' '; });
+        const std::string& blanks = run.text;
+        if (blanks.empty() && ends_line(run.next)) {
             return;
         }
-        while (gtk_text_iter_get_char(at) == '\t') {
-            gtk_text_iter_forward_char(at);
-        }
+        const std::size_t tabs = std::min(blanks.find_first_not_of('\t'), blanks.size());
+        const int at = start + static_cast<int>(tabs);
         if (unit.spaces) {
-            put(buffer, at, std::string(static_cast<std::size_t>(unit.tab_width), ' '));
+            text.replace(at, at, repeated(unit.tab_width, ' '));
             return;
         }
-        GtkTextIter end = *at;
-        int spaces = 0;
-        while (spaces < unit.tab_width && gtk_text_iter_get_char(&end) == ' ') {
-            ++spaces;
-            gtk_text_iter_forward_char(&end);
-        }
-        if (spaces > 0) {
-            gtk_text_buffer_delete(buffer, at, &end);
-        }
-        put(buffer, at,
-            std::string(static_cast<std::size_t>(1 + spaces / unit.tab_width), '\t') +
-                std::string(static_cast<std::size_t>(spaces % unit.tab_width), ' '));
+        const std::size_t behind = std::min(blanks.find_first_not_of(' ', tabs), blanks.size());
+        const int spaces = std::min(static_cast<int>(behind - tabs), unit.tab_width);
+        text.replace(at, at + spaces,
+                     repeated(1 + spaces / unit.tab_width, '\t') +
+                         repeated(spaces % unit.tab_width, ' '));
     });
 }
 
-void unindent_lines(GtkTextBuffer* buffer, const IndentUnit& unit) {
-    for_selected_lines(buffer, [&](GtkTextIter* at) {
-        GtkTextIter end = *at;
+void unindent_lines(EditedText& text, const IndentUnit& unit) {
+    for_selected_lines(text, [&](int start) {
         int column = 0;
-        while (column < unit.tab_width && gtk_text_iter_ends_line(&end) == FALSE) {
-            const gunichar c = gtk_text_iter_get_char(&end);
-            if (c != '\t' && c != ' ') {
-                break;
-            }
-            column += c == '\t' ? unit.tab_width - column % unit.tab_width : 1;
-            gtk_text_iter_forward_char(&end);
-        }
-        if (gtk_text_iter_equal(at, &end) == FALSE) {
-            gtk_text_buffer_delete(buffer, at, &end);
+        const std::string blanks = run_of(text, start, [&](gunichar c) {
+                                       if (column >= unit.tab_width || (c != '\t' && c != ' ')) {
+                                           return false;
+                                       }
+                                       column +=
+                                           c == '\t' ? unit.tab_width - column % unit.tab_width : 1;
+                                       return true;
+                                   }).text;
+        if (!blanks.empty()) {
+            text.replace(start, start + static_cast<int>(blanks.size()), {});
         }
     });
 }
 
-void insert_indent(GtkTextBuffer* buffer, const IndentUnit& unit) {
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_selection_bounds(buffer, &start, &end); // both the cursor without one
-    std::string text = "\t";
+void insert_indent(EditedText& text, const IndentUnit& unit) {
+    const TextSelection selected = text.selection();
+    std::string indent = "\t";
     if (unit.spaces) {
-        const int column = visual_column(start, unit.tab_width);
-        text.assign(static_cast<std::size_t>(unit.tab_width - column % unit.tab_width), ' ');
+        const int column = visual_column(text, selected.start(), unit.tab_width);
+        indent = repeated(unit.tab_width - column % unit.tab_width, ' ');
     }
-    const OneStep step(buffer);
-    gtk_text_buffer_delete(buffer, &start, &end);
-    put(buffer, &start, text);
+    const OneStep step(text);
+    text.replace(selected.start(), selected.end(), indent);
 }
 
 // Two steps, as they always were: Undo first takes the blanks back, then the line break.
-void break_line_with_indent(GtkTextBuffer* buffer) {
+void break_line_with_indent(EditedText& text) {
     {
-        const OneStep step(buffer);
-        GtkTextIter at = cursor_of(buffer);
-        put(buffer, &at, "\n");
+        const OneStep step(text);
+        const int at = text.selection().cursor;
+        text.replace(at, at, "\n");
     }
-    const OneStep step(buffer);
-    GtkTextIter start = cursor_of(buffer);
-    GtkTextIter end = start;
-    while (blank_in_line(end)) { // those behind the cursor go: the new ones take their place
-        gtk_text_iter_forward_char(&end);
-    }
-    if (gtk_text_iter_equal(&start, &end) == FALSE) {
-        gtk_text_buffer_delete(buffer, &start, &end);
-    }
-    const int line = gtk_text_iter_get_line(&start);
-    if (line > 0) {
-        GtkTextIter from;
-        gtk_text_buffer_get_iter_at_line(buffer, &from, line - 1);
-        const GtkTextIter to = end_of_indent(from);
-        put(buffer, &start, gtkx::take_string(gtk_text_iter_get_slice(&from, &to)));
+    const OneStep step(text);
+    const int start = text.selection().cursor;
+    // The blanks behind the cursor go: the new ones take their place.
+    const int end = start + length(blanks_at(text, start));
+    const std::string indent = blanks_at(text, text.line_start(text.line_of(start) - 1));
+    if (end > start || !indent.empty()) {
+        text.replace(start, end, indent);
     }
 }
 
-bool delete_back_to_line_start(GtkTextBuffer* buffer, bool editable) {
-    GtkTextIter start;
-    GtkTextIter end;
-    if (gtk_text_buffer_get_selection_bounds(buffer, &start, &end) != FALSE) {
+bool delete_back_to_line_start(EditedText& text, bool editable) {
+    const TextSelection cursor = text.selection();
+    if (!cursor.empty()) {
         return false;
     }
-    if (gtk_text_iter_starts_line(&start) != FALSE && gtk_text_iter_get_line(&start) > 0) {
-        gtk_text_iter_backward_cursor_position(&start);
-    } else {
-        const GtkTextIter indent = end_of_indent(start);
-        if (gtk_text_iter_compare(&start, &indent) > 0) {
-            return false;
-        }
-        gtk_text_iter_set_line_offset(&start, 0);
+    const int end = cursor.cursor;
+    int start = text.line_start(text.line_of(end));
+    if (start == end && start > 0) {
+        --start;
+    } else if (end > start + length(blanks_at(text, start))) {
+        return false;
     }
-    gtk_text_buffer_delete_interactive(buffer, &start, &end, editable ? TRUE : FALSE);
+    if (editable && start < end) {
+        const OneStep step(text);
+        text.replace(start, end, {});
+    }
     return true;
 }
 
-void move_word(GtkTextBuffer* buffer, int step) {
-    GtkTextIter start;
-    GtkTextIter end;
-    if (gtk_text_buffer_get_selection_bounds(buffer, &start, &end) == FALSE) {
-        if (gtk_text_iter_starts_word(&start) == FALSE) {
-            if (gtk_text_iter_inside_word(&start) == FALSE &&
-                gtk_text_iter_ends_word(&start) == FALSE) {
+void move_word(TextWords& words, bool forward) {
+    EditedText& text = words.text();
+    int start = text.selection().start();
+    int end = text.selection().end();
+    if (start == end) {
+        if (!words.starts_word(start)) {
+            if (!words.inside_word(start) && !words.ends_word(start)) {
                 return;
             }
-            gtk_text_iter_backward_word_start(&start);
+            words.backward_word_start(&start);
         }
         end = start;
-        if (gtk_text_iter_starts_word(&start) == FALSE) {
+        if (!words.starts_word(start)) {
             return;
         }
-        if (gtk_text_iter_ends_word(&end) == FALSE &&
-            gtk_text_iter_forward_word_end(&end) == FALSE) {
-            gtk_text_iter_forward_to_end(&end);
+        if (!words.ends_word(end) && !words.forward_word_end(&end)) {
+            end = text.characters();
         }
-        if (gtk_text_iter_ends_word(&end) == FALSE) {
+        if (!words.ends_word(end)) {
             return;
         }
     }
-    GtkTextIter other = step > 0 ? end : start;
-    GtkTextIter other_end = other;
-    if (step > 0) {
-        if (gtk_text_iter_forward_word_ends(&other_end, step) == FALSE) {
-            gtk_text_iter_forward_to_end(&other_end);
+    int other = forward ? end : start;
+    int other_end = other;
+    if (forward) {
+        if (!words.forward_word_end(&other_end)) {
+            other_end = text.characters();
         }
-        if (gtk_text_iter_ends_word(&other_end) == FALSE ||
-            gtk_text_iter_equal(&other_end, &end) != FALSE) {
+        if (!words.ends_word(other_end) || other_end == end) {
             return;
         }
         other = other_end;
-        if (gtk_text_iter_backward_word_start(&other) == FALSE) {
+        if (!words.backward_word_start(&other)) {
             return;
         }
     } else {
-        if (gtk_text_iter_backward_word_starts(&other, -step) == FALSE) {
+        if (!words.backward_word_start(&other)) {
             return;
         }
         other_end = other;
-        if (gtk_text_iter_forward_word_end(&other_end) == FALSE) {
+        if (!words.forward_word_end(&other_end)) {
             return;
         }
     }
-    if (gtk_text_iter_in_range(&other, &start, &end) != FALSE ||
-        (gtk_text_iter_equal(&start, &other_end) == FALSE &&
-         gtk_text_iter_in_range(&other_end, &start, &end) != FALSE)) {
+    if (other < end && other_end > start) {
         return; // the selection reaches into the other word
     }
-    const std::string own = text_between(buffer, start, end);
-    const std::string others = text_between(buffer, other, other_end);
-    const OneStep one(buffer);
-    const Keep from(buffer, other, step < 0);
-    const Keep to(buffer, other_end, step < 0);
-    gtk_text_buffer_delete(buffer, &start, &end);
-    put(buffer, &start, others);
-    other = from.at();
-    other_end = to.at();
-    gtk_text_buffer_delete(buffer, &other, &other_end);
-    put(buffer, &other, own);
-    other_end = other;
-    other = from.at();
-    gtk_text_buffer_select_range(buffer, &other, &other_end);
+    const std::string own = text.piece(start, end);
+    const std::string others = text.piece(other, other_end);
+    const OneStep one(text);
+    text.replace(start, end, others);
+    const int moved = forward ? (other_end - other) - (end - start) : 0;
+    text.replace(other + moved, other_end + moved, own);
+    const int own_end = other + moved + (end - start);
+    text.select(forward ? TextSelection{own_end, own_end} : TextSelection{own_end, other});
 }
 
-void change_number(GtkTextBuffer* buffer, int step) {
-    GtkTextIter start;
-    GtkTextIter end;
-    if (gtk_text_buffer_get_selection_bounds(buffer, &start, &end) == FALSE) {
-        if (gtk_text_iter_starts_word(&start) == FALSE) {
-            gtk_text_iter_backward_word_start(&start);
-            GtkTextIter sign = start;
-            if (gtk_text_iter_backward_char(&sign) != FALSE &&
-                gtk_text_iter_get_char(&sign) == '-') {
-                start = sign;
+void change_number(TextWords& words, int step) {
+    EditedText& text = words.text();
+    int start = text.selection().start();
+    int end = text.selection().end();
+    if (start == end) {
+        if (!words.starts_word(start)) {
+            words.backward_word_start(&start);
+            if (start > 0 && words.character(start - 1) == U'-') {
+                --start;
             }
         }
-        if (gtk_text_iter_ends_word(&end) == FALSE) {
-            gtk_text_iter_forward_word_end(&end);
+        if (!words.ends_word(end)) {
+            words.forward_word_end(&end);
         }
     }
-    const std::string text =
-        gtkx::take_string(gtk_text_buffer_get_text(buffer, &start, &end, FALSE));
+    const std::string number = text.piece(start, end);
     char* after = nullptr;
-    const gint64 number = g_ascii_strtoll(text.c_str(), &after, 10);
-    if (text.empty() || after != text.c_str() + text.size()) {
+    const gint64 value = g_ascii_strtoll(number.c_str(), &after, 10);
+    if (number.empty() || after != number.c_str() + number.size()) {
         return;
     }
     // Around the ends of what a number can hold.
-    const auto sum = static_cast<gint64>(static_cast<guint64>(number) + static_cast<guint64>(step));
-    const OneStep one(buffer);
-    gtk_text_buffer_delete(buffer, &start, &end);
-    put(buffer, &start, std::to_string(sum));
+    const auto sum =
+        static_cast<gint64>(static_cast<std::uint64_t>(value) + static_cast<std::uint64_t>(step));
+    const OneStep one(text);
+    text.replace(start, end, std::to_string(sum));
 }
 
-} // namespace vermilion::ui
+} // namespace vermilion

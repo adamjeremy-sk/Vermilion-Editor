@@ -2,37 +2,30 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // Tests of what a word is for Ctrl+Left, Ctrl+Right and a double click.
 
-#include "ui/word_moves.h"
+#include "flow/word_moves.h"
 
 #include <gtest/gtest.h>
-#include <gtk/gtk.h>
 
 #include <string>
 
-#include "gtkx/object_ptr.h"
 #include "marked_text.h"
+#include "ui/pango_words.h"
 
 namespace {
 
-using namespace vermilion::ui;
+using namespace vermilion;
 
 // `text` with "|" at every place where Ctrl+Right (or Ctrl+Left, from the end) comes to rest.
 std::string stops(const std::string& text, bool forward) {
-    const auto buffer =
-        vermilion::gtkx::ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
-    gtk_text_buffer_set_text(buffer.get(), text.c_str(), -1);
-    GtkTextIter at;
-    if (forward) {
-        gtk_text_buffer_get_start_iter(buffer.get(), &at);
-    } else {
-        gtk_text_buffer_get_end_iter(buffer.get(), &at);
-    }
+    PlainText plain(text);
+    TextWords words(plain, vermilion::ui::pango_word_breaks);
+    int at = forward ? 0 : plain.characters();
     std::string marked = text; // ASCII: offsets are bytes
     int before = -1;
     int shift = 0;
     for (;;) {
-        forward ? forward_word_end(&at) : backward_word_start(&at);
-        const int place = gtk_text_iter_get_offset(&at);
+        forward ? forward_word_end(words, &at) : backward_word_start(words, &at);
+        const int place = at;
         if (place == before) {
             return marked;
         }
@@ -42,14 +35,11 @@ std::string stops(const std::string& text, bool forward) {
     }
 }
 
-std::string word_at(const std::string& text) {
-    return vermilion::test::after(text, [](GtkTextBuffer* buffer) {
-        GtkTextIter at;
-        gtk_text_buffer_get_iter_at_mark(buffer, &at, gtk_text_buffer_get_insert(buffer));
-        GtkTextIter start;
-        GtkTextIter end;
-        word_around(at, &start, &end);
-        gtk_text_buffer_select_range(buffer, &end, &start);
+std::string word_at(const std::string& marked) {
+    return vermilion::test::after(marked, [](EditedText& text) {
+        TextWords words(text, vermilion::ui::pango_word_breaks);
+        const vermilion::PlaceRange word = word_around(words, text.selection().cursor);
+        text.select({word.from, word.to});
     });
 }
 
