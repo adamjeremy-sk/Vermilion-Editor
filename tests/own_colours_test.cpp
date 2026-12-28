@@ -228,6 +228,14 @@ TEST(OwnColoursTest, WhatIsLaidOutHasTheRightLooksThroughAnyEdits) {
                 }
             }
             colours.prepare(0, layout.lines());
+            if (!colours.know(layout.lines() - 1, 0)) {
+                // It takes longer than a drawing may: what is not read is plain, and asked for
+                // again when it is.
+                for (int line = 0; line < layout.lines(); ++line) {
+                    layout.line(line);
+                }
+                colours.finish();
+            }
             OwnText other;
             other.load(text.all());
             OwnColours fresh(other, [](int, int) {});
