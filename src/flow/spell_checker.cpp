@@ -2,15 +2,15 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // SpellChecker: the options, the languages, the accepted words and the menu's Add and Ignore All.
 
-#include "ui/spell_checker.h"
+#include "flow/spell_checker.h"
 
 #include <utility>
 
 #include "core/log.h"
 #include "core/spell_language.h"
-#include "ui/spell_dictionary.h"
+#include "flow/spell_dictionary.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 SpellOptions spell_options_of(const EditorSettings& settings) {
     SpellOptions options;
@@ -155,4 +155,4 @@ void SpellChecker::tell(const std::string& word) {
     }
 }
 
-} // namespace vermilion::ui
+} // namespace vermilion

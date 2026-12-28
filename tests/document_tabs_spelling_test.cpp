@@ -15,21 +15,21 @@
 
 #include "core/document_list.h"
 #include "diff_pixels.h"
+#include "flow/spell_checker.h"
 #include "spell_test_util.h"
 #include "test_environment.h"
 #include "test_resource.h"
 #include "ui/document_tabs.h"
 #include "ui/editor_text_view.h"
-#include "ui/spell_checker.h"
 
 namespace {
 
 namespace fs = std::filesystem;
 using vermilion::DocumentId;
 using vermilion::DocumentList;
+using vermilion::SpellAdapter;
+using vermilion::SpellChecker;
 using vermilion::ui::DocumentTabs;
-using vermilion::ui::SpellAdapter;
-using vermilion::ui::SpellChecker;
 
 bool g_display = false;
 
@@ -56,7 +56,7 @@ protected:
         spell_test::fill_test_enchant(spell_test::g_enchant);
         checker_ =
             std::make_unique<SpellChecker>(root_ + "/words.txt", std::vector<std::string>{"en_US"});
-        vermilion::ui::SpellOptions options;
+        vermilion::SpellOptions options;
         options.check = true;
         checker_->set_options(options);
         tabs_ = std::make_unique<DocumentTabs>(
@@ -89,13 +89,8 @@ protected:
         return id;
     }
 
-    // Whether the page's buffer has a marked word.
-    bool marked(DocumentId id) const {
-        SpellAdapter* spelling = tabs_->spelling(id);
-        GtkTextIter at;
-        gtk_text_buffer_get_start_iter(GTK_TEXT_BUFFER(tabs_->editor(id)->buffer()), &at);
-        return gtk_text_iter_forward_to_tag_toggle(&at, spelling->misspelt_tag());
-    }
+    // Whether the page has a marked word.
+    bool marked(DocumentId id) const { return !tabs_->spelling(id)->misspelt().empty(); }
 
     std::string root_;
     DocumentList list_;

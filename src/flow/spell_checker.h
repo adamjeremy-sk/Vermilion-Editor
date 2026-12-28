@@ -16,9 +16,9 @@
 #include "core/editor_settings.h"
 #include "core/result.h"
 #include "core/spell_word_list.h"
-#include "ui/spell_pool.h"
+#include "flow/spell_pool.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 // What spell checking takes from Settings (core/editor_settings.h).
 struct SpellOptions {
@@ -133,4 +133,4 @@ private:
     std::size_t next_listener_ = 1;
 };
 
-} // namespace vermilion::ui
+} // namespace vermilion

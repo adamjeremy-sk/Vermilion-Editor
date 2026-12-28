@@ -24,11 +24,21 @@ public:
 
     int characters() const override { return static_cast<int>(text_.size()); }
     std::string all() const override { return text_; }
+    std::string piece(int from, int to) const override {
+        return text_.substr(static_cast<std::size_t>(from), static_cast<std::size_t>(to - from));
+    }
     bool starts_line(int at) const override {
         return at == 0 || text_[static_cast<std::size_t>(at) - 1] == '\n';
     }
     int line_of(int at) const override {
         return static_cast<int>(std::count(text_.begin(), text_.begin() + at, '\n'));
+    }
+    int line_start(int line) const override {
+        std::size_t at = 0;
+        for (; line > 0 && at < text_.size(); ++at) {
+            line -= text_[at] == '\n' ? 1 : 0;
+        }
+        return static_cast<int>(at);
     }
     vermilion::TextSelection selection() const override { return selection_; }
     void select(vermilion::TextSelection selection) override { selection_ = selection; }

@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // SpellPool: idle dictionaries lent out under a mutex and given back by their leases.
 
-#include "ui/spell_pool.h"
+#include "flow/spell_pool.h"
 
 #include <utility>
 
-namespace vermilion::ui {
+namespace vermilion {
 
 SpellPool::Lease::Lease(std::shared_ptr<SpellPool> pool,
                         std::unique_ptr<SpellDictionary> dictionary)
@@ -70,4 +70,4 @@ void SpellPool::give_back(std::unique_ptr<SpellDictionary> dictionary) {
     idle_.push_back(std::move(dictionary));
 }
 
-} // namespace vermilion::ui
+} // namespace vermilion

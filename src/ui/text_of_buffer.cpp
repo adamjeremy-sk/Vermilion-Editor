@@ -76,6 +76,13 @@ std::string TextOfBuffer::all() const {
     return gtkx::take_string(gtk_text_buffer_get_text(buffer(), &start, &end, TRUE));
 }
 
+std::string TextOfBuffer::piece(int from, int to) const {
+    const GtkTextIter start = iter_at(buffer(), from);
+    GtkTextIter end = start;
+    gtk_text_iter_forward_chars(&end, to - from);
+    return gtkx::take_string(gtk_text_iter_get_slice(&start, &end));
+}
+
 bool TextOfBuffer::starts_line(int at) const {
     const GtkTextIter place = iter_at(buffer(), at);
     return gtk_text_iter_starts_line(&place) != FALSE;
@@ -84,6 +91,15 @@ bool TextOfBuffer::starts_line(int at) const {
 int TextOfBuffer::line_of(int at) const {
     const GtkTextIter place = iter_at(buffer(), at);
     return gtk_text_iter_get_line(&place);
+}
+
+int TextOfBuffer::line_start(int line) const {
+    if (line >= gtk_text_buffer_get_line_count(buffer())) {
+        return characters();
+    }
+    GtkTextIter start;
+    gtk_text_buffer_get_iter_at_line(buffer(), &start, line);
+    return gtk_text_iter_get_offset(&start);
 }
 
 TextSelection TextOfBuffer::selection() const {

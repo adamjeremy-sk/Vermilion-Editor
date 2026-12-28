@@ -7,7 +7,7 @@
 #include <gtk/gtk.h>
 
 #include "core/translate.h"
-#include "ui/spell_adapter.h"
+#include "flow/spell_adapter.h"
 
 namespace vermilion::ui {
 

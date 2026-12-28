@@ -8,11 +8,13 @@ add_library(vermilion_flow STATIC external_change_controller.cpp external_change
     document_events.cpp document_file.cpp document_file_save.cpp
     document_saver.cpp file_inspector.cpp file_opener.cpp file_probe.cpp file_watcher.cpp glib_timer.cpp
     look_limit.cpp save_controller.cpp save_controller_place.cpp save_controller_quit.cpp
-    save_controller_undecided.cpp spare_memory.cpp text_wishes.cpp window_session.cpp)
+    save_controller_undecided.cpp spare_memory.cpp spell_adapter.cpp
+    spell_adapter_marks.cpp spell_adapter_pass.cpp spell_checker.cpp spell_dictionary.cpp spell_pool.cpp
+    text_wishes.cpp window_session.cpp)
 target_include_directories(vermilion_flow PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(vermilion_flow
     PUBLIC PkgConfig::GIO2
            vermilion_core
            vermilion_gtkx
            vermilion_text
-    PRIVATE vermilion_warnings vermilion_noexc)
+    PRIVATE vermilion_warnings vermilion_noexc PkgConfig::ENCHANT)

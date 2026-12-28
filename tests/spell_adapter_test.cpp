@@ -16,8 +16,8 @@
 namespace {
 
 using spell_test::SpellDisplayTest;
+using vermilion::SpellOptions;
 using vermilion::SpellRules;
-using vermilion::ui::SpellOptions;
 
 using Words = std::vector<std::string>;
 
@@ -151,35 +151,30 @@ TEST_F(SpellAdapterTest, IgnoreAllAndAddTakeTheWordsMarksAwayAtOnce) {
 TEST_F(SpellAdapterTest, TheNextAndPreviousMisspeltWordGoRoundTheEnds) {
     show("one wrold two teh three fiels four\n", nullptr);
     ASSERT_TRUE(settle());
-    GtkTextIter at;
-    GtkTextIter start;
-    GtkTextIter end;
-    const auto word = [&] {
-        return vermilion::gtkx::take_string(gtk_text_iter_get_slice(&start, &end));
+    const auto next = [this](int from, bool forward) {
+        return adapter_->next_misspelt(from, forward).value_or(vermilion::PlaceRange{});
     };
-    gtk_text_buffer_get_start_iter(text(), &at);
-    ASSERT_TRUE(adapter_->next_misspelt(at, true, &start, &end));
-    EXPECT_EQ(word(), "wrold");
-    ASSERT_TRUE(adapter_->next_misspelt(start, true, &start, &end)); // from inside the word
-    EXPECT_EQ(word(), "teh");
-    ASSERT_TRUE(adapter_->next_misspelt(end, true, &start, &end)); // from just after it
-    EXPECT_EQ(word(), "fiels");
-    ASSERT_TRUE(adapter_->next_misspelt(end, true, &start, &end)); // round the end
-    EXPECT_EQ(word(), "wrold");
-    ASSERT_TRUE(adapter_->next_misspelt(start, false, &start, &end)); // round the start
-    EXPECT_EQ(word(), "fiels");
-    ASSERT_TRUE(adapter_->next_misspelt(start, false, &start, &end));
-    EXPECT_EQ(word(), "teh");
-    gtk_text_buffer_get_iter_at_offset(text(), &at, 15);
-    ASSERT_TRUE(adapter_->misspelt_at(at, &start, &end));
-    EXPECT_EQ(word(), "teh");
-    gtk_text_buffer_get_iter_at_offset(text(), &at, 17); // just after its last letter
-    ASSERT_TRUE(adapter_->misspelt_at(at, &start, &end));
-    EXPECT_EQ(word(), "teh");
-    gtk_text_buffer_get_iter_at_offset(text(), &at, 1);
-    EXPECT_FALSE(adapter_->misspelt_at(at, &start, &end));
+    const auto spelt = [this](vermilion::PlaceRange word) {
+        return adapter_->text()->piece(word.from, word.to);
+    };
+    vermilion::PlaceRange word = next(0, true);
+    EXPECT_EQ(spelt(word), "wrold");
+    word = next(word.from, true); // from inside the word
+    EXPECT_EQ(spelt(word), "teh");
+    word = next(word.to, true); // from just after it
+    EXPECT_EQ(spelt(word), "fiels");
+    word = next(word.to, true); // round the end
+    EXPECT_EQ(spelt(word), "wrold");
+    word = next(word.from, false); // round the start
+    EXPECT_EQ(spelt(word), "fiels");
+    word = next(word.from, false);
+    EXPECT_EQ(spelt(word), "teh");
+    // Inside a word, and just after its last letter.
+    EXPECT_EQ(spelt(adapter_->misspelt_at(15).value_or(vermilion::PlaceRange{})), "teh");
+    EXPECT_EQ(spelt(adapter_->misspelt_at(17).value_or(vermilion::PlaceRange{})), "teh");
+    EXPECT_FALSE(adapter_->misspelt_at(1).has_value());
     adapter_->set_checking(false);
-    EXPECT_FALSE(adapter_->next_misspelt(at, true, &start, &end));
+    EXPECT_FALSE(adapter_->next_misspelt(1, true).has_value());
 }
 
 TEST_F(SpellAdapterTest, ABusyPageIsCheckedOnceItIsNoLongerBusy) {

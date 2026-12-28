@@ -5,12 +5,12 @@
 
 #include "ui/spell_menu.h"
 
+#include <optional>
 #include <utility>
 #include <vector>
 
 #include "core/editor_program.h"
 #include "core/translate.h"
-#include "gtkx/string.h"
 
 namespace vermilion::ui {
 
@@ -100,7 +100,7 @@ SpellMenu::SpellMenu(GtkWidget* view, SpellAdapter& adapter, SpellChecker& check
                 !gtk_text_iter_in_range(&at, &start, &end)) {
                 gtk_text_buffer_place_cursor(text, &at);
             }
-            prepare(at);
+            prepare(gtk_text_iter_get_offset(&at));
         });
     gtk_widget_add_controller(view_, GTK_EVENT_CONTROLLER(click));
     click_ = GTK_EVENT_CONTROLLER(click);
@@ -114,7 +114,7 @@ SpellMenu::SpellMenu(GtkWidget* view, SpellAdapter& adapter, SpellChecker& check
                 GtkTextBuffer* text = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view_)); // borrowed
                 GtkTextIter cursor;
                 gtk_text_buffer_get_iter_at_mark(text, &cursor, gtk_text_buffer_get_insert(text));
-                prepare(cursor);
+                prepare(gtk_text_iter_get_offset(&cursor));
             }
             return FALSE; // the view opens its menu as usual
         });
@@ -129,19 +129,15 @@ SpellMenu::~SpellMenu() {
     gtk_widget_remove_controller(view_, keys_);
     gtk_text_view_set_extra_menu(GTK_TEXT_VIEW(view_), nullptr);
     gtk_widget_insert_action_group(view_, "spell", nullptr);
-    GtkTextBuffer* text = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view_)); // borrowed
-    if (word_start_ != nullptr) {
-        gtk_text_buffer_delete_mark(text, word_start_);
-        gtk_text_buffer_delete_mark(text, word_end_);
-    }
 }
 
 // GTK builds the menu's window once and brings it up to date. A submenu that goes leaves its page
 // there, and the same submenu put in again adds a second one, with the arrow of the first leading
 // to what is freed. So "Language" stays in its place for as long as the menu lives, greyed out
 // while spelling is off, and only what stands above it changes.
-void SpellMenu::prepare(const GtkTextIter& at) {
+void SpellMenu::prepare(int at) {
     word_.clear();
+    place_.reset();
     while (g_menu_model_get_n_items(G_MENU_MODEL(menu_.get())) > (language_shown_ ? 1 : 0)) {
         g_menu_remove(menu_.get(), 0);
     }
@@ -153,18 +149,10 @@ void SpellMenu::prepare(const GtkTextIter& at) {
         }
         return;
     }
-    GtkTextIter start;
-    GtkTextIter end;
-    if (adapter_.misspelt_at(at, &start, &end)) {
-        GtkTextBuffer* text = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view_)); // borrowed
-        if (word_start_ == nullptr) {
-            word_start_ = gtk_text_buffer_create_mark(text, nullptr, &start, TRUE);
-            word_end_ = gtk_text_buffer_create_mark(text, nullptr, &end, FALSE);
-        } else {
-            gtk_text_buffer_move_mark(text, word_start_, &start);
-            gtk_text_buffer_move_mark(text, word_end_, &end);
-        }
-        word_ = gtkx::take_string(gtk_text_iter_get_slice(&start, &end));
+    if (const std::optional<PlaceRange> word = adapter_.misspelt_at(at)) {
+        EditedText& text = *adapter_.text();
+        word_ = text.piece(word->from, word->to);
+        place_ = std::make_unique<FollowedRange>(text, word->from, word->to);
         fill_word_sections();
     }
     fill_language_section();
@@ -222,26 +210,21 @@ void SpellMenu::fill_language_section() {
     language_shown_ = true;
 }
 
-// One edit, which Undo takes back whole. The document can have been loaded again under the open
-// menu: the marks then have the whole new text between them, and the correction took its place.
+// One edit, which Undo takes back whole. The document can have been changed or loaded again under
+// the open menu: then the word is no longer there.
 void SpellMenu::correct(const std::string& correction) {
-    if (word_.empty() || word_start_ == nullptr ||
-        gtk_text_view_get_editable(GTK_TEXT_VIEW(view_)) == FALSE) {
+    if (word_.empty() || gtk_text_view_get_editable(GTK_TEXT_VIEW(view_)) == FALSE) {
         return;
     }
-    GtkTextBuffer* text = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view_)); // borrowed
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_iter_at_mark(text, &start, word_start_);
-    gtk_text_buffer_get_iter_at_mark(text, &end, word_end_);
-    if (gtkx::take_string(gtk_text_iter_get_slice(&start, &end)) != word_) {
+    EditedText& text = *adapter_.text();
+    if (place_->gone() || text.piece(place_->from(), place_->to()) != word_) {
         return;
     }
-    gtk_text_buffer_begin_user_action(text);
-    gtk_text_buffer_delete(text, &start, &end);
-    gtk_text_buffer_insert(text, &start, correction.c_str(), static_cast<int>(correction.size()));
-    gtk_text_buffer_end_user_action(text);
+    text.begin_step();
+    text.replace(place_->from(), place_->to(), correction);
+    text.end_step();
     word_.clear();
+    place_.reset();
 }
 
 void SpellMenu::add_vermilion() {

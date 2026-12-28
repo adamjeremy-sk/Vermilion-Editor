@@ -87,7 +87,7 @@ gtest_discover_tests(vermilion_recovery_prompt_tests)
 
 # The search session on a text that is not GTK's: it needs no more than text/edited_text.h asks.
 add_executable(vermilion_search_plain_tests search_plain_text_test.cpp followed_range_test.cpp
-    replace_plain_text_test.cpp)
+    replace_plain_text_test.cpp text_ranges_test.cpp)
 target_link_libraries(vermilion_search_plain_tests PRIVATE
     GTest::gtest_main
     vermilion_flow
@@ -568,10 +568,10 @@ gtest_discover_tests(vermilion_recent_menu_tests)
 
 # The spell checker over Enchant 2 with a real dictionary (hunspell-en-us; a missing one fails the
 # tests): no window and no display.
-add_executable(vermilion_spell_checker_tests spell_checker_test.cpp)
+add_executable(vermilion_spell_checker_tests spell_checker_test.cpp spell_plain_text_test.cpp)
 target_link_libraries(vermilion_spell_checker_tests PRIVATE
     GTest::gtest_main
-    vermilion_editor
+    vermilion_flow
     vermilion_core
     vermilion_warnings
     PkgConfig::GLIB2)

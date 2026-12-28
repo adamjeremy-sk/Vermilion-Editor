@@ -54,7 +54,8 @@ protected:
     bool line_marked(int line) const {
         GtkTextIter at;
         gtk_text_buffer_get_iter_at_line(text(), &at, line);
-        return gtk_text_iter_has_tag(&at, adapter_->misspelt_tag());
+        const auto word = adapter_->misspelt_at(gtk_text_iter_get_offset(&at));
+        return word.has_value();
     }
 };
 
@@ -88,8 +89,7 @@ TEST_F(SpellPassTest, AResultOfOldRulesIsNeverShownEvenForAMoment) {
 TEST_F(SpellPassTest, ThePartInViewIsCheckedFirst) {
     show(prose(6000, 5000), nullptr, 600, 300, false);
     scroll_to(5000);
-    adapter_ = std::make_unique<vermilion::ui::SpellAdapter>(buffer_, view_, *checker_,
-                                                             [] { return false; });
+    attach();
     ASSERT_TRUE(diff_pixels::spin_until([this] { return line_marked(5000); }));
     EXPECT_LE(adapter_->received(), 2u);
 }
@@ -106,17 +106,17 @@ TEST_F(SpellPassTest, FarIntoALongFileTheTextIsReadInPieces) {
     const int last = gtk_text_buffer_get_line_count(text()) - 2;
     scroll_to(last);
     vermilion::ui::TextColours::of(buffer_).set_language(vermilion::ui::languages().find("c"));
-    adapter_ = std::make_unique<vermilion::ui::SpellAdapter>(buffer_, view_, *checker_,
-                                                             [] { return false; });
+    attach();
     GtkTextIter at;
     gtk_text_buffer_get_iter_at_line_offset(text(), &at, last, 5);
     // Up to a minute: 3 MB are read, and a test run of twelve programs at a time
     // slows that down.
     const gint64 end = g_get_monotonic_time() + 60 * G_USEC_PER_SEC;
-    while (!gtk_text_iter_has_tag(&at, adapter_->misspelt_tag()) && g_get_monotonic_time() < end) {
+    const int wrong = gtk_text_iter_get_offset(&at);
+    while (!adapter_->misspelt_at(wrong).has_value() && g_get_monotonic_time() < end) {
         g_main_context_iteration(nullptr, FALSE);
     }
-    ASSERT_TRUE(gtk_text_iter_has_tag(&at, adapter_->misspelt_tag()));
+    ASSERT_TRUE(adapter_->misspelt_at(wrong).has_value());
     EXPECT_LT(adapter_->longest_step_us(), 150 * 1000);
 }
 
@@ -152,7 +152,7 @@ TEST_F(SpellPassTest, TypingHoldsThePassBack) {
     // them: while keys come sooner after each other than the pause, no piece goes out.
     show(prose(20000, 19999), nullptr);
     ASSERT_TRUE(diff_pixels::spin_until([this] { return adapter_->received() > 0; }));
-    const gint64 pause = static_cast<gint64>(vermilion::ui::SpellAdapter::kEditPauseMs) * 1000;
+    const gint64 pause = static_cast<gint64>(vermilion::SpellAdapter::kEditPauseMs) * 1000;
     GtkTextIter start;
     std::size_t before = 0;
     bool held = false;
@@ -199,7 +199,7 @@ TEST_F(SpellPassTest, LinesWhoseClassesChangeAreCheckedAgain) {
 
 TEST_F(SpellPassTest, ALongLineIsCutAtABlank) {
     std::string line;
-    while (line.size() < 3u * vermilion::ui::SpellAdapter::kPieceChars) {
+    while (line.size() < 3u * vermilion::SpellAdapter::kPieceChars) {
         line += "hello ";
     }
     show(line + "\n", nullptr);

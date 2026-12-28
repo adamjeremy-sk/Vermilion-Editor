@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // SpellDictionary over Enchant 2: a broker and a dictionary freed together, and the answers kept.
 
-#include "ui/spell_dictionary.h"
+#include "flow/spell_dictionary.h"
 
 #include <enchant.h>
 #include <glib.h>
@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace vermilion::ui {
+namespace vermilion {
 
 namespace {
 
@@ -131,4 +131,4 @@ void SpellDictionary::add_to_personal(std::string_view word) {
     answers_.erase(std::string(word));
 }
 
-} // namespace vermilion::ui
+} // namespace vermilion

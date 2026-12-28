@@ -31,8 +31,10 @@ public:
 
     int characters() const override;
     std::string all() const override;
+    std::string piece(int from, int to) const override;
     bool starts_line(int at) const override;
     int line_of(int at) const override;
+    int line_start(int line) const override;
     TextSelection selection() const override;
     void select(TextSelection selection) override;
     void replace(int from, int to, std::string_view with) override;

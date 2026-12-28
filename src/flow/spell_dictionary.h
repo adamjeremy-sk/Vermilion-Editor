@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace vermilion::ui {
+namespace vermilion {
 
 // The tags of the dictionaries Enchant finds (every provider's, each once), sorted. Asks a broker
 // of its own, so any thread may call it.
@@ -75,4 +75,4 @@ private:
     std::unordered_map<std::string, Answer> answers_;
 };
 
-} // namespace vermilion::ui
+} // namespace vermilion

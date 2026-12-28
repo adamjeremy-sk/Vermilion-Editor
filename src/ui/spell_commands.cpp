@@ -3,20 +3,21 @@
 // select_misspelt(): the next or previous misspelt word from the cursor, selected and shown.
 
 #include "ui/spell_commands.h"
+
+#include <optional>
+
 #include "ui/view_place.h"
 
 namespace vermilion::ui {
 
 bool select_misspelt(GtkTextView* view, const SpellAdapter& adapter, bool forward) {
-    GtkTextBuffer* text = gtk_text_view_get_buffer(view); // borrowed
-    GtkTextIter cursor;
-    gtk_text_buffer_get_iter_at_mark(text, &cursor, gtk_text_buffer_get_insert(text));
-    GtkTextIter start;
-    GtkTextIter end;
-    if (!adapter.next_misspelt(cursor, forward, &start, &end)) {
+    EditedText& text = *adapter.text();
+    const std::optional<PlaceRange> word = adapter.next_misspelt(text.selection().cursor, forward);
+    if (!word.has_value()) {
         return false;
     }
-    gtk_text_buffer_select_range(text, forward ? &end : &start, forward ? &start : &end);
+    text.select(forward ? TextSelection{word->from, word->to}
+                        : TextSelection{word->to, word->from});
     show_cursor(view);
     return true;
 }

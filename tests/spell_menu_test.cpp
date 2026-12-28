@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "gtkx/string.h"
 #include "spell_test_util.h"
 #include "ui/spell_commands.h"
 #include "ui/spell_menu.h"
@@ -20,8 +21,8 @@
 namespace {
 
 using spell_test::SpellDisplayTest;
+using vermilion::SpellOptions;
 using vermilion::ui::SpellMenu;
-using vermilion::ui::SpellOptions;
 
 using Lines = std::vector<std::string>;
 
@@ -77,9 +78,7 @@ protected:
 
     // The menu prepared for character `offset`, flattened.
     Lines at(int offset) {
-        GtkTextIter place;
-        gtk_text_buffer_get_iter_at_offset(text(), &place, offset);
-        menu_->prepare(place);
+        menu_->prepare(offset);
         Lines lines;
         flatten(menu_->model(), "", lines);
         return lines;

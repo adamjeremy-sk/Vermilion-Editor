@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Spell checking of one editor page: the visible part first, the rest in pieces on a worker
-// thread, the edited lines again, and the misspelt words tagged for the view's dotted line.
+// Spell checking of one text: the visible part first, the rest in pieces on a worker thread, the
+// edited lines again, and the misspelt words for the view's dotted line.
 
 #pragma once
-
-#include <gtk/gtk.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -16,36 +14,35 @@
 #include <vector>
 
 #include "core/spell_piece.h"
-#include "core/spell_words.h"
 #include "flow/background_task.h"
 #include "flow/glib_timer.h"
-#include "gtkx/signal.h"
-#include "ui/spell_checker.h"
+#include "flow/spell_checker.h"
+#include "flow/spell_view.h"
+#include "text/edited_text.h"
+#include "text/text_ranges.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 // The text is checked in pieces of about kPieceChars characters (whole lines, or a long line cut
 // at a blank). A piece goes through two halves. On the main thread the text is read as far as the
-// piece's end (ui/text_colours.h), for about 8 ms a step, because only then its classes are known;
-// its regions without no-spell-check are found, and its text copied. Then on a worker thread
+// piece's end (SpellView::read_to()), for about 8 ms a step, because only then it is known what is
+// code; the regions to check are found, and the text copied. Then on a worker thread
 // (BackgroundScope) its words are asked of a dictionary lent by the checker's pool. Back on the
-// main loop the misspelt words get the tag `misspelt_tag()`, which the editor text view dots, and
-// the piece the tag of checked text. The next piece is the first unchecked text in view, else after
-// the view, else before it.
+// main loop the misspelt words come into misspelt(), which the view dots, and the piece counts as
+// checked. The next piece is the first unchecked text in view, else after the view, else before it.
 //
-// An edit marks the touched lines; once edits pause for kEditPauseMs, those lines lose the checked
-// tag and are checked again. A piece's result is dropped when an edit touched it, or anything else
-// changed (its stamp, generation_, is old): the piece stays unchecked and is checked again. Lines
-// whose classes changed because of an edit further up are treated in the same way.
+// An edit marks the touched lines; once edits pause for kEditPauseMs, those lines count as
+// unchecked and are checked again. A piece's result is dropped when an edit touched it, or anything
+// else changed (its stamp, generation_, is old): the piece stays unchecked and is checked again.
+// Lines whose classes changed because of an edit further up are treated in the same way.
 //
 // Main thread only. Not copyable.
 class SpellAdapter {
 public:
-    // `buffer` is the page's buffer and `view` its editor text view (ui/editor_text_view.h);
-    // `checker` the window's. All three are borrowed and outlive the adapter. `busy` is asked at
-    // each step: while it says true (the page loads or is locked), the checking waits.
-    SpellAdapter(GtkTextBuffer* buffer, GtkWidget* view, SpellChecker& checker,
-                 std::function<bool()> busy);
+    // `view` shows `text`; `checker` is the window's, borrowed, and outlives the adapter. `busy` is
+    // asked at each step: while it says true (the page loads or is locked), the checking waits.
+    SpellAdapter(std::shared_ptr<EditedText> text, std::unique_ptr<SpellView> view,
+                 SpellChecker& checker, std::function<bool()> busy);
     ~SpellAdapter();
 
     SpellAdapter(const SpellAdapter&) = delete;
@@ -63,16 +60,18 @@ public:
     const std::string& own_language() const { return own_language_; }
     std::string language() const;
 
-    // The misspelt word at `at` (inside it, or just after its last letter): its bounds.
-    bool misspelt_at(const GtkTextIter& at, GtkTextIter* start, GtkTextIter* end) const;
+    // The text it checks.
+    const std::shared_ptr<EditedText>& text() const { return text_; }
 
-    // The next misspelt word after `from` (forward) or before it, round the ends of the text: its
-    // bounds. False when there is none.
-    bool next_misspelt(const GtkTextIter& from, bool forward, GtkTextIter* start,
-                       GtkTextIter* end) const;
+    // The misspelt words found so far.
+    const TextRanges& misspelt() const { return misspelt_; }
 
-    // The tag of the misspelt words (in the buffer's table).
-    GtkTextTag* misspelt_tag() const { return misspelt_; }
+    // The misspelt word at `at` (inside it, or just after its last letter).
+    std::optional<PlaceRange> misspelt_at(int at) const;
+
+    // The next misspelt word after `from` (forward) or before it, round the ends of the text;
+    // nothing when there is none.
+    std::optional<PlaceRange> next_misspelt(int from, bool forward) const;
 
     // True while checking is on and nothing is left to do: no piece on its way, no edit waiting,
     // and no unchecked text.
@@ -94,11 +93,10 @@ public:
     static constexpr unsigned kBusyWaitMs = 200;
 
 private:
-    // A piece on its way to the worker and back: its bounds (marks that move with the text),
-    // whether an edit touched it, and the stamp it was cut with.
+    // A piece on its way to the worker and back: where it is (until an edit touches it), and the
+    // stamp it was cut with.
     struct Piece {
-        GtkTextMark* start = nullptr; // owned by the buffer; deleted by end_piece()
-        GtkTextMark* end = nullptr;
+        PlaceRange range;
         bool touched = false;
         std::uint64_t generation = 0;
     };
@@ -113,11 +111,10 @@ private:
     void stop();
     void reset();
     void on_checker(const std::string& word);
-    void note_edit(const GtkTextIter& from, const GtkTextIter& to);
+    void changing(int at, int removed, int added);
     void after_pause();
-    void uncheck_lines(const GtkTextIter& from, const GtkTextIter& to);
     void lines_reread(int first, int last);
-    bool touches_piece(const GtkTextIter& from, const GtkTextIter& to) const;
+    void uncheck(PlaceRange range);
 
     // spell_adapter_marks.cpp (with the queries above): a word's marks taken away.
     void forget_word(const std::string& word);
@@ -125,23 +122,21 @@ private:
     // spell_adapter_pass.cpp: the pass over the text.
     void schedule(unsigned delay_ms);
     void step();
-    bool next_piece(GtkTextIter* start) const;
-    void cut_piece(const GtkTextIter& start, GtkTextIter* end) const;
-    void send(const GtkTextIter& start, const GtkTextIter& end);
+    std::optional<int> next_piece() const;
+    std::optional<int> first_unchecked(int from, int to) const;
+    int end_of_piece(int from) const;
+    void send(PlaceRange range);
     void receive(Found found);
-    bool in_view(const GtkTextIter& start, const GtkTextIter& end) const;
-    void end_piece();
+    bool in_view(PlaceRange range) const;
     void note_step(std::int64_t began);
 
-    GtkTextBuffer* buffer_; // borrowed; the page owns it
-    GtkWidget* view_;       // borrowed; the page owns it
+    std::shared_ptr<EditedText> text_;
+    std::unique_ptr<SpellView> view_;
     SpellChecker& checker_; // borrowed; the window owns it
     std::function<bool()> busy_;
-    GtkTextTag* misspelt_ = nullptr; // owned by the buffer's tag table; removed by the destructor
-    GtkTextTag* checked_ = nullptr;  // as misspelt_: the text checked for the stamp in use
-    GtkTextMark* dirty_start_ = nullptr; // owned by the buffer: the edits since the last pause
-    GtkTextMark* dirty_end_ = nullptr;
-    bool dirty_ = false;
+    TextRanges misspelt_;
+    TextRanges checked_;              // the text checked for the stamp in use
+    std::optional<PlaceRange> dirty_; // the edits since the last pause
     std::optional<bool> own_choice_;
     std::string own_language_;
     bool on_ = false;              // checking now (start() ran, stop() did not)
@@ -153,9 +148,8 @@ private:
     std::size_t listener_ = 0;
     GlibTimer edit_pause_;
     GlibTimer step_timer_;
-    gtkx::SignalConnection inserted_;
-    gtkx::SignalConnection deleted_;
+    std::unique_ptr<EditedText::Listener> changes_;
     BackgroundScope jobs_; // last: goes first, so no answer reaches a half-destroyed adapter
 };
 
-} // namespace vermilion::ui
+} // namespace vermilion

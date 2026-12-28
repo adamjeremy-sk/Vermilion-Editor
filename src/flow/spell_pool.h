@@ -11,9 +11,9 @@
 #include <string>
 #include <vector>
 
-#include "ui/spell_dictionary.h"
+#include "flow/spell_dictionary.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 // Enchant is not thread-safe, and a dictionary takes tens of milliseconds to load: so the
 // dictionaries are kept here and lent out, one to each thread that needs one, and never to two
@@ -64,4 +64,4 @@ private:
     std::size_t opened_ = 0;                             // guarded by mutex_
 };
 
-} // namespace vermilion::ui
+} // namespace vermilion
