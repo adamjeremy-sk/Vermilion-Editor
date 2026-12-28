@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml"><img src="https://github.com/adamjeremy-sk/Vermilion-Editor/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/tests"><img src="https://img.shields.io/badge/Tests-3305-brightgreen" alt="Tests: 3305"></a>
-  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md#versions"><img src="https://img.shields.io/badge/Stage-beta-orange" alt="Stage: beta"></a>
+  <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md"><img src="https://img.shields.io/badge/Stage-beta-orange" alt="Stage: beta"></a>
   <a href="https://hub.xerj.org/contributors/adamjeremy-sk"><img src="https://hub.xerj.org/contributors/adamjeremy-sk/badge.svg" alt="XERJ Corpus Hub contributor"></a>
 </p>
 
@@ -77,8 +77,7 @@ The code and the tests are written by AI: Claude now, and until 0.9.0 Qwen, a mo
 it goes, mistakes included.
 
 ## What's next
-Version 1.0. Until then the editor gets fixes and a few small things, and the
-[roadmap](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md) says which. The [changelog](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/CHANGELOG.md) has what's done.
+The [roadmap](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/roadmap.md) says it. The [changelog](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/CHANGELOG.md) has what's done.
 
 ## Building
 ```bash

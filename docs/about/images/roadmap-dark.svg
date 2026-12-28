@@ -1,0 +1,90 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk) -->
+<!-- Drawn by tools/draw_roadmap.py from docs/roadmap.md: change the list, not this. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1380" viewBox="0 0 760 1380" font-family="system-ui, -apple-system, 'Segoe UI', Ubuntu, Cantarell, 'Noto Sans', sans-serif">
+<path d="M34 30V1333" stroke="#454545" stroke-width="3"/>
+<circle cx="34" cy="30" r="5" fill="#e34234"/>
+<text x="66" y="37" font-size="21" font-weight="700" fill="#e34234">Now</text>
+<rect x="66" y="54" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="79" r="8" fill="#6fae5a"/><path d="M30 79l3 3.2 5-6" fill="none" stroke="#242424" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="75" font-size="15" font-weight="600" fill="#e6e6e6">Our own highlighting</text>
+<text x="82" y="93" font-size="13" fill="#a8a8a8">a 20 MB file opens in 7 seconds instead of 12, with a third of the memory</text>
+<rect x="66" y="114" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="139" r="8" fill="#6fae5a"/><path d="M30 139l3 3.2 5-6" fill="none" stroke="#242424" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="135" font-size="15" font-weight="600" fill="#e6e6e6">Replace All in every open tab</text>
+<text x="82" y="153" font-size="13" fill="#a8a8a8">tick the tabs you want</text>
+<rect x="66" y="174" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="199" r="8" fill="#6fae5a"/><path d="M30 199l3 3.2 5-6" fill="none" stroke="#242424" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="195" font-size="15" font-weight="600" fill="#e6e6e6">Quicker spell checking</text>
+<text x="82" y="213" font-size="13" fill="#a8a8a8">less than half the time, a sixth of the memory</text>
+<rect x="66" y="234" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="259" r="8" fill="#6fae5a"/><path d="M30 259l3 3.2 5-6" fill="none" stroke="#242424" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="255" font-size="15" font-weight="600" fill="#e6e6e6">Two rounds of trying to break it</text>
+<text x="82" y="273" font-size="13" fill="#a8a8a8">72 faults found, 62 fixed so far</text>
+<rect x="66" y="294" width="686" height="50" rx="8" fill="#33211b" stroke="#e34234"/>
+<circle cx="34" cy="319" r="7" fill="#242424" stroke="#e34234" stroke-width="2"/><path d="M34 312a7 7 0 0 0 0 14z" fill="#e34234"/>
+<text x="82" y="315" font-size="15" font-weight="600" fill="#e6e6e6">Our own text area</text>
+<text x="82" y="333" font-size="13" fill="#a8a8a8">quicker typing, large files, long lines</text>
+<rect x="66" y="354" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="379" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
+<text x="82" y="375" font-size="15" font-weight="600" fill="#e6e6e6">Scope lens</text>
+<text x="82" y="393" font-size="13" fill="#a8a8a8">dims what is outside the block you are in; off by default</text>
+<circle cx="34" cy="448" r="5" fill="#a8a8a8"/>
+<text x="66" y="455" font-size="21" font-weight="700" fill="#a8a8a8">Next</text>
+<rect x="66" y="472" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="497" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
+<text x="82" y="493" font-size="15" font-weight="600" fill="#e6e6e6">Arch Linux and Gentoo</text>
+<text x="82" y="511" font-size="13" fill="#a8a8a8">packages with updates</text>
+<rect x="66" y="532" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="557" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
+<text x="82" y="553" font-size="15" font-weight="600" fill="#e6e6e6">A smaller program</text>
+<text x="82" y="571" font-size="13" fill="#a8a8a8">compressed language files</text>
+<rect x="66" y="592" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="617" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
+<text x="82" y="613" font-size="15" font-weight="600" fill="#e6e6e6">Keys for the line numbers</text>
+<text x="82" y="631" font-size="13" fill="#a8a8a8">select, copy and cut whole lines from there</text>
+<rect x="66" y="652" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="677" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
+<text x="82" y="673" font-size="15" font-weight="600" fill="#e6e6e6">Memory checks on every change</text>
+<text x="82" y="691" font-size="13" fill="#a8a8a8">run by GitHub</text>
+<circle cx="34" cy="746" r="5" fill="#a8a8a8"/>
+<text x="66" y="753" font-size="21" font-weight="700" fill="#a8a8a8">Later</text>
+<rect x="66" y="770" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="795" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
+<text x="82" y="791" font-size="15" font-weight="600" fill="#e6e6e6">Guide line and line limit</text>
+<text x="82" y="809" font-size="13" fill="#a8a8a8">both off by default</text>
+<rect x="66" y="830" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="855" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
+<text x="82" y="851" font-size="15" font-weight="600" fill="#e6e6e6">List of functions</text>
+<text x="82" y="869" font-size="13" fill="#a8a8a8">jump to one by its name</text>
+<rect x="66" y="890" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="915" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
+<text x="82" y="911" font-size="15" font-weight="600" fill="#e6e6e6">Named pieces</text>
+<text x="82" y="929" font-size="13" fill="#a8a8a8">give some lines a name, and find them again</text>
+<rect x="66" y="950" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="975" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
+<text x="82" y="971" font-size="15" font-weight="600" fill="#e6e6e6">Translations read by native speakers</text>
+<text x="82" y="989" font-size="13" fill="#a8a8a8">help is welcome</text>
+<rect x="66" y="1010" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="1035" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
+<text x="82" y="1031" font-size="15" font-weight="600" fill="#e6e6e6">Encrypted files</text>
+<text x="82" y="1049" font-size="13" fill="#a8a8a8">single files with a password</text>
+<circle cx="34" cy="1104" r="5" fill="#a8a8a8"/>
+<text x="66" y="1111" font-size="21" font-weight="700" fill="#a8a8a8">Done</text>
+<rect x="66" y="1128" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="1153" r="8" fill="#6fae5a"/><path d="M30 1153l3 3.2 5-6" fill="none" stroke="#242424" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="1149" font-size="15" font-weight="600" fill="#e6e6e6">0.9.2 (26 December 2026)</text>
+<text x="82" y="1167" font-size="13" fill="#a8a8a8">word count, word completion, packages for five more systems, 47 fixes</text>
+<rect x="66" y="1188" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="1213" r="8" fill="#6fae5a"/><path d="M30 1213l3 3.2 5-6" fill="none" stroke="#242424" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="1209" font-size="15" font-weight="600" fill="#e6e6e6">0.9.1 (25 December 2026)</text>
+<text x="82" y="1227" font-size="13" fill="#a8a8a8">56 fixes</text>
+<rect x="66" y="1248" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="1273" r="8" fill="#6fae5a"/><path d="M30 1273l3 3.2 5-6" fill="none" stroke="#242424" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="1269" font-size="15" font-weight="600" fill="#e6e6e6">0.9.0 (24 December 2026)</text>
+<text x="82" y="1287" font-size="13" fill="#a8a8a8">Merge, printing, zoom, a second look, six more languages</text>
+<rect x="66" y="1308" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="1333" r="8" fill="#6fae5a"/><path d="M30 1333l3 3.2 5-6" fill="none" stroke="#242424" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="82" y="1329" font-size="15" font-weight="600" fill="#e6e6e6">0.1.0 to 0.1.8 (8 to 20 December 2026)</text>
+<text x="82" y="1347" font-size="13" fill="#a8a8a8">tabs, search, crash recovery, Compare, spell checking</text>
+</svg>

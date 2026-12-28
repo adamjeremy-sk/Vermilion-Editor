@@ -31,6 +31,13 @@ add_test(NAME Translations.Check COMMAND ${PROJECT_SOURCE_DIR}/tools/check_trans
 set_tests_properties(Translations.Check PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME Format.Check COMMAND ${PROJECT_SOURCE_DIR}/tools/check_format.sh)
 set_tests_properties(Format.Check PROPERTIES SKIP_RETURN_CODE 77)
+
+# The pictures of docs/roadmap.md say what its list says.
+find_program(PYTHON3 python3)
+if(PYTHON3)
+    add_test(NAME Roadmap.Pictures
+        COMMAND ${PYTHON3} ${PROJECT_SOURCE_DIR}/tools/draw_roadmap.py --check)
+endif()
 # The editor links none of the libraries that only an IDE built on it needs: VTE, libsoup, libsecret
 # and expat (M2.9, M3.1). Enchant 2 it may (spell checking, LB-34).
 add_test(NAME LinkCheck.Vermilion
