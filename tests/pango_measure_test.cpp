@@ -82,7 +82,7 @@ TEST(PangoMeasureTest, EveryPlaceStandsWherePangoPutsIt) {
         for (int round = 0; round < 300; ++round) {
             const std::string text = some_line(random, static_cast<int>(random() % 12));
             const auto layout = layout_of(context.get(), text, -1);
-            const MeasuredLine measured = pango_measure(context.get(), text, nullptr);
+            const MeasuredLine measured = pango_measure(context.get(), text, nullptr, true);
             const LineLayout ours(measured, LineRoom{0, kTab, false});
             // Pango turns a tab that stands between words to the left. By the rules of Unicode (L1)
             // it goes with the line, so that columns stay columns.
@@ -119,7 +119,7 @@ TEST(PangoMeasureTest, RowsBeginWherePangoWraps) {
         const std::string text = some_line(random, static_cast<int>(random() % 30));
         const int width = 60 + static_cast<int>(random() % 400);
         const auto layout = layout_of(context.get(), text, width);
-        const LineLayout ours(pango_measure(context.get(), text, nullptr),
+        const LineLayout ours(pango_measure(context.get(), text, nullptr, true),
                               LineRoom{static_cast<double>(width), kTab, true});
         for (int row = 0; row < pango_layout_get_line_count(layout.get()); ++row) {
             const int start = pango_layout_line_get_start_index(
@@ -145,6 +145,83 @@ TEST(PangoMeasureTest, RowsBeginWherePangoWraps) {
     RecordProperty("odd", odd);
 }
 
+// Lines of ordinary letters are not shaped: what comes out is the same.
+TEST(PangoMeasureTest, OrdinaryLettersNeedNoShaping) {
+    const std::vector<std::string> words = {"value(size)",
+                                            "a",
+                                            "x+=1;",
+                                            "Za\u017c\u00f3\u0142\u0107",
+                                            "\u041f\u0440\u0438\u0432\u0435\u0442",
+                                            "office",
+                                            "\u03b1\u03b2\u03b3",
+                                            "-",
+                                            "->",
+                                            "\"q\"",
+                                            "4.5",
+                                            "http://a.b/c?d=e",
+                                            "!=",
+                                            "\u00ab\u00f8\u00bb"};
+    for (const char* font : {"Monospace 11", "Monospace Bold 9"}) {
+        const auto context = context_with(font);
+        std::mt19937 random(5);
+        for (int round = 0; round < 200; ++round) {
+            std::string text;
+            for (unsigned i = random() % 30; i > 0; --i) {
+                text += words[random() % words.size()];
+                text += random() % 8 == 0 ? "\t" : random() % 4 == 0 ? "" : " ";
+            }
+            const auto layout = layout_of(context.get(), text, -1);
+            PangoAttrList* looks = pango_attr_list_new();
+            PangoAttribute* bold = pango_attr_weight_new(PANGO_WEIGHT_BOLD);
+            const long letters = g_utf8_strlen(text.c_str(), -1);
+            const auto byte_of = [&text, letters](long place) {
+                return static_cast<guint>(
+                    g_utf8_offset_to_pointer(text.c_str(), std::min(place, letters)) -
+                    text.c_str());
+            };
+            bold->start_index = byte_of(3);
+            bold->end_index = byte_of(9);
+            pango_attr_list_insert(looks, bold);
+            pango_layout_set_attributes(layout.get(), looks);
+            const MeasuredLine measured = pango_measure(context.get(), text, looks, true);
+            pango_attr_list_unref(looks);
+            const LineLayout ours(measured, LineRoom{0, kTab, false});
+            int count = 0;
+            const PangoLogAttr* places = pango_layout_get_log_attrs_readonly(layout.get(), &count);
+            ASSERT_EQ(ours.characters() + 1, count);
+            ASSERT_EQ(measured.letters.size() + 1, static_cast<std::size_t>(count));
+            const char* at = text.c_str();
+            for (int place = 0; place < count; ++place, at = g_utf8_next_char(at)) {
+                int x = 0;
+                pango_layout_line_index_to_x(pango_layout_get_line_readonly(layout.get(), 0),
+                                             static_cast<int>(at - text.c_str()), FALSE, &x);
+                ASSERT_NEAR(ours.x_of(place), x / static_cast<double>(PANGO_SCALE), 1)
+                    << font << ": " << text << " at " << place;
+                if (place > 0 && place + 1 < count) {
+                    ASSERT_EQ(measured.letters[static_cast<std::size_t>(place)].may_wrap,
+                              places[place].is_line_break != 0)
+                        << text << " at " << place;
+                }
+            }
+        }
+    }
+}
+
+TEST(PangoMeasureTest, AnEnormousOrdinaryLineIsMeasuredAtOnce) {
+    const auto context = context_with("Monospace 11");
+    std::string text;
+    while (text.size() < 1000000) {
+        text += "a b c\u017c ";
+    }
+    pango_measure(context.get(), "warm up", nullptr, false);
+    const auto begin = std::chrono::steady_clock::now();
+    const MeasuredLine line = pango_measure(context.get(), text, nullptr, false);
+    const std::chrono::duration<double, std::milli> time = std::chrono::steady_clock::now() - begin;
+    EXPECT_GT(line.letters.size(), 800000U);
+    RecordProperty("milliseconds", static_cast<int>(time.count()));
+    EXPECT_LT(time.count(), 150);
+}
+
 // Pango's own layout takes seconds for some of these, and GTK's text with it.
 TEST(PangoMeasureTest, TheTimeGrowsWithTheLineAndNoFaster) {
     const auto context = context_with("Monospace 11");
@@ -156,7 +233,7 @@ TEST(PangoMeasureTest, TheTimeGrowsWithTheLineAndNoFaster) {
                 text += unit;
             }
             const auto begin = std::chrono::steady_clock::now();
-            const LineLayout line(pango_measure(context.get(), text, nullptr),
+            const LineLayout line(pango_measure(context.get(), text, nullptr, true),
                                   LineRoom{800, kTab, true});
             EXPECT_GT(line.rows(), 1);
             return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() -
@@ -174,7 +251,7 @@ TEST(PangoMeasureTest, ALongLineWrapsAsItsPartsDo) {
     const auto context = context_with("Monospace 11");
     std::mt19937 random(3);
     const std::string text = some_line(random, 4000);
-    const MeasuredLine ours = pango_measure(context.get(), text, nullptr);
+    const MeasuredLine ours = pango_measure(context.get(), text, nullptr, true);
     const auto layout = layout_of(context.get(), text, -1);
     int count = 0;
     const PangoLogAttr* places = pango_layout_get_log_attrs_readonly(layout.get(), &count);

@@ -280,7 +280,7 @@ GtkWidget* own_view_new(OwnText& text) {
             const OwnViewLooks& all = parts->painter.looks();
             PangoAttrList* looks = at >= 0 && all.letters ? all.letters(at) : nullptr;
             MeasuredLine measured =
-                pango_measure(gtk_widget_get_pango_context(parts->view), line, looks);
+                pango_measure(gtk_widget_get_pango_context(parts->view), line, looks, parts->wrap);
             g_clear_pointer(&looks, pango_attr_list_unref);
             return measured;
         });

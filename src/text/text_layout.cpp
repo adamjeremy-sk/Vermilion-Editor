@@ -14,9 +14,10 @@ namespace vermilion {
 
 namespace {
 
-constexpr std::size_t kMostLines = 400;        // measured ones that are kept: some screens full
-constexpr std::int64_t kMostLetters = 4 << 20; // of all of them, some 80 MB
-constexpr std::size_t kShort = 1024;           // lengths that are counted in a list
+constexpr std::size_t kMostLines = 400;         // measured ones that are kept: some screens full
+constexpr std::int64_t kMostLetters = 16 << 20; // of all of them, some 320 MB: a view full of lines
+// that are as long as the editor opens without a question. Too few, and each picture measures anew.
+constexpr std::size_t kShort = 1024; // lengths that are counted in a list
 
 // Tells `take` the line and the number of its characters, for the lines from `first` up to `last`.
 template <typename Take>
