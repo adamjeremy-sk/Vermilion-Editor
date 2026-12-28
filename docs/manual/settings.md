@@ -147,8 +147,9 @@ folder.
 - A file with a mistake is not used, and the status bar states its name and the reason. The same applies to a file
   over 500 KB, and to everything beyond 100 files.
 - A language file can keep the computer busy with patterns that never come to an end. Vermilion abandons any pattern
-  that takes too long, and switches off the colours of a language that is too slow in line after line. Nevertheless,
-  use only files whose origin you trust.
+  that takes too long, and switches off the colours of a language that is too slow in line after line. A line of more
+  than 50,000 bytes receives no colours from such a file, and no more than its first 200 file names and 200 content
+  types are used. Nevertheless, use only files whose origin you trust.
 
 ## What Vermilion remembers
 The tabs of the last quit are not a setting: Vermilion records them in `~/.local/state/vermilion/state.ini` (or under

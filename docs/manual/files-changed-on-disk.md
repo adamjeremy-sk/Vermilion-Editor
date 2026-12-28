@@ -8,9 +8,10 @@ acts automatically, as described below.
 - **A document without unsaved modifications** whose file is 10 MB or smaller is reloaded automatically, and the
   status bar reports "Reloaded “name” (changed on disk)"; the cursor and the scroll position remain, and so does the
   undo history: one Undo (Ctrl+Z) returns your text from before the reload, after which the bar comes back and saving
-  asks before it overwrites the file. Several reloads without a modification of yours between them count as one step.
-  Typing goes on: no key pressed at that moment is lost. A file that another application writes without pause is
-  reloaded every one to two seconds.
+  asks before it overwrites the file, even if you have saved in the meantime. The encoding and the line endings return
+  with the text. Several reloads without a modification of yours between them count as one step.
+  Typing goes on: no key pressed at that moment is lost, and while an input method holds a word that is not finished
+  the reload waits for it. A file that another application writes without pause is reloaded every one to two seconds.
 - **A document with unsaved modifications** receives a bar above the text: "“name” changed on disk." **Merge** brings
   the file's changes into your text (see below), **Reload** replaces your text with the file's, **Keep mine** retains
   your text and removes the bar until the file changes again, and **Show diff** displays your text beside the file in
