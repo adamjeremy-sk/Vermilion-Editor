@@ -54,6 +54,9 @@ inline constexpr bool kAutoIndentDefault = true;
 // With the cursor beside a bracket, it and its partner are shaded. Boolean.
 inline constexpr const char* kHighlightMatchingBrackets = "highlight_matching_brackets";
 inline constexpr bool kHighlightMatchingBracketsDefault = false;
+// The lines outside the block of code around the cursor are dimmed. Boolean.
+inline constexpr const char* kScopeLens = "scope_lens";
+inline constexpr bool kScopeLensDefault = false;
 
 // Typewriter mode: the cursor's line stays in the middle of the view while the text moves
 // (ui/typewriter_scroll.h); and whether a click with the mouse centres its line as well. Booleans.

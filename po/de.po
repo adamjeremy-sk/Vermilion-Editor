@@ -2301,6 +2301,10 @@ msgid "_Matching brackets"
 msgstr "Zusammengehörige _Klammern hervorheben"
 
 #: src/ui/settings_page_editor.cpp
+msgid "Scope le_ns"
+msgstr "Block_fokus"
+
+#: src/ui/settings_page_editor.cpp
 msgid "S_uggest words while typing"
 msgstr "Beim Tippen Wörter _vorschlagen"
 

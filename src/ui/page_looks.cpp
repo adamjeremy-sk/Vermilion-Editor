@@ -8,6 +8,7 @@
 #include <string>
 #include <utility>
 
+#include "flow/block_lines.h"
 #include "ui/editor_scheme.h"
 #include "ui/view_cursor.h"
 
@@ -44,6 +45,7 @@ PageLooks::PageLooks(GtkWidget* view, OwnText& text)
             }
         }
         shaded_ = std::move(still);
+        lens_changes(at, removed, added);
     });
     changed_ = text.listen_after([this] { rest(); });
     moved_ = text.listen_selection([this] { rest(); });
@@ -139,6 +141,13 @@ PangoAttrList* PageLooks::letters(int line) {
             add(place, place + 1, bracket_.letters);
         }
     }
+    if (dimmed(line)) {
+        PangoAttrList* own = list != nullptr ? pango_attr_list_copy(list) : pango_attr_list_new();
+        g_clear_pointer(&list, pango_attr_list_unref);
+        list = own;
+        pango_attr_list_change(
+            list, pango_attr_foreground_alpha_new(static_cast<guint16>(kDimmed * 65535)));
+    }
     return list;
 }
 
@@ -197,8 +206,76 @@ void PageLooks::set_brackets(bool on) {
 }
 
 void PageLooks::rest() {
-    if (brackets_on_) {
-        timer_.start(kRestMs, [this] { shade(); });
+    if (brackets_on_ || lens_on_) {
+        timer_.start(kRestMs, [this] {
+            shade();
+            look_through_lens();
+        });
+    }
+}
+
+void PageLooks::set_lens(bool on, int tab_width) {
+    if (on != lens_on_ || (on && tab_width != tab_width_)) {
+        lens_on_ = on;
+        tab_width_ = tab_width;
+        look_through_lens();
+    }
+}
+
+bool PageLooks::dimmed(int line) const {
+    if (!block_.has_value()) {
+        return false;
+    }
+    const int start = text_.line_start(line);
+    const int end = text_.line_start(line + 1);
+    for (const auto& lit : {block_, selected_}) {
+        if (lit.has_value() && lit->from <= start && start < std::max(lit->to, lit->from + 1)) {
+            return false;
+        }
+    }
+    if (matches_ != nullptr) {
+        const auto match =
+            std::upper_bound(matches_->begin(), matches_->end(), start,
+                             [](int at, const TextMatch& one) { return at < one.end; });
+        return match == matches_->end() || match->start >= end;
+    }
+    return true;
+}
+
+void PageLooks::look_through_lens() {
+    std::optional<PlaceRange> block;
+    std::optional<PlaceRange> selected;
+    const TextSelection now = text_.selection();
+    if (lens_on_) {
+        const auto lines =
+            block_around(text_, text_.line_of(now.cursor), tab_width_, [this](int line) {
+                return (colours_.classes_at(text_.line_start(line)) &
+                        (kClassComment | kClassString)) != 0;
+            });
+        if (lines) {
+            block = {text_.line_start(lines->first), text_.line_start(lines->last + 1)};
+            if (!now.empty()) {
+                selected = {text_.line_start(text_.line_of(now.start())), now.end()};
+            }
+        }
+    }
+    if (!(block == block_ && selected == selected_)) {
+        block_ = block;
+        selected_ = selected;
+        own_view_look_again(view_, 0, text_.state().lines());
+    }
+}
+
+// What is typed at the end of the block's last line is in it; a line that is put in behind it or
+// before it is not, until the cursor rests.
+void PageLooks::lens_changes(int at, int removed, int added) {
+    const auto moved = [&](int place) {
+        return place <= at ? place : std::max(at, place - removed) + added;
+    };
+    for (std::optional<PlaceRange>* lit : {&block_, &selected_}) {
+        if (lit->has_value()) {
+            **lit = {moved((*lit)->from), moved((*lit)->to)};
+        }
     }
 }
 
@@ -230,6 +307,9 @@ void PageLooks::shade() {
 
 void PageLooks::show_matches(const std::vector<TextMatch>* matches) {
     matches_ = matches;
+    if (block_.has_value()) {
+        own_view_look_again(view_, 0, text_.state().lines()); // a line with one is not dimmed
+    }
     gtk_widget_queue_draw(view_);
 }
 

@@ -54,6 +54,9 @@ The window reads the settings file again whenever it opens.
   commands](edit-commands.md).
 - **Matching brackets**, off by default, shades the bracket beside the cursor together with its corresponding partner;
   the Compare window never shades either, whatever this setting specifies.
+- **Scope lens**, off by default, dims every line outside the block of code that contains the cursor, so that the
+  function or the loop you are working on stands out. The block is determined from the indentation, in any language; at
+  the outermost level nothing is dimmed, nor are lines with a selection or a search match.
 - **Suggest words while typing**, off by default, opens the list of words that could complete the one you are typing
   after its second letter; Ctrl+Space opens the list in either case, see [Edit commands](edit-commands.md).
 - **Personal language files**, off by default, reads the language files in a folder of your own, in addition to those
@@ -102,6 +105,7 @@ the file it points to is written.
 | `[editor]` | `indent_with` | `spaces`, `tabs` | `spaces` |
 | `[editor]` | `auto_indent` | `true`, `false` | `true` |
 | `[editor]` | `highlight_matching_brackets` | `true`, `false` | `false` |
+| `[editor]` | `scope_lens` | `true`, `false` | `false` |
 | `[editor]` | `suggest_words` | `true`, `false` | `false` |
 | `[editor]` | `personal_language_files` | `true`, `false` | `false` |
 | `[editor]` | `typewriter_mode` | `true`, `false` | `false` |

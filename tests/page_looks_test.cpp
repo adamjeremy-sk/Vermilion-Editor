@@ -9,6 +9,7 @@
 #include <gtk/gtk.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <memory>
 #include <random>
@@ -208,6 +209,98 @@ TEST_F(PageLooksTest, BracketsInCommentsAreTheirOwn) {
     looks->colours().finish();
     ASSERT_TRUE(looks->pair_at(0).has_value());
     EXPECT_EQ(looks->pair_at(0)->other, 10);
+}
+
+// Outside the block around the cursor the letters are dimmed, and nothing else is.
+TEST_F(PageLooksTest, TheLensDimsWhatIsOutsideTheBlock) {
+    text.load("one\nf {\n    two\n    three\n}\nfour\n");
+    const auto dimmed = [this] {
+        std::string lines;
+        for (int line = 0; line < text.state().lines() - 1; ++line) {
+            lines += looks->dimmed(line) ? 'd' : '.';
+        }
+        return lines;
+    };
+    const auto rest = [this] {
+        const gint64 end = g_get_monotonic_time() + (PageLooks::kRestMs + 50) * 1000;
+        while (g_get_monotonic_time() < end) {
+            g_main_context_iteration(nullptr, FALSE);
+        }
+        diff_pixels::wait_drawn(view);
+    };
+    // The darkest pixel of a line, from 0 (black) to 255.
+    const auto darkest = [this](int line) {
+        const diff_pixels::Picture shot = picture();
+        const double height = own_view_row_height(view);
+        int least = 255;
+        for (int y = static_cast<int>(line * height); y < static_cast<int>((line + 1) * height);
+             ++y) {
+            for (int x = 0; x < 60; ++x) {
+                least = std::min(least, std::stoi(shot.at(x, y).substr(1, 2), nullptr, 16));
+            }
+        }
+        return least;
+    };
+    text.select({14, 14});
+    rest();
+    EXPECT_EQ(dimmed(), "......"); // off at first
+    EXPECT_LT(darkest(0), 60);
+    looks->set_lens(true, 4);
+    EXPECT_EQ(dimmed(), "d....d");
+    diff_pixels::wait_drawn(view);
+    EXPECT_NEAR(darkest(0), 255 * (1 - PageLooks::kDimmed), 25);
+    EXPECT_LT(darkest(1), 60);
+    EXPECT_LT(darkest(4), 60);
+    // What is typed is followed at once, before the cursor rests.
+    text.replace(0, 0, "zero\n");
+    EXPECT_EQ(dimmed(), "dd....d");
+    text.replace(0, 5, "");
+    // A line with a match, and one that is selected.
+    std::vector<TextMatch> matches{{1, 2}};
+    looks->show_matches(&matches);
+    EXPECT_EQ(dimmed(), ".....d");
+    looks->show_matches(nullptr);
+    text.select({text.characters() - 2, 14});
+    rest();
+    EXPECT_EQ(dimmed(), "d.....");
+    // At the outermost level there is no block.
+    text.select({0, 0});
+    rest();
+    EXPECT_EQ(dimmed(), "......");
+    EXPECT_LT(darkest(5), 60);
+    text.select({14, 14});
+    rest();
+    looks->set_lens(false, 4);
+    EXPECT_EQ(dimmed(), "......");
+}
+
+// What is dimmed can still be read: 4.5 to 1 is what a page of words is to have, and 3 to 1 what
+// large letters need, in both schemes.
+TEST(LensTest, DimmedLettersKeepTheirContrast) {
+    const auto light = [](const GdkRGBA& colour) {
+        const auto part = [](double share) {
+            return share <= 0.04045 ? share / 12.92 : std::pow((share + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * part(colour.red) + 0.7152 * part(colour.green) + 0.0722 * part(colour.blue);
+    };
+    for (const bool dark : {false, true}) {
+        const auto scheme = editor_scheme(dark);
+        const GdkRGBA ground =
+            scheme_colour(scheme.get(), "text", &vermilion::TextStyle::background, GdkRGBA{});
+        const auto contrast = [&](const char* style) {
+            GdkRGBA colour =
+                scheme_colour(scheme.get(), style, &vermilion::TextStyle::foreground, GdkRGBA{});
+            constexpr auto kKept = static_cast<float>(PageLooks::kDimmed);
+            colour.red = colour.red * kKept + ground.red * (1 - kKept);
+            colour.green = colour.green * kKept + ground.green * (1 - kKept);
+            colour.blue = colour.blue * kKept + ground.blue * (1 - kKept);
+            const double one = light(colour) + 0.05;
+            const double other = light(ground) + 0.05;
+            return std::max(one, other) / std::min(one, other);
+        };
+        EXPECT_GE(contrast("text"), 4.5) << dark;
+        EXPECT_GE(contrast("def:comment"), 3.0) << dark;
+    }
 }
 
 TEST_F(PageLooksTest, BytesThatAreNoTextStayMarked) {

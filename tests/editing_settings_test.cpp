@@ -142,6 +142,20 @@ TEST(EditingLook, TheLookTakesEachFieldFromTheSettings) {
     EXPECT_TRUE(look.highlight_matching_brackets);
 }
 
+TEST_F(EditingSettingsFile, TheLensIsOffAndHasAKeyOfItsOwn) {
+    EXPECT_FALSE(default_settings().scope_lens);
+    EXPECT_FALSE(EditorLook{}.scope_lens);
+    put("[editor]\nscope_lens=true\n");
+    EditorSettings settings = read_back();
+    EXPECT_TRUE(settings.scope_lens);
+    EXPECT_TRUE(settings != default_settings());
+    EXPECT_TRUE(normalise_settings(settings).scope_lens);
+    EXPECT_TRUE(make_look(settings, false).scope_lens);
+    EXPECT_TRUE(make_look(settings, false) != make_look(default_settings(), false));
+    put("[editor]\nscope_lens=perhaps\n");
+    EXPECT_FALSE(read_back().scope_lens);
+}
+
 TEST_F(EditingSettingsFile, BothKeysAreRead) {
     put("[editor]\nauto_indent=false\nhighlight_matching_brackets=true\n");
     const EditorSettings settings = read_back();

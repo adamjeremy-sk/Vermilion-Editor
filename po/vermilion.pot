@@ -2284,6 +2284,10 @@ msgid "_Matching brackets"
 msgstr ""
 
 #: src/ui/settings_page_editor.cpp
+msgid "Scope le_ns"
+msgstr ""
+
+#: src/ui/settings_page_editor.cpp
 msgid "S_uggest words while typing"
 msgstr ""
 

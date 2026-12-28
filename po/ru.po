@@ -2336,6 +2336,10 @@ msgid "_Matching brackets"
 msgstr "Подсвечивать парные _скобки"
 
 #: src/ui/settings_page_editor.cpp
+msgid "Scope le_ns"
+msgstr "Фокус на _блоке"
+
+#: src/ui/settings_page_editor.cpp
 msgid "S_uggest words while typing"
 msgstr "П_редлагать слова при наборе"
 

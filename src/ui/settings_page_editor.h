@@ -20,11 +20,11 @@ namespace vermilion::ui {
 // The fields of EditorSettings that change how a document is edited, in two columns (M2.8): the row
 // "Tab width:" with a drop-down of "4" and "8", "Indent with:" with "Spaces" and "Tabs" (what the
 // Tab key types in a text that is not indented yet), then the check boxes "Auto-indent" and
-// "Matching brackets", "Suggest words while typing" and "Personal language files"
-// (personal_languages), each alone on its row. Then the check boxes "Typewriter mode"
-// (typewriter_mode) and "Centre on a click" (typewriter_click), which is greyed out while the first
-// is off. Then spell checking (LB-34): the check box "Check spelling" (check_spelling), the row
-// "Language:" with a drop-down of "System" and each installed dictionary (spelling_language; a
+// "Matching brackets", "Scope lens" (scope_lens), "Suggest words while typing" and "Personal
+// language files" (personal_languages), each alone on its row. Then the check boxes "Typewriter
+// mode" (typewriter_mode) and "Centre on a click" (typewriter_click), which is greyed out while the
+// first is off. Then spell checking (LB-34): the check box "Check spelling" (check_spelling), the
+// row "Language:" with a drop-down of "System" and each installed dictionary (spelling_language; a
 // language of the settings that is not installed is added at the end, so it is kept), or the words
 // "No dictionary is installed" when there is none, and the check boxes "Vermilion's word list" and
 // "Personal word list" (spelling_vermilion_words, spelling_personal_words). No notes and short
@@ -53,6 +53,7 @@ public:
     GtkWidget* indent_with_dropdown() const { return indent_with_; }
     GtkWidget* auto_indent_check() const { return auto_indent_; }
     GtkWidget* brackets_check() const { return brackets_; }
+    GtkWidget* lens_check() const { return lens_; }
     GtkWidget* typewriter_check() const { return typewriter_; }
     GtkWidget* suggest_check() const { return suggest_; }
     GtkWidget* personal_languages_check() const { return personal_languages_; }
@@ -77,6 +78,7 @@ private:
     GtkWidget* indent_with_ = nullptr;
     GtkWidget* auto_indent_ = nullptr;
     GtkWidget* brackets_ = nullptr;
+    GtkWidget* lens_ = nullptr;
     GtkWidget* typewriter_ = nullptr;
     GtkWidget* suggest_ = nullptr;
     GtkWidget* personal_languages_ = nullptr;

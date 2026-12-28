@@ -155,8 +155,8 @@ const std::vector<std::vector<const char*>>& neighbours() {
         {"_OK", "_Cancel", "_Apply", "_Theme:", "_Language:", "_Highlight current line",
          "Use _system font", "Start ma_ximized", "Use c_urrent size"},
         {"_OK", "_Cancel", "_Apply", "_Tab width:", "Indent _with:", "Auto-_indent",
-         "_Matching brackets", "T_ypewriter mode", "Centre on a clic_k", "Check _spelling",
-         "_Language:", "_{program}'s word list", "_Personal word list"},
+         "_Matching brackets", "Scope le_ns", "T_ypewriter mode", "Centre on a clic_k",
+         "Check _spelling", "_Language:", "_{program}'s word list", "_Personal word list"},
         {"_OK", "_Cancel", "_Apply", "On _start:", "Long _line limit:", "Large _file limit:",
          "Ask before _reloading files over 10 MB"},
         {"Use _Left", "Use _Both", "_Keep Mine"}};

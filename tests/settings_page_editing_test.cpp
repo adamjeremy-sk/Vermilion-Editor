@@ -85,16 +85,17 @@ TEST_F(EditingPageTest, TheTabWidthRowComesFirstAndTheBoxesFollowAlone) {
     EXPECT_EQ(cell_of(grid, page_->indent_with_dropdown()), std::vector<int>({1, 1, 1}));
     EXPECT_EQ(cell_of(grid, page_->auto_indent_check()), std::vector<int>({0, 2, 2}));
     EXPECT_EQ(cell_of(grid, page_->brackets_check()), std::vector<int>({0, 3, 2}));
-    EXPECT_EQ(cell_of(grid, page_->suggest_check()), std::vector<int>({0, 4, 2}));
-    EXPECT_EQ(cell_of(grid, page_->personal_languages_check()), std::vector<int>({0, 5, 2}));
-    EXPECT_EQ(cell_of(grid, page_->typewriter_check()), std::vector<int>({0, 6, 2}));
-    EXPECT_EQ(cell_of(grid, page_->typewriter_click_check()), std::vector<int>({0, 7, 2}));
+    EXPECT_EQ(cell_of(grid, page_->lens_check()), std::vector<int>({0, 4, 2}));
+    EXPECT_EQ(cell_of(grid, page_->suggest_check()), std::vector<int>({0, 5, 2}));
+    EXPECT_EQ(cell_of(grid, page_->personal_languages_check()), std::vector<int>({0, 6, 2}));
+    EXPECT_EQ(cell_of(grid, page_->typewriter_check()), std::vector<int>({0, 7, 2}));
+    EXPECT_EQ(cell_of(grid, page_->typewriter_click_check()), std::vector<int>({0, 8, 2}));
     // Spell checking below them (LB-34); without a dictionary the Language row says so.
-    EXPECT_EQ(cell_of(grid, page_->spelling_check()), std::vector<int>({0, 8, 2}));
-    EXPECT_EQ(cell_of(grid, page_->left_cells()[2]), std::vector<int>({0, 9, 1}));
-    EXPECT_EQ(cell_of(grid, page_->no_dictionary_label()), std::vector<int>({1, 9, 1}));
-    EXPECT_EQ(cell_of(grid, page_->vermilion_words_check()), std::vector<int>({0, 10, 2}));
-    EXPECT_EQ(cell_of(grid, page_->personal_words_check()), std::vector<int>({0, 11, 2}));
+    EXPECT_EQ(cell_of(grid, page_->spelling_check()), std::vector<int>({0, 9, 2}));
+    EXPECT_EQ(cell_of(grid, page_->left_cells()[2]), std::vector<int>({0, 10, 1}));
+    EXPECT_EQ(cell_of(grid, page_->no_dictionary_label()), std::vector<int>({1, 10, 1}));
+    EXPECT_EQ(cell_of(grid, page_->vermilion_words_check()), std::vector<int>({0, 11, 2}));
+    EXPECT_EQ(cell_of(grid, page_->personal_words_check()), std::vector<int>({0, 12, 2}));
 }
 
 TEST_F(EditingPageTest, TheTabHasNoNotes) {
@@ -103,7 +104,7 @@ TEST_F(EditingPageTest, TheTabHasNoNotes) {
          child = gtk_widget_get_next_sibling(child)) {
         ++children;
     }
-    EXPECT_EQ(children, 15); // ten of the editing settings, five of spell checking
+    EXPECT_EQ(children, 16); // eleven of the editing settings, five of spell checking
 }
 
 TEST_F(EditingPageTest, TheBoxesHaveTheirLabelsAndAccessLetters) {
@@ -112,6 +113,27 @@ TEST_F(EditingPageTest, TheBoxesHaveTheirLabelsAndAccessLetters) {
     EXPECT_EQ(std::string(gtk_check_button_get_label(brackets())),
               std::string("_Matching brackets"));
     EXPECT_TRUE(gtk_check_button_get_use_underline(brackets()));
+    GtkCheckButton* lens = GTK_CHECK_BUTTON(page_->lens_check());
+    EXPECT_EQ(std::string(gtk_check_button_get_label(lens)), std::string("Scope le_ns"));
+    EXPECT_TRUE(gtk_check_button_get_use_underline(lens));
+}
+
+TEST_F(EditingPageTest, TheLensHasABoxOfItsOwn) {
+    GtkCheckButton* lens = GTK_CHECK_BUTTON(page_->lens_check());
+    page_->load(EditorSettings{});
+    EXPECT_FALSE(ticked(lens));
+    gtk_check_button_set_active(lens, TRUE);
+    EXPECT_EQ(changes_, 1);
+    EditorSettings back = stored();
+    EXPECT_TRUE(back.scope_lens);
+    back.scope_lens = false;
+    EXPECT_TRUE(back == EditorSettings{});
+    page_->load(EditorSettings{});
+    EXPECT_FALSE(ticked(lens));
+    EditorSettings on;
+    on.scope_lens = true;
+    page_->load(on);
+    EXPECT_TRUE(ticked(lens));
 }
 
 // The second box is about the first, so it can only be ticked with that one (Adam, 2026-12-23).

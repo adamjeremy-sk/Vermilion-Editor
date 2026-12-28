@@ -24,6 +24,7 @@ void EditorPage::apply_look(const EditorLook& look) {
     set_tab_key();
     own_view_typing(view).set_auto_indent(look.auto_indent);
     looks_->set_brackets(look.highlight_matching_brackets);
+    looks_->set_lens(look.scope_lens, look.tab_width);
     typewriter_->set(look.typewriter_mode, look.typewriter_click);
     gtk_widget_add_css_class(view, kEditorFontClass);
     GdkRGBA misspelt{};

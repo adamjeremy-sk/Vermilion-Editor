@@ -55,6 +55,15 @@ public:
     std::optional<BracketPair> pair_at(int place);
     // The places that are shaded now: they go with the text through edits.
     const std::vector<int>& shaded() const { return shaded_; }
+
+    // Dims the letters outside the block of code around the cursor (flow/block_lines.h), soon after
+    // the cursor or the text has come to rest; off at first. Not of a line where something is
+    // selected or found, and nothing where there is no block. The tab width is a block's, too.
+    void set_lens(bool on, int tab_width);
+    bool dimmed(int line) const;
+    // How much of its colour a dimmed letter keeps: it can still be read.
+    static constexpr double kDimmed = 0.55;
+
     // How long the cursor has to rest, in milliseconds.
     static constexpr unsigned kRestMs = 50;
 
@@ -77,6 +86,8 @@ private:
     void dots(int line, int from, int to, std::vector<OwnViewMark>& marks);
     void rest();
     void shade();
+    void look_through_lens();
+    void lens_changes(int at, int removed, int added);
     void look_again(const std::vector<int>& places);
     bool band_wanted() const;
 
@@ -95,6 +106,12 @@ private:
     } bracket_, wrong_look_;
     bool brackets_on_ = false;
     std::vector<int> shaded_;
+    bool lens_on_ = false;
+    int tab_width_ = 4;
+    // What is not dimmed, from a place up to another: the block, and the lines that are selected.
+    // They go with the text through edits. No block: nothing is dimmed.
+    std::optional<PlaceRange> block_;
+    std::optional<PlaceRange> selected_;
     GlibTimer timer_;
     const std::vector<TextMatch>* matches_ = nullptr;
     const TextRanges* misspelt_ = nullptr;

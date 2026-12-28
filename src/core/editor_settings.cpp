@@ -75,6 +75,8 @@ EditorSettings load_settings(const SettingsFile& file) {
     result.highlight_matching_brackets =
         file.get_bool(settings::kEditorGroup, settings::kHighlightMatchingBrackets,
                       settings::kHighlightMatchingBracketsDefault);
+    result.scope_lens =
+        file.get_bool(settings::kEditorGroup, settings::kScopeLens, settings::kScopeLensDefault);
     result.typewriter_mode = file.get_bool(settings::kEditorGroup, settings::kTypewriterMode,
                                            settings::kTypewriterModeDefault);
     result.typewriter_click = file.get_bool(settings::kEditorGroup, settings::kTypewriterClick,
@@ -149,6 +151,9 @@ void store_changes(const EditorSettings& shown, const EditorSettings& chosen, Se
     if (next.highlight_matching_brackets != now.highlight_matching_brackets) {
         file.set_bool(settings::kEditorGroup, settings::kHighlightMatchingBrackets,
                       next.highlight_matching_brackets);
+    }
+    if (next.scope_lens != now.scope_lens) {
+        file.set_bool(settings::kEditorGroup, settings::kScopeLens, next.scope_lens);
     }
     if (next.typewriter_mode != now.typewriter_mode) {
         file.set_bool(settings::kEditorGroup, settings::kTypewriterMode, next.typewriter_mode);

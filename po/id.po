@@ -2266,6 +2266,10 @@ msgid "_Matching brackets"
 msgstr "_Sorot tanda kurung berpasangan"
 
 #: src/ui/settings_page_editor.cpp
+msgid "Scope le_ns"
+msgstr "_Fokus pada blok"
+
+#: src/ui/settings_page_editor.cpp
 msgid "S_uggest words while typing"
 msgstr "Sarankan kata saat men_getik"
 

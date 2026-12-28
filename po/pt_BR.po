@@ -2301,6 +2301,10 @@ msgid "_Matching brackets"
 msgstr "Destacar _parênteses correspondentes"
 
 #: src/ui/settings_page_editor.cpp
+msgid "Scope le_ns"
+msgstr "Focar o _bloco"
+
+#: src/ui/settings_page_editor.cpp
 msgid "S_uggest words while typing"
 msgstr "S_ugerir palavras ao digitar"
 

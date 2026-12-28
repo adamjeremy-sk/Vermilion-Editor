@@ -495,7 +495,7 @@ gtest_discover_tests(vermilion_look_limit_tests)
 # knows of its file, with a text that is only a string, and the order of a start and a quit; no
 # display.
 add_executable(vermilion_save_controller_tests save_controller_test.cpp document_file_test.cpp
-    window_session_test.cpp document_events_test.cpp text_wishes_test.cpp late_paste_test.cpp bracket_pair_test.cpp)
+    window_session_test.cpp document_events_test.cpp text_wishes_test.cpp late_paste_test.cpp block_lines_test.cpp bracket_pair_test.cpp)
 target_link_libraries(vermilion_save_controller_tests PRIVATE
     GTest::gtest_main
     vermilion_flow
