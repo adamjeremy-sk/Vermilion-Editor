@@ -5,6 +5,7 @@
 
 #include "ui/code_view.h"
 #include "ui/diff_pane.h"
+#include "ui/own_view_input.h"
 
 #include <glib.h>
 #include <gtest/gtest.h>
@@ -23,12 +24,10 @@
 #include "diff_pixels.h"
 #include "gtkx/object_ptr.h"
 #include "ui/diff_colours.h"
-#include "ui/diff_text_view.h"
 #include "ui/font_css.h"
 
 namespace {
 
-using diff_pane_harness::buffer_of;
 using diff_pane_harness::colours_of;
 using diff_pane_harness::kLeft;
 using diff_pane_harness::kRight;
@@ -41,7 +40,6 @@ using vermilion::DiffLayout;
 using vermilion::DiffReport;
 using vermilion::PaneSide;
 using vermilion::ShadeRun;
-using vermilion::ui::diff_text_view_paint;
 using vermilion::ui::DiffPaint;
 using vermilion::ui::DiffPane;
 
@@ -83,14 +81,9 @@ TEST_F(DiffPaneTest, ANewPaneIsAReadOnlyViewInAScrolledWindow) {
     DiffPane pane(PaneSide::Left);
     ASSERT_TRUE(GTK_IS_SCROLLED_WINDOW(pane.widget()));
     EXPECT_EQ(gtk_scrolled_window_get_child(GTK_SCROLLED_WINDOW(pane.widget())), pane.view());
-    EXPECT_TRUE(vermilion::ui::is_diff_text_view(pane.view()));
-    GtkTextView* text = GTK_TEXT_VIEW(pane.view());
-    EXPECT_FALSE(gtk_text_view_get_editable(text));
-    EXPECT_FALSE(gtk_text_view_get_cursor_visible(text));
-    EXPECT_TRUE(gtk_text_view_get_monospace(text));
-    EXPECT_EQ(gtk_text_view_get_wrap_mode(text), GTK_WRAP_NONE);
-    EXPECT_FALSE(vermilion::ui::CodeView::of(pane.view()).line_numbers());
-    EXPECT_FALSE(vermilion::ui::CodeView::of(pane.view()).current_line());
+    EXPECT_TRUE(vermilion::ui::is_own_view(pane.view()));
+    EXPECT_FALSE(vermilion::ui::own_view_layout(pane.view()).room().wrap);
+    EXPECT_EQ(vermilion::ui::own_view_key(pane.view(), GDK_KEY_x, GDK_NO_MODIFIER_MASK), false);
     EXPECT_TRUE(gtk_widget_has_css_class(pane.view(), vermilion::ui::kEditorFontClass));
     EXPECT_TRUE(gtk_widget_get_hexpand(pane.widget()));
     EXPECT_TRUE(gtk_widget_get_vexpand(pane.widget()));
@@ -99,31 +92,24 @@ TEST_F(DiffPaneTest, ANewPaneIsAReadOnlyViewInAScrolledWindow) {
     gtk_scrolled_window_get_policy(GTK_SCROLLED_WINDOW(pane.widget()), &across, &down);
     EXPECT_EQ(across, GTK_POLICY_AUTOMATIC);
     EXPECT_EQ(down, GTK_POLICY_AUTOMATIC);
-    EXPECT_EQ(gtk_text_buffer_get_char_count(buffer_of(pane)), 0);
+    EXPECT_EQ(pane.text().characters(), 0);
     EXPECT_FALSE(pane.filling());
-    const DiffPaint* paint = diff_text_view_paint(pane.view());
+    const DiffPaint* paint = &pane.paint();
     ASSERT_NE(paint, nullptr);
     EXPECT_TRUE(paint->runs.empty());
     EXPECT_EQ(colours_of(paint->colours),
               colours_of(vermilion::ui::diff_shade_colours(nullptr, false)));
 }
 
-TEST_F(DiffPaneTest, EveryBufferIsWithoutUndo) {
+TEST_F(DiffPaneTest, ATextHasNothingToUndo) {
     DiffPane pane(PaneSide::Left);
-    const auto check = [](GtkTextBuffer* buffer) {
-        EXPECT_FALSE(gtk_text_buffer_get_enable_undo(buffer));
-    };
-    GtkTextBuffer* empty = buffer_of(pane);
-    check(empty);
-    bool done = false;
-    pane.show("f(x) {\n  [y];\n}", DiffLayout{}, [&done] { done = true; });
-    EXPECT_EQ(buffer_of(pane), empty);
-    run_until(done);
-    ASSERT_TRUE(done);
-    GtkTextBuffer* filled = buffer_of(pane);
-    EXPECT_NE(filled, empty);
-    check(filled);
-    EXPECT_FALSE(gtk_text_buffer_get_can_undo(filled));
+    for (const char* text : {"f(x) {\n  [y];\n}", "another"}) {
+        bool done = false;
+        pane.show(text, DiffLayout{}, [&done] { done = true; });
+        run_until(done);
+        EXPECT_EQ(text_of(pane), text);
+        EXPECT_FALSE(pane.text().can_undo());
+    }
 }
 
 TEST_F(DiffPaneTest, TheTextComesAfterShowReturnsNeverDuringIt) {
@@ -136,11 +122,11 @@ TEST_F(DiffPaneTest, TheTextComesAfterShowReturnsNeverDuringIt) {
     });
     EXPECT_EQ(calls, 0);
     EXPECT_TRUE(pane.filling());
-    EXPECT_EQ(gtk_text_buffer_get_char_count(buffer_of(pane)), 0);
+    EXPECT_EQ(pane.text().characters(), 0);
     run_until(done);
     EXPECT_EQ(calls, 1);
     EXPECT_FALSE(pane.filling());
-    EXPECT_EQ(text_of(buffer_of(pane)), "one\ntwo");
+    EXPECT_EQ(text_of(pane), "one\ntwo");
     spin(100);
     EXPECT_EQ(calls, 1);
 }
@@ -154,7 +140,7 @@ TEST_F(DiffPaneTest, AnEmptyTextIsDoneLaterToo) {
     run_until(done);
     EXPECT_TRUE(done);
     EXPECT_FALSE(pane.filling());
-    EXPECT_EQ(gtk_text_buffer_get_char_count(buffer_of(pane)), 0);
+    EXPECT_EQ(pane.text().characters(), 0);
 }
 
 TEST_F(DiffPaneTest, TheTextIsShownExactlyAsGiven) {
@@ -167,33 +153,20 @@ TEST_F(DiffPaneTest, TheTextIsShownExactlyAsGiven) {
     pane.show(text, DiffLayout{}, [&done] { done = true; });
     run_until(done);
     ASSERT_TRUE(done);
-    EXPECT_EQ(text_of(buffer_of(pane)), text);
-    EXPECT_EQ(gtk_text_buffer_get_line_count(buffer_of(pane)), 5);
+    EXPECT_EQ(text_of(pane), text);
+    EXPECT_EQ(diff_pane_harness::lines_of(pane), 5);
 }
 
-TEST_F(DiffPaneTest, ALargeTextIsFilledInSlicesWhileTheViewShowsTheEmptyBuffer) {
-    const std::string text = lines_of(2 * 1024 * 1024);
+TEST_F(DiffPaneTest, ALargeTextIsShownAtOnceAndQuickly) {
+    const std::string text = lines_of(20 * 1024 * 1024);
     DiffPane pane(PaneSide::Left);
-    GtkTextBuffer* empty = buffer_of(pane);
     bool done = false;
     pane.show(text, DiffLayout{}, [&done] { done = true; });
-    const gint64 end = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
-    int dispatched = 0;
-    int shown_early = 0;
-    while (!done && g_get_monotonic_time() < end) {
-        if (g_main_context_iteration(nullptr, FALSE)) {
-            ++dispatched;
-        }
-        if (!done && (buffer_of(pane) != empty || gtk_text_buffer_get_char_count(empty) != 0)) {
-            ++shown_early;
-        }
-    }
+    const gint64 begin = g_get_monotonic_time();
+    run_until(done);
     ASSERT_TRUE(done);
-    EXPECT_EQ(shown_early, 0);
-    // 2 MiB in slices of at most 256 KiB: at least eight steps of the main loop.
-    EXPECT_GE(dispatched, 8);
-    EXPECT_LE(dispatched, 40);
-    EXPECT_EQ(text_of(buffer_of(pane)), text);
+    EXPECT_LT(g_get_monotonic_time() - begin, G_USEC_PER_SEC); // some 100 ms
+    EXPECT_EQ(text_of(pane), text);
 }
 
 TEST_F(DiffPaneTest, ASecondShowStopsTheFirstFill) {
@@ -202,7 +175,6 @@ TEST_F(DiffPaneTest, ASecondShowStopsTheFirstFill) {
     int second = 0;
     bool done = false;
     pane.show(lines_of(1024 * 1024), DiffLayout{}, [&first] { ++first; });
-    g_main_context_iteration(nullptr, FALSE);
     ASSERT_TRUE(pane.filling());
     pane.show("second", DiffLayout{}, [&] {
         ++second;
@@ -212,7 +184,7 @@ TEST_F(DiffPaneTest, ASecondShowStopsTheFirstFill) {
     spin(200);
     EXPECT_EQ(first, 0);
     EXPECT_EQ(second, 1);
-    EXPECT_EQ(text_of(buffer_of(pane)), "second");
+    EXPECT_EQ(text_of(pane), "second");
 }
 
 TEST_F(DiffPaneTest, ADoneThatShowsAgainGetsItsTextShown) {
@@ -231,69 +203,45 @@ TEST_F(DiffPaneTest, ADoneThatShowsAgainGetsItsTextShown) {
     });
     run_until(first_done);
     EXPECT_TRUE(pane.filling());
-    EXPECT_EQ(gtk_text_buffer_get_char_count(buffer_of(pane)), 0);
+    EXPECT_EQ(pane.text().characters(), 0);
     run_until(done);
     spin(100);
     EXPECT_EQ(first, 1);
     EXPECT_EQ(second, 1);
     EXPECT_FALSE(pane.filling());
-    EXPECT_EQ(text_of(buffer_of(pane)), "second");
+    EXPECT_EQ(text_of(pane), "second");
 }
 
-TEST_F(DiffPaneTest, ClearStopsTheFillAndEmptiesThePane) {
+TEST_F(DiffPaneTest, ClearDropsATextThatWaitsAndEmptiesThePane) {
     DiffPane pane(PaneSide::Left);
-    GtkTextBuffer* empty = buffer_of(pane);
     int calls = 0;
     pane.show(lines_of(1024 * 1024), DiffLayout{}, [&calls] { ++calls; });
-    g_main_context_iteration(nullptr, FALSE);
     pane.clear();
     EXPECT_FALSE(pane.filling());
     spin(200);
     EXPECT_EQ(calls, 0);
-    EXPECT_EQ(buffer_of(pane), empty);
-    EXPECT_EQ(gtk_text_buffer_get_char_count(empty), 0);
+    EXPECT_EQ(pane.text().characters(), 0);
     // A filled pane: clear() takes away its text and its colours.
     const DiffReport report = report_of(kLeft, kRight);
     bool done = false;
     pane.show(report.left_text, report.layout, [&done] { done = true; });
     run_until(done);
-    ASSERT_FALSE(diff_text_view_paint(pane.view())->runs.empty());
+    ASSERT_FALSE(pane.paint().runs.empty());
     pane.clear();
-    EXPECT_EQ(buffer_of(pane), empty);
-    EXPECT_EQ(gtk_text_buffer_get_char_count(empty), 0);
-    EXPECT_TRUE(diff_text_view_paint(pane.view())->runs.empty());
-}
-
-// Something may keep a buffer that a view showed (STABILITY-1): what it keeps is empty.
-TEST_F(DiffPaneTest, ATextThatIsNoLongerShownIsEmptied) {
-    auto pane = std::make_unique<DiffPane>(PaneSide::Left);
-    const auto fill = [&pane](const char* text) {
-        bool done = false;
-        pane->show(text, DiffLayout{}, [&done] { done = true; });
-        run_until(done);
-        GtkTextBuffer* shown = buffer_of(*pane);
-        EXPECT_EQ(text_of(shown), text);
-        return vermilion::gtkx::ObjectPtr<GtkTextBuffer>::ref(shown);
-    };
-    const auto cleared = fill("first");
-    pane->clear();
-    EXPECT_EQ(text_of(cleared.get()), "");
-    const auto closed = fill("second");
-    pane.reset();
-    EXPECT_EQ(text_of(closed.get()), "");
+    EXPECT_EQ(pane.text().characters(), 0);
+    EXPECT_TRUE(pane.paint().runs.empty());
 }
 
 TEST_F(DiffPaneTest, APaneDestroyedDuringAFillCallsNothing) {
     auto pane = std::make_unique<DiffPane>(PaneSide::Left);
     int calls = 0;
     pane->show(lines_of(1024 * 1024), DiffLayout{}, [&calls] { ++calls; });
-    g_main_context_iteration(nullptr, FALSE);
     pane.reset();
     spin(300);
     EXPECT_EQ(calls, 0);
 }
 
-TEST_F(DiffPaneTest, AViewThatOutlivesItsPaneHasNoPaint) {
+TEST_F(DiffPaneTest, AViewThatOutlivesItsPaneIsEmpty) {
     auto pane = std::make_unique<DiffPane>(PaneSide::Left);
     Shown shown(pane->widget());
     GtkWidget* view = pane->view(); // the window keeps it alive
@@ -302,10 +250,11 @@ TEST_F(DiffPaneTest, AViewThatOutlivesItsPaneHasNoPaint) {
     pane->show(report.left_text, report.layout, [&done] { done = true; });
     run_until(done);
     spin(100);
-    ASSERT_NE(diff_text_view_paint(view), nullptr);
     pane.reset();
-    EXPECT_EQ(diff_text_view_paint(view), nullptr);
-    spin(100);
+    EXPECT_EQ(vermilion::ui::own_view_layout(view).lines(), 1);
+    EXPECT_EQ(vermilion::ui::own_view_gutter(view), nullptr);
+    ASSERT_TRUE(diff_pixels::wait_drawn(view));
+    EXPECT_TRUE(vermilion::ui::own_view_key(view, GDK_KEY_a, GDK_CONTROL_MASK));
 }
 
 TEST_F(DiffPaneTest, TheRunsOfTheRowsArePaintedOnlyOnceTheTextIsIn) {
@@ -316,16 +265,14 @@ TEST_F(DiffPaneTest, TheRunsOfTheRowsArePaintedOnlyOnceTheTextIsIn) {
         bool done = false;
         pane.show(side == PaneSide::Left ? report.left_text : report.right_text, report.layout,
                   [&done] { done = true; });
-        const DiffPaint* paint = diff_text_view_paint(pane.view());
-        ASSERT_NE(paint, nullptr);
+        const DiffPaint* paint = &pane.paint();
         EXPECT_TRUE(paint->runs.empty());
         run_until(done);
         ASSERT_TRUE(done);
-        EXPECT_EQ(diff_text_view_paint(pane.view()), paint);
         const std::vector<ShadeRun> wanted = vermilion::shade_runs(report.layout, side);
         ASSERT_FALSE(wanted.empty());
         EXPECT_EQ(describe(paint->runs), describe(wanted));
-        EXPECT_EQ(static_cast<std::size_t>(gtk_text_buffer_get_line_count(buffer_of(pane))),
+        EXPECT_EQ(static_cast<std::size_t>(diff_pane_harness::lines_of(pane)),
                   report.layout.rows.size());
     }
 }
@@ -335,36 +282,8 @@ TEST_F(DiffPaneTest, TheCursorIsAtTheStartOfTheText) {
     bool done = false;
     pane.show("a\nb\nc", DiffLayout{}, [&done] { done = true; });
     run_until(done);
-    GtkTextBuffer* buffer = buffer_of(pane);
-    GtkTextIter cursor;
-    gtk_text_buffer_get_iter_at_mark(buffer, &cursor, gtk_text_buffer_get_insert(buffer));
-    EXPECT_EQ(gtk_text_iter_get_offset(&cursor), 0);
-    EXPECT_FALSE(gtk_text_buffer_get_has_selection(buffer));
-}
-
-// Counts the frames that a window paints.
-void count_frame(GdkFrameClock*, gpointer data) {
-    ++*static_cast<int*>(data);
-}
-
-TEST_F(DiffPaneTest, TheWindowIsStillRedrawnWhileAPaneFills) {
-    DiffPane pane(PaneSide::Left);
-    Shown shown(pane.widget());
-    GdkFrameClock* clock = gtk_widget_get_frame_clock(pane.view());
-    ASSERT_NE(clock, nullptr);
-    int frames = 0;
-    const gulong handler = g_signal_connect(clock, "paint", G_CALLBACK(count_frame), &frames);
-    bool done = false;
-    int frames_before_done = 0;
-    pane.show(lines_of(4 * 1024 * 1024), DiffLayout{}, [&] {
-        frames_before_done = frames;
-        done = true;
-    });
-    run_until(done);
-    g_signal_handler_disconnect(clock, handler);
-    ASSERT_TRUE(done);
-    // The fill runs below GTK's redraw priority, so a frame is painted between its slices.
-    EXPECT_GT(frames_before_done, 0);
+    EXPECT_EQ(pane.text().selection().cursor, 0);
+    EXPECT_TRUE(pane.text().selection().empty());
 }
 
 } // namespace

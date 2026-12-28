@@ -172,7 +172,7 @@ std::string open_in(const DiffPane& pane) {
 std::pair<double, double> middle_of(DiffPane& pane, std::size_t row) {
     int top = 0;
     int height = 0;
-    row_place(GTK_TEXT_VIEW(pane.view()), static_cast<int>(row), top, height);
+    row_place(pane.view(), static_cast<int>(row), top, height);
     return {20.0, top + height / 2.0};
 }
 
@@ -182,22 +182,15 @@ GtkAdjustment* down(DiffPane& pane) {
 
 // The top of `row` in `pane`, in the coordinates of its vertical value.
 int top_of(DiffPane& pane, std::size_t row) {
-    GtkTextIter line;
-    gtk_text_buffer_get_iter_at_line(gtk_text_view_get_buffer(GTK_TEXT_VIEW(pane.view())), &line,
-                                     static_cast<int>(row));
-    int top = 0;
-    int height = 0;
-    gtk_text_view_get_line_yrange(GTK_TEXT_VIEW(pane.view()), &line, &top, &height);
-    return top;
+    return static_cast<int>(
+        static_cast<double>(
+            vermilion::ui::own_view_layout(pane.view()).rows_above(static_cast<int>(row))) *
+        vermilion::ui::own_view_row_height(pane.view()));
 }
 
 // The row at the top of `pane`.
 std::size_t top_row(DiffPane& pane) {
-    GtkTextIter line;
-    int top = 0;
-    gtk_text_view_get_line_at_y(GTK_TEXT_VIEW(pane.view()), &line,
-                                static_cast<int>(gtk_adjustment_get_value(down(pane))), &top);
-    return static_cast<std::size_t>(gtk_text_iter_get_line(&line));
+    return static_cast<std::size_t>(vermilion::ui::own_view_scroll(pane.view()).top().line);
 }
 
 // True when `row` is at the very top of both panes of `view`.
@@ -215,7 +208,7 @@ bool on_top(DiffView& view, std::size_t row) {
 bool at_quarter(DiffPane& pane, std::size_t row) {
     int top = 0;
     int height = 0;
-    row_place(GTK_TEXT_VIEW(pane.view()), static_cast<int>(row), top, height);
+    row_place(pane.view(), static_cast<int>(row), top, height);
     const int quarter = gtk_widget_get_height(pane.view()) / 4;
     return height > 0 && top > quarter - height && top < quarter + height;
 }
@@ -226,8 +219,6 @@ TEST_F(DiffViewFoldTest, TheFoldsAreCountedOnceBothPanesHaveTheirText) {
     EXPECT_FALSE(view.folds_shown());
     const DiffReport report = longer_right();
     ASSERT_EQ(report.layout.folds.size(), 2U);
-    ASSERT_GT(report.right_text.size(), vermilion::kDiffFillSlice);
-    ASSERT_LT(report.left_text.size(), vermilion::kDiffFillSlice);
     bool done = false;
     std::size_t at_done = 0;
     view.show(report, [&] {
@@ -235,9 +226,6 @@ TEST_F(DiffViewFoldTest, TheFoldsAreCountedOnceBothPanesHaveTheirText) {
         done = true;
     });
     EXPECT_EQ(view.fold_count(), 0U);
-    ASSERT_TRUE(spin_until([&] { return !view.left().filling(); }));
-    ASSERT_TRUE(view.right().filling());
-    EXPECT_EQ(view.fold_count(), 0U); // not until both panes have their text
     run_until(done);
     ASSERT_TRUE(done);
     EXPECT_EQ(at_done, 2U);

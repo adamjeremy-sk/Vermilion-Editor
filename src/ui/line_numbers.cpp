@@ -36,8 +36,11 @@ void reach_to(EditedText& text, int line) {
 } // namespace
 
 int text_width(GtkWidget* view, const std::string& text, int* height) {
-    const auto layout =
-        gtkx::ObjectPtr<PangoLayout>::adopt(gtk_widget_create_pango_layout(view, text.c_str()));
+    // Of its own: the widget's can be older than its style.
+    const auto context =
+        gtkx::ObjectPtr<PangoContext>::adopt(gtk_widget_create_pango_context(view));
+    const auto layout = gtkx::ObjectPtr<PangoLayout>::adopt(pango_layout_new(context.get()));
+    pango_layout_set_text(layout.get(), text.c_str(), -1);
     int width = 0;
     pango_layout_get_pixel_size(layout.get(), &width, height);
     return width;

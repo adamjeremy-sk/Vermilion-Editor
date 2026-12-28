@@ -209,12 +209,14 @@ TEST(OwnViewTest, WithoutWrappingItScrollsAcrossToTheLongestLine) {
 }
 
 // The view's controller of a type, to be told what the mouse did.
-GtkEventController* controller_of(GtkWidget* view, GType type) {
+GtkEventController* controller_of(GtkWidget* view, GType type, guint button = GDK_BUTTON_PRIMARY) {
     GListModel* all = gtk_widget_observe_controllers(view);
     GtkEventController* found = nullptr;
     for (guint i = 0; i < g_list_model_get_n_items(all) && found == nullptr; ++i) {
         auto* one = GTK_EVENT_CONTROLLER(g_list_model_get_item(all, i));
-        found = G_OBJECT_TYPE(one) == type ? one : nullptr;
+        const bool primary = !GTK_IS_GESTURE_SINGLE(one) ||
+                             gtk_gesture_single_get_button(GTK_GESTURE_SINGLE(one)) == button;
+        found = G_OBJECT_TYPE(one) == type && primary ? one : nullptr;
         g_object_unref(one); // the view holds it
     }
     g_object_unref(all);
@@ -322,13 +324,69 @@ TEST(OwnViewTest, KeysScrollAndWithShiftTheySelect) {
     EXPECT_FALSE(key(GDK_KEY_Down, GDK_ALT_MASK));
 }
 
-TEST(OwnViewTest, CopyGivesThePlainText) {
+TEST(OwnViewTest, TheMenuCopiesAndSelectsAll) {
     if (!g_display) {
         GTEST_SKIP() << "no display";
     }
-    Shown shown("one\ntwo\nthree");
-    shown.text.select({2, 9});
-    own_view_key(shown.view, GDK_KEY_c, GDK_CONTROL_MASK);
+    const Shown shown("one\ntwo");
+    GtkWidget* menu = nullptr;
+    const auto opened = [&shown, &menu] {
+        menu = gtk_widget_get_last_child(shown.view);
+        return GTK_IS_POPOVER_MENU(menu) && gtk_widget_get_visible(menu) != FALSE;
+    };
+    g_signal_emit_by_name(controller_of(shown.view, GTK_TYPE_GESTURE_CLICK, GDK_BUTTON_SECONDARY),
+                          "pressed", 1, 20.0, 5.0);
+    EXPECT_TRUE(opened());
+    gtk_widget_activate_action(shown.view, "selection.select-all", nullptr);
+    EXPECT_EQ(shown.text.selection().end(), 7);
+    diff_pixels::wait_drawn(shown.view);
+    gtk_popover_popdown(GTK_POPOVER(menu));
+    diff_pixels::wait_drawn(shown.view);
+    EXPECT_FALSE(opened());
+    EXPECT_TRUE(own_view_key(shown.view, GDK_KEY_F10, GDK_SHIFT_MASK));
+    EXPECT_TRUE(opened()); // and the view goes with it open
+}
+
+// The theme's own colours, with the keyboard and without it, on the letters too.
+TEST(OwnViewTest, TheSelectionHasTheThemesColours) {
+    if (!g_display) {
+        GTEST_SKIP() << "no display";
+    }
+    GtkCssProvider* provider = gtk_css_provider_new();
+    gtk_css_provider_load_from_string(
+        provider, "textview text selection { background-color: #0000FF; color: #00FF00; }"
+                  "textview text selection:focus-within { background-color: #FF0000; }");
+    GdkDisplay* display = gdk_display_get_default();
+    gtk_style_context_add_provider_for_display(display, GTK_STYLE_PROVIDER(provider),
+                                               GTK_STYLE_PROVIDER_PRIORITY_USER);
+    {
+        Shown shown("\u2588\u2588 text"); // full blocks: all of it is the letters' colour
+        shown.text.select({1, 4});
+        gtk_window_set_focus(GTK_WINDOW(gtk_widget_get_root(shown.view)), nullptr);
+        diff_pixels::wait_drawn(shown.view);
+        const auto x_of = [&shown](int place) {
+            return static_cast<int>(point_of(shown, place).x + 4);
+        };
+        const int y = static_cast<int>(own_view_row_height(shown.view) / 2);
+        diff_pixels::Picture picture = diff_pixels::picture_of(shown.view);
+        EXPECT_EQ(picture.at(x_of(1), y), "#00FF00");
+        EXPECT_EQ(picture.at(x_of(2), y), "#0000FF");
+        EXPECT_NE(picture.at(x_of(0), y), "#00FF00");
+        gtk_widget_grab_focus(shown.view);
+        for (int i = 0; i < 100 && gtk_widget_has_focus(shown.view) == FALSE; ++i) {
+            diff_pixels::spin(10);
+        }
+        diff_pixels::wait_drawn(shown.view);
+        if (gtk_widget_has_focus(shown.view) != FALSE) { // not every display gives a window it
+            picture = diff_pixels::picture_of(shown.view);
+            EXPECT_EQ(picture.at(x_of(2), y), "#FF0000");
+        }
+    }
+    gtk_style_context_remove_provider_for_display(display, GTK_STYLE_PROVIDER(provider));
+    g_object_unref(provider);
+}
+
+std::string clipboard_of(const Shown& shown) {
     std::string got;
     gdk_clipboard_read_text_async(
         gtk_widget_get_clipboard(shown.view), nullptr,
@@ -339,7 +397,27 @@ TEST(OwnViewTest, CopyGivesThePlainText) {
         },
         &got);
     diff_pixels::spin_until([&got] { return !got.empty(); });
-    EXPECT_EQ(got, "e\ntwo\nt");
+    return got;
+}
+
+TEST(OwnViewTest, CopyGivesThePlainTextThatIsInView) {
+    if (!g_display) {
+        GTEST_SKIP() << "no display";
+    }
+    Shown shown("one\ntwo\nthree\nfour\nfive");
+    const auto copied = [&shown](int from, int to) {
+        shown.text.select({from, to});
+        own_view_key(shown.view, GDK_KEY_c, GDK_CONTROL_MASK);
+        return clipboard_of(shown);
+    };
+    EXPECT_EQ(copied(2, 9), "e\ntwo\nt");
+    // Lines that are folded away are not in it, wherever they stand.
+    own_view_layout(shown.view).hide(1, 3);
+    EXPECT_EQ(copied(2, 16), "e\nfo");
+    EXPECT_EQ(copied(0, 23), "one\nfour\nfive");
+    own_view_layout(shown.view).show(0, 5);
+    own_view_layout(shown.view).hide(4, 5);
+    EXPECT_EQ(copied(14, 23), "four\n");
 }
 
 TEST(OwnViewTest, LooksAreDrawnAndTheSelectionCoversMarks) {

@@ -158,6 +158,12 @@ void RowScroll::tell() {
 void RowScroll::allocate() {
     settle();
     tell();
+    // Who hears of the new bounds may set another value at once, as the link of two views does.
+    if (down_.adjustment && gtk_adjustment_get_value(down_.adjustment.get()) != value()) {
+        down_changed(down_.adjustment.get(), this);
+        settle();
+        tell();
+    }
 }
 
 void RowScroll::down_changed(GtkAdjustment* down, gpointer scroll) {

@@ -8,9 +8,8 @@
 #include <string>
 #include <utility>
 
-#include "ui/code_view.h"
-#include "ui/hidden_text.h"
 #include "ui/line_numbers.h"
+#include "ui/own_view.h"
 
 namespace vermilion::ui {
 
@@ -44,12 +43,12 @@ DiffGutter::DiffGutter(GtkWidget* view) : view_(view), number_column_(*this, vie
         all.push_back(columns_[i].get());
     }
     all.push_back(&number_column_);
-    CodeView::of(view_).set_columns(std::move(all));
+    own_view_set_columns(view_, std::move(all), nullptr);
 }
 
 // The view may live on in a parent.
 DiffGutter::~DiffGutter() {
-    CodeView::of(view_).set_columns({});
+    own_view_set_columns(view_, {}, nullptr);
 }
 
 std::vector<std::uint32_t> DiffGutter::numbers_of(const DiffLayout& layout, PaneSide side) {
@@ -66,21 +65,7 @@ void DiffGutter::set_numbers(std::vector<std::uint32_t> numbers) {
     numbers_ = std::move(numbers);
     highest_ = numbers_.empty() ? 0 : *std::max_element(numbers_.begin(), numbers_.end());
     measure();
-    gtk_widget_queue_draw(CodeView::of(view_).gutter());
-}
-
-std::uint32_t DiffGutter::shown_number_at(int row) const {
-    const std::uint32_t number = number_at(static_cast<std::size_t>(row));
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view_)); // borrowed
-    if (number == 0 || row + 1 != gtk_text_buffer_get_line_count(buffer)) {
-        return number;
-    }
-    GtkTextIter at;
-    gtk_text_buffer_get_iter_at_line(buffer, &at, row);
-    if (gtk_text_iter_is_end(&at) != FALSE) {
-        gtk_text_iter_backward_char(&at); // an empty line has no character that could be hidden
-    }
-    return is_hidden(at) ? 0 : number;
+    gtk_widget_queue_draw(own_view_gutter(view_));
 }
 
 void DiffGutter::show_choices(const std::array<bool, 3>& columns, const ChoiceRows& rows, bool on) {
@@ -88,7 +73,7 @@ void DiffGutter::show_choices(const std::array<bool, 3>& columns, const ChoiceRo
         columns_[i]->set_shown(columns[i]);
         columns_[i]->set_rows(rows[i], on);
     }
-    text_gutter_measure(CodeView::of(view_).gutter());
+    text_gutter_measure(own_view_gutter(view_));
 }
 
 void DiffGutter::set_listener(std::function<void(std::size_t, DiffChoice)> chosen) {
@@ -103,7 +88,7 @@ void DiffGutter::measure() {
     for (const auto& column : columns_) {
         column->set_wide(height + 6);
     }
-    text_gutter_measure(CodeView::of(view_).gutter());
+    text_gutter_measure(own_view_gutter(view_));
 }
 
 int DiffGutter::width_for(std::size_t lines, int columns) const {

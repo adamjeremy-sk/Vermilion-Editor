@@ -10,14 +10,12 @@
 
 #include <array>
 #include <cstdio>
-#include <memory>
 #include <string>
 
 #include "core/diff_fill.h"
 #include "core/diff_job.h"
 #include "diff_pixels.h"
 #include "ui/diff_pane.h"
-#include "ui/text_colours.h"
 
 namespace diff_pane_harness {
 
@@ -43,25 +41,19 @@ inline vermilion::DiffReport report_of(const std::string& left, const std::strin
     return vermilion::compare_sides(vermilion::read_sides(request, {}), {});
 }
 
-// The buffer that the pane's view shows.
-inline GtkTextBuffer* buffer_of(const vermilion::ui::DiffPane& pane) {
-    return gtk_text_view_get_buffer(GTK_TEXT_VIEW(pane.view()));
+// The text that the pane shows.
+inline std::string text_of(const vermilion::ui::DiffPane& pane) {
+    return pane.text().all();
 }
 
-// The id of the language of the buffer that the pane's view shows ("cpp"); empty for none.
+inline int lines_of(const vermilion::ui::DiffPane& pane) {
+    return pane.text().state().lines();
+}
+
+// The id of the language of the text that the pane shows ("cpp"); empty for none.
 inline std::string language_of(const vermilion::ui::DiffPane& pane) {
-    const vermilion::LanguageInfo* language =
-        vermilion::ui::TextColours::of(buffer_of(pane)).language();
+    const vermilion::LanguageInfo* language = pane.language();
     return language != nullptr ? language->id : "";
-}
-
-inline std::string text_of(GtkTextBuffer* buffer) {
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_bounds(buffer, &start, &end);
-    std::unique_ptr<gchar, decltype(&g_free)> text(
-        gtk_text_buffer_get_text(buffer, &start, &end, TRUE), &g_free);
-    return text ? std::string(text.get()) : std::string();
 }
 
 // Runs the main loop until `flag` is set, for at most 10 seconds; the number of times it

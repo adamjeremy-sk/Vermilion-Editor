@@ -27,7 +27,6 @@
 #include "test_resource.h"
 #include "ui/diff_colours.h"
 #include "ui/diff_pane.h"
-#include "ui/diff_text_view.h"
 #include "ui/editor_scheme.h"
 #include "ui/font_style.h"
 #include "ui/style.h"
@@ -72,11 +71,11 @@ std::string scheme_colours(bool dark) {
 }
 
 std::string pane_colours(DiffPane& pane) {
-    return colours_of(vermilion::ui::diff_text_view_paint(pane.view())->colours);
+    return colours_of(pane.paint().colours);
 }
 
 int pane_tab_width(DiffPane& pane) {
-    return vermilion::ui::CodeView::of(pane.view()).tab_width();
+    return vermilion::ui::own_view_tab_width(pane.view());
 }
 
 class DiffAppearanceTest : public ::testing::Test {

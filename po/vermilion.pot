@@ -2011,6 +2011,14 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Copy"
+msgstr ""
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "Select _All"
+msgstr ""
+
 #: src/ui/print_job.cpp
 msgid "Text"
 msgstr ""
@@ -2517,15 +2525,7 @@ msgid "Cu_t"
 msgstr ""
 
 #: src/ui/resources/menus.ui
-msgid "_Copy"
-msgstr ""
-
-#: src/ui/resources/menus.ui
 msgid "_Paste"
-msgstr ""
-
-#: src/ui/resources/menus.ui
-msgid "Select _All"
 msgstr ""
 
 #: src/ui/resources/menus.ui

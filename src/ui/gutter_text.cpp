@@ -5,6 +5,8 @@
 #include "ui/gutter_text.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <utility>
 
 #include "ui/own_view.h"
@@ -124,13 +126,16 @@ std::vector<GutterLine> OfOwnView::lines_in_view() const {
     return lines;
 }
 
+// Also of one that is above or below the view.
 int OfOwnView::line_at(double y) const {
-    for (const GutterLine& line : lines_in_view()) {
-        if (y >= line.top && y < line.top + line.height) {
-            return line.number;
-        }
-    }
-    return -1;
+    TextLayout& layout = own_view_layout(view_);
+    const TextLayout::Row top = own_view_scroll(view_).top();
+    const auto rows =
+        static_cast<int>(std::floor(std::clamp(y / own_view_row_height(view_), -10000.0, 10000.0)));
+    const TextLayout::Row there = layout.moved(top, rows);
+    const std::int64_t gone =
+        layout.rows_above(there.line) + there.row - layout.rows_above(top.line) - top.row;
+    return gone == rows && !layout.hidden(there.line) ? there.line : -1;
 }
 
 } // namespace

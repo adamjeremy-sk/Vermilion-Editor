@@ -218,6 +218,10 @@ void TextLayout::hide(int first, int last) {
 
 void TextLayout::show(int first, int last) {
     catch_up();
+    if (!room_.wrap) { // each has one row, whatever it holds
+        rows_.set(first, last, 1);
+        return;
+    }
     each_length(seen_, first, last, [this](int line, int length) {
         if (rows_.rows_of(line) == 0) {
             const auto found = kept(line);

@@ -85,7 +85,8 @@ std::string scheme_css(const StyleScheme& scheme) {
     std::string css = rule(view, text) + rule(view + " text", text) +
                       rule(view + ":focus text selection", selected) +
                       rule(view + " text selection", unfocused != nullptr ? unfocused : selected) +
-                      rule(view + " border gutter", scheme.find("line-numbers"));
+                      rule(view + " border gutter", scheme.find("line-numbers")) +
+                      rule(view + " > gutter", scheme.find("line-numbers")); // our own view's
     GdkRGBA cursor{};
     const TextStyle* style = scheme.find("cursor");
     if (style != nullptr && parse(style->foreground, &cursor)) {

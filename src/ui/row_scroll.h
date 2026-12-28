@@ -20,7 +20,7 @@ namespace vermilion::ui {
 // guessed. A change here asks for an allocation of the view, whose size_allocate calls allocate().
 class RowScroll {
 public:
-    static constexpr double kEdge = 6; // pixels left and right of the text
+    static constexpr double kEdge = 2; // pixels left and right of the text
 
     // `view` is borrowed: this object goes with it. The adjustments can come before the text.
     explicit RowScroll(GtkWidget* view) : view_(view) {}

@@ -16,24 +16,23 @@
 #include "ui/own_view_accessible.h"
 #include "ui/own_view_input.h"
 #include "ui/pango_measure.h"
-#include "ui/row_painter.h"
 #include "ui/row_scroll.h"
+#include "ui/selection_look.h"
+#include "ui/view_painter.h"
 
 namespace {
 
-using vermilion::LineLayout;
 using vermilion::LineRoom;
 using vermilion::OwnText;
 using vermilion::TextLayout;
 using vermilion::gtkx::ObjectPtr;
 using vermilion::ui::OwnViewLooks;
-using vermilion::ui::OwnViewMark;
 using vermilion::ui::RowScroll;
 
 constexpr double kEdge = RowScroll::kEdge;
 
 struct Parts {
-    explicit Parts(GtkWidget* widget) : view(widget), scroll(widget) {}
+    explicit Parts(GtkWidget* widget) : view(widget), scroll(widget), selection(widget) {}
 
     GtkWidget* view;
     // These are there once own_view_new() is done; GTK sets the adjustments before.
@@ -45,9 +44,8 @@ struct Parts {
 
     RowScroll scroll;
     GtkWidget* gutter = nullptr; // a child of the view
-    OwnViewLooks looks;
-    std::vector<OwnViewMark> marks; // of the line that is painted
-    vermilion::ui::RowPainter painter;
+    vermilion::ui::ViewPainter painter;
+    vermilion::ui::SelectionLook selection;
 
     bool wrap = true;
     int tab_blanks = 4;
@@ -105,73 +103,17 @@ LineRoom room_of(Parts& parts) {
     return room;
 }
 
-PangoAttrList* letters_of(const Parts& parts, int line) {
-    return parts.looks.letters && line >= 0 ? parts.looks.letters(line) : nullptr;
-}
-
-void fill(GtkSnapshot* snapshot, const GdkRGBA& colour, double x, double y, double width,
-          double height) {
-    const graphene_rect_t area =
-        GRAPHENE_RECT_INIT(static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
-                           static_cast<float>(height));
-    gtk_snapshot_append_color(snapshot, &colour, &area);
-}
-
-// What is behind the letters of a row: the line's own colour, what is marked, what is selected.
-void paint_ground(Parts& parts, GtkSnapshot* snapshot, const LineLayout& line, TextLayout::Row row,
-                  double left, double y, const GdkRGBA& colour) {
-    if (const GdkRGBA* ground = parts.looks.ground ? parts.looks.ground(row.line) : nullptr) {
-        fill(snapshot, *ground, 0, y, gtk_widget_get_width(parts.view), parts.height);
-    }
-    const auto behind = [&](int from, int to, const GdkRGBA& shade) {
-        for (const LineLayout::Stretch& covered : line.stretches(row.row, from, to)) {
-            fill(snapshot, shade, left + covered.x, y, covered.width, parts.height);
-        }
-    };
-    parts.marks.clear();
-    if (parts.looks.marks) {
-        parts.looks.marks(row.line, parts.marks);
-    }
-    for (const OwnViewMark& mark : parts.marks) {
-        behind(mark.from, mark.to, mark.colour);
-    }
-    const vermilion::TextSelection selection = parts.text->selection();
-    if (!selection.empty()) {
-        const int start = parts.text->line_start(row.line);
-        GdkRGBA shade = colour;
-        shade.alpha *= 0.25F;
-        behind(selection.start() - start, selection.end() - start, shade);
-    }
-}
-
 void snapshot(GtkWidget* view, GtkSnapshot* snapshot) {
     Parts& parts = parts_of(view);
-    const int width = gtk_widget_get_width(view);
-    const int height = gtk_widget_get_height(view);
-    const double left = parts.scroll.left();
     const int beside = parts.scroll.beside();
-    const graphene_rect_t whole =
-        GRAPHENE_RECT_INIT(static_cast<float>(beside), 0, static_cast<float>(width - beside),
-                           static_cast<float>(height));
-    GdkRGBA colour;
-    gtk_widget_get_color(view, &colour);
-    parts.painter.begin(view, colour);
+    const graphene_rect_t whole = GRAPHENE_RECT_INIT(
+        static_cast<float>(beside), 0, static_cast<float>(gtk_widget_get_width(view) - beside),
+        static_cast<float>(gtk_widget_get_height(view)));
     gtk_snapshot_push_clip(snapshot, &whole);
-    TextLayout::Row row = parts.scroll.top();
-    for (double y = 0; y < height; y += parts.height) {
-        const std::shared_ptr<const LineLayout> line = parts.layout->line(row.line);
-        paint_ground(parts, snapshot, *line, row, left, y, colour);
-        parts.painter.row(snapshot, parts.text->state(), parts.text->line_start(row.line), line,
-                          row.row, left, y, parts.baseline, width,
-                          [&parts, &row] { return letters_of(parts, row.line); });
-        const TextLayout::Row next = parts.layout->moved(row, 1);
-        if (next.line == row.line && next.row == row.row) {
-            break;
-        }
-        row = next;
-    }
+    parts.painter.paint(view, snapshot, *parts.text, *parts.layout,
+                        {parts.scroll.top(), parts.scroll.left(), parts.height, parts.baseline},
+                        parts.selection.colours());
     gtk_snapshot_pop(snapshot);
-    parts.painter.end();
     if (parts.gutter != nullptr) {
         gtk_widget_snapshot_child(view, parts.gutter, snapshot);
     }
@@ -193,23 +135,25 @@ void allocate_gutter(Parts& parts, int height) {
 void size_allocate(GtkWidget* view, int, int height, int) {
     Parts& parts = parts_of(view);
     allocate_gutter(parts, height);
+    parts.selection.place();
     LineRoom room = parts.layout->room();
     room.width = parts.scroll.room();
     if (room.width != parts.layout->room().width) {
         parts.layout->set_room(room);
         parts.scroll.rows_changed();
     }
-    if (parts.looks.prepare) {
+    if (parts.painter.looks().prepare) {
         const int first = parts.scroll.top().line;
-        parts.looks.prepare(first, first + parts.scroll.whole_rows() + 1);
+        parts.painter.looks().prepare(first, first + parts.scroll.whole_rows() + 1);
     }
     parts.scroll.allocate();
+    vermilion::ui::place_own_view_menu(view);
 }
 
 void measure(GtkWidget*, GtkOrientation, int, int* minimum, int* natural, int* minimum_baseline,
              int* natural_baseline) {
     *minimum = 1;
-    *natural = 100; // it is for a scrolled window, which gives it what there is
+    *natural = 1; // it is for a scrolled window, which gives it what there is
     *minimum_baseline = -1;
     *natural_baseline = -1;
 }
@@ -284,7 +228,8 @@ void dispose(GObject* object) {
     vermilion::ui::drop_own_view_accessible(parts.view);
     parts.scroll.drop_adjustments();
     parts.painter.forget();
-    parts.looks = {};
+    parts.painter.set_looks({});
+    parts.selection.drop();
     g_clear_pointer(&parts.gutter, gtk_widget_unparent);
     parts.edited.reset();
     parts.selected.reset();
@@ -315,6 +260,7 @@ static void vermilion_own_view_class_init(VermilionOwnViewClass* klass) {
     g_object_class_override_property(object, kAcrossPolicy, "hscroll-policy");
     g_object_class_override_property(object, kDownPolicy, "vscroll-policy");
     gtk_widget_class_set_css_name(widget, "textview"); // the looks of a text view are its own
+    vermilion::ui::install_own_view_actions(widget);
     gtk_widget_class_set_accessible_role(widget, GTK_ACCESSIBLE_ROLE_TEXT_BOX);
 }
 
@@ -331,7 +277,8 @@ GtkWidget* own_view_new(OwnText& text) {
     parts->text = &text;
     parts->layout =
         std::make_unique<TextLayout>(text, room_of(*parts), [parts](std::string_view line, int at) {
-            PangoAttrList* looks = letters_of(*parts, at);
+            const OwnViewLooks& all = parts->painter.looks();
+            PangoAttrList* looks = at >= 0 && all.letters ? all.letters(at) : nullptr;
             MeasuredLine measured =
                 pango_measure(gtk_widget_get_pango_context(parts->view), line, looks);
             g_clear_pointer(&looks, pango_attr_list_unref);
@@ -386,6 +333,10 @@ GtkWidget* own_view_gutter(GtkWidget* view) {
     return parts_of(view).gutter;
 }
 
+int own_view_tab_width(GtkWidget* view) {
+    return parts_of(view).tab_blanks;
+}
+
 TextLayout& own_view_layout(GtkWidget* view) {
     return *parts_of(view).layout;
 }
@@ -402,9 +353,14 @@ RowScroll& own_view_scroll(GtkWidget* view) {
     return parts_of(view).scroll;
 }
 
+void own_view_show_cursor(GtkWidget* view) {
+    Parts& parts = parts_of(view);
+    parts.scroll.bring_into_view(parts.text->selection().cursor);
+}
+
 void own_view_set_looks(GtkWidget* view, OwnViewLooks looks) {
     Parts& parts = parts_of(view);
-    parts.looks = std::move(looks);
+    parts.painter.set_looks(std::move(looks));
     own_view_look_again(view, 0, parts.layout->lines());
 }
 
@@ -418,6 +374,10 @@ TextLayout::Row own_view_row_at(GtkWidget* view, double y) {
     Parts& parts = parts_of(view);
     const double row = std::floor(std::clamp(y / parts.height, -10000.0, 10000.0));
     return parts.layout->moved(parts.scroll.top(), static_cast<int>(row));
+}
+
+int own_view_line_at(GtkWidget* view, double y) {
+    return gutter_text_of(view, *parts_of(view).text)->line_at(y);
 }
 
 int own_view_place_at(GtkWidget* view, double x, double y) {

@@ -69,20 +69,20 @@ protected:
 
 // 150 lines long enough to scroll a pane sideways, against the same lines with line 20 and line 120
 // changed: two changes, the second far down.
-DiffReport two_changes() {
+DiffReport two_changes(bool tall = false) {
     std::string left;
     std::string right;
     for (int n = 0; n < 150; ++n) {
         const std::string tail = " " + std::to_string(n) + " " + std::string(200, 'x') + "\n";
-        left += "line" + tail;
-        right += (n == 20 || n == 120 ? "changed" : "line") + tail;
+        left += (tall && n % 3 == 0 ? "\u65e5\u672c\u8a9e" : "line") + tail;
+        right += (n == 20 || n == 120  ? "changed"
+                  : tall && n % 3 == 0 ? "\u65e5\u672c\u8a9e"
+                                       : "line") +
+                 tail;
     }
     return report_of(left, right);
 }
 
-GtkTextView* text_of(DiffPane& pane) {
-    return GTK_TEXT_VIEW(pane.view());
-}
 GtkAdjustment* down(DiffPane& pane) {
     return gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(pane.view()));
 }
@@ -92,21 +92,14 @@ GtkAdjustment* across(DiffPane& pane) {
 
 // The top of `row` in `pane`, in the coordinates of its vertical value.
 int top_of(DiffPane& pane, int row) {
-    GtkTextIter line;
-    gtk_text_buffer_get_iter_at_line(gtk_text_view_get_buffer(text_of(pane)), &line, row);
-    int top = 0;
-    int height = 0;
-    gtk_text_view_get_line_yrange(text_of(pane), &line, &top, &height);
-    return top;
+    return static_cast<int>(
+        static_cast<double>(vermilion::ui::own_view_layout(pane.view()).rows_above(row)) *
+        vermilion::ui::own_view_row_height(pane.view()));
 }
 
 // The row at the top of `pane`.
 int top_row(DiffPane& pane) {
-    GtkTextIter line;
-    int top = 0;
-    gtk_text_view_get_line_at_y(text_of(pane), &line,
-                                static_cast<int>(gtk_adjustment_get_value(down(pane))), &top);
-    return gtk_text_iter_get_line(&line);
+    return vermilion::ui::own_view_scroll(pane.view()).top().line;
 }
 
 // Shows `report` with every fold shown (Show All: the tests scroll over rows that are folded at
@@ -138,24 +131,15 @@ TEST_F(DiffViewScrollTest, ThePanesScrollTogetherBothWaysUpAndDownAndSideways) {
     EXPECT_EQ(gtk_adjustment_get_value(across(left)), 40.0);
 }
 
-TEST_F(DiffViewScrollTest, WithHigherRowsInOnePaneTheCurrentChangeIsAQuarterDownInBoth) {
-    const DiffReport report = two_changes();
+TEST_F(DiffViewScrollTest, WithTallLettersTheCurrentChangeIsAQuarterDownInBoth) {
+    const DiffReport report = two_changes(true);
     ASSERT_EQ(report.layout.changes.size(), 2U);
     const int row = static_cast<int>(report.layout.changes[1].row_begin);
     DiffView view;
     Shown shown(view.widget());
     show_all(view, report);
-    // Rows 30 to 99 of the left pane become 12 pixels higher, as a line of another script can be.
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(text_of(view.left()));
-    GtkTextTag* higher =
-        gtk_text_buffer_create_tag(buffer, nullptr, "pixels-below-lines", 12, nullptr);
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_iter_at_line(buffer, &start, 30);
-    gtk_text_buffer_get_iter_at_line(buffer, &end, 100);
-    gtk_text_buffer_apply_tag(buffer, higher, &start, &end);
-    ASSERT_TRUE(
-        spin_until([&] { return top_of(view.left(), row) - top_of(view.right(), row) == 840; }));
+    // Letters of another script are taller, but no row is: both panes stay side by side.
+    EXPECT_EQ(top_of(view.left(), row), top_of(view.right(), row));
     view.next_change();
     const auto quarter_down = [&](DiffPane& pane) {
         const int below =

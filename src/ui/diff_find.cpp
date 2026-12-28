@@ -6,24 +6,17 @@
 
 #include <utility>
 
-#include "ui/text_of_buffer.h"
-#include "ui/view_place.h"
+#include "ui/own_view.h"
 
 namespace vermilion::ui {
 
 DiffFind::DiffFind(GtkWindow* window, DiffView& view, std::unique_ptr<DebounceTimer> timer)
-    : window_(window), view_(view), searched_(GTK_TEXT_VIEW(view.right().view())),
-      controller_(std::move(timer)) {
+    : window_(window), view_(view), controller_(std::move(timer)) {
     focus_signal_ = gtkx::connect<void(GObject*, GParamSpec*)>(
         window_, "notify::focus-widget", [this](GObject*, GParamSpec*) { focus_moved(); });
-    left_buffer_signal_ = gtkx::connect<void(GObject*, GParamSpec*)>(
-        view_.left().view(), "notify::buffer", [this](GObject*, GParamSpec*) { buffer_changed(); });
-    right_buffer_signal_ = gtkx::connect<void(GObject*, GParamSpec*)>(
-        view_.right().view(), "notify::buffer",
-        [this](GObject*, GParamSpec*) { buffer_changed(); });
     controller_.set_on_found_later([this](const FindResult& result) {
         if (result.found) {
-            show_cursor(searched_);
+            own_view_show_cursor(searched_view());
         }
     });
     focus_moved();
@@ -43,13 +36,13 @@ void DiffFind::open() {
     restart();
     if (find_ == nullptr) {
         FindWindow::Host host;
-        host.active_view = [this] { return searched_; };
+        host.active_view = [this] { return searched_view(); };
         host.closed = [this] { closed(); };
         find_ = std::make_unique<FindWindow>(window_, controller_, std::move(host));
         find_destroy_ = gtkx::connect<void(GtkWidget*)>(GTK_WIDGET(find_->window()), "destroy",
                                                         [this](GtkWidget*) { find_.reset(); });
     }
-    find_->open(selected_find_text(gtk_text_view_get_buffer(searched_)));
+    find_->open(selected_find_text(searched().text()));
 }
 
 bool DiffFind::is_open() const {
@@ -77,27 +70,19 @@ void DiffFind::focus_moved() {
     if (focus != view_.left().view() && focus != view_.right().view()) {
         return;
     }
-    searched_ = GTK_TEXT_VIEW(focus);
-    if (is_open()) {
-        follow();
-    }
-}
-
-void DiffFind::buffer_changed() {
+    left_searched_ = focus == view_.left().view();
     if (is_open()) {
         follow();
     }
 }
 
 void DiffFind::follow() {
-    // The pane views only ever show GtkTextBuffers: an empty one while they fill, then the
-    // filled one, so the cast is safe.
-    controller_.search_in(searched_text(gtk_text_view_get_buffer(searched_)));
+    controller_.search_in(searched().searched());
 }
 
 void DiffFind::restart() {
-    // The search library does not notice text being hidden or shown, and a new session counts the
-    // text in view (amendment A8).
+    // A search does not notice text being hidden or shown, and a new session counts the text in
+    // view (amendment A8).
     controller_.search_in({});
     follow();
 }
@@ -114,7 +99,7 @@ void DiffFind::show_all() {
 void DiffFind::closed() {
     controller_.search_in({});
     gtk_window_present(window_);
-    gtk_widget_grab_focus(GTK_WIDGET(searched_));
+    gtk_widget_grab_focus(searched_view());
 }
 
 } // namespace vermilion::ui

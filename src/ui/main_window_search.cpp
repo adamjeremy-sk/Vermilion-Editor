@@ -123,7 +123,7 @@ void MainWindow::open_find(const std::optional<std::string>& selection) {
     }
     if (!find_) {
         FindWindow::Host host;
-        host.active_view = [this] { return active_text_view(); };
+        host.active_view = [this] { return GTK_WIDGET(active_text_view()); };
         host.closed = [this] { focus_active_view(); };
         host.show_replace = [this] { open_replace(std::nullopt); };
         find_ = std::make_unique<FindWindow>(window_, search_, std::move(host));

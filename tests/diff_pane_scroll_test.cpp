@@ -103,7 +103,7 @@ void fill(DiffPane& pane, const DiffReport& report, const std::function<void()>&
 bool at_quarter(DiffPane& pane, std::size_t row) {
     int top = 0;
     int height = 0;
-    diff_pixels::row_place(GTK_TEXT_VIEW(pane.view()), static_cast<int>(row), top, height);
+    diff_pixels::row_place(pane.view(), static_cast<int>(row), top, height);
     const int quarter = gtk_widget_get_height(pane.view()) / 4;
     return height > 0 && top > quarter - height && top < quarter + height;
 }
@@ -112,10 +112,8 @@ GtkAdjustment* across_of(DiffPane& pane) {
     return gtk_scrollable_get_hadjustment(GTK_SCROLLABLE(pane.view()));
 }
 
-// True when the pane shows the start of its lines: GTK scrolls a line start to the left margin.
 bool at_line_start(DiffPane& pane) {
-    return gtk_adjustment_get_value(across_of(pane)) <=
-           gtk_text_view_get_left_margin(GTK_TEXT_VIEW(pane.view()));
+    return gtk_adjustment_get_value(across_of(pane)) == 0;
 }
 
 // Waits until no scroll waits and GTK's scroll animation (about 200 ms) is over.
@@ -182,9 +180,8 @@ TEST_F(DiffPaneScrollTest, ARowPastTheLastIsTheStartOfTheLastRow) {
     // The last row is long: its end lies far to the right.
     const int last = static_cast<int>(report.layout.rows.size()) - 1;
     pane.scroll_to_row(100000);
-    EXPECT_TRUE(spin_until([&] {
-        return diff_pixels::row_in_view(GTK_TEXT_VIEW(pane.view()), last) && at_line_start(pane);
-    }));
+    EXPECT_TRUE(spin_until(
+        [&] { return diff_pixels::row_in_view(pane.view(), last) && at_line_start(pane); }));
 }
 
 TEST_F(DiffPaneScrollTest, AShowAClearOrTheEndOfThePaneCancelsTheScrollThatWaits) {

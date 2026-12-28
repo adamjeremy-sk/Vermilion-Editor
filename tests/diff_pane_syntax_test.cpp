@@ -27,7 +27,6 @@
 
 namespace {
 
-using diff_pane_harness::buffer_of;
 using diff_pane_harness::hex;
 using diff_pane_harness::language_of;
 using diff_pane_harness::report_of;
@@ -81,22 +80,28 @@ void fill(DiffPane& pane, const std::string& text) {
     ASSERT_TRUE(done);
 }
 
-// The tags at `at` that set a text colour, lowest priority first (as GTK gives them), as
-// "#RRGGBBAA" texts.
-std::vector<std::string> text_colours_at(const GtkTextIter& at) {
-    std::vector<std::string> colours;
-    GSList* tags = gtk_text_iter_get_tags(&at); // the list is ours, the tags are the buffer's
-    for (GSList* item = tags; item != nullptr; item = item->next) {
-        gboolean set = FALSE;
-        GdkRGBA* colour = nullptr;
-        g_object_get(item->data, "foreground-set", &set, "foreground-rgba", &colour, nullptr);
-        std::unique_ptr<GdkRGBA, decltype(&gdk_rgba_free)> owned(colour, &gdk_rgba_free);
-        if (set && owned) {
-            colours.push_back(hex(*owned));
-        }
+// The colour of the first letter of a row, as "#RRGGBBAA"; empty when it has the text's.
+std::string text_colour_of(DiffPane& pane, std::size_t row) {
+    PangoAttrList* list = pane.letters_of(static_cast<int>(row));
+    if (list == nullptr) {
+        return "";
     }
-    g_slist_free(tags);
-    return colours;
+    std::string found;
+    GSList* all = pango_attr_list_get_attributes(list);
+    for (GSList* item = all; item != nullptr; item = item->next) {
+        auto* one = static_cast<PangoAttribute*>(item->data);
+        const PangoAttrColor* colour = pango_attribute_as_color(one);
+        if (colour != nullptr && one->klass->type == PANGO_ATTR_FOREGROUND &&
+            one->start_index == 0) {
+            found = hex(GdkRGBA{static_cast<float>(colour->color.red) / 65535.0F,
+                                static_cast<float>(colour->color.green) / 65535.0F,
+                                static_cast<float>(colour->color.blue) / 65535.0F, 1.0F});
+        }
+        pango_attribute_destroy(one);
+    }
+    g_slist_free(all);
+    pango_attr_list_unref(list);
+    return found;
 }
 
 TEST_F(DiffPaneSyntaxTest, PlainTextUntilAFileIsGiven) {
@@ -151,20 +156,12 @@ TEST_F(DiffPaneSyntaxTest, TheTextShownKeepsItsLanguageAndLaterTextsTakeTheNewOn
 TEST_F(DiffPaneSyntaxTest, TheLanguageComesOnlyOnceTheTextIsIn) {
     DiffPane pane(PaneSide::Left);
     pane.set_syntax_file("main.cpp");
-    std::vector<std::string> attached; // the language of each buffer the view takes, as it takes it
-    vermilion::gtkx::SignalConnection watch = vermilion::gtkx::connect<void(GObject*, GParamSpec*)>(
-        pane.view(), "notify::buffer",
-        [&attached, &pane](GObject*, GParamSpec*) { attached.push_back(language_of(pane)); });
     const DiffReport report = report_of("int a = 1;\nint b = 2;\n", "int a = 1;\nint b = 2;\n");
     bool done = false;
     pane.show(report.left_text, report.layout, [&done] { done = true; });
-    EXPECT_EQ(language_of(pane), "") << "the view shows the empty buffer while the text goes in";
+    EXPECT_EQ(language_of(pane), "") << "the pane is empty while the text waits";
     run_until(done);
     ASSERT_TRUE(done);
-    ASSERT_FALSE(attached.empty());
-    for (const std::string& language : attached) {
-        EXPECT_EQ(language, "");
-    }
     EXPECT_EQ(language_of(pane), "cpp");
 }
 
@@ -185,22 +182,16 @@ TEST_F(DiffPaneSyntaxTest, MarkerRowsKeepTheirColourOverTheSyntaxColours) {
     run_until(done);
     ASSERT_TRUE(done);
     ASSERT_EQ(language_of(pane), "cpp");
-    GtkTextBuffer* buffer = buffer_of(pane);
-    vermilion::ui::TextColours::of(buffer).finish(0, gtk_text_buffer_get_line_count(buffer) - 1);
     const std::string marker = hex(
         vermilion::ui::diff_marker_text_colour(vermilion::ui::editor_scheme(false).get(), false));
-    // The marker row's text starts with a number, which C++ colours.
-    GtkTextIter at;
-    gtk_text_buffer_get_iter_at_line(buffer, &at, static_cast<int>(report.layout.folds[0].marker));
-    const std::vector<std::string> on_marker = text_colours_at(at);
-    ASSERT_GE(on_marker.size(), 2u) << "a syntax colour under the marker's";
-    EXPECT_EQ(on_marker.back(), marker);
-    EXPECT_NE(on_marker.front(), marker);
-    // A row that is not a marker shows the syntax colour of its keyword.
-    gtk_text_buffer_get_iter_at_line(buffer, &at, static_cast<int>(report.layout.folds[0].end));
-    const std::vector<std::string> on_text = text_colours_at(at);
-    ASSERT_FALSE(on_text.empty());
-    EXPECT_NE(on_text.back(), marker);
+    // The marker row's text starts with a number, which C++ colours otherwise.
+    const vermilion::DiffFold& fold = report.layout.folds[0];
+    EXPECT_EQ(text_colour_of(pane, fold.marker), marker);
+    EXPECT_NE(text_colour_of(pane, fold.end), marker);
+    EXPECT_NE(text_colour_of(pane, fold.end), "");
+    // Once it is open the marker row is not seen, and what it was no longer matters.
+    pane.open_fold(0);
+    EXPECT_NE(text_colour_of(pane, fold.marker), marker);
 }
 
 } // namespace

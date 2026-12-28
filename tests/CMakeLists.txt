@@ -727,14 +727,6 @@ target_link_libraries(vermilion_own_view_tests PRIVATE
     vermilion_warnings)
 gtest_discover_tests(vermilion_own_view_tests)
 
-add_executable(vermilion_diff_text_view_tests diff_text_view_test.cpp)
-target_link_libraries(vermilion_diff_text_view_tests PRIVATE
-    GTest::gtest_main
-    vermilion_editor
-    vermilion_core
-    vermilion_warnings)
-gtest_discover_tests(vermilion_diff_text_view_tests)
-
 # The colours of the diff rows from the style schemes (no display needed).
 add_executable(vermilion_diff_colours_tests diff_colours_test.cpp)
 target_link_libraries(vermilion_diff_colours_tests PRIVATE
@@ -841,15 +833,6 @@ gtest_discover_tests(vermilion_diff_scroll_tests)
 # The fold tags of a diff pane's buffer on a real display (the tests skip without one): made,
 # applied in batches, opened and closed, all shown and folded again, over syntax tags; and the
 # fold of a marker row.
-add_executable(vermilion_diff_folds_tests diff_folds_test.cpp)
-target_link_libraries(vermilion_diff_folds_tests PRIVATE
-    GTest::gtest_main
-    vermilion_editor
-    vermilion_core
-    vermilion_warnings
-    PkgConfig::GTK4)
-gtest_discover_tests(vermilion_diff_folds_tests)
-
 # The questions about files that do not exist, asked by the command itself (no display needed).
 add_executable(vermilion_ask_missing_tests ask_missing_test.cpp)
 target_link_libraries(vermilion_ask_missing_tests PRIVATE

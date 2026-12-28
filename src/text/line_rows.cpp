@@ -15,6 +15,7 @@ namespace {
 
 // The most lines of a block that has a number for each. One without may have any number of them.
 constexpr int kMost = 1024;
+constexpr int kFew = 64;
 
 } // namespace
 
@@ -140,6 +141,12 @@ void LineRows::set(int first, int last, int rows) {
     first = std::clamp(first, 0, lines_);
     last = std::clamp(last, first, lines_);
     if (first == last) {
+        return;
+    }
+    if (last - first <= kFew) { // no block is parted for so little, and put together again
+        for (int line = first; line < last; ++line) {
+            set(line, rows);
+        }
         return;
     }
     const std::int64_t before = rows_above(last) - rows_above(first);

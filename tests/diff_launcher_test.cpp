@@ -28,12 +28,10 @@
 #include "test_app.h"
 #include "test_resource.h"
 #include "ui/diff_colours.h"
-#include "ui/diff_text_view.h"
 #include "ui/editor_scheme.h"
 
 namespace {
 
-using diff_pane_harness::buffer_of;
 using diff_pane_harness::colours_of;
 using diff_pane_harness::language_of;
 using diff_pane_harness::text_of;
@@ -80,7 +78,7 @@ DiffReport expected_of(const DiffRequest& request) {
 }
 
 std::string pane_text(const DiffPane& pane) {
-    return text_of(buffer_of(pane));
+    return text_of(pane);
 }
 
 class DiffLauncherTest : public ::testing::Test {
@@ -594,9 +592,8 @@ TEST_F(DiffLauncherTest, TheLookReachesBothPanesBeforeAndAfterTheWindowOpens) {
         vermilion::ui::diff_shade_colours(vermilion::ui::editor_scheme(true).get(), true));
     for (DiffPane* pane :
          {&launcher_->window()->view().left(), &launcher_->window()->view().right()}) {
-        EXPECT_EQ(vermilion::ui::CodeView::of(pane->view()).tab_width(), 8);
-        EXPECT_EQ(colours_of(vermilion::ui::diff_text_view_paint(pane->view())->colours),
-                  dark_colours);
+        EXPECT_EQ(vermilion::ui::own_view_tab_width(pane->view()), 8);
+        EXPECT_EQ(colours_of(pane->paint().colours), dark_colours);
     }
     EditorLook light;
     light.tab_width = 4;
@@ -605,9 +602,8 @@ TEST_F(DiffLauncherTest, TheLookReachesBothPanesBeforeAndAfterTheWindowOpens) {
         vermilion::ui::diff_shade_colours(vermilion::ui::editor_scheme(false).get(), false));
     for (DiffPane* pane :
          {&launcher_->window()->view().left(), &launcher_->window()->view().right()}) {
-        EXPECT_EQ(vermilion::ui::CodeView::of(pane->view()).tab_width(), 4);
-        EXPECT_EQ(colours_of(vermilion::ui::diff_text_view_paint(pane->view())->colours),
-                  light_colours);
+        EXPECT_EQ(vermilion::ui::own_view_tab_width(pane->view()), 4);
+        EXPECT_EQ(colours_of(pane->paint().colours), light_colours);
     }
     ASSERT_TRUE(settle());
 }

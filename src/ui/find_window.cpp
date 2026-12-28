@@ -13,6 +13,8 @@
 #include "core/translate.h"
 #include "gtkx/string.h"
 #include "ui/kept_by_gtk.h"
+#include "ui/own_view.h"
+#include "ui/text_of_buffer.h"
 #include "ui/view_place.h"
 
 namespace vermilion::ui {
@@ -34,17 +36,22 @@ bool is_enter(guint keyval) {
 std::optional<std::string> selected_find_text(GtkTextBuffer* buffer) {
     GtkTextIter start;
     GtkTextIter end;
-    if (gtk_text_buffer_get_selection_bounds(buffer, &start, &end) == FALSE) {
-        return std::nullopt;
-    }
-    if (gtk_text_iter_get_line(&start) != gtk_text_iter_get_line(&end)) {
-        return std::nullopt;
-    }
-    if (gtk_text_iter_get_offset(&end) - gtk_text_iter_get_offset(&start) >
-        kMaxFindSelectionChars) {
+    if (gtk_text_buffer_get_selection_bounds(buffer, &start, &end) == FALSE ||
+        !selected_find_text(TextOfBuffer(buffer)).has_value()) {
         return std::nullopt;
     }
     return gtkx::take_string(gtk_text_buffer_get_text(buffer, &start, &end, FALSE));
+}
+
+std::optional<std::string> selected_find_text(const EditedText& text) {
+    const TextSelection selection = text.selection();
+    const int from = selection.start();
+    const int to = selection.end();
+    if (from == to || text.line_of(from) != text.line_of(to) ||
+        to - from > kMaxFindSelectionChars) {
+        return std::nullopt;
+    }
+    return text.piece(from, to);
 }
 
 FindWindow::FindWindow(GtkWindow* parent, SearchController& controller, Host host)
@@ -238,7 +245,10 @@ void FindWindow::open(const std::optional<std::string>& selection) {
     listening_ = true;
     controller_.refresh_status();
     update_status();
-    const KeepSelection keep(host_.active_view ? host_.active_view() : nullptr, entry_);
+    // Our own text keeps what is selected by itself.
+    GtkWidget* view = host_.active_view ? host_.active_view() : nullptr;
+    const KeepSelection keep(
+        view != nullptr && GTK_IS_TEXT_VIEW(view) ? GTK_TEXT_VIEW(view) : nullptr, entry_);
     gtk_window_present(window_);
     gtk_widget_grab_focus(entry_);
     gtk_editable_select_region(GTK_EDITABLE(entry_), 0, -1);
@@ -292,11 +302,12 @@ void FindWindow::scroll_to_match() {
     if (!host_.active_view) {
         return;
     }
-    GtkTextView* view = host_.active_view();
-    if (view == nullptr) {
-        return;
+    GtkWidget* view = host_.active_view();
+    if (is_own_view(view)) {
+        own_view_show_cursor(view);
+    } else if (view != nullptr) {
+        show_cursor(GTK_TEXT_VIEW(view));
     }
-    show_cursor(view);
 }
 
 } // namespace vermilion::ui

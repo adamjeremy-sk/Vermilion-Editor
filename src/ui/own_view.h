@@ -52,6 +52,7 @@ bool is_own_view(GtkWidget* widget);
 
 void own_view_set_wrap(GtkWidget* view, bool wrap);
 void own_view_set_tab_width(GtkWidget* view, int blanks);
+int own_view_tab_width(GtkWidget* view);
 
 void own_view_set_looks(GtkWidget* view, OwnViewLooks looks);
 // The letters of the lines from `first` up to `last` look different; the rest is asked for at each
@@ -70,9 +71,13 @@ TextLayout& own_view_layout(GtkWidget* view);
 double own_view_row_height(GtkWidget* view);
 CursorMoves& own_view_moves(GtkWidget* view);
 RowScroll& own_view_scroll(GtkWidget* view);
+// Scrolls only as far as it takes to have the end of the selection in view.
+void own_view_show_cursor(GtkWidget* view);
 
 // The row at a point of the view, the last one for a point below it; and the nearest place there.
 TextLayout::Row own_view_row_at(GtkWidget* view, double y);
 int own_view_place_at(GtkWidget* view, double x, double y);
+// The line at a height of the view; -1 where there is none.
+int own_view_line_at(GtkWidget* view, double y);
 
 } // namespace vermilion::ui

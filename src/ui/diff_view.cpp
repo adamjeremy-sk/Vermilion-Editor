@@ -4,6 +4,7 @@
 
 #include "ui/diff_view.h"
 #include "ui/reader_name.h"
+#include "ui/row_scroll.h"
 
 #include <algorithm>
 #include <cmath>
@@ -49,8 +50,11 @@ struct Measure {
 };
 
 Measure measure_font(GtkWidget* view) {
-    gtkx::ObjectPtr<PangoLayout> layout =
-        gtkx::ObjectPtr<PangoLayout>::adopt(gtk_widget_create_pango_layout(view, "0000000000"));
+    // Of its own: the widget's can be older than its style.
+    const auto context =
+        gtkx::ObjectPtr<PangoContext>::adopt(gtk_widget_create_pango_context(view));
+    const auto layout = gtkx::ObjectPtr<PangoLayout>::adopt(pango_layout_new(context.get()));
+    pango_layout_set_text(layout.get(), "0000000000", -1);
     int width = 0;
     int height = 0;
     pango_layout_get_size(layout.get(), &width, &height);
@@ -427,16 +431,13 @@ void DiffView::pane_done() {
 
 int DiffView::text_width(int columns) const {
     const Measure m = measure_font(left_.view());
-    GtkTextView* view = GTK_TEXT_VIEW(left_.view());
     return static_cast<int>(std::ceil((columns + 1) * m.advance)) +
-           gtk_text_view_get_left_margin(view) + gtk_text_view_get_right_margin(view);
+           2 * static_cast<int>(RowScroll::kEdge);
 }
 
 int DiffView::text_height(int lines) const {
     const Measure m = measure_font(left_.view());
-    GtkTextView* view = GTK_TEXT_VIEW(left_.view());
-    return lines * m.height + gtk_text_view_get_top_margin(view) +
-           gtk_text_view_get_bottom_margin(view);
+    return lines * m.height;
 }
 
 } // namespace vermilion::ui
