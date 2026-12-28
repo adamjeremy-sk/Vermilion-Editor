@@ -12,7 +12,8 @@
 
 #include "core/search_options.h"
 #include "flow/debounce_timer.h"
-#include "ui/search_session.h"
+#include "flow/search_session.h"
+#include "ui/text_of_buffer.h"
 
 namespace vermilion::ui {
 
@@ -46,7 +47,7 @@ public:
     bool has_buffer() const { return session_ != nullptr; }
 
     // The buffer that is searched (borrowed), or nullptr when there is none.
-    GtkTextBuffer* buffer() const { return buffer_; }
+    GtkTextBuffer* buffer() const { return searched_ != nullptr ? searched_->buffer() : nullptr; }
 
     // Called on the main loop at the start of set_buffer() when the buffer really changes (also
     // to or from none), before the old session is destroyed, so that something that works on the
@@ -135,9 +136,10 @@ private:
     void show_found(const FindResult& result);
 
     std::unique_ptr<DebounceTimer> timer_;
-    std::unique_ptr<SearchSession> session_;
-    // Borrowed; the session keeps the buffer alive. Null exactly when there is no session.
-    GtkTextBuffer* buffer_ = nullptr;
+    // The text that is searched, which keeps the buffer alive; null exactly when there is no
+    // session.
+    std::unique_ptr<SearchedBuffer> searched_;
+    std::unique_ptr<SearchSession> session_; // over it, so it goes first
     SearchOptions typed_;
     SearchOptions applied_;
     bool pending_ = false;

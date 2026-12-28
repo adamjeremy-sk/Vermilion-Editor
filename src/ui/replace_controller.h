@@ -13,10 +13,10 @@
 #include <string>
 
 #include "flow/debounce_timer.h"
+#include "flow/search_session.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/signal.h"
 #include "ui/search_controller.h"
-#include "ui/search_session.h"
 
 namespace vermilion::ui {
 

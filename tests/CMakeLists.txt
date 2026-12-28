@@ -85,6 +85,15 @@ target_link_libraries(vermilion_recovery_prompt_tests PRIVATE
     vermilion_warnings)
 gtest_discover_tests(vermilion_recovery_prompt_tests)
 
+# The search session on a text that is not GTK's: it needs no more than text/edited_text.h asks.
+add_executable(vermilion_search_plain_tests search_plain_text_test.cpp)
+target_link_libraries(vermilion_search_plain_tests PRIVATE
+    GTest::gtest_main
+    vermilion_flow
+    vermilion_core
+    vermilion_warnings)
+gtest_discover_tests(vermilion_search_plain_tests)
+
 # The search session on a real GtkTextBuffer with no window and no display (GTK is
 # linked for the buffer and the search context; no widget is created).
 add_executable(vermilion_search_session_tests search_session_test.cpp

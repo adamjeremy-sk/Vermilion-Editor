@@ -20,11 +20,11 @@
 namespace {
 
 using vermilion::DebounceTimer;
+using vermilion::FindResult;
 using vermilion::SearchOptions;
+using vermilion::SearchSession;
 using vermilion::gtkx::ObjectPtr;
-using vermilion::ui::FindResult;
 using vermilion::ui::SearchController;
-using vermilion::ui::SearchSession;
 
 // A timer that fires when the test says so.
 class FakeTimer : public DebounceTimer {

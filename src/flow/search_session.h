@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// A search over one text buffer: options, count and position, Find Next and Previous, Replace.
+// A search over one text: options, count and position, Find Next and Previous, Replace.
 
 #pragma once
-
-#include <gtk/gtk.h>
 
 #include <cstdint>
 #include <functional>
@@ -19,11 +17,10 @@
 #include "core/text_matches.h"
 #include "flow/background_task.h"
 #include "flow/glib_timer.h"
-#include "gtkx/object_ptr.h"
-#include "gtkx/signal.h"
-#include "ui/replace_run.h"
+#include "flow/replace_run.h"
+#include "text/edited_text.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 // What a Find Next or a Find Previous did.
 struct FindResult {
@@ -60,25 +57,35 @@ struct ReplaceAllResult {
     bool disturbed = false;
 };
 
-// The search that the Find and Replace windows run on one document's buffer. Where the matches are
+// What a search shows of itself on the screen, and what the screen knows and the text does not.
+class SearchView {
+public:
+    virtual ~SearchView() = default;
+    // The places to highlight, null for none. They are borrowed and stay until the next call,
+    // which comes after every change of them.
+    virtual void show_matches(const std::vector<TextMatch>* matches) = 0;
+    // The parts of the text that are folded away, in order: nothing is found there.
+    virtual std::vector<TextMatch> hidden() const = 0;
+};
+
+// The search that the Find and Replace windows run on one document's text. Where the matches are
 // is settled by find_text_matches() (core/text_matches.h) for the whole text, and everything goes
-// by that one list: the count, the position, Find, Replace and the highlights (ui/search_marks.h).
+// by that one list: the count, the position, Find, Replace and the highlights (SearchView).
 // It is made on a worker thread, and again after an edit; the old list moves with the edit until
 // then. Replace All (ReplaceRun) walks through the same matches. The session creates no widget and
 // runs without a display. Everything runs on the main loop. The windows make one session per
-// buffer; scrolling the view to a match is theirs (the session only selects it).
+// text; scrolling the view to a match is theirs (the session only selects it).
 class SearchSession {
 public:
-    // The buffer is borrowed: the session takes a reference of its own and keeps the buffer alive
-    // for as long as it lives. The search starts switched off (empty text).
-    explicit SearchSession(GtkTextBuffer* buffer);
+    // Both are borrowed and must outlive the session. The search starts switched off (empty text).
+    SearchSession(EditedText& text, SearchView& view);
     // Ends a Replace All run that is still active exactly as end_replace_run() does.
     ~SearchSession();
 
     SearchSession(const SearchSession&) = delete;
     SearchSession& operator=(const SearchSession&) = delete;
 
-    // Replaces the options and starts a new scan of the buffer. Wrap-around is always on.
+    // Replaces the options and starts a new scan of the text. Wrap-around is always on.
     void set_options(const SearchOptions& options);
 
     const SearchOptions& options() const { return options_; }
@@ -90,7 +97,7 @@ public:
     // there is one, compiles.
     bool active() const { return search_enabled(options_) && !error_.has_value(); }
 
-    // True while the buffer is still being scanned for the current options (the count is unknown).
+    // True while the text is still being scanned for the current options (the count is unknown).
     bool searching() const;
 
     // The number of matches: 0 when the search is not active, negative while searching().
@@ -140,7 +147,7 @@ public:
     // (ReplaceRun); it stops after every slice and is carried on by the caller from the main loop.
     // Whole document: from 0 to the number of characters of the text. The search is off until the
     // end, so nothing is highlighted and count() is 0. While
-    // a run is active the caller must not edit the buffer, change the options or use any other
+    // a run is active the caller must not edit the text, change the options or use any other
     // function of this session that changes the text or the selection (the Replace window locks the
     // document); the selection is left alone until the run ends.
     //
@@ -207,7 +214,6 @@ private:
         bool later = false;
     };
 
-    std::string text() const;
     void scan_soon(unsigned wait_ms);
     void scan();
     bool scan_at_once();
@@ -223,9 +229,9 @@ private:
     void count_changed();
     void on_edit(int at, int removed, int added);
 
-    gtkx::ObjectPtr<GtkTextBuffer> buffer_;
-    gtkx::SignalConnection inserting_;
-    gtkx::SignalConnection deleting_;
+    EditedText& text_;
+    SearchView& view_;
+    std::unique_ptr<EditedText::Listener> listener_;
     SearchOptions options_;
     std::optional<std::string> error_;
     std::function<void()> on_count_changed_;
@@ -245,4 +251,4 @@ private:
     std::unique_ptr<BackgroundScope> scope_; // the scan under way; last member: it goes first
 };
 
-} // namespace vermilion::ui
+} // namespace vermilion

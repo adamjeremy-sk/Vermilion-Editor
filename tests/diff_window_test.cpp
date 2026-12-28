@@ -20,11 +20,11 @@
 #include "core/diff_job.h"
 #include "diff_pane_harness.h"
 #include "diff_pixels.h"
+#include "flow/search_session.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/signal.h"
 #include "test_app.h"
 #include "ui/search_controller.h"
-#include "ui/search_session.h"
 
 namespace {
 

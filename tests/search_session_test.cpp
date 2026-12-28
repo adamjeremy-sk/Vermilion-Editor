@@ -9,15 +9,17 @@
 #include <string>
 
 #include "core/search_options.h"
+#include "flow/search_session.h"
 #include "gtkx/object_ptr.h"
-#include "ui/search_session.h"
+#include "ui/text_of_buffer.h"
 
 namespace {
 
+using vermilion::FindResult;
 using vermilion::SearchOptions;
+using vermilion::SearchSession;
 using vermilion::gtkx::ObjectPtr;
-using vermilion::ui::FindResult;
-using vermilion::ui::SearchSession;
+using vermilion::ui::SearchedBuffer;
 
 SearchOptions plain(const std::string& text, bool match_case = false, bool whole_word = false) {
     SearchOptions options;
@@ -93,7 +95,8 @@ protected:
 
 TEST_F(SearchSessionTest, ASessionWithoutOptionsHasNothingToFind) {
     set_text("ab ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     EXPECT_FALSE(session.active());
     EXPECT_FALSE(session.searching());
     EXPECT_FALSE(session.error().has_value());
@@ -105,7 +108,8 @@ TEST_F(SearchSessionTest, ASessionWithoutOptionsHasNothingToFind) {
 
 TEST_F(SearchSessionTest, TheScanCountsTheMatchesInTheBuffer) {
     set_text("ab ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     EXPECT_TRUE(session.active());
     EXPECT_TRUE(session.searching());
@@ -116,7 +120,8 @@ TEST_F(SearchSessionTest, TheScanCountsTheMatchesInTheBuffer) {
 
 TEST_F(SearchSessionTest, MatchCaseAndWholeWordChangeTheCount) {
     set_text("Abc abc ABC abcd");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("abc"));
     wait_for_count(session, 4);
     EXPECT_EQ(session.count(), 4);
@@ -133,7 +138,8 @@ TEST_F(SearchSessionTest, MatchCaseAndWholeWordChangeTheCount) {
 
 TEST_F(SearchSessionTest, RegularExpressionIsOnlyUsedWhenTheOptionIsOn) {
     set_text("a1 b22 c333");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(regex_of("\\d+"));
     wait_for_count(session, 3);
     EXPECT_EQ(session.count(), 3);
@@ -144,7 +150,8 @@ TEST_F(SearchSessionTest, RegularExpressionIsOnlyUsedWhenTheOptionIsOn) {
 
 TEST_F(SearchSessionTest, WholeWordKeepsAnAlternationInsideTheWordBoundaries) {
     set_text("foobar foo");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(regex_of("foo|bar", true));
     wait_for_count(session, 1);
     EXPECT_EQ(session.count(), 1);
@@ -156,7 +163,8 @@ TEST_F(SearchSessionTest, WholeWordKeepsAnAlternationInsideTheWordBoundaries) {
 
 TEST_F(SearchSessionTest, AnInvalidPatternSearchesNothingAndSaysWhy) {
     set_text("a(b");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(regex_of("("));
     EXPECT_TRUE(session.error().has_value());
     EXPECT_FALSE(session.active());
@@ -173,7 +181,8 @@ TEST_F(SearchSessionTest, AnInvalidPatternSearchesNothingAndSaysWhy) {
 
 TEST_F(SearchSessionTest, AnEmptyTextSwitchesTheSearchOff) {
     set_text("ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     wait_for_count(session, 2);
     EXPECT_EQ(session.count(), 2);
@@ -186,7 +195,8 @@ TEST_F(SearchSessionTest, AnEmptyTextSwitchesTheSearchOff) {
 
 TEST_F(SearchSessionTest, FindNextVisitsTheMatchesInOrderAndWrapsAtTheEnd) {
     set_text("ab ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     FindResult result = session.find_next();
     EXPECT_TRUE(result.found);
@@ -214,7 +224,8 @@ TEST_F(SearchSessionTest, FindNextVisitsTheMatchesInOrderAndWrapsAtTheEnd) {
 TEST_F(SearchSessionTest, FindPreviousVisitsTheMatchesBackwardsAndWrapsAtTheStart) {
     set_text("ab ab ab");
     select(8, 8);
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     FindResult result = session.find_previous();
     EXPECT_TRUE(result.found);
@@ -239,7 +250,8 @@ TEST_F(SearchSessionTest, FindPreviousVisitsTheMatchesBackwardsAndWrapsAtTheStar
 
 TEST_F(SearchSessionTest, TheSearchStartsFromTheCurrentSelection) {
     set_text("ab ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     select(3, 5);
     EXPECT_TRUE(session.find_next().found);
@@ -252,7 +264,8 @@ TEST_F(SearchSessionTest, TheSearchStartsFromTheCurrentSelection) {
 TEST_F(SearchSessionTest, NothingFoundLeavesTheSelectionAlone) {
     set_text("ab ab");
     select(1, 2);
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("zz"));
     FindResult result = session.find_next();
     EXPECT_FALSE(result.found);
@@ -267,7 +280,8 @@ TEST_F(SearchSessionTest, NothingFoundLeavesTheSelectionAlone) {
 TEST_F(SearchSessionTest, TheOnlyMatchIsFoundAgainAsWrapped) {
     set_text("xx ab xx");
     select(3, 5);
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     FindResult result = session.find_next();
     EXPECT_TRUE(result.found);
@@ -282,7 +296,8 @@ TEST_F(SearchSessionTest, TheOnlyMatchIsFoundAgainAsWrapped) {
 
 TEST_F(SearchSessionTest, ThePositionNamesTheSelectedMatch) {
     set_text("ab ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     wait_for_count(session, 3);
     select(3, 5);
@@ -297,7 +312,8 @@ TEST_F(SearchSessionTest, ThePositionNamesTheSelectedMatch) {
 
 TEST_F(SearchSessionTest, TheCountFollowsEditsOfTheBuffer) {
     set_text("ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     wait_for_count(session, 2);
     EXPECT_EQ(session.count(), 2);
@@ -308,7 +324,8 @@ TEST_F(SearchSessionTest, TheCountFollowsEditsOfTheBuffer) {
 
 TEST_F(SearchSessionTest, TheCallbackHearsAboutTheCount) {
     set_text("ab ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     int calls = 0;
     session.set_on_count_changed([&calls] { ++calls; });
     session.set_options(plain("ab"));
@@ -320,7 +337,8 @@ TEST_F(SearchSessionTest, ADestroyedSessionLeavesTheBufferAlone) {
     set_text("ab ab ab");
     int calls = 0;
     {
-        SearchSession session(buffer_.get());
+        SearchedBuffer searched(buffer_.get());
+        SearchSession session(searched, searched);
         session.set_on_count_changed([&calls] { ++calls; });
         session.set_options(plain("ab"));
         wait_for_count(session, 3);
@@ -336,7 +354,8 @@ TEST_F(SearchSessionTest, ADestroyedSessionLeavesTheBufferAlone) {
 // GtkSourceView took a minute for one letter beside 2,000 matches that touch.
 TEST_F(SearchSessionTest, AnEditBesideManyTouchingMatchesTakesNoTime) {
     set_text(std::string(3000, 'x').c_str());
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("x"));
     wait_for_count(session, 3000);
     ASSERT_EQ(session.count(), 3000);
@@ -358,7 +377,8 @@ TEST_F(SearchSessionTest, AnEditBesideManyTouchingMatchesTakesNoTime) {
 // GtkSourceView looked through the whole line for it: seconds for 1,000 of them (GUI-8, GUI-10).
 TEST_F(SearchSessionTest, InALineOfManyTouchingMatchesNothingTakesLong) {
     set_text(("key: " + std::string(5000, 'x') + " end").c_str());
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("x"));
     wait_for_count(session, 5000);
     const gint64 start = g_get_monotonic_time();
@@ -377,7 +397,8 @@ TEST_F(SearchSessionTest, InALineOfManyTouchingMatchesNothingTakesLong) {
 // The same beside the end of what is deleted, and before the first search has ended.
 TEST_F(SearchSessionTest, ADeletionUpToTouchingMatchesTakesNoTime) {
     set_text(("foo\n" + std::string(1200, 'x') + "\n").c_str());
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("x"));
     wait_for_count(session, 1200);
     const gint64 start = g_get_monotonic_time();
@@ -415,7 +436,8 @@ TEST_F(SearchSessionTest, TypingInALongTagKeepsTheCount) {
     GtkTextIter end;
     gtk_text_buffer_get_bounds(text_buffer(), &start, &end);
     gtk_text_buffer_apply_tag(text_buffer(), tag, &start, &end);
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("comment"));
     wait_for_count(session, 300);
     gtk_text_buffer_get_iter_at_offset(text_buffer(), &start, 1);
@@ -429,7 +451,8 @@ TEST_F(SearchSessionTest, TypingInALongTagKeepsTheCount) {
 
 TEST_F(SearchSessionTest, APatternForPlacesOnlySaysSo) {
     set_text("ab\n");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     for (const char* text : {"^", "$", "(?=b)", "$(?=\\n)"}) {
         session.set_options(regex_of(text));
         wait_for_count(session, 0);
@@ -452,7 +475,8 @@ TEST_F(SearchSessionTest, UndoAndRedoOfThousandsOfEditsTakeNoTime) {
         text += "foo\n"; // in lines of their own: GTK is slow in one very long line
     }
     set_text(text.c_str());
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("foo"));
     wait_for_count(session, 60000);
     ASSERT_TRUE(session.begin_replace_run("foobar", 0, 240000));
@@ -478,7 +502,8 @@ TEST_F(SearchSessionTest, ASlowPatternIsFoundLater) {
     }
     const int length = static_cast<int>(text.size());
     set_text((text + "a b c!\n").c_str());
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     int later = 0;
     FindResult last;
     session.set_on_found_later([&](const FindResult& result) {
@@ -510,7 +535,8 @@ TEST_F(SearchSessionTest, AFindThatComesTooLateSelectsNothing) {
         text += "some ordinary words in a line of sixty characters or about so\n";
     }
     set_text((text + "a b c!\n").c_str());
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     bool called = false;
     session.set_on_found_later([&called](const FindResult&) { called = true; });
     session.set_moment_us(50000);
@@ -529,7 +555,8 @@ TEST_F(SearchSessionTest, AFindThatComesTooLateSelectsNothing) {
 // Thousands of places without a character are no reason to hold the window either.
 TEST_F(SearchSessionTest, FindDoesNotGoThroughEveryPlaceWithoutText) {
     set_text(std::string(3000000, 'a').c_str());
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_moment_us(50000);
     session.set_options(regex_of("z*"));
     const gint64 start = g_get_monotonic_time();

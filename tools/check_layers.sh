@@ -5,8 +5,8 @@
 set -u -o pipefail
 
 # Usage: check_layers.sh [ROOT]
-# ROOT (without it, this repository) has the layers in src: gtkx (help with GLib's objects), core,
-# flow and ui, from the bottom up. None but ui may include a header of GTK, Gdk, Pango or cairo, or
+# ROOT (without it, this repository) has the layers in src: text (the text itself, which knows no
+# library but C++'s own), gtkx (help with GLib's objects), core, flow and ui, from the bottom up. None but ui may include a header of GTK, Gdk, Pango or cairo, or
 # one of a layer above it. Exit: 0; 1 for an include that must not be; 2 for a layer that is missing.
 
 root=${1:-$(CDPATH='' cd "$(dirname "$0")/.." && pwd)}
@@ -27,6 +27,7 @@ check() {
 }
 
 toolkit='gtk/|gdk/|gsk/|graphene|pango|cairo'
+check text "$toolkit|glib|gio/|gmodule|pcre|sys/|unistd|gtkx/|core/|flow/|ui/|apps/"
 check gtkx "$toolkit|core/|flow/|ui/|apps/"
 check core "$toolkit|gtkx/|flow/|ui/|apps/"
 check flow "$toolkit|ui/|apps/"

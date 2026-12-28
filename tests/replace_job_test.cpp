@@ -22,13 +22,13 @@
 namespace {
 
 using vermilion::DebounceTimer;
+using vermilion::ReplaceResult;
 using vermilion::gtkx::ObjectPtr;
 using vermilion::gtkx::take_string;
 using vermilion::ui::ReplaceController;
 using vermilion::ui::ReplaceJobEnd;
 using vermilion::ui::ReplaceJobResult;
 using vermilion::ui::ReplacePacing;
-using vermilion::ui::ReplaceResult;
 using vermilion::ui::ReplaceScope;
 using vermilion::ui::ReplaceStart;
 using vermilion::ui::SearchController;

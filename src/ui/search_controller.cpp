@@ -17,7 +17,7 @@ SearchController::SearchController(std::unique_ptr<DebounceTimer> timer)
     : timer_(std::move(timer)) {}
 
 void SearchController::set_buffer(GtkTextBuffer* buffer) {
-    if (buffer == buffer_) {
+    if (buffer == this->buffer()) {
         return;
     }
     if (on_buffer_changing_) {
@@ -25,10 +25,11 @@ void SearchController::set_buffer(GtkTextBuffer* buffer) {
         callback();
     }
     session_.reset();
-    buffer_ = buffer;
+    searched_.reset();
     message_.clear();
     if (buffer != nullptr) {
-        session_ = std::make_unique<SearchSession>(buffer);
+        searched_ = std::make_unique<SearchedBuffer>(buffer);
+        session_ = std::make_unique<SearchSession>(*searched_, *searched_);
         session_->set_on_count_changed([this]() { refresh_status(); });
         session_->set_on_found_later([this](const FindResult& result) {
             show_found(result);

@@ -20,11 +20,11 @@
 #include "diff_pane_harness.h"
 #include "diff_pixels.h"
 #include "flow/debounce_timer.h"
+#include "flow/search_session.h"
 #include "gtkx/object_ptr.h"
 #include "ui/diff_view.h"
 #include "ui/find_window.h"
 #include "ui/search_controller.h"
-#include "ui/search_session.h"
 
 namespace {
 
@@ -140,10 +140,10 @@ protected:
     // The match count once the scan has ended; -2 while the controller has no buffer.
     int count() {
         spin_until([this] {
-            const vermilion::ui::SearchSession* session = search().session();
+            const vermilion::SearchSession* session = search().session();
             return session == nullptr || session->count() >= 0;
         });
-        const vermilion::ui::SearchSession* session = search().session();
+        const vermilion::SearchSession* session = search().session();
         return session != nullptr ? session->count() : -2;
     }
 

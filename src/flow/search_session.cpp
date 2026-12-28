@@ -1,19 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// A search over one text buffer: options, count and position, Find Next and Previous, Replace.
+// A search over one text: options, count and position, Find Next and Previous, Replace.
 
-#include "ui/search_session.h"
+#include "flow/search_session.h"
+
+#include <glib.h>
 
 #include <algorithm>
 #include <cstddef>
 
 #include "core/search_replacement.h"
-#include "gtkx/string.h"
-#include "ui/hidden_text.h"
-#include "ui/kept_by_gtk.h"
-#include "ui/search_marks.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 namespace {
 
@@ -27,12 +25,6 @@ constexpr unsigned kPauseMs = 400;
 // How many matches a row of edits may move before the list goes: an Undo of thousands of edits
 // would move thousands of matches with each of them.
 constexpr std::size_t kMoves = 5000000;
-
-GtkTextIter iter_at(GtkTextBuffer* buffer, int offset) {
-    GtkTextIter at;
-    gtk_text_buffer_get_iter_at_offset(buffer, &at, offset);
-    return at;
-}
 
 std::size_t byte_of(const std::string& text, int offset) {
     return static_cast<std::size_t>(g_utf8_offset_to_pointer(text.c_str(), offset) - text.c_str());
@@ -62,36 +54,18 @@ Went go_on(PatternWalk& walk, std::int64_t end_us) {
 
 } // namespace
 
-SearchSession::SearchSession(GtkTextBuffer* buffer)
-    : buffer_(gtkx::ObjectPtr<GtkTextBuffer>::ref(buffer)),
-      inserting_(gtkx::connect<void(GtkTextBuffer*, GtkTextIter*, const char*, int)>(
-          buffer, "insert-text",
-          [this](GtkTextBuffer*, GtkTextIter* at, const char* text, int bytes) {
-              on_edit(gtk_text_iter_get_offset(at), 0,
-                      static_cast<int>(g_utf8_strlen(text, bytes)));
-          })),
-      deleting_(gtkx::connect<void(GtkTextBuffer*, GtkTextIter*, GtkTextIter*)>(
-          buffer, "delete-range", [this](GtkTextBuffer*, GtkTextIter* start, GtkTextIter* end) {
-              const int from = gtk_text_iter_get_offset(start);
-              const int to = gtk_text_iter_get_offset(end);
-              on_edit(std::min(from, to), std::abs(to - from), 0);
-          })) {
-    show_search_marks(GTK_TEXT_BUFFER(buffer), &matches_);
+SearchSession::SearchSession(EditedText& text, SearchView& view)
+    : text_(text), view_(view),
+      listener_(
+          text.listen([this](int at, int removed, int added) { on_edit(at, removed, added); })) {
+    view_.show_matches(&matches_);
 }
 
 SearchSession::~SearchSession() {
     on_count_changed_ = nullptr;
     on_found_later_ = nullptr;
     end_replace_run();
-    show_search_marks(buffer_.get(), nullptr);
-}
-
-std::string SearchSession::text() const {
-    GtkTextBuffer* buffer = buffer_.get();
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_bounds(buffer, &start, &end);
-    return gtkx::take_string(gtk_text_buffer_get_text(buffer, &start, &end, TRUE));
+    view_.show_matches(nullptr);
 }
 
 void SearchSession::set_options(const SearchOptions& options) {
@@ -102,7 +76,7 @@ void SearchSession::set_options(const SearchOptions& options) {
     matches_.clear();
     places_ = false;
     gave_up_ = false;
-    show_search_marks(buffer_.get(), &matches_);
+    view_.show_matches(&matches_);
     if (active()) {
         scan_soon(0);
         return;
@@ -121,7 +95,7 @@ void SearchSession::scan_soon(unsigned wait_ms) {
 }
 
 void SearchSession::scan() {
-    std::string whole = text();
+    std::string whole = text_.all();
     if (!options_.regex && whole.size() <= kSmall) {
         take(find_text_matches(options_, std::move(whole), nullptr));
         return;
@@ -137,12 +111,12 @@ void SearchSession::scan() {
 
 void SearchSession::take(TextMatches made) {
     matches_ = std::move(made.found);
-    drop_matches_in(matches_, hidden_ranges(buffer_.get()));
+    drop_matches_in(matches_, view_.hidden());
     places_ = made.places;
     gave_up_ = made.gave_up;
     known_ = true;
     soon_.stop();
-    show_search_marks(buffer_.get(), &matches_);
+    view_.show_matches(&matches_);
     go_on_later();
     count_changed();
 }
@@ -154,11 +128,8 @@ void SearchSession::go_on_later() {
     }
     const Later later = *later_;
     later_.reset();
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_selection_bounds(buffer_.get(), &start, &end);
-    if (gtk_text_iter_get_offset(&start) != later.start ||
-        gtk_text_iter_get_offset(&end) != later.end) {
+    const TextSelection selected = text_.selection();
+    if (selected.start() != later.start || selected.end() != later.end) {
         return; // the person has gone somewhere else
     }
     const FindResult result = find(later.forward);
@@ -169,10 +140,8 @@ void SearchSession::go_on_later() {
 }
 
 FindResult SearchSession::find_later(bool forward) {
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_selection_bounds(buffer_.get(), &start, &end);
-    later_ = Later{forward, gtk_text_iter_get_offset(&start), gtk_text_iter_get_offset(&end)};
+    const TextSelection selected = text_.selection();
+    later_ = Later{forward, selected.start(), selected.end()};
     FindResult result;
     result.later = true;
     result.forward = forward;
@@ -186,7 +155,7 @@ bool SearchSession::scan_at_once() {
     }
     const std::int64_t end = g_get_monotonic_time() + moment_us_;
     TextMatches made =
-        find_text_matches(options_, text(), [end] { return g_get_monotonic_time() >= end; });
+        find_text_matches(options_, text_.all(), [end] { return g_get_monotonic_time() >= end; });
     if (made.stopped) {
         return false;
     }
@@ -228,7 +197,7 @@ void SearchSession::on_edit(int at, int removed, int added) {
         moved_soon_.start(0, [this] { moved_ = 0; });
     }
     move_matches(matches_, at, removed, added);
-    const bool small = gtk_text_buffer_get_char_count(buffer_.get()) <= kSmall;
+    const bool small = text_.characters() <= kSmall;
     scan_soon(small ? 0 : kPauseMs);
 }
 
@@ -240,14 +209,11 @@ int SearchSession::position() const {
     if (!active()) {
         return 0;
     }
-    GtkTextIter start;
-    GtkTextIter end;
-    if (!gtk_text_buffer_get_selection_bounds(buffer_.get(), &start, &end)) {
+    const TextSelection selected = text_.selection();
+    if (selected.empty()) {
         return 0;
     }
-    return known_ ? match_number(matches_, gtk_text_iter_get_offset(&start),
-                                 gtk_text_iter_get_offset(&end))
-                  : -1;
+    return known_ ? match_number(matches_, selected.start(), selected.end()) : -1;
 }
 
 bool SearchSession::gave_up() const {
@@ -271,7 +237,7 @@ SearchSession::Next SearchSession::next_match(int at, bool forward) {
 
 // Without the list: from the place on, and back from it in steps that grow.
 SearchSession::Next SearchSession::next_match_slowly(int at, bool forward) const {
-    const std::string whole = text();
+    const std::string whole = text_.all();
     if (forward) {
         PatternWalk walk(options_, whole, byte_of(whole, at));
         const Went went = go_on(walk, g_get_monotonic_time() + moment_us_);
@@ -298,10 +264,8 @@ SearchSession::Next SearchSession::next_match_slowly(int at, bool forward) const
 }
 
 void SearchSession::select(const TextMatch& match, bool cursor_at_end) {
-    GtkTextBuffer* buffer = buffer_.get();
-    const GtkTextIter cursor = iter_at(buffer, cursor_at_end ? match.end : match.start);
-    const GtkTextIter other = iter_at(buffer, cursor_at_end ? match.start : match.end);
-    gtk_text_buffer_select_range(buffer, &cursor, &other);
+    text_.select(cursor_at_end ? TextSelection{match.start, match.end}
+                               : TextSelection{match.end, match.start});
 }
 
 FindResult SearchSession::find(bool forward) {
@@ -310,13 +274,10 @@ FindResult SearchSession::find(bool forward) {
     if (!active()) {
         return result;
     }
-    GtkTextBuffer* buffer = buffer_.get();
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_selection_bounds(buffer, &start, &end);
-    Next next = next_match(gtk_text_iter_get_offset(forward ? &end : &start), forward);
+    const TextSelection selected = text_.selection();
+    Next next = next_match(forward ? selected.end() : selected.start(), forward);
     if (!next.match && !next.later) {
-        next = next_match(forward ? 0 : gtk_text_buffer_get_char_count(buffer), forward);
+        next = next_match(forward ? 0 : text_.characters(), forward);
         result.wrapped = next.match.has_value();
     }
     if (next.later) {
@@ -334,7 +295,7 @@ std::unique_ptr<SearchSession::Plan> SearchSession::plan_for(int start, int end)
     if (start == end || (scan_at_once() && match_number(matches_, start, end) == 0)) {
         return nullptr;
     }
-    std::string whole = text();
+    std::string whole = text_.all();
     const std::size_t from = byte_of(whole, start);
     auto plan = std::make_unique<Plan>(options_, std::move(whole), from);
     const bool here = go_on(plan->walk, g_get_monotonic_time() + moment_us_) == Went::Found &&
@@ -353,12 +314,8 @@ ReplaceResult SearchSession::replace(const std::string& replacement) {
     if (!active()) {
         return result;
     }
-    GtkTextBuffer* buffer = buffer_.get();
-    GtkTextIter first;
-    GtkTextIter last;
-    gtk_text_buffer_get_selection_bounds(buffer, &first, &last);
-    const int start = gtk_text_iter_get_offset(&first);
-    const int end = gtk_text_iter_get_offset(&last);
+    const int start = text_.selection().start();
+    const int end = text_.selection().end();
     if (plan_ == nullptr || plan_->walk.start() + plan_->shift != start ||
         plan_->walk.end() + plan_->shift != end) {
         plan_ = plan_for(start, end);
@@ -368,20 +325,20 @@ ReplaceResult SearchSession::replace(const std::string& replacement) {
         return result;
     }
     const std::string with = plan_->walk.expand(replacement);
-    const int before = gtk_text_buffer_get_char_count(buffer);
+    const int before = text_.characters();
     replacing_ = true;
-    const QuietSelection quiet(buffer);
-    gtk_text_buffer_begin_user_action(buffer);
-    gtk_text_buffer_delete(buffer, &first, &last);
-    gtk_text_buffer_insert(buffer, &first, with.data(), static_cast<int>(with.size()));
-    gtk_text_buffer_end_user_action(buffer);
+    const std::unique_ptr<EditedText::Hush> hush = text_.hush();
+    text_.begin_step();
+    text_.replace(start, end, with);
+    text_.end_step();
     replacing_ = false;
-    gtk_text_buffer_place_cursor(buffer, &first);
+    const int longer = text_.characters() - before;
+    text_.select({end + longer, end + longer});
     result.replaced = true;
     const Went went =
         plan_ != nullptr ? go_on(plan_->walk, g_get_monotonic_time() + moment_us_) : Went::Nowhere;
     if (went == Went::Found) {
-        plan_->shift += gtk_text_buffer_get_char_count(buffer) - before;
+        plan_->shift += longer;
         select(TextMatch{plan_->walk.start() + plan_->shift, plan_->walk.end() + plan_->shift},
                true);
         result.next.found = true;
@@ -403,9 +360,8 @@ bool SearchSession::begin_replace_run(const std::string& replacement, int from, 
     if (run_ != nullptr || refuses(replacement) || !active()) {
         return false;
     }
-    GtkTextBuffer* buffer = buffer_.get();
     from = std::max(from, 0);
-    to = std::min(to, gtk_text_buffer_get_char_count(buffer));
+    to = std::min(to, text_.characters());
     if (from >= to) {
         return false;
     }
@@ -415,9 +371,9 @@ bool SearchSession::begin_replace_run(const std::string& replacement, int from, 
     scope_.reset();
     known_ = true;
     matches_.clear();
-    show_search_marks(buffer, &matches_);
-    gtk_text_buffer_begin_user_action(buffer);
-    run_ = std::make_unique<ReplaceRun>(buffer, options_, replacement, from, to);
+    view_.show_matches(&matches_);
+    text_.begin_step();
+    run_ = std::make_unique<ReplaceRun>(text_, options_, replacement, from, to);
     return true;
 }
 
@@ -425,7 +381,7 @@ ReplaceSlice SearchSession::replace_run_slice(std::uint64_t max_matches, std::in
     if (run_ == nullptr) {
         return ReplaceSlice{0, true};
     }
-    const QuietSelection quiet(buffer_.get());
+    const std::unique_ptr<EditedText::Hush> hush = text_.hush();
     return run_->slice(max_matches, deadline_us);
 }
 
@@ -435,8 +391,7 @@ ReplaceAllResult SearchSession::end_replace_run() {
         return result;
     }
     const std::unique_ptr<ReplaceRun> run = std::move(run_);
-    GtkTextBuffer* buffer = buffer_.get();
-    gtk_text_buffer_end_user_action(buffer);
+    text_.end_step();
     result.count = run->count();
     result.gave_up = run->gave_up();
     result.disturbed = run->disturbed();
@@ -466,4 +421,4 @@ void SearchSession::count_changed() {
     }
 }
 
-} // namespace vermilion::ui
+} // namespace vermilion

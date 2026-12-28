@@ -4,16 +4,15 @@
 
 #pragma once
 
-#include <gtk/gtk.h>
-
 #include <cstdint>
 #include <memory>
 #include <string>
 
 #include "core/pattern_walk.h"
 #include "core/search_options.h"
+#include "text/edited_text.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 // What one slice of a Replace All run did.
 struct ReplaceSlice {
@@ -30,10 +29,10 @@ struct ReplaceSlice {
 // (`aa` in `aaa`) they need not be the highlighted ones.
 class ReplaceRun {
 public:
-    // The characters `from` to `to` of the buffer (0 <= from < to <= its length), which is borrowed
+    // The characters `from` to `to` of the text (0 <= from < to <= its length), which is borrowed
     // and must outlive the run. It must not be edited by anyone else.
-    ReplaceRun(GtkTextBuffer* buffer, const SearchOptions& options, std::string replacement,
-               int from, int to);
+    ReplaceRun(EditedText& text, const SearchOptions& options, std::string replacement, int from,
+               int to);
 
     ReplaceRun(const ReplaceRun&) = delete;
     ReplaceRun& operator=(const ReplaceRun&) = delete;
@@ -44,7 +43,7 @@ public:
     std::uint64_t count() const { return count_; }
     bool gave_up() const { return walk_->gave_up(); }
 
-    // The buffer is changing. An edit that is not the run's own (a paste that was asked for before
+    // The text is changing. An edit that is not the run's own (a paste that was asked for before
     // it began) ends the run: the places it knows are no longer the matches'.
     void edited() { disturbed_ = disturbed_ || !writing_; }
     bool disturbed() const { return disturbed_; }
@@ -57,7 +56,7 @@ private:
     bool next();
     void put();
 
-    GtkTextBuffer* buffer_;
+    EditedText& text_;
     std::string replacement_;
     int from_;
     int to_;
@@ -69,4 +68,4 @@ private:
     bool ends_in_line_break_ = false;   // the range does
 };
 
-} // namespace vermilion::ui
+} // namespace vermilion

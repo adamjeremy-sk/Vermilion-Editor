@@ -14,24 +14,26 @@
 #include "core/search_messages.h"
 #include "core/search_options.h"
 #include "flow/debounce_timer.h"
+#include "flow/search_session.h"
 #include "gtkx/object_ptr.h"
 #include "ui/replace_controller.h"
 #include "ui/search_controller.h"
-#include "ui/search_session.h"
+#include "ui/text_of_buffer.h"
 
 namespace {
 
 using vermilion::DebounceTimer;
+using vermilion::FindResult;
+using vermilion::ReplaceAllResult;
 using vermilion::search_gave_up_message;
 using vermilion::SearchOptions;
+using vermilion::SearchSession;
 using vermilion::gtkx::ObjectPtr;
-using vermilion::ui::FindResult;
-using vermilion::ui::ReplaceAllResult;
 using vermilion::ui::ReplaceController;
 using vermilion::ui::ReplaceScope;
 using vermilion::ui::ReplaceStart;
 using vermilion::ui::SearchController;
-using vermilion::ui::SearchSession;
+using vermilion::ui::SearchedBuffer;
 
 // Nested repetition: on a run of 30 letters a that ends in "!", PCRE2 passes its match limit
 // (about 10 million steps) and the library gives up the search.
@@ -157,7 +159,8 @@ protected:
 
 TEST_F(SearchGaveUpTest, ACostlyPatternGivesUpAndFindsNothing) {
     put(costly_text());
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(regex_of(kCostly));
     wait_until([&] { return !session.searching(); });
     EXPECT_TRUE(session.gave_up());
@@ -170,7 +173,8 @@ TEST_F(SearchGaveUpTest, ACostlyPatternGivesUpAndFindsNothing) {
 
 TEST_F(SearchGaveUpTest, ACheapPatternOnTheSameTextDoesNotGiveUp) {
     put(costly_text());
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(regex_of("^a+!$"));
     wait_until([&] { return !session.searching(); });
     EXPECT_EQ(session.count(), 1);
@@ -180,7 +184,8 @@ TEST_F(SearchGaveUpTest, ACheapPatternOnTheSameTextDoesNotGiveUp) {
 
 TEST_F(SearchGaveUpTest, ANewPatternEndsTheStop) {
     put(costly_text());
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(regex_of(kCostly));
     wait_until([&] { return session.gave_up(); });
     ASSERT_TRUE(session.gave_up());
@@ -192,7 +197,8 @@ TEST_F(SearchGaveUpTest, ANewPatternEndsTheStop) {
 
 TEST_F(SearchGaveUpTest, APlainSearchForTheSameTextNeverGivesUp) {
     put(costly_text() + "^(a+)+$\n");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain(kCostly));
     wait_until([&] { return !session.searching(); });
     EXPECT_EQ(session.count(), 1);
@@ -201,7 +207,8 @@ TEST_F(SearchGaveUpTest, APlainSearchForTheSameTextNeverGivesUp) {
 
 TEST_F(SearchGaveUpTest, ASearchThatIsNotActiveNeverGivesUp) {
     put(costly_text());
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     EXPECT_FALSE(session.gave_up());
     session.set_options(regex_of(kCostly));
     wait_until([&] { return session.gave_up(); });
@@ -214,7 +221,8 @@ TEST_F(SearchGaveUpTest, ASearchThatIsNotActiveNeverGivesUp) {
 
 TEST_F(SearchGaveUpTest, FindNextMeetsTheLimitAtOnceAndSaysSo) {
     put(costly_text());
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     int calls = 0;
     session.set_on_count_changed([&] { ++calls; });
     session.set_options(regex_of(kCostly));
@@ -226,7 +234,8 @@ TEST_F(SearchGaveUpTest, FindNextMeetsTheLimitAtOnceAndSaysSo) {
 
 TEST_F(SearchGaveUpTest, AReplaceAllRunSaysItGaveUpAfterWhatItReplaced) {
     put(cheap_lines_then_costly(kCheapLines));
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(regex_of(kCostly));
     ASSERT_TRUE(session.begin_replace_run("b", 0, gtk_text_buffer_get_char_count(text_buffer())));
     EXPECT_TRUE(session.replace_run_slice(0, 0).finished);
@@ -238,7 +247,8 @@ TEST_F(SearchGaveUpTest, AReplaceAllRunSaysItGaveUpAfterWhatItReplaced) {
 
 TEST_F(SearchGaveUpTest, AnOrdinaryReplaceAllRunDoesNotSayItGaveUp) {
     put("aa\naa\n");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(regex_of(kCostly));
     ASSERT_TRUE(session.begin_replace_run("b", 0, gtk_text_buffer_get_char_count(text_buffer())));
     EXPECT_TRUE(session.replace_run_slice(0, 0).finished);
