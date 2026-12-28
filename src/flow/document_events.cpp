@@ -169,6 +169,26 @@ void DocumentEvents::baseline_moved(DocumentId id) {
         id, baseline ? std::optional<FileVersion>(version_of(baseline->stamp)) : std::nullopt);
 }
 
+void DocumentEvents::on_other_version(DocumentId id) {
+    baseline_moved(id);
+    if (observer_ != nullptr && pages_.page(id)) {
+        observer_->document_place(id, pages_.place(id));
+    }
+}
+
+DocumentFormat DocumentEvents::format(DocumentId id) const {
+    const DocumentRecord* record = list_.find(id);
+    return record != nullptr
+               ? DocumentFormat{record->format, record->mixed_line_endings, record->encoding_chosen}
+               : DocumentFormat{};
+}
+
+void DocumentEvents::on_format_back(DocumentId id, const DocumentFormat& format) {
+    list_.set_format(id, format.format, format.mixed_line_endings);
+    list_.set_encoding_chosen(id, format.encoding_chosen);
+    callbacks_.changed();
+}
+
 void DocumentEvents::note_file_mode(DocumentId id, unsigned mode) {
     if (!pages_.page(id) || pages_.place(id).mode == static_cast<mode_t>(mode)) {
         return;
@@ -203,6 +223,7 @@ bool DocumentEvents::reload(DocumentId id, const ScanResult& scan, const std::st
     const std::string path = record->path;
     const ReloadFormat next =
         reload_format(record->format, record->mixed_line_endings, record->encoding_chosen, scan);
+    pages_.keep_format(id);
     list_.set_format(id, next.format, next.mixed_line_endings);
     // With a chosen encoding on_loaded() decides, by whether every byte can be shown.
     list_.set_read_only(id, scan.binary && !record->encoding_chosen);

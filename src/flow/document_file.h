@@ -48,6 +48,9 @@ public:
     // The flag that says "edited". Setting it may tell DocumentFile::typed_while_saving().
     virtual bool modified() const = 0;
     virtual void set_modified(bool modified) = 0;
+    // Whether another reading of the file would take the place of this text in the history, so that
+    // no Undo comes back to it (TextHistory::joins_reading()).
+    virtual bool joins_reading() const { return false; }
 };
 
 // Main loop only. The page tells it of every change, Undo, load and merge; it tells the page what
@@ -67,6 +70,9 @@ public:
         std::function<void()> undone_after_merge; // the file is to be looked at
         // DocumentSaver::Callbacks::before_in_place.
         std::function<void(std::function<void()> go_on)> at_risk;
+        // The document's format now; and an Undo or a Redo brought back a text that had this one.
+        std::function<DocumentFormat()> format = {};
+        std::function<void(const DocumentFormat&)> format_back = {};
     };
 
     // text is borrowed and must outlive this object. What it holds now is in no need of a save: a
@@ -103,9 +109,13 @@ public:
     void loaded(bool whole);
     // An Undo or a Redo has run. Before a reload the file is another one than the text was made
     // from: it counts as changed again, so that a save asks; and behind the reload it does not any
-    // more. Once a save has written the file, it is the document's whatever text of before comes
-    // back. Where it is not known what a text was made from, a save asks.
+    // more. A save counts for the text that it wrote and for the readings after it, not for a text
+    // from before a reload: that one never had what the reload brought. Where it is not known what
+    // a text was made from, a save asks.
     void moved_in_history() { look_behind_reload(); }
+    // The document is about to take the format of a reload: the one that it has now goes with the
+    // text that it has now.
+    void keep_format();
     const TextFormat& loaded_format() const { return loading_format_; }
     bool loaded_mixed() const { return loaded_mixed_; }
 
@@ -127,7 +137,15 @@ public:
     void note_mode(unsigned mode);
     void expect_place(FilePlace place) { place_ = std::move(place); }
 
-    const std::optional<Baseline>& baseline() const { return baseline_; }
+    // The version of the file that a save may write over unasked: the one that the text is made
+    // from, or a later one that the person was told of (Accepted).
+    std::optional<Baseline> baseline() const;
+    // The version for a recovery copy, which outlives every bar: what the text holds or the person
+    // has agreed to lose. `undecided`: places of a merge are open, so that the text does not hold
+    // all that the file has.
+    std::optional<Baseline> baseline_for_copy(bool undecided) const;
+    // The file is this version now: the bytes that are known, with other times; or other bytes, and
+    // the person keeps their text all the same.
     void set_baseline_stamp(const FileStamp& stamp);
     void expect_version(const std::string& path, const FileVersion& version);
 
@@ -158,13 +176,15 @@ private:
     void look_after_failure(DocumentSaver::Outcome outcome, const std::string& error);
     void end_failed(bool as_it_was, DocumentSaver::Outcome outcome, const std::string& error);
     void forget_read_back();
+    void bar_ends();
     void end_save(DocumentSaver::Outcome outcome, const std::string& error);
     void set_merge_base(FileText file);
+    void made_from(std::optional<Baseline> baseline);
     void look_behind_merge();
     bool look_behind_reload(); // whether the text is of another reading now
     void keep_epoch();
     void forget_epochs();
-    void saved_for_all_epochs(std::optional<Baseline> baseline, FileText base);
+    void saved_for_epochs(std::optional<Baseline> baseline, FileText base);
     void now_of_epoch(std::uint64_t epoch);
     void settle_modified();
 
@@ -172,11 +192,20 @@ private:
     Callbacks callbacks_;
     gtkx::ObjectPtr<GFile> location_;      // of its file; null for a document without one
     std::unique_ptr<DocumentSaver> saver_; // set while the text is saved
-    // The file's path and stamp as they were when the text and the file were last equal; set by
-    // a load of checked bytes once it ends well, by a save once its file is read back and by
-    // expect_version(); dropped by begin_load() and when a save has written the file. After a save
-    // that went wrong: the stamp of what the file holds instead.
+    // The version of the file that the text is made from, and nothing else: as loaded, as merged,
+    // or as this program wrote it. Dropped by begin_load(). A version with bytes that the text does
+    // not hold never goes in here, whoever has seen it: that is what accepted_ is for. (They were
+    // one until 0.10.0, and each way on that lost sight of the bar wrote over another program's
+    // text unasked.)
     std::optional<Baseline> baseline_;
+    // A later version, which a save writes over all the same: what the file held when a save was
+    // read back, while the bar tells of it, or what the person chose to write over (Keep mine). It
+    // is about the text of this moment: a load, a merge and an Undo behind either end it.
+    struct Accepted {
+        FileStamp stamp;
+        bool by_person = false; // or else only told of, and as long as read_back_ says Differs
+    };
+    std::optional<Accepted> accepted_;
     // The text that `baseline_` is about, for a merge; null when there is none.
     FileText merge_base_;
     // What was known before the first merge since the last load or good save; and whether an
@@ -188,11 +217,15 @@ private:
         std::optional<Baseline> baseline; // none: nobody knows
         FileText base;
         std::optional<Known> before_merge;
+        std::optional<FilePlace> place;       // none: as it is now
+        std::optional<DocumentFormat> format; // the same
     };
-    std::map<std::uint64_t, Epoch> epochs_; // since the last good save
-    // What that save wrote, for all epochs up to the newest one then.
+    std::map<std::uint64_t, Epoch> epochs_;
+    // What the last good save wrote, for the epochs from its own to the newest one then.
     std::optional<Epoch> saved_;
+    std::uint64_t saved_oldest_ = 0;
     std::uint64_t saved_newest_ = 0;
+    std::optional<DocumentFormat> leaving_format_; // keep_format()
     std::uint64_t epoch_;
     std::uint64_t newest_;
     bool undone_since_written_ = false;

@@ -42,6 +42,17 @@ TEST_F(ChangeBarTest, KeepMineIsAboutTheBarThatIsThere) {
     EXPECT_FALSE(page()->banner_visible());
 }
 
+// The edit was undone while the bar stood: what is kept is in no file all the same.
+TEST_F(ChangeBarTest, KeepMineOnATextWithoutEditsNeedsASave) {
+    watch();
+    change("theirs\n");
+    document().undo(); // the words that open() types
+    ASSERT_FALSE(list_.find(id_)->modified);
+    click("Keep mine");
+    ASSERT_TRUE(pump_until([this] { return !page()->banner_visible(); }));
+    EXPECT_TRUE(list_.find(id_)->modified);
+}
+
 // A link that leads to another release: an unedited document follows it and says so, and a save
 // goes there from then on.
 TEST_F(ChangeBarTest, AReloadFromAnotherPlaceSaysWhere) {

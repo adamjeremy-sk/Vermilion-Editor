@@ -99,10 +99,10 @@ EditorPage::EditorPage(Callbacks callbacks)
     gtk_box_append(GTK_BOX(root_.get()), scrolled_.get());
     places_ = std::make_unique<MergePlaces>(*text_);
     file_ = std::make_unique<DocumentFile>(
-        for_file_,
-        DocumentFile::Callbacks{callbacks_.save_begun, callbacks_.saved, callbacks_.modified,
-                                callbacks_.edited, callbacks_.read_back_late,
-                                callbacks_.undone_after_merge, callbacks_.at_risk});
+        for_file_, DocumentFile::Callbacks{
+                       callbacks_.save_begun, callbacks_.saved, callbacks_.modified,
+                       callbacks_.edited, callbacks_.read_back_late, callbacks_.undone_after_merge,
+                       callbacks_.at_risk, callbacks_.format, callbacks_.format_back});
     label_ = std::make_unique<TabLabel>(TabLabel::Callbacks{
         [this] { callbacks_.close(); }, [this](int step) { callbacks_.scroll_tabs(step); }});
     changed_ = text_->listen_after([this] { on_text_changed(); });

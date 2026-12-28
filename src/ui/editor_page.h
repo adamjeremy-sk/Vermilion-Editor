@@ -69,6 +69,9 @@ public:
         std::function<void()> undone_after_merge = {};
         // The save is about to write the file in place (DocumentSaver::Callbacks::before_in_place).
         std::function<void(std::function<void()> go_on)> at_risk = {};
+        // DocumentFile::Callbacks::format and format_back.
+        std::function<DocumentFormat()> format = {};
+        std::function<void(const DocumentFormat&)> format_back = {};
     };
 
     // An empty, editable page with the classic scheme, line numbers and no word wrap. The text is
@@ -230,7 +233,11 @@ public:
     bool quiet() const { return !busy(); }
 
     // The page's baseline (core/baseline.h), when it has one.
-    const std::optional<Baseline>& baseline() const { return file_->baseline(); }
+    std::optional<Baseline> baseline() const { return file_->baseline(); }
+    std::optional<Baseline> baseline_for_copy() const {
+        return file_->baseline_for_copy(places_hold());
+    }
+    void keep_format() { file_->keep_format(); }
 
     // Makes this stamp the baseline; its path stays. Does nothing for a page without a baseline.
     void set_baseline_stamp(const FileStamp& stamp);
@@ -407,6 +414,7 @@ private:
         explicit TextForFile(EditorPage& page) : page_(page) {}
         TextState state() const override { return page_.text_->state(); }
         std::uint64_t epoch() const override { return page_.text_->epoch(); }
+        bool joins_reading() const override { return page_.text_->history().joins_reading(); }
         bool modified() const override { return page_.modified_; }
         void set_modified(bool modified) override { page_.set_modified(modified); }
 

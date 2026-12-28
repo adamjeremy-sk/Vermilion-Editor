@@ -69,7 +69,8 @@ protected:
                 [this](Outcome outcome, const std::string&) { outcomes_.push_back(outcome); },
                 [this](bool flag) { told_.push_back(flag); }, [this] { ++edited_; },
                 [this] { ++late_; }, [this] { ++behind_merge_; },
-                [](const std::function<void()>& go_on) { go_on(); }});
+                [](const std::function<void()>& go_on) { go_on(); }, [this] { return format_; },
+                [this](const vermilion::DocumentFormat& format) { format_ = format; }});
     }
 
     void TearDown() override {
@@ -122,6 +123,7 @@ protected:
         vermilion::ScanResult scan;
         scan.bytes = std::make_shared<const std::string>(bytes);
         scan.size = bytes.size();
+        scan.target = next_target_;
         scan.hash = vermilion::hash_bytes(bytes.data(), bytes.size());
         scan.mtime_us = found.st_mtim.tv_sec * G_USEC_PER_SEC + found.st_mtim.tv_nsec / 1000;
         file_->begin_load(path_, scan, vermilion::TextEncoding::Utf8, true);
@@ -151,6 +153,8 @@ protected:
 
     std::string root_;
     std::string path_;
+    std::string next_target_;
+    vermilion::DocumentFormat format_;
     PlainText text_;
     std::unique_ptr<DocumentFile> file_; // after text_, which it uses
     std::vector<Outcome> outcomes_;
@@ -335,9 +339,130 @@ TEST_F(DocumentFileTest, BehindAReloadTheFileIsAnotherOne) {
     type("more\n");
     EXPECT_EQ(save(), Outcome::Saved);
     EXPECT_EQ(read(), "more\n");
-    go_to("one\n", 1); // the save has written the file: it is the document's
+    // The save has written what the reload brought, too; the text from before never had it.
+    go_to("one\n", 1);
+    EXPECT_EQ(save(), Outcome::ChangedOnDisk);
+    EXPECT_EQ(read(), "more\n");
+    EXPECT_EQ(save(true), Outcome::Saved);
+    EXPECT_EQ(read(), "one\n");
+    go_to("more\n", 2); // a later reading: what the file holds now is all in the history
+    EXPECT_EQ(save(), Outcome::Saved);
+    EXPECT_EQ(read(), "more\n");
+}
+
+// Saved elsewhere the file is this program's alone, whatever text it gets.
+TEST_F(DocumentFileTest, UnderANewNameNoReloadCameBefore) {
+    type("one\n");
+    ASSERT_EQ(save(), Outcome::Saved);
+    read_again("theirs\n", 2);
+    path_ = root_ + "/b.txt";
+    ASSERT_EQ(save(), Outcome::Saved);
+    go_to("one\n", 1);
     EXPECT_EQ(save(), Outcome::Saved);
     EXPECT_EQ(read(), "one\n");
+}
+
+// Another program writes as soon as the save has. The bar tells of it, but the text never held it:
+// behind a reload, for a recovery copy and after a save that failed that is not forgotten.
+TEST_F(DocumentFileTest, WhatThePersonWasOnlyToldOfIsNotWhatTheTextIsMadeFrom) {
+    for (const bool reload : {true, false}) {
+        type("mine\n");
+        file_->set_saved_checker(
+            [this](const std::string& path, const std::string& text, const TextFormat& format) {
+                write("theirs\n");
+                return vermilion::check_saved_file(path, text, format);
+            },
+            5000);
+        ASSERT_EQ(save(true), Outcome::NotKept);
+        file_->set_saved_checker(vermilion::check_saved_file, 5000);
+        const std::uint64_t theirs = vermilion::hash_bytes("theirs\n", 7);
+        EXPECT_EQ(file_->baseline()->stamp.hash, theirs); // Save Again asks nothing
+        EXPECT_NE(file_->baseline_for_copy(false)->stamp.hash, theirs);
+        if (reload) {
+            read_again("theirs\n", 2);
+            go_to("mine\n", 1);
+            EXPECT_EQ(save(), Outcome::ChangedOnDisk);
+        } else {
+            const std::size_t count = outcomes_.size();
+            file_->save(root_ + "/no/such/folder.txt", TextFormat{}, false, true);
+            ASSERT_TRUE(pump_until([&] { return outcomes_.size() > count; }));
+            EXPECT_EQ(file_->read_back(), ReadBack::Differs); // and the bar stays
+        }
+        EXPECT_EQ(read(), "theirs\n");
+    }
+}
+
+// The save that failed never touched the document's own file: a shorter one is another program's.
+TEST_F(DocumentFileTest, AShortenedFileIsNotTakenForAHalfSave) {
+    for (const std::string& left : {std::string("one\n"), std::string()}) {
+        type("one\ntwo\n");
+        ASSERT_EQ(save(true), Outcome::Saved);
+        type("one\ntwo\nthree\n");
+        write(left);
+        const std::size_t count = outcomes_.size();
+        file_->save(root_ + "/no/such/folder.txt", TextFormat{}, false, true);
+        ASSERT_TRUE(pump_until([&] { return outcomes_.size() > count; }));
+        EXPECT_EQ(save(), Outcome::ChangedOnDisk);
+        EXPECT_EQ(read(), left);
+    }
+}
+
+// Keep mine is about the text of that moment, not about one that an Undo brings back later.
+TEST_F(DocumentFileTest, KeepMineEndsWithAReload) {
+    type("one\n");
+    ASSERT_EQ(save(), Outcome::Saved);
+    type("mine\n");
+    write("theirs\n");
+    FileStamp theirs;
+    theirs.size = 7;
+    theirs.mtime_us = 1;
+    theirs.hash = vermilion::hash_bytes("theirs\n", 7);
+    file_->set_baseline_stamp(theirs);
+    EXPECT_EQ(file_->baseline_for_copy(false)->stamp.hash, theirs.hash); // agreed to
+    read_again("theirs\n", 2);
+    go_to("mine\n", 1);
+    EXPECT_EQ(save(), Outcome::ChangedOnDisk);
+    EXPECT_EQ(read(), "theirs\n");
+}
+
+// The person has not decided yet, so a copy must not say that the text knows the file.
+TEST_F(DocumentFileTest, ACopyWithOpenPlacesOfAMergeNamesTheVersionBefore) {
+    type("one\n");
+    ASSERT_EQ(save(), Outcome::Saved);
+    const auto before = file_->baseline()->stamp.hash;
+    FileStamp stamp;
+    stamp.hash = 7;
+    file_->merged(stamp, FileText{std::make_shared<const std::string>("two\n"), TextFormat{}});
+    EXPECT_EQ(file_->baseline_for_copy(true)->stamp.hash, before);
+    EXPECT_EQ(file_->baseline_for_copy(false)->stamp.hash, stamp.hash);
+}
+
+// The format and the place belong to the text as its letters do.
+TEST_F(DocumentFileTest, AnUndoBehindAReloadBringsTheFormatBack) {
+    type("one\n");
+    ASSERT_EQ(save(), Outcome::Saved);
+    format_.format.line_ending = vermilion::LineEnding::CrLf;
+    file_->keep_format();
+    format_.format.line_ending = vermilion::LineEnding::Lf; // the list takes the reload's
+    read_again("theirs\n", 2);
+    go_to("one\n", 1);
+    EXPECT_EQ(format_.format.line_ending, vermilion::LineEnding::CrLf);
+    go_to("theirs\n", 2);
+    EXPECT_EQ(format_.format.line_ending, vermilion::LineEnding::Lf);
+}
+
+TEST_F(DocumentFileTest, BehindAReloadThroughALinkASaveIsRefused) {
+    type("one\n");
+    ASSERT_EQ(save(), Outcome::Saved);
+    const std::string other = root_ + "/private.txt";
+    std::ofstream(other) << "private\n";
+    fs::remove(path_);
+    fs::create_symlink(other, path_);
+    next_target_ = other;
+    read_again("private\n", 2);
+    go_to("one\n", 1);
+    EXPECT_EQ(save(true), Outcome::LeadsElsewhere);
+    EXPECT_EQ(read(), "private\n");
 }
 
 // Three texts of the file, one behind the other, and each knows its own.

@@ -475,9 +475,10 @@ void ExternalChangeController::on_banner_secondary(DocumentId id, BannerKind kin
         if (kind == BannerKind::Returned) {
             list_.set_deleted_on_disk(id, false);
             host_.back_on_disk(id);
-            if (!was_modified) {
-                host_.mark_modified(id);
-            }
+        }
+        // The text is kept, and no file holds it. Who ignores a large file has not asked for that.
+        if (!was_modified && kind != BannerKind::ChangedLarge) {
+            host_.mark_modified(id);
         }
         host_.hide_banner(id);
         finish(id);

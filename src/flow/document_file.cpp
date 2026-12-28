@@ -10,6 +10,7 @@
 #include "core/diff_source.h"
 #include "core/external_change.h"
 #include "core/file_hash.h"
+#include "core/file_stamp.h"
 
 namespace vermilion {
 
@@ -21,11 +22,12 @@ void DocumentFile::begin_load(const std::string& path, const ScanResult& scan,
                               TextEncoding encoding, bool again) {
     if (!again) {
         forget_epochs();
-    } else {
+    } else if (!text_.joins_reading()) { // or else no Undo comes back to it: a log grows all day
         keep_epoch();
     }
+    leaving_format_.reset();
     location_ = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(path.c_str()));
-    baseline_.reset();
+    made_from(std::nullopt);
     forget_read_back();
     in_no_file_ = false;
     file_text_.reset();
@@ -51,7 +53,7 @@ void DocumentFile::loaded(bool whole) {
     now_of_epoch(text_.epoch());
     epochs_.erase(epoch_);
     if (loading_baseline_) {
-        baseline_ = std::move(loading_baseline_);
+        made_from(std::move(loading_baseline_));
         file_text_ = text_.state();
         if (whole && file_text_->bytes() <= kDiffMaxBytes) { // or else it is not merged
             set_merge_base(
@@ -66,8 +68,38 @@ void DocumentFile::now_of_epoch(std::uint64_t epoch) {
     newest_ = std::max(newest_, epoch);
 }
 
+void DocumentFile::keep_format() {
+    if (callbacks_.format) {
+        leaving_format_ = callbacks_.format();
+    }
+}
+
 void DocumentFile::keep_epoch() {
-    epochs_[epoch_] = Epoch{baseline_, merge_base_, before_merge_};
+    if (!leaving_format_) {
+        keep_format();
+    }
+    epochs_[epoch_] = Epoch{baseline_, merge_base_, before_merge_, place_, leaving_format_};
+    leaving_format_.reset();
+}
+
+void DocumentFile::made_from(std::optional<Baseline> baseline) {
+    baseline_ = std::move(baseline);
+    accepted_.reset();
+}
+
+std::optional<Baseline> DocumentFile::baseline() const {
+    std::optional<Baseline> known = baseline_;
+    if (known && accepted_) {
+        known->stamp = accepted_->stamp;
+    }
+    return known;
+}
+
+std::optional<Baseline> DocumentFile::baseline_for_copy(bool undecided) const {
+    if (undecided && before_merge_) {
+        return before_merge_->baseline;
+    }
+    return accepted_ && !accepted_->by_person ? baseline_ : baseline();
 }
 
 void DocumentFile::forget_epochs() {
@@ -75,10 +107,14 @@ void DocumentFile::forget_epochs() {
     saved_.reset();
 }
 
-// A save that wrote the file, and knows it: whatever Undo brings back, the file is the document's.
-void DocumentFile::saved_for_all_epochs(std::optional<Baseline> baseline, FileText base) {
-    epochs_.clear();
-    saved_ = Epoch{std::move(baseline), std::move(base), std::nullopt};
+// A save that wrote the file, and knows it. What it wrote holds all that the readings up to its own
+// brought, and a text of a later one holds that too. A text from before its reading does not: that
+// one keeps what it knew, so that the bar and the question come. Under a new name there was no
+// reading before, and the file is this program's alone.
+void DocumentFile::saved_for_epochs(std::optional<Baseline> baseline, FileText base) {
+    epochs_.erase(saving_own_ ? epochs_.lower_bound(epoch_) : epochs_.begin(), epochs_.end());
+    saved_ = Epoch{std::move(baseline), std::move(base), std::nullopt, std::nullopt, std::nullopt};
+    saved_oldest_ = saving_own_ ? epoch_ : 0;
     saved_newest_ = newest_;
 }
 
@@ -95,16 +131,23 @@ bool DocumentFile::look_behind_reload() {
     if (found != epochs_.end()) {
         then = std::move(found->second);
         epochs_.erase(found);
-    } else if (saved_ && now <= saved_newest_) {
+    } else if (saved_ && now >= saved_oldest_ && now <= saved_newest_) {
         then = *saved_;
     }
     if (!then.baseline && baseline_) { // nobody knows: no file is as it was, and a save asks
         then.baseline = Baseline{baseline_->path, FileStamp{}};
         then.baseline->stamp.mtime_us = 1; // long ago
     }
-    baseline_ = std::move(then.baseline);
+    bar_ends(); // it was about the other text
+    made_from(std::move(then.baseline));
     merge_base_ = in_no_file_ ? FileText{} : std::move(then.base);
     before_merge_ = std::move(then.before_merge);
+    if (then.place) { // where the name led then: a save refuses to follow it elsewhere
+        place_.target = then.place->target;
+    }
+    if (then.format && callbacks_.format_back) {
+        callbacks_.format_back(*then.format);
+    }
     if (callbacks_.undone_after_merge) {
         callbacks_.undone_after_merge();
     }
@@ -173,20 +216,26 @@ void DocumentFile::expect_version(const std::string& path, const FileVersion& ve
     stamp.changed_us = version.size ? version.changed_us : 0;
     stamp.size = version.size.value_or(0);
     stamp.time_only = true;
-    baseline_ = Baseline{path, stamp};
+    made_from(Baseline{path, stamp});
     set_merge_base(FileText{}); // the text the document was made from is not known
     before_merge_.reset();
 }
 
 void DocumentFile::set_baseline_stamp(const FileStamp& stamp) {
-    if (baseline_) {
-        if (stamp.hash != baseline_->stamp.hash) {
-            read_back_ = ReadBack::None; // it was about other bytes
-            file_text_.reset();          // and so was the text
-            merge_base_ = FileText{};
-        }
-        baseline_->stamp = stamp;
+    if (!baseline_) {
+        return;
     }
+    FileStamp& known = accepted_ ? accepted_->stamp : baseline_->stamp;
+    const bool first_hash =
+        known.time_only && match(version_of(known), version_of(stamp)) == FileMatch::Same;
+    if (stamp.hash == known.hash || first_hash) {
+        known = stamp;
+        return;
+    }
+    bar_ends();         // it was about other bytes
+    file_text_.reset(); // and so was the text
+    merge_base_ = FileText{};
+    accepted_ = Accepted{stamp, true};
 }
 
 // A text too large for the diff window is not kept: it is not merged either.
@@ -201,7 +250,7 @@ void DocumentFile::merged(const FileStamp& stamp, FileText theirs) {
     if (!before_merge_) {
         before_merge_ = Known{*baseline_, std::move(merge_base_)};
     }
-    baseline_->stamp = stamp;
+    made_from(Baseline{baseline_->path, stamp});
     merge_base_ = std::move(theirs);
     file_text_.reset(); // the text may be as it was after an Undo, but the file is not
 }
@@ -214,7 +263,7 @@ void DocumentFile::look_behind_merge() {
     if (!before_merge_ || saving() || merge_base_.text == before_merge_->base.text) {
         return; // the last: an Undo before this one did it
     }
-    baseline_ = before_merge_->baseline;
+    made_from(before_merge_->baseline);
     merge_base_ = in_no_file_ ? FileText{} : before_merge_->base;
     if (callbacks_.undone_after_merge) {
         callbacks_.undone_after_merge();

@@ -17,7 +17,7 @@ std::optional<DocumentPages::Page> DocumentTabs::Pages::page(DocumentId id) cons
 
 std::optional<Baseline> DocumentTabs::Pages::baseline(DocumentId id) const {
     const EditorPage* editor = tabs_.editor(id); // borrowed
-    return editor != nullptr ? editor->baseline() : std::nullopt;
+    return editor != nullptr ? editor->baseline_for_copy() : std::nullopt;
 }
 
 FilePlace DocumentTabs::Pages::place(DocumentId id) const {
@@ -75,6 +75,13 @@ void DocumentTabs::Pages::keep_view(DocumentId id) {
     const EditorPage* editor = tabs_.editor(id); // borrowed
     if (editor != nullptr) {
         views_[id] = editor->view_position();
+    }
+}
+
+void DocumentTabs::Pages::keep_format(DocumentId id) {
+    EditorPage* editor = tabs_.editor(id); // borrowed
+    if (editor != nullptr) {
+        editor->keep_format();
     }
 }
 

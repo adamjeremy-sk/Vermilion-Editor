@@ -141,16 +141,34 @@ bool rename_refused(int error) {
 
 // The space is asked for before a byte is changed, and the old bytes are kept until the new ones
 // are on the disk. `readable` is false for a file that may only be written: then there is nothing
-// to put back.
-FileSaveResult write_in_place(int file, bool readable, const struct stat& old,
+// to put back. Reading and asking take time with a large file, so the last look comes after both:
+// what another program adds while the bytes themselves are written is all that can still be lost,
+// since no system writes into a file only if it is as it was.
+FileSaveResult write_in_place(int file, bool readable, bool can_ask, const struct stat& old,
                               const std::string& bytes) {
     std::string before;
     const bool kept = readable && old.st_size <= kMostKept;
     if (kept && !read_all(file, before)) {
         return failed(errno); // a disk that cannot give the old bytes is not trusted with the new
     }
+    struct stat now {};
+    const auto other_bytes = [&] {
+        return ::fstat(file, &now) != 0 || now.st_size != old.st_size ||
+               now.st_mtim.tv_sec != old.st_mtim.tv_sec ||
+               now.st_mtim.tv_nsec != old.st_mtim.tv_nsec;
+    };
+    if (other_bytes()) {
+        return FileSaveResult{FileSaveEnd::ChangedOnDisk, std::string(), false};
+    }
+    if (now.st_ctim.tv_sec != old.st_ctim.tv_sec || now.st_ctim.tv_nsec != old.st_ctim.tv_nsec) {
+        return FileSaveResult{can_ask ? FileSaveEnd::Touched : FileSaveEnd::ChangedOnDisk,
+                              std::string(), false};
+    }
     if (!reserve_space(file, old, bytes.size())) {
         return failed(errno);
+    }
+    if (::fstat(file, &now) != 0 || now.st_size != old.st_size) { // reserving changes the times
+        return FileSaveResult{FileSaveEnd::ChangedOnDisk, std::string(), false};
     }
     if (put_bytes(file, bytes)) {
         return FileSaveResult{FileSaveEnd::Written, std::string(), false};
@@ -244,7 +262,7 @@ FileSaveResult save_file(const FileSave& save, const std::string& bytes) {
     }
     if (exists && save.in_place) {
         look_for_save_leftovers(folder.get(), folder_path);
-        return write_in_place(writable, file.ok(), old, bytes);
+        return write_in_place(writable, file.ok(), save.unchanged != nullptr, old, bytes);
     }
     const FileSaveResult needs_in_place{FileSaveEnd::NeedsInPlace, std::string(), false};
     if (exists && old.st_nlink > 1) {
