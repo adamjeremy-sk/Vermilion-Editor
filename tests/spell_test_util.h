@@ -16,13 +16,13 @@
 #include <vector>
 
 #include "diff_pixels.h"
-#include "gtkx/string.h"
+#include "flow/spell_adapter.h"
+#include "flow/spell_checker.h"
 #include "spell_test_enchant.h"
 #include "test_environment.h"
 #include "ui/editor_text_view.h"
 #include "ui/languages.h"
-#include "ui/spell_adapter.h"
-#include "ui/spell_checker.h"
+#include "ui/spell_view_of_page.h"
 #include "ui/text_colours.h"
 
 namespace spell_test {
@@ -60,10 +60,10 @@ protected:
         ASSERT_NE(made, nullptr);
         root_ = made;
         fill_test_enchant(g_enchant);
-        checker_ = std::make_unique<vermilion::ui::SpellChecker>(
+        checker_ = std::make_unique<vermilion::SpellChecker>(
             root_ + "/vermilion/words.txt",
             std::vector<std::string>{"en_US.UTF-8", "en_US", "en", "C"});
-        vermilion::ui::SpellOptions options;
+        vermilion::SpellOptions options;
         options.check = true;
         checker_->set_options(options);
     }
@@ -79,9 +79,9 @@ protected:
     }
 
     // A window `width` by `height` with an editor text view showing `text` in the language `id`
-    // (nullptr: plain text), drawn; then, with `attach`, the adapter.
+    // (nullptr: plain text), drawn; then, with `checked`, the adapter.
     void show(const std::string& text, const char* id, int width = 600, int height = 400,
-              bool attach = true) {
+              bool checked = true) {
         window_ = gtk_window_new();
         gtk_window_set_default_size(GTK_WINDOW(window_), width, height);
         buffer_ = gtk_text_buffer_new(nullptr);
@@ -99,9 +99,8 @@ protected:
         gtk_window_set_child(GTK_WINDOW(window_), scrolled);
         gtk_window_present(GTK_WINDOW(window_));
         diff_pixels::wait_drawn(view_);
-        if (attach) {
-            adapter_ = std::make_unique<vermilion::ui::SpellAdapter>(buffer_, view_, *checker_,
-                                                                     [this] { return busy_; });
+        if (checked) {
+            attach();
         }
     }
 
@@ -115,19 +114,17 @@ protected:
     // The marked words, in their order.
     std::vector<std::string> marked() const {
         std::vector<std::string> words;
-        GtkTextTag* tag = adapter_->misspelt_tag();
-        GtkTextIter at;
-        gtk_text_buffer_get_start_iter(text(), &at);
-        if (!gtk_text_iter_starts_tag(&at, tag) && !gtk_text_iter_forward_to_tag_toggle(&at, tag)) {
-            return words;
+        const vermilion::TextRanges& misspelt = adapter_->misspelt();
+        for (auto word = misspelt.ending_after(0); word.has_value();
+             word = misspelt.ending_after(word->to)) {
+            words.push_back(adapter_->text()->piece(word->from, word->to));
         }
-        do {
-            GtkTextIter end = at;
-            gtk_text_iter_forward_to_tag_toggle(&end, tag);
-            words.push_back(vermilion::gtkx::take_string(gtk_text_iter_get_slice(&at, &end)));
-            at = end;
-        } while (gtk_text_iter_forward_to_tag_toggle(&at, tag));
         return words;
+    }
+
+    // Checks the text shown.
+    void attach() {
+        adapter_ = vermilion::ui::spelling_of(view_, *checker_, [this] { return busy_; });
     }
 
     // Replaces the characters [from, to) with `with`, as one edit after the other.
@@ -142,12 +139,12 @@ protected:
     }
 
     std::string root_;
-    std::unique_ptr<vermilion::ui::SpellChecker> checker_;
+    std::unique_ptr<vermilion::SpellChecker> checker_;
     GtkWidget* window_ = nullptr;     // owned by GTK; destroyed by TearDown()
     GtkTextBuffer* buffer_ = nullptr; // owned by the view
     GtkWidget* view_ = nullptr;       // owned by the window
     bool busy_ = false;
-    std::unique_ptr<vermilion::ui::SpellAdapter> adapter_;
+    std::unique_ptr<vermilion::SpellAdapter> adapter_;
 };
 
 } // namespace spell_test

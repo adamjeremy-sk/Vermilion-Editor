@@ -1594,6 +1594,28 @@ msgstr ""
 msgid "That recovery copy is gone: another window has recovered or deleted it."
 msgstr ""
 
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}: {names}"
+msgstr ""
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}. The pattern is too costly for all of: {names}"
+msgstr ""
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}. Left out, because it cannot be edited now: {names}"
+msgstr ""
+
 #: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
 msgid "Save"
 msgstr ""
@@ -2101,7 +2123,7 @@ msgstr ""
 msgid "Find Pre_vious"
 msgstr ""
 
-#: src/ui/replace_window.cpp
+#: src/ui/replace_window.cpp src/ui/tabs_question.cpp
 msgid "_Replace"
 msgstr ""
 
@@ -2121,8 +2143,12 @@ msgstr ""
 msgid "_Selection only"
 msgstr ""
 
-#: src/ui/replace_window.cpp
+#: src/ui/replace_window.cpp src/ui/tabs_question.cpp
 msgid "C_ancel"
+msgstr ""
+
+#: src/ui/replace_window_scope.cpp
+msgid "All open _tabs"
 msgstr ""
 
 #: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
@@ -2410,6 +2436,14 @@ msgstr ""
 
 #: src/ui/tabs_external_host.cpp
 msgid "Reload Anyway"
+msgstr ""
+
+#: src/ui/tabs_question.cpp
+msgid "Replace in All Open Tabs"
+msgstr ""
+
+#: src/ui/tabs_question.cpp
+msgid "Replace all matches in these tabs?"
 msgstr ""
 
 #. Translators: a window's title: "Vermilion Editor Settings", "Vermilion Editor Help".

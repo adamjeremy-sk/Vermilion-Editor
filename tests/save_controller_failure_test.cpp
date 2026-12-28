@@ -454,6 +454,8 @@ TEST_F(SaveFailureTest, AQuitAskedForAgainGoesOnWhenItsSaveEnds) {
 // While the person reads "Save Anyway?", the time that a quit waits for saves stands still.
 TEST_F(SaveFailureTest, AQuitAsksNothingWhileSaveAnywayIsOpen) {
     write_file(path_, "somebody else\n");
+    *go_ = true;
+    answer_slowly(5000, go_); // a file that is read back late gives the quit up
     bool quit = false;
     saves_->save(id_);
     saves_->ask_before_quit([&quit] { quit = true; });
@@ -462,7 +464,12 @@ TEST_F(SaveFailureTest, AQuitAsksNothingWhileSaveAnywayIsOpen) {
     EXPECT_NE(question_button("Save Anyway"), nullptr);
     EXPECT_EQ(question_button("Close Without Saving"), nullptr);
     press("Save Anyway");
-    EXPECT_TRUE(pump_until([&quit] { return quit; }));
+    EXPECT_TRUE(pump_until([this, &quit] {
+        if (question_button("Wait") != nullptr) { // the save took longer than the short limit here
+            press("Wait");
+        }
+        return quit;
+    }));
     EXPECT_EQ(read_file(path_), "two\none\n");
 }
 

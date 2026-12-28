@@ -1611,6 +1611,28 @@ msgstr "Löschen"
 msgid "That recovery copy is gone: another window has recovered or deleted it."
 msgstr "Diese Wiederherstellungskopie ist nicht mehr da: Ein anderes Fenster hat sie wiederhergestellt oder gelöscht."
 
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] "{names} und {count} weitere"
+msgstr[1] "{names} und {count} weitere"
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}: {names}"
+msgstr "{what}: {names}"
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}. The pattern is too costly for all of: {names}"
+msgstr "{what}. Das Muster ist zu aufwendig für alles in: {names}"
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}. Left out, because it cannot be edited now: {names}"
+msgstr "{what}. Ausgelassen, weil es sich gerade nicht bearbeiten lässt: {names}"
+
 #: src/flow/save_controller.cpp src/flow/save_controller_quit.cpp
 msgid "Save"
 msgstr "Speichern"
@@ -2118,7 +2140,7 @@ msgstr "Ersetzen"
 msgid "Find Pre_vious"
 msgstr "_Rückwärts suchen"
 
-#: src/ui/replace_window.cpp
+#: src/ui/replace_window.cpp src/ui/tabs_question.cpp
 msgid "_Replace"
 msgstr "_Ersetzen"
 
@@ -2138,9 +2160,13 @@ msgstr "Ganzes _Dokument"
 msgid "_Selection only"
 msgstr "N_ur Auswahl"
 
-#: src/ui/replace_window.cpp
+#: src/ui/replace_window.cpp src/ui/tabs_question.cpp
 msgid "C_ancel"
 msgstr "A_bbrechen"
+
+#: src/ui/replace_window_scope.cpp
+msgid "All open _tabs"
+msgstr "Alle _offenen Reiter"
 
 #: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
 msgid "System"
@@ -2428,6 +2454,14 @@ msgstr "Reiter schließen"
 #: src/ui/tabs_external_host.cpp
 msgid "Reload Anyway"
 msgstr "Trotzdem neu laden"
+
+#: src/ui/tabs_question.cpp
+msgid "Replace in All Open Tabs"
+msgstr "In allen offenen Reitern ersetzen"
+
+#: src/ui/tabs_question.cpp
+msgid "Replace all matches in these tabs?"
+msgstr "Alle Treffer in diesen Reitern ersetzen?"
 
 #. Translators: a window's title: "Vermilion Editor Settings", "Vermilion Editor Help".
 #: src/ui/window_title.cpp

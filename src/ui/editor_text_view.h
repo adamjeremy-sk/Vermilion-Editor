@@ -6,6 +6,8 @@
 
 #include <gtk/gtk.h>
 
+#include "text/text_ranges.h"
+
 namespace vermilion::ui {
 
 // The colours of the dotted line: on the classic light scheme's white and on the dark scheme
@@ -20,15 +22,15 @@ inline constexpr int kMisspeltPeriod = 4;
 
 // A new editor text view showing `buffer`, as a floating reference like any new widget: a final
 // subclass of the code view (ui/code_view.h). In the layer above the text it draws, under every
-// range of the tag set by editor_text_view_set_underline() that is in view, a row of
+// range given to editor_text_view_set_underline() that is in view, a row of
 // kMisspeltDot-pixel dots every kMisspeltPeriod pixels at the bottom of each display line the range
 // covers, in the colour of editor_text_view_set_underline_colour() (kMisspeltLight until it is
 // set). Everything else is a plain code view.
 GtkWidget* editor_text_view_new(GtkTextBuffer* buffer);
 
-// The tag whose ranges are underlined (a tag of the view's buffer, borrowed: its table keeps it);
-// nullptr underlines nothing. Redraws the view.
-void editor_text_view_set_underline(GtkWidget* view, GtkTextTag* tag);
+// The ranges that are underlined, as they are at each drawing (borrowed: they stay until others or
+// none are given); nullptr underlines nothing. Redraws the view.
+void editor_text_view_set_underline(GtkWidget* view, const TextRanges* ranges);
 
 // The colour of the dots; redraws the view.
 void editor_text_view_set_underline_colour(GtkWidget* view, const GdkRGBA& colour);

@@ -4,17 +4,18 @@
 
 #include "ui/code_view_keys.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <utility>
 
+#include "flow/code_edit.h"
+#include "flow/word_moves.h"
 #include "gtkx/string.h"
 #include "ui/bracket_match.h"
-#include "ui/code_edit.h"
 #include "ui/code_view.h"
 #include "ui/cursor_arrival.h"
 #include "ui/view_rows.h"
-#include "ui/word_moves.h"
 
 namespace vermilion::ui {
 
@@ -70,9 +71,10 @@ struct CodeViewKeys {
     CodeView& code;
     GtkTextView* view;
     GtkTextBuffer* buffer;
+    EditedText& text;
 
     explicit CodeViewKeys(CodeView& of)
-        : code(of), view(of.view_), buffer(gtk_text_view_get_buffer(of.view_)) {}
+        : code(of), view(of.view_), buffer(gtk_text_view_get_buffer(of.view_)), text(*of.text_) {}
 
     IndentUnit unit() const { return {code.tab_width_, code.types_spaces_}; }
 
@@ -96,7 +98,7 @@ struct CodeViewKeys {
             (state & kOther) != 0 || gtk_text_buffer_get_has_selection(buffer) != FALSE) {
             return false;
         }
-        break_line_with_indent(buffer);
+        break_line_with_indent(text);
         show_cursor_of(view);
         return true;
     }
@@ -107,13 +109,13 @@ struct CodeViewKeys {
             return false;
         }
         if (held == GDK_SHIFT_MASK) {
-            unindent_lines(buffer, unit());
+            unindent_lines(text, unit());
             show_cursor_of(view);
         } else if (several_lines_or_a_whole_one(buffer)) {
-            indent_lines(buffer, unit());
+            indent_lines(text, unit());
             show_cursor_of(view);
         } else {
-            insert_indent(buffer, unit());
+            insert_indent(text, unit());
         }
         return true;
     }
@@ -134,7 +136,7 @@ struct CodeViewKeys {
             return GDK_EVENT_STOP;
         }
         if (key == GDK_KEY_BackSpace && held == GDK_CONTROL_MASK &&
-            delete_back_to_line_start(buffer, editable)) {
+            delete_back_to_line_start(text, editable)) {
             return GDK_EVENT_STOP;
         }
         return handled ? GDK_EVENT_STOP : GDK_EVENT_PROPAGATE;
@@ -154,18 +156,18 @@ struct CodeViewKeys {
     }
 
     static gboolean on_move_word(GtkWidget* widget, GVariant* step, gpointer /*data*/) {
-        const CodeView& code = CodeView::of(widget);
+        CodeView& code = CodeView::of(widget);
         if (code.editable()) {
-            move_word(gtk_text_view_get_buffer(code.view_), g_variant_get_int32(step));
+            move_word(code.words(), g_variant_get_int32(step) > 0);
             show_cursor_of(code.view_);
         }
         return TRUE;
     }
 
     static gboolean on_change_number(GtkWidget* widget, GVariant* step, gpointer /*data*/) {
-        const CodeView& code = CodeView::of(widget);
+        CodeView& code = CodeView::of(widget);
         if (code.editable()) {
-            change_number(gtk_text_view_get_buffer(code.view_), g_variant_get_int32(step));
+            change_number(code.words(), g_variant_get_int32(step));
         }
         return TRUE;
     }
@@ -223,37 +225,48 @@ void add_code_view_bindings(GtkWidgetClass* klass) {
     }
 }
 
-void move_by_words(GtkTextView* view, int count, bool extend_selection) {
-    gtk_text_view_reset_im_context(view);
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-    GtkTextIter at = cursor_of(buffer);
-    if (line_runs_left(at)) {
+void CodeView::move_by_words(int count, bool extend_selection) {
+    gtk_text_view_reset_im_context(view_);
+    if (line_runs_left(cursor_of(gtk_text_view_get_buffer(view_)))) {
         count = -count;
     }
-    if (count < 0 && !backward_word_starts(&at, -count)) {
-        gtk_text_iter_set_line_offset(&at, 0);
-    } else if (count > 0 && !forward_word_ends(&at, count)) {
-        gtk_text_iter_forward_to_line_end(&at);
-    }
-    if (extend_selection) {
-        gtk_text_buffer_move_mark(buffer, gtk_text_buffer_get_insert(buffer), &at);
-    } else {
-        gtk_text_buffer_place_cursor(buffer, &at);
-    }
-    show_cursor_of(view);
+    const TextSelection selected = text_->selection();
+    const int at = place_after_words(selected.cursor, count);
+    text_->select({extend_selection ? selected.anchor : at, at});
+    show_cursor();
 }
 
-void delete_words(GtkTextView* view, int count) {
-    gtk_text_view_reset_im_context(view);
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-    GtkTextIter start = cursor_of(buffer);
-    GtkTextIter end = start;
-    if (count > 0 && !forward_word_ends(&end, count)) {
-        gtk_text_iter_forward_to_line_end(&end);
-    } else if (count <= 0 && !backward_word_starts(&start, -count)) {
-        gtk_text_iter_set_line_offset(&start, 0);
+void CodeView::delete_words(int count) {
+    gtk_text_view_reset_im_context(view_);
+    const int cursor = text_->selection().cursor;
+    const int other = place_after_words(cursor, count);
+    if (editable() && other != cursor) {
+        text_->begin_step();
+        text_->replace(std::min(cursor, other), std::max(cursor, other), {});
+        text_->end_step();
     }
-    gtk_text_buffer_delete_interactive(buffer, &start, &end, gtk_text_view_get_editable(view));
+}
+
+// Where there is none: the end of the line, or of the next one from there, or the line's start.
+int CodeView::place_after_words(int from, int count) {
+    int at = from;
+    if (count > 0 && !forward_word_ends(words(), &at, count)) {
+        const int last = text_->line_of(text_->characters());
+        const auto end_of = [this, last](int line) {
+            return line < last ? text_->line_start(line + 1) - 1 : text_->characters();
+        };
+        const int line = text_->line_of(at);
+        return end_of(at == end_of(line) ? line + 1 : line);
+    }
+    if (count < 0 && !backward_word_starts(words(), &at, -count)) {
+        return text_->line_start(text_->line_of(at));
+    }
+    return at;
+}
+
+TextWords& CodeView::words() {
+    words_asked_ = true;
+    return *words_;
 }
 
 bool CodeView::editable() const {
@@ -266,7 +279,7 @@ void CodeView::show_cursor() {
 
 void CodeView::move_lines(bool down) {
     if (editable()) {
-        ui::move_lines(gtk_text_view_get_buffer(view_), down);
+        vermilion::move_lines(*text_, down);
         show_cursor();
     }
 }

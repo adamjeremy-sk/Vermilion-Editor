@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "ui/document_tabs_page.h"
+#include "ui/spell_view_of_page.h"
 
 namespace vermilion::ui {
 
@@ -25,9 +26,8 @@ void DocumentTabs::attach_spelling(Page& page) {
         return;
     }
     EditorPage& editor = page.editor;
-    page.spell = std::make_unique<SpellAdapter>(editor.buffer(), editor.view(), *spell_, [&editor] {
-        return editor.loading() || editor.locked();
-    });
+    page.spell = spelling_of(editor.view(), *spell_,
+                             [&editor] { return editor.loading() || editor.locked(); });
     page.spell_menu = std::make_unique<SpellMenu>(
         editor.view(), *page.spell, *spell_,
         [this](const std::string& message) { callbacks_.message(message); });

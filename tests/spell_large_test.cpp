@@ -68,8 +68,7 @@ protected:
     void measure(const std::string& text, const char* language, const char* name) {
         show(text, language, 800, 600, false);
         const std::int64_t without = longest_stall(3000);
-        adapter_ = std::make_unique<vermilion::ui::SpellAdapter>(buffer_, view_, *checker_,
-                                                                 [this] { return busy_; });
+        attach();
         const std::int64_t marked_by = g_get_monotonic_time();
         ASSERT_TRUE(diff_pixels::spin_until([this] { return first_line_marked(); }));
         const std::int64_t marked_us = g_get_monotonic_time() - marked_by;
@@ -82,12 +81,8 @@ protected:
     }
 
     bool first_line_marked() const {
-        GtkTextIter at;
-        gtk_text_buffer_get_start_iter(text(), &at);
-        GtkTextIter end = at;
-        gtk_text_iter_forward_to_line_end(&end);
-        return gtk_text_iter_forward_to_tag_toggle(&at, adapter_->misspelt_tag()) &&
-               gtk_text_iter_compare(&at, &end) < 0;
+        const auto word = adapter_->misspelt().ending_after(0);
+        return word.has_value() && word->from < adapter_->text()->line_start(1);
     }
 };
 

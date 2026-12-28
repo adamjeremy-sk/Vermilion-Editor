@@ -2,50 +2,29 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // The commands of the Edit menu that EditorPage carries out itself.
 
+#include "flow/code_edit_step.h"
 #include "ui/code_view.h"
 #include "ui/editor_page.h"
-#include "ui/kept_by_gtk.h"
 
+#include <algorithm>
 #include <cstdint>
+#include <memory>
 #include <string>
 
 namespace vermilion::ui {
-
-namespace {
-
-// A place by its line and the character in it, so that it can move with its line.
-struct Place {
-    int line = 0;
-    int offset = 0;
-};
-
-Place place_of(GtkTextBuffer* buffer, GtkTextMark* mark) {
-    GtkTextIter iter;
-    gtk_text_buffer_get_iter_at_mark(buffer, &iter, mark);
-    return {gtk_text_iter_get_line(&iter), gtk_text_iter_get_line_offset(&iter)};
-}
-
-GtkTextIter iter_at(GtkTextBuffer* buffer, const Place& place) {
-    GtkTextIter iter;
-    // False, with the end of the line or of the text, for a place beyond it.
-    gtk_text_buffer_get_iter_at_line_offset(buffer, &iter, place.line, place.offset);
-    return iter;
-}
-
-} // namespace
 
 void EditorPage::insert(const std::string& text) {
     if (!editable()) {
         return;
     }
-    GtkTextBuffer* buffer = buffer_;
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_selection_bounds(buffer, &start, &end); // both the cursor without one
-    gtk_text_buffer_begin_user_action(buffer);
-    gtk_text_buffer_insert(buffer, &start, text.c_str(), static_cast<int>(text.size()));
-    gtk_text_buffer_end_user_action(buffer);
-    gtk_text_buffer_place_cursor(buffer, &start);
+    const int start = edited_->selection().start(); // the cursor without one
+    const int before = edited_->characters();
+    {
+        const OneStep step(*edited_);
+        edited_->replace(start, start, text);
+    }
+    const int end = start + edited_->characters() - before;
+    edited_->select({end, end});
     show_cursor(view_);
 }
 
@@ -55,19 +34,27 @@ void EditorPage::move_lines(bool down) {
     if (!editable()) {
         return;
     }
-    GtkTextBuffer* buffer = buffer_;
-    Place cursor = place_of(buffer, gtk_text_buffer_get_insert(buffer));
-    Place other = place_of(buffer, gtk_text_buffer_get_selection_bound(buffer));
+    // Each place by its line and the character in it, so that it can move with its line.
+    const TextSelection selected = edited_->selection();
+    const std::unique_ptr<EditedText::Hush> hush = edited_->hush();
+    const int cursor_line = edited_->line_of(selected.cursor);
+    const int anchor_line = edited_->line_of(selected.anchor);
+    const int cursor_in_line = selected.cursor - edited_->line_start(cursor_line);
+    const int anchor_in_line = selected.anchor - edited_->line_start(anchor_line);
     const std::uint64_t before = edits_;
-    const QuietSelection quiet(buffer);
     CodeView::of(GTK_WIDGET(view_)).move_lines(down);
-    if (edits_ != before) {
-        cursor.line += down ? 1 : -1;
-        other.line += down ? 1 : -1;
-    }
-    const GtkTextIter cursor_at = iter_at(buffer, cursor);
-    const GtkTextIter other_at = iter_at(buffer, other);
-    gtk_text_buffer_select_range(buffer, &cursor_at, &other_at);
+    const int moved = edits_ == before ? 0 : (down ? 1 : -1);
+    // The end of the line, or of the text, for a place beyond it.
+    const auto place = [this](int line, int in_line) {
+        const int last = edited_->line_of(edited_->characters());
+        if (line > last) {
+            return edited_->characters();
+        }
+        const int end = line == last ? edited_->characters() : edited_->line_start(line + 1) - 1;
+        return std::min(edited_->line_start(line) + in_line, end);
+    };
+    edited_->select(
+        {place(anchor_line + moved, anchor_in_line), place(cursor_line + moved, cursor_in_line)});
     show_cursor(view_);
 }
 

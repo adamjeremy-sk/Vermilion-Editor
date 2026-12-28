@@ -26,7 +26,10 @@
 #include "flow/glib_timer.h"
 #include "flow/recovery_controller.h"
 #include "flow/recovery_prompt.h"
+#include "flow/replace_controller.h"
 #include "flow/save_controller.h"
+#include "flow/search_controller.h"
+#include "flow/spell_checker.h"
 #include "flow/window_session.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/signal.h"
@@ -45,11 +48,8 @@
 #include "ui/open_report.h"
 #include "ui/print_controller.h"
 #include "ui/recent_menu.h"
-#include "ui/replace_controller.h"
 #include "ui/replace_window.h"
-#include "ui/search_controller.h"
 #include "ui/settings_window.h"
-#include "ui/spell_checker.h"
 #include "ui/statistics_window.h"
 #include "ui/status_bar.h"
 #include "ui/system_theme.h"
@@ -193,6 +193,12 @@ private:
     void replace_job_started();
     void replace_job_ended();
     void end_replace_job();
+    // Whether one is under way, in one document or in several.
+    bool replacing() const;
+    // The same for all open tabs (ReplaceInTabs::Host).
+    std::vector<ReplaceInTabs::Tab> tabs_for_replace() const;
+    bool lock_for_replace(DocumentId id);
+    void unlock_after_replace(DocumentId id);
     void set_enabled(const char* action, bool enabled);
     void show_error(const std::string& message, const std::string& detail);
     // Starts the start-up question about the recovery copies (main_window_recovery.cpp); its

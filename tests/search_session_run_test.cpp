@@ -11,18 +11,20 @@
 #include <string>
 
 #include "core/search_options.h"
+#include "flow/search_session.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/string.h"
-#include "ui/search_session.h"
+#include "ui/text_of_buffer.h"
 
 namespace {
 
+using vermilion::ReplaceAllResult;
+using vermilion::ReplaceSlice;
 using vermilion::SearchOptions;
+using vermilion::SearchSession;
 using vermilion::gtkx::ObjectPtr;
 using vermilion::gtkx::take_string;
-using vermilion::ui::ReplaceAllResult;
-using vermilion::ui::ReplaceSlice;
-using vermilion::ui::SearchSession;
+using vermilion::ui::SearchedBuffer;
 
 SearchOptions plain(const std::string& text) {
     SearchOptions options;
@@ -99,7 +101,8 @@ protected:
 
 TEST_F(SearchSessionRunTest, ARunReplacesEveryMatchInSlices) {
     set_text("ab ab ab ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     EXPECT_FALSE(session.replace_run_active());
     ASSERT_TRUE(session.begin_replace_run("X", 0, 14));
@@ -123,7 +126,8 @@ TEST_F(SearchSessionRunTest, ARunReplacesEveryMatchInSlices) {
 
 TEST_F(SearchSessionRunTest, ASliceThatStopsAtTheLimitEndsWithAnEmptyFinishingSlice) {
     set_text("ab ab ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     ASSERT_TRUE(session.begin_replace_run("X", 0, 11));
     ReplaceSlice slice = session.replace_run_slice(2, 0);
@@ -141,7 +145,8 @@ TEST_F(SearchSessionRunTest, ASliceThatStopsAtTheLimitEndsWithAnEmptyFinishingSl
 
 TEST_F(SearchSessionRunTest, TheWholeRunIsOneUndoStepAcrossIdleTurns) {
     set_text(many_ab(6));
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     ASSERT_TRUE(session.begin_replace_run("X", 0, 18));
     int slices = 0;
@@ -162,7 +167,8 @@ TEST_F(SearchSessionRunTest, TheWholeRunIsOneUndoStepAcrossIdleTurns) {
 
 TEST_F(SearchSessionRunTest, ARunInARangeLeavesTheRestAloneAndSelectsTheRange) {
     set_text("ab ab ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     ASSERT_TRUE(session.begin_replace_run("X", 3, 8));
     const ReplaceSlice slice = session.replace_run_slice(0, 0);
@@ -176,7 +182,8 @@ TEST_F(SearchSessionRunTest, ARunInARangeLeavesTheRestAloneAndSelectsTheRange) {
 
 TEST_F(SearchSessionRunTest, AMatchThatCrossesTheEndOfTheRangeIsLeftAlone) {
     set_text("ab ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     ASSERT_TRUE(session.begin_replace_run("X", 0, 4));
     const ReplaceSlice slice = session.replace_run_slice(0, 0);
@@ -188,7 +195,8 @@ TEST_F(SearchSessionRunTest, AMatchThatCrossesTheEndOfTheRangeIsLeftAlone) {
 
 TEST_F(SearchSessionRunTest, ADeadlineThatHasPassedEndsASliceAfterOneMatch) {
     set_text(many_ab(3));
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     ASSERT_TRUE(session.begin_replace_run("X", 0, 9));
     for (int i = 0; i < 3; ++i) {
@@ -202,7 +210,8 @@ TEST_F(SearchSessionRunTest, ADeadlineThatHasPassedEndsASliceAfterOneMatch) {
 
 TEST_F(SearchSessionRunTest, NoLimitAndNoDeadlineFinishInOneSlice) {
     set_text(many_ab(40));
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     ASSERT_TRUE(session.begin_replace_run("X", 0, 120));
     const ReplaceSlice slice = session.replace_run_slice(0, 0);
@@ -218,7 +227,8 @@ TEST_F(SearchSessionRunTest, ManySlicesReplaceEverythingAndKeepTheRunOnTrack) {
         lines += "ab\n";
     }
     set_text(lines);
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     ASSERT_TRUE(session.begin_replace_run("Z", 0, 15000));
     std::uint64_t total = 0;
@@ -238,7 +248,8 @@ TEST_F(SearchSessionRunTest, ManySlicesReplaceEverythingAndKeepTheRunOnTrack) {
 
 TEST_F(SearchSessionRunTest, AGrowingReplacementIsNotMatchedAgain) {
     set_text("e e");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("e"));
     ASSERT_TRUE(session.begin_replace_run("ee", 0, 3));
     const ReplaceSlice slice = session.replace_run_slice(0, 0);
@@ -250,7 +261,8 @@ TEST_F(SearchSessionRunTest, AGrowingReplacementIsNotMatchedAgain) {
 
 TEST_F(SearchSessionRunTest, GroupsWorkInARun) {
     set_text("a1 b2");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(regex_of("([a-z])(\\d)"));
     ASSERT_TRUE(session.begin_replace_run("\\2\\1", 0, 5));
     const ReplaceSlice slice = session.replace_run_slice(0, 0);
@@ -261,7 +273,8 @@ TEST_F(SearchSessionRunTest, GroupsWorkInARun) {
 
 TEST_F(SearchSessionRunTest, ARunIsRefusedForABadPatternAReplacementOrAnInactiveSearch) {
     set_text("a a");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(regex_of("("));
     EXPECT_FALSE(session.begin_replace_run("x", 0, 3));
     session.set_options(regex_of("a"));
@@ -277,7 +290,8 @@ TEST_F(SearchSessionRunTest, ARunIsRefusedForABadPatternAReplacementOrAnInactive
 
 TEST_F(SearchSessionRunTest, AnEmptyRangeIsRefusedAndAnOutOfBoundsRangeIsClamped) {
     set_text("ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     EXPECT_FALSE(session.begin_replace_run("X", 3, 3));
     EXPECT_FALSE(session.begin_replace_run("X", 4, 1));
@@ -290,7 +304,8 @@ TEST_F(SearchSessionRunTest, AnEmptyRangeIsRefusedAndAnOutOfBoundsRangeIsClamped
 
 TEST_F(SearchSessionRunTest, ASecondRunCannotStartWhileOneIsActive) {
     set_text("ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     ASSERT_TRUE(session.begin_replace_run("X", 0, 5));
     EXPECT_FALSE(session.begin_replace_run("Y", 0, 5));
@@ -306,7 +321,8 @@ TEST_F(SearchSessionRunTest, ASecondRunCannotStartWhileOneIsActive) {
 
 TEST_F(SearchSessionRunTest, SlicesAndEndWithoutARunDoNothing) {
     set_text("ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     const ReplaceSlice slice = session.replace_run_slice(10, 0);
     EXPECT_EQ(slice.replaced, 0u);
@@ -320,7 +336,8 @@ TEST_F(SearchSessionRunTest, SlicesAndEndWithoutARunDoNothing) {
 TEST_F(SearchSessionRunTest, DestroyingTheSessionDuringARunClosesTheUndoStep) {
     set_text("ab ab ab");
     {
-        SearchSession session(buffer_.get());
+        SearchedBuffer searched(buffer_.get());
+        SearchSession session(searched, searched);
         session.set_options(plain("ab"));
         ASSERT_TRUE(session.begin_replace_run("X", 0, 8));
         EXPECT_EQ(session.replace_run_slice(2, 0).replaced, 2u);
@@ -336,7 +353,8 @@ TEST_F(SearchSessionRunTest, DestroyingTheSessionDuringARunClosesTheUndoStep) {
 // nine seconds.
 TEST_F(SearchSessionRunTest, ThousandsOfTouchingMatchesAreReplacedAtOnce) {
     set_text(std::string(3000, 'a').c_str());
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("A"));
     const gint64 start = g_get_monotonic_time();
     ASSERT_TRUE(session.begin_replace_run("bc", 0, 3000));
@@ -355,7 +373,8 @@ TEST_F(SearchSessionRunTest, ThousandsOfTouchingMatchesAreReplacedAtOnce) {
 // A paste that was asked for before the run comes in between: the places it knows are wrong now.
 TEST_F(SearchSessionRunTest, AnotherEditEndsTheRun) {
     set_text("ab ab ab ab");
-    SearchSession session(buffer_.get());
+    SearchedBuffer searched(buffer_.get());
+    SearchSession session(searched, searched);
     session.set_options(plain("ab"));
     ASSERT_TRUE(session.begin_replace_run("X", 0, 11));
     EXPECT_EQ(session.replace_run_slice(1, 0).replaced, 1u);
@@ -374,7 +393,8 @@ TEST_F(SearchSessionRunTest, AnotherEditEndsTheRun) {
 TEST_F(SearchSessionRunTest, CharactersThatUnfoldDoNotMoveThePlaces) {
     const auto replaced = [this](const char* text, const char* search, bool whole_word) {
         set_text(text);
-        SearchSession session(buffer_.get());
+        SearchedBuffer searched(buffer_.get());
+        SearchSession session(searched, searched);
         SearchOptions options = plain(search);
         options.whole_word = whole_word;
         session.set_options(options);

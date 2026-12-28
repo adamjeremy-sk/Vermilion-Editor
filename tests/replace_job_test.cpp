@@ -14,24 +14,25 @@
 
 #include "core/search_messages.h"
 #include "flow/debounce_timer.h"
+#include "flow/replace_controller.h"
+#include "flow/search_controller.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/string.h"
-#include "ui/replace_controller.h"
-#include "ui/search_controller.h"
+#include "ui/text_of_buffer.h"
 
 namespace {
 
 using vermilion::DebounceTimer;
+using vermilion::ReplaceController;
+using vermilion::ReplaceJobEnd;
+using vermilion::ReplaceJobResult;
+using vermilion::ReplacePacing;
+using vermilion::ReplaceResult;
+using vermilion::ReplaceScope;
+using vermilion::ReplaceStart;
+using vermilion::SearchController;
 using vermilion::gtkx::ObjectPtr;
 using vermilion::gtkx::take_string;
-using vermilion::ui::ReplaceController;
-using vermilion::ui::ReplaceJobEnd;
-using vermilion::ui::ReplaceJobResult;
-using vermilion::ui::ReplacePacing;
-using vermilion::ui::ReplaceResult;
-using vermilion::ui::ReplaceScope;
-using vermilion::ui::ReplaceStart;
-using vermilion::ui::SearchController;
 
 // A timer that never fires by itself: the tests apply the search text with apply().
 class IdleTimer : public DebounceTimer {
@@ -130,7 +131,7 @@ protected:
         gtk_text_buffer_set_text(text_buffer(), text.c_str(), -1);
         gtk_text_buffer_end_irreversible_action(text_buffer());
         select(0, 0);
-        search_->set_buffer(buffer_.get());
+        search_->search_in(vermilion::ui::searched_text(buffer_.get()));
     }
 
     // Types `text` and presses Enter.
@@ -324,11 +325,11 @@ TEST_F(ReplaceJobTest, ChangingTheBufferEndsTheJobAndKeepsWhatWasReplaced) {
     EXPECT_TRUE(timer_->fire_now());
     EXPECT_EQ(text(), "X X ab ab");
     ObjectPtr<GtkTextBuffer> other = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
-    search_->set_buffer(other.get());
+    search_->search_in(vermilion::ui::searched_text(other.get()));
     EXPECT_FALSE(replace_->job_active());
     EXPECT_FALSE(timer_->armed());
     ASSERT_EQ(done_.size(), 1u);
-    EXPECT_EQ(done_[0].end, ReplaceJobEnd::BufferChanged);
+    EXPECT_EQ(done_[0].end, ReplaceJobEnd::TextChanged);
     EXPECT_EQ(done_[0].count, 2u);
     EXPECT_EQ(text(), "X X ab ab");
     ASSERT_EQ(log.runs().size(), 1u);
@@ -345,7 +346,7 @@ TEST_F(ReplaceJobTest, DestroyingTheControllerEndsTheJobWithoutCallingBack) {
     EXPECT_EQ(text(), "X X ab ab");
     gtk_text_buffer_undo(text_buffer());
     EXPECT_EQ(text(), "ab ab ab ab");
-    search_->set_buffer(nullptr);
+    search_->search_in({});
     EXPECT_TRUE(done_.empty());
 }
 

@@ -20,11 +20,11 @@
 #include "core/diff_job.h"
 #include "diff_pane_harness.h"
 #include "diff_pixels.h"
+#include "flow/search_controller.h"
+#include "flow/search_session.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/signal.h"
 #include "test_app.h"
-#include "ui/search_controller.h"
-#include "ui/search_session.h"
 
 namespace {
 
@@ -381,7 +381,7 @@ TEST_F(DiffWindowTest, TheFoldButtonIsGreyedWhileTheViewHasNoFolds) {
 
 // The match count of the window's Find once its scan has ended; -2 without a buffer.
 int find_count(DiffWindow& diff) {
-    vermilion::ui::SearchController& search = diff.find().controller();
+    vermilion::SearchController& search = diff.find().controller();
     spin_until([&search] { return search.session() == nullptr || search.session()->count() >= 0; });
     return search.session() != nullptr ? search.session()->count() : -2;
 }
@@ -407,7 +407,7 @@ TEST_F(DiffWindowTest, EveryChangeOfTheFoldsReachesFindAndTheFoldButton) {
     activate("win.find");
     EXPECT_TRUE(diff_->view().folds_shown());
     expect_fold_button(true, true, "Find showed every fold");
-    vermilion::ui::SearchController& search = diff_->find().controller();
+    vermilion::SearchController& search = diff_->find().controller();
     search.set_text("line 1"); // lines 1 and 10 to 19 of the right side; 17 to 19 stay in view
     search.apply();
     EXPECT_EQ(find_count(*diff_), 11);

@@ -11,17 +11,20 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "core/search_messages.h"
+#include "core/shown_name.h"
 #include "gtkx/signal.h"
 #include "ui/editor_page.h"
+#include "ui/text_of_buffer.h"
 #include "ui/view_place.h"
 
 namespace vermilion::ui {
 
 void MainWindow::sync_search_buffer() {
     EditorPage* editor = tabs_.active_editor(); // borrowed
-    search_.set_buffer(editor != nullptr ? editor->buffer() : nullptr);
+    search_.search_in(searched_text(editor != nullptr ? editor->buffer() : nullptr));
 }
 
 std::optional<std::string> MainWindow::selected_search_text() const {
@@ -50,7 +53,7 @@ void MainWindow::find() {
 }
 
 void MainWindow::replace() {
-    if (replace_.job_active() && replace_window_) {
+    if (replacing() && replace_window_) {
         replace_window_->present(); // the Cancel button of the running job is there
         return;
     }
@@ -66,7 +69,7 @@ void MainWindow::find_previous() {
 }
 
 void MainWindow::find_again(bool forward) {
-    if (tabs_.active_editor() == nullptr || replace_.job_active()) {
+    if (tabs_.active_editor() == nullptr || replacing()) {
         return;
     }
     sync_search_buffer();
@@ -111,7 +114,7 @@ void MainWindow::go_to_line() {
 }
 
 void MainWindow::open_find(const std::optional<std::string>& selection) {
-    if (tabs_.active_editor() == nullptr || replace_.job_active()) {
+    if (tabs_.active_editor() == nullptr || replacing()) {
         return;
     }
     sync_search_buffer();
@@ -131,7 +134,7 @@ void MainWindow::open_find(const std::optional<std::string>& selection) {
 }
 
 void MainWindow::open_replace(const std::optional<std::string>& selection) {
-    if (tabs_.active_editor() == nullptr || replace_.job_active()) {
+    if (tabs_.active_editor() == nullptr || replacing()) {
         return;
     }
     sync_search_buffer();
@@ -154,6 +157,9 @@ void MainWindow::open_replace(const std::optional<std::string>& selection) {
             return editor != nullptr && !editor->busy();
         };
         host.message = [this](const std::string& message) { status_.show_message(message); };
+        host.open_tabs = [this] { return tabs_for_replace(); };
+        host.lock_tab = [this](DocumentId id) { return lock_for_replace(id); };
+        host.unlock_tab = [this](DocumentId id) { unlock_after_replace(id); };
         replace_window_ =
             std::make_unique<ReplaceWindow>(window_, search_, replace_, std::move(host));
         replace_destroy_ =
@@ -198,8 +204,46 @@ void MainWindow::replace_job_ended() {
 }
 
 void MainWindow::end_replace_job() {
-    if (replace_.job_active()) {
-        replace_.cancel_job();
+    if (replace_window_) {
+        replace_window_->cancel();
+    }
+}
+
+bool MainWindow::replacing() const {
+    return replace_window_ && replace_window_->running();
+}
+
+std::vector<ReplaceInTabs::Tab> MainWindow::tabs_for_replace() const {
+    std::vector<ReplaceInTabs::Tab> open;
+    for (const DocumentRecord& document : list_.records()) {
+        const EditorPage* editor = tabs_.editor(document.id); // borrowed
+        if (editor != nullptr) {
+            open.push_back({document.id, document.title,
+                            document.path.empty() ? "" : shown_path(document.path),
+                            std::make_shared<TextOfBuffer>(editor->buffer()), editor->editable(),
+                            editor->loading()});
+        }
+    }
+    return open;
+}
+
+bool MainWindow::lock_for_replace(DocumentId id) {
+    EditorPage* editor = tabs_.editor(id); // borrowed
+    if (editor == nullptr || !editor->editable() || editor->busy()) {
+        return false;
+    }
+    editor->set_locked(true);
+    update_state();
+    return true;
+}
+
+void MainWindow::unlock_after_replace(DocumentId id) {
+    EditorPage* editor = tabs_.editor(id); // borrowed
+    if (editor != nullptr) {
+        editor->set_locked(false);
+    }
+    if (external_) {
+        external_->settled(id); // a look at the file may have been waiting
     }
 }
 

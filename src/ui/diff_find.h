@@ -10,10 +10,10 @@
 #include <memory>
 
 #include "flow/debounce_timer.h"
+#include "flow/search_controller.h"
 #include "gtkx/signal.h"
 #include "ui/diff_view.h"
 #include "ui/find_window.h"
-#include "ui/search_controller.h"
 
 namespace vermilion::ui {
 

@@ -3,41 +3,47 @@
 // Tests of the editing commands of a code view: indenting, new lines, moving lines and words, and
 // counting numbers up and down.
 
-#include "ui/code_edit.h"
+#include "flow/code_edit.h"
 
 #include <gtest/gtest.h>
-#include <gtk/gtk.h>
 
 #include <algorithm>
 #include <string>
 
 #include "marked_text.h"
+#include "ui/pango_words.h"
 
 namespace {
 
-using namespace vermilion::ui;
+using namespace vermilion;
 using vermilion::test::after;
 
 constexpr IndentUnit kSpaces{4, true};
 constexpr IndentUnit kTabs{4, false};
 
-std::string in(const std::string& text, const IndentUnit& unit = kSpaces) {
-    return after(text, [&](GtkTextBuffer* buffer) { indent_lines(buffer, unit); });
+std::string in(const std::string& marked, const IndentUnit& unit = kSpaces) {
+    return after(marked, [&](EditedText& text) { indent_lines(text, unit); });
 }
-std::string out(const std::string& text, const IndentUnit& unit = kSpaces) {
-    return after(text, [&](GtkTextBuffer* buffer) { unindent_lines(buffer, unit); });
+std::string out(const std::string& marked, const IndentUnit& unit = kSpaces) {
+    return after(marked, [&](EditedText& text) { unindent_lines(text, unit); });
 }
-std::string tab(const std::string& text, const IndentUnit& unit = kSpaces) {
-    return after(text, [&](GtkTextBuffer* buffer) { insert_indent(buffer, unit); });
+std::string tab(const std::string& marked, const IndentUnit& unit = kSpaces) {
+    return after(marked, [&](EditedText& text) { insert_indent(text, unit); });
 }
-std::string move(const std::string& text, bool down) {
-    return after(text, [&](GtkTextBuffer* buffer) { move_lines(buffer, down); });
+std::string move(const std::string& marked, bool down) {
+    return after(marked, [&](EditedText& text) { move_lines(text, down); });
 }
-std::string word(const std::string& text, int step) {
-    return after(text, [&](GtkTextBuffer* buffer) { move_word(buffer, step); });
+std::string word(const std::string& marked, int step) {
+    return after(marked, [&](EditedText& text) {
+        TextWords words(text, vermilion::ui::pango_word_breaks);
+        move_word(words, step > 0);
+    });
 }
-std::string number(const std::string& text, int step) {
-    return after(text, [&](GtkTextBuffer* buffer) { change_number(buffer, step); });
+std::string number(const std::string& marked, int step) {
+    return after(marked, [&](EditedText& text) {
+        TextWords words(text, vermilion::ui::pango_word_breaks);
+        change_number(words, step);
+    });
 }
 
 TEST(CodeEditTest, SeveralLinesGoInAndOutAndStaySelected) {
@@ -70,8 +76,8 @@ TEST(CodeEditTest, TabFillsUpToTheNextPlace) {
 }
 
 TEST(CodeEditTest, ANewLineBeginsAsTheOneBefore) {
-    const auto enter = [](const std::string& text) {
-        return after(text, [](GtkTextBuffer* buffer) { break_line_with_indent(buffer); });
+    const auto enter = [](const std::string& marked) {
+        return after(marked, [](EditedText& text) { break_line_with_indent(text); });
     };
     EXPECT_EQ(enter("\t  one|"), "\t  one\n\t  |");
     EXPECT_EQ(enter("  one|two"), "  one\n  |two");
@@ -81,10 +87,9 @@ TEST(CodeEditTest, ANewLineBeginsAsTheOneBefore) {
 
 TEST(CodeEditTest, ControlBackspaceTakesTheBlanksOrTheLineBreak) {
     bool done = false;
-    const auto back = [&done](const std::string& text, bool editable = true) {
-        return after(text, [&](GtkTextBuffer* buffer) {
-            done = delete_back_to_line_start(buffer, editable);
-        });
+    const auto back = [&done](const std::string& marked, bool editable = true) {
+        return after(marked,
+                     [&](EditedText& text) { done = delete_back_to_line_start(text, editable); });
     };
     EXPECT_EQ(back("a\n    |b"), "a\n|b");
     EXPECT_TRUE(done);
@@ -116,6 +121,8 @@ TEST(CodeEditTest, AWordChangesPlacesWithTheNext) {
     EXPECT_EQ(word("|one two", 1), "two one|");
     EXPECT_EQ(word("one t|wo;", -1), "|two^ one;");
     EXPECT_EQ(word("one|", 1), "one|");
+    // What is selected reaches into the word before, up to its end.
+    EXPECT_EQ(word("one t^wo| three", -1), "one t^wo| three");
 }
 
 TEST(CodeEditTest, ANumberCountsUpAndDown) {
@@ -126,11 +133,10 @@ TEST(CodeEditTest, ANumberCountsUpAndDown) {
 }
 
 TEST(CodeEditTest, ColumnsAreAsWideAsTheTabs) {
-    after("a\tb\t|c", [](GtkTextBuffer* buffer) {
-        GtkTextIter at;
-        gtk_text_buffer_get_iter_at_mark(buffer, &at, gtk_text_buffer_get_insert(buffer));
-        EXPECT_EQ(visual_column(at, 4), 8);
-        EXPECT_EQ(visual_column(at, 8), 16);
+    after("a\tb\t|c", [](EditedText& text) {
+        const int at = text.selection().cursor;
+        EXPECT_EQ(visual_column(text, at, 4), 8);
+        EXPECT_EQ(visual_column(text, at, 8), 16);
     });
 }
 

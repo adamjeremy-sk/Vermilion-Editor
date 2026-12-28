@@ -85,6 +85,16 @@ target_link_libraries(vermilion_recovery_prompt_tests PRIVATE
     vermilion_warnings)
 gtest_discover_tests(vermilion_recovery_prompt_tests)
 
+# The search session on a text that is not GTK's: it needs no more than text/edited_text.h asks.
+add_executable(vermilion_search_plain_tests search_plain_text_test.cpp followed_range_test.cpp
+    merge_places_test.cpp replace_in_tabs_test.cpp replace_plain_text_test.cpp text_ranges_test.cpp)
+target_link_libraries(vermilion_search_plain_tests PRIVATE
+    GTest::gtest_main
+    vermilion_flow
+    vermilion_core
+    vermilion_warnings)
+gtest_discover_tests(vermilion_search_plain_tests)
+
 # The search session on a real GtkTextBuffer with no window and no display (GTK is
 # linked for the buffer and the search context; no widget is created).
 add_executable(vermilion_search_session_tests search_session_test.cpp
@@ -556,12 +566,20 @@ target_link_libraries(vermilion_recent_menu_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_recent_menu_tests)
 
-# The spell checker over Enchant 2 with a real dictionary (hunspell-en-us; a missing one fails the
-# tests): no window and no display.
-add_executable(vermilion_spell_checker_tests spell_checker_test.cpp)
-target_link_libraries(vermilion_spell_checker_tests PRIVATE
+# The Replace window's work in all open tabs, by its buttons (the tests skip without a display).
+add_executable(vermilion_replace_window_tests replace_window_tabs_test.cpp)
+target_link_libraries(vermilion_replace_window_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
+    vermilion_warnings)
+gtest_discover_tests(vermilion_replace_window_tests)
+
+# The spell checker over Enchant 2 with a real dictionary (hunspell-en-us; a missing one fails the
+# tests): no window and no display.
+add_executable(vermilion_spell_checker_tests spell_checker_test.cpp spell_plain_text_test.cpp)
+target_link_libraries(vermilion_spell_checker_tests PRIVATE
+    GTest::gtest_main
+    vermilion_flow
     vermilion_core
     vermilion_warnings
     PkgConfig::GLIB2)

@@ -7,13 +7,14 @@
 #include <algorithm>
 #include <utility>
 
-#include "ui/code_edit.h"
+#include "flow/code_edit.h"
+#include "flow/word_moves.h"
 #include "ui/code_view_keys.h"
 #include "ui/editor_scheme.h"
 #include "ui/hidden_text.h"
+#include "ui/pango_words.h"
 #include "ui/text_colours.h"
 #include "ui/view_rows.h"
-#include "ui/word_moves.h"
 
 struct VermilionCodeViewPrivate {
     vermilion::ui::CodeView* code;
@@ -79,7 +80,7 @@ struct CodeViewClass {
     static void move_cursor(GtkTextView* view, GtkMovementStep step, int count,
                             gboolean extend_selection) {
         if (step == GTK_MOVEMENT_WORDS && gtk_text_view_get_cursor_visible(view) != FALSE) {
-            move_by_words(view, count, extend_selection != FALSE);
+            CodeView::of(GTK_WIDGET(view)).move_by_words(count, extend_selection != FALSE);
             return;
         }
         parent()->move_cursor(view, step, count, extend_selection);
@@ -108,7 +109,7 @@ struct CodeViewClass {
 
     static void delete_from_cursor(GtkTextView* view, GtkDeleteType type, int count) {
         if (type == GTK_DELETE_WORD_ENDS) {
-            delete_words(view, count);
+            CodeView::of(GTK_WIDGET(view)).delete_words(count);
             return;
         }
         parent()->delete_from_cursor(view, type, count);
@@ -118,7 +119,11 @@ struct CodeViewClass {
                                      const GtkTextIter* location, GtkTextIter* start,
                                      GtkTextIter* end) {
         if (granularity == GTK_TEXT_EXTEND_SELECTION_WORD) {
-            word_around(*location, start, end);
+            const PlaceRange word = word_around(CodeView::of(GTK_WIDGET(view)).words(),
+                                                gtk_text_iter_get_offset(location));
+            GtkTextBuffer* text = gtk_text_view_get_buffer(view); // borrowed
+            gtk_text_buffer_get_iter_at_offset(text, start, word.from);
+            gtk_text_buffer_get_iter_at_offset(text, end, word.to);
             return GDK_EVENT_STOP;
         }
         return parent()->extend_selection(view, granularity, location, start, end);
@@ -174,6 +179,15 @@ void CodeView::take_buffer() {
     GtkTextBuffer* buffer = gtk_text_view_get_buffer(view_); // borrowed
     remember_view_of(buffer, view_);
     arrival_.forget();
+    words_.reset();
+    text_ = std::make_unique<TextOfBuffer>(buffer);
+    words_ = std::make_unique<TextWords>(*text_, pango_word_breaks,
+                                         [hidden = HiddenText(buffer), this](int place) mutable {
+                                             if (std::exchange(words_asked_, false)) {
+                                                 hidden.forget();
+                                             }
+                                             return hidden.at(place);
+                                         });
     inserting_ = gtkx::connect<void(GtkTextBuffer*, GtkTextIter*, gchar*, gint)>(
         buffer, "insert-text", [this](GtkTextBuffer*, GtkTextIter*, gchar* text, gint size) {
             constexpr std::size_t kMostTyped = 32; // more was pasted
@@ -288,7 +302,7 @@ void CodeView::set_columns(std::vector<GutterColumn*> columns) {
 }
 
 int CodeView::column_of(const GtkTextIter& at) const {
-    return visual_column(at, tab_width_);
+    return visual_column(*text_, gtk_text_iter_get_offset(&at), tab_width_);
 }
 
 // A line that GTK has not measured yet has no height, so that right after a change of the text all

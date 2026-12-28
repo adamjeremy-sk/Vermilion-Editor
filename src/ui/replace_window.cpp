@@ -141,6 +141,9 @@ void ReplaceWindow::build_scope(GtkWidget* grid) {
     gtk_check_button_set_group(GTK_CHECK_BUTTON(selection_only_),
                                GTK_CHECK_BUTTON(whole_document_));
     gtk_check_button_set_active(GTK_CHECK_BUTTON(whole_document_), TRUE);
+    if (host_.open_tabs) {
+        build_tabs(grid, 8);
+    }
 
     status_ = gtk_label_new(""); // floating; the grid takes it over
     gtk_label_set_xalign(GTK_LABEL(status_), 0.0f);
@@ -148,7 +151,7 @@ void ReplaceWindow::build_scope(GtkWidget* grid) {
     gtk_label_set_wrap_mode(GTK_LABEL(status_), PANGO_WRAP_WORD_CHAR); // a long file name too
     gtk_label_set_max_width_chars(GTK_LABEL(status_), kStatusWidthChars);
     gtk_widget_add_css_class(status_, "vm-find-status");
-    gtk_grid_attach(GTK_GRID(grid), status_, 0, 8, 3, 1);
+    gtk_grid_attach(GTK_GRID(grid), status_, 0, 9, 3, 1);
 }
 
 void ReplaceWindow::connect_text_signals() {
@@ -202,8 +205,8 @@ void ReplaceWindow::connect_button_signals() {
 void ReplaceWindow::connect_window_signals() {
     signals_.push_back(gtkx::connect<gboolean(GtkWindow*)>(window_, "close-request",
                                                            [this](GtkWindow*) -> gboolean {
-                                                               if (replace_.job_active()) {
-                                                                   replace_.cancel_job();
+                                                               if (running()) {
+                                                                   cancel();
                                                                } else {
                                                                    close();
                                                                }
@@ -242,14 +245,14 @@ void ReplaceWindow::connect_keys() {
             keys, "key-pressed",
             [this](GtkEventControllerKey*, guint keyval, guint, GdkModifierType state) -> gboolean {
                 if (keyval == GDK_KEY_Escape) {
-                    if (replace_.job_active()) {
-                        replace_.cancel_job();
+                    if (running()) {
+                        cancel();
                     } else {
                         close();
                     }
                     return TRUE;
                 }
-                if (replace_.job_active()) {
+                if (running()) {
                     // Find, Find Next and Find Previous are off while a job runs.
                     const bool find_key =
                         keyval == GDK_KEY_F3 || ((keyval == GDK_KEY_f || keyval == GDK_KEY_F) &&
@@ -294,19 +297,6 @@ void ReplaceWindow::on_replacement_changed() {
     update_status();
 }
 
-void ReplaceWindow::on_scope_toggled() {
-    if (syncing_) {
-        return;
-    }
-    if (gtk_check_button_get_active(GTK_CHECK_BUTTON(selection_only_)) != FALSE) {
-        if (!replace_.choose_scope(ReplaceScope::SelectionOnly)) {
-            update_scope();
-        }
-    } else {
-        replace_.choose_scope(ReplaceScope::WholeDocument);
-    }
-}
-
 void ReplaceWindow::replace_once() {
     if (host_.may_edit && !host_.may_edit()) {
         return;
@@ -320,8 +310,12 @@ void ReplaceWindow::replace_once() {
 }
 
 void ReplaceWindow::replace_all() {
-    if (replace_.job_active()) {
-        replace_.cancel_job();
+    if (running()) {
+        cancel();
+        return;
+    }
+    if (replace_.scope() == ReplaceScope::OpenTabs) {
+        replace_in_tabs();
         return;
     }
     if (replace_.start_replace_all() == ReplaceStart::Started) {
@@ -352,7 +346,7 @@ void ReplaceWindow::on_job_done(const ReplaceJobResult& result) {
     update_status();
     if (host_.message) {
         std::string message = replace_.status();
-        if (result.end == ReplaceJobEnd::BufferChanged) {
+        if (result.end == ReplaceJobEnd::TextChanged) {
             message = replace_stopped_message(result.count, result.in_selection);
         }
         host_.message(message);
@@ -366,8 +360,10 @@ void ReplaceWindow::show_job_running(bool running) {
     const gboolean usable = running ? FALSE : TRUE;
     for (GtkWidget* widget :
          {find_entry_, replace_entry_, match_case_, whole_word_, regex_, whole_document_,
-          find_next_button_, find_previous_button_, replace_button_, close_button_}) {
-        gtk_widget_set_sensitive(widget, usable);
+          open_tabs_, find_next_button_, find_previous_button_, replace_button_, close_button_}) {
+        if (widget != nullptr) {
+            gtk_widget_set_sensitive(widget, usable);
+        }
     }
     gtk_button_set_label(GTK_BUTTON(replace_all_button_),
                          running ? tr("C_ancel") : tr("Replace _All"));
@@ -401,25 +397,11 @@ void ReplaceWindow::sync_widgets(const std::string& text) {
     update_scope();
 }
 
-void ReplaceWindow::update_scope() {
-    syncing_ = true;
-    const bool usable = !replace_.job_active() && replace_.selection_available();
-    gtk_widget_set_sensitive(selection_only_, usable ? TRUE : FALSE);
-    const bool can_replace = !replace_.read_only();
-    gtk_widget_set_sensitive(replace_button_, can_replace && !replace_.job_active() ? TRUE : FALSE);
-    gtk_widget_set_sensitive(replace_all_button_, // Cancel while a job runs
-                             can_replace || replace_.job_active() ? TRUE : FALSE);
-    if (replace_.scope() == ReplaceScope::SelectionOnly) {
-        gtk_check_button_set_active(GTK_CHECK_BUTTON(selection_only_), TRUE);
-    } else {
-        gtk_check_button_set_active(GTK_CHECK_BUTTON(whole_document_), TRUE);
-    }
-    syncing_ = false;
-}
-
 void ReplaceWindow::update_status() {
-    gtk_label_set_text(GTK_LABEL(status_), replace_.status().c_str());
-    if (replace_.status_is_problem()) {
+    const bool in_tabs = in_tabs_ && in_tabs_->active();
+    gtk_label_set_text(GTK_LABEL(status_),
+                       (in_tabs ? in_tabs_->status() : replace_.status()).c_str());
+    if (!in_tabs && replace_.status_is_problem()) {
         gtk_widget_add_css_class(status_, "vm-find-problem");
     } else {
         gtk_widget_remove_css_class(status_, "vm-find-problem");

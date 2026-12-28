@@ -20,21 +20,27 @@
 #include "diff_pane_harness.h"
 #include "diff_pixels.h"
 #include "flow/debounce_timer.h"
+#include "flow/search_controller.h"
+#include "flow/search_session.h"
 #include "gtkx/object_ptr.h"
 #include "ui/diff_view.h"
 #include "ui/find_window.h"
-#include "ui/search_controller.h"
-#include "ui/search_session.h"
+#include "ui/text_of_buffer.h"
 
 namespace {
+
+// What the search has when it searches this buffer: the same one as long as it does.
+vermilion::EditedText* text_of(GtkTextBuffer* buffer) {
+    return vermilion::ui::searched_text(buffer).text.get();
+}
 
 using diff_pane_harness::report_of;
 using diff_pane_harness::run_until;
 using diff_pixels::spin_until;
+using vermilion::SearchController;
 using vermilion::gtkx::ObjectPtr;
 using vermilion::ui::DiffFind;
 using vermilion::ui::DiffView;
-using vermilion::ui::SearchController;
 
 bool g_display = false;
 
@@ -140,10 +146,10 @@ protected:
     // The match count once the scan has ended; -2 while the controller has no buffer.
     int count() {
         spin_until([this] {
-            const vermilion::ui::SearchSession* session = search().session();
+            const vermilion::SearchSession* session = search().session();
             return session == nullptr || session->count() >= 0;
         });
-        const vermilion::ui::SearchSession* session = search().session();
+        const vermilion::SearchSession* session = search().session();
         return session != nullptr ? session->count() : -2;
     }
 
@@ -186,7 +192,7 @@ TEST_F(DiffFindTest, BeforeEitherPaneHadTheFocusItSearchesTheRightPane) {
     GtkWindow* find_window = find_->find_window()->window();
     EXPECT_EQ(gtk_window_get_transient_for(find_window), window_);
     EXPECT_STREQ(gtk_window_get_title(find_window), "Find");
-    EXPECT_EQ(search().buffer(), buffer_of(right()));
+    EXPECT_EQ(search().searched(), text_of(buffer_of(right())));
     search_for("needle");
     EXPECT_EQ(count(), 4);
 }
@@ -198,35 +204,35 @@ TEST_F(DiffFindTest, ItSearchesThePaneThatLastHadTheFocus) {
     gtk_widget_grab_focus(button_); // the focus leaves the panes: the left pane stays
     EXPECT_EQ(find_->searched_view(), left());
     find_->open();
-    EXPECT_EQ(search().buffer(), buffer_of(left()));
+    EXPECT_EQ(search().searched(), text_of(buffer_of(left())));
     search_for("needle");
     EXPECT_EQ(count(), 3);
     // While Find is open the search moves with the focus.
     gtk_widget_grab_focus(GTK_WIDGET(right()));
     EXPECT_EQ(find_->searched_view(), right());
-    EXPECT_EQ(search().buffer(), buffer_of(right()));
+    EXPECT_EQ(search().searched(), text_of(buffer_of(right())));
     EXPECT_EQ(count(), 4);
 }
 
 TEST_F(DiffFindTest, ItSearchesOnlyWhileTheFindWindowIsOpen) {
     show(needles());
     gtk_widget_grab_focus(GTK_WIDGET(left()));
-    EXPECT_FALSE(search().has_buffer());
+    EXPECT_EQ(search().searched(), nullptr);
     find_->open();
     search_for("needle");
-    EXPECT_EQ(search().buffer(), buffer_of(left()));
+    EXPECT_EQ(search().searched(), text_of(buffer_of(left())));
     gtk_widget_grab_focus(GTK_WIDGET(right())); // the right pane is searched from now on
     gtk_widget_grab_focus(button_);             // and the focus moves on to the bar
-    EXPECT_EQ(search().buffer(), buffer_of(right()));
+    EXPECT_EQ(search().searched(), text_of(buffer_of(right())));
     find_->find_window()->close();
     EXPECT_FALSE(find_->is_open());
-    EXPECT_FALSE(search().has_buffer()); // the search and its highlights are off the pane
+    EXPECT_EQ(search().searched(), nullptr); // the search and its highlights are off the pane
     EXPECT_EQ(gtk_window_get_focus(window_), GTK_WIDGET(right())); // back in the searched pane
     gtk_widget_grab_focus(GTK_WIDGET(left()));
     EXPECT_EQ(find_->searched_view(), left());
-    EXPECT_FALSE(search().has_buffer()); // closed: the focus is noted, nothing is searched
+    EXPECT_EQ(search().searched(), nullptr); // closed: the focus is noted, nothing is searched
     gtk_text_view_set_buffer(left(), GTK_TEXT_BUFFER(buffer_of(right())));
-    EXPECT_FALSE(search().has_buffer());
+    EXPECT_EQ(search().searched(), nullptr);
 }
 
 TEST_F(DiffFindTest, ReopenedItSearchesTheSameTextAgain) {
@@ -238,7 +244,7 @@ TEST_F(DiffFindTest, ReopenedItSearchesTheSameTextAgain) {
     find_->open();
     EXPECT_EQ(search().text(), "needle");
     EXPECT_EQ(search().options().text, "needle");
-    EXPECT_EQ(search().buffer(), buffer_of(right()));
+    EXPECT_EQ(search().searched(), text_of(buffer_of(right())));
     EXPECT_EQ(count(), 4);
 }
 
@@ -251,7 +257,7 @@ TEST_F(DiffFindTest, ANewReportMovesTheSearchToTheNewText) {
     auto before = ObjectPtr<GtkTextBuffer>::ref(buffer_of(right()));
     show(needles()); // Refresh
     EXPECT_NE(buffer_of(right()), before.get());
-    EXPECT_EQ(search().buffer(), buffer_of(right()));
+    EXPECT_EQ(search().searched(), text_of(buffer_of(right())));
     EXPECT_EQ(count(), 4);
 }
 
@@ -261,9 +267,9 @@ TEST_F(DiffFindTest, OnlyTheSearchedPaneMovesTheSearchToANewBuffer) {
     search_for("needle");
     auto other = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
     gtk_text_view_set_buffer(left(), GTK_TEXT_BUFFER(other.get()));
-    EXPECT_EQ(search().buffer(), buffer_of(right())); // the left pane is not searched
+    EXPECT_EQ(search().searched(), text_of(buffer_of(right()))); // the left pane is not searched
     gtk_text_view_set_buffer(right(), GTK_TEXT_BUFFER(other.get()));
-    EXPECT_EQ(search().buffer(), other.get());
+    EXPECT_EQ(search().searched(), text_of(other.get()));
     EXPECT_EQ(count(), 0);
 }
 
@@ -351,7 +357,7 @@ TEST_F(DiffFindTest, ANewReportWhileFindIsOpenShowsAllFolds) {
     EXPECT_NE(buffer_of(right()), before.get());
     EXPECT_EQ(view_->fold_count(), 3U);
     EXPECT_TRUE(view_->folds_shown());
-    EXPECT_EQ(search().buffer(), buffer_of(right()));
+    EXPECT_EQ(search().searched(), text_of(buffer_of(right())));
     EXPECT_EQ(count(), 4);
 }
 
@@ -362,7 +368,7 @@ TEST_F(DiffFindTest, ANewReportWhileFindIsClosedStaysFolded) {
     show(folded_needles());
     EXPECT_EQ(view_->fold_count(), 3U);
     EXPECT_FALSE(view_->folds_shown());
-    EXPECT_FALSE(search().has_buffer());
+    EXPECT_EQ(search().searched(), nullptr);
 }
 
 // The selection rule of selected_find_text(), on a buffer of its own (no display needed).

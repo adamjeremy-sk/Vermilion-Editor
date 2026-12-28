@@ -9,9 +9,9 @@
 #include <memory>
 
 #include "core/document_list.h"
+#include "flow/spell_adapter.h"
 #include "ui/document_tabs.h"
 #include "ui/editor_page.h"
-#include "ui/spell_adapter.h"
 #include "ui/spell_menu.h"
 
 namespace vermilion::ui {

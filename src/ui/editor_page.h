@@ -25,15 +25,16 @@
 #include "flow/banner_offer.h"
 #include "flow/document_file.h"
 #include "flow/document_saver.h"
+#include "flow/merge_places.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/signal.h"
 #include "ui/bracket_match.h"
 #include "ui/change_banner.h"
 #include "ui/document_loader.h"
 #include "ui/kept_by_gtk.h"
-#include "ui/merge_places.h"
 #include "ui/status_bar.h"
 #include "ui/tab_label.h"
+#include "ui/text_of_buffer.h"
 #include "ui/typewriter_scroll.h"
 #include "ui/view_place.h"
 
@@ -341,10 +342,11 @@ private:
     void allow_history();
 
     Callbacks callbacks_;
-    gtkx::ObjectPtr<GtkWidget> root_;     // the notebook page; the notebook holds a reference too
-    gtkx::ObjectPtr<GtkWidget> scrolled_; // the text view's scrolled window, a child of root_
-    GtkTextView* view_ = nullptr;         // borrowed; a code view (ui/code_view.h) in scrolled_
-    GtkTextBuffer* buffer_ = nullptr;     // borrowed; the view holds its reference
+    gtkx::ObjectPtr<GtkWidget> root_;      // the notebook page; the notebook holds a reference too
+    gtkx::ObjectPtr<GtkWidget> scrolled_;  // the text view's scrolled window, a child of root_
+    GtkTextView* view_ = nullptr;          // borrowed; a code view (ui/code_view.h) in scrolled_
+    GtkTextBuffer* buffer_ = nullptr;      // borrowed; the view holds its reference
+    std::unique_ptr<TextOfBuffer> edited_; // the text in it
     std::unique_ptr<BracketShade> brackets_;
     std::unique_ptr<TypewriterScroll> typewriter_;
     std::unique_ptr<ViewPlace> view_place_;

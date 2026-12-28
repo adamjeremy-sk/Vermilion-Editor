@@ -18,23 +18,23 @@
 #include <vector>
 
 #include "core/spell_word_list.h"
+#include "flow/spell_checker.h"
+#include "flow/spell_dictionary.h"
+#include "flow/spell_pool.h"
 #include "spell_test_enchant.h"
-#include "ui/spell_checker.h"
-#include "ui/spell_dictionary.h"
-#include "ui/spell_pool.h"
 
 namespace {
 
 namespace fs = std::filesystem;
 
+using vermilion::installed_spell_languages;
+using vermilion::SpellChecker;
+using vermilion::SpellDictionary;
+using vermilion::SpellOptions;
+using vermilion::SpellPool;
+using vermilion::SpellWords;
 using vermilion::Status;
 using vermilion::WordList;
-using vermilion::ui::installed_spell_languages;
-using vermilion::ui::SpellChecker;
-using vermilion::ui::SpellDictionary;
-using vermilion::ui::SpellOptions;
-using vermilion::ui::SpellPool;
-using vermilion::ui::SpellWords;
 
 // Each test gets its own folder for Enchant's personal lists (ENCHANT_CONFIG_DIR, which Enchant
 // reads at every request), with hunspell first and aspell's home there (spell_test_enchant.h), and
@@ -308,12 +308,12 @@ TEST_F(SpellCheckerTest, AListenerTakenOutByAnotherIsNotToldAnyMore) {
 
 TEST(SpellOptionsOf, TheyAreTheSettingsSpellingFields) {
     vermilion::EditorSettings settings;
-    EXPECT_TRUE(vermilion::ui::spell_options_of(settings) == SpellOptions{});
+    EXPECT_TRUE(vermilion::spell_options_of(settings) == SpellOptions{});
     settings.check_spelling = true;
     settings.spelling_language = "en_GB";
     settings.spelling_vermilion_words = false;
     settings.spelling_personal_words = false;
-    const SpellOptions options = vermilion::ui::spell_options_of(settings);
+    const SpellOptions options = vermilion::spell_options_of(settings);
     EXPECT_TRUE(options.check);
     EXPECT_EQ(options.language, "en_GB");
     EXPECT_FALSE(options.vermilion_words);

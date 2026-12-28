@@ -8,14 +8,16 @@
 #include <gtk/gtk.h>
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "core/translate.h"
+#include "flow/spell_adapter.h"
+#include "flow/spell_checker.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/signal.h"
-#include "ui/spell_adapter.h"
-#include "ui/spell_checker.h"
+#include "text/followed_range.h"
 
 namespace vermilion::ui {
 
@@ -43,7 +45,7 @@ public:
     SpellMenu& operator=(const SpellMenu&) = delete;
 
     // Fills the menu for the place `at`: what a right-click there shows.
-    void prepare(const GtkTextIter& at);
+    void prepare(int at);
 
     // The menu's model and its actions (borrowed), for the tests.
     GMenuModel* model() const { return G_MENU_MODEL(menu_.get()); }
@@ -77,10 +79,9 @@ private:
     std::vector<std::string> listed_;  // the dictionaries it lists
     bool language_shown_ = false;      // it is the last section of menu_
     gtkx::ObjectPtr<GSimpleActionGroup> actions_; // the view holds a reference too
-    GtkTextMark* word_start_ = nullptr;           // owned by the buffer: the word prepared for
-    GtkTextMark* word_end_ = nullptr;
     std::string word_; // the misspelt word prepared for; empty when the place is in none
-    GtkEventController* click_ = nullptr; // borrowed; the view owns its controllers
+    std::unique_ptr<FollowedRange> place_; // where it is
+    GtkEventController* click_ = nullptr;  // borrowed; the view owns its controllers
     GtkEventController* keys_ = nullptr;
     gtkx::SignalConnection pressed_;
     gtkx::SignalConnection key_;

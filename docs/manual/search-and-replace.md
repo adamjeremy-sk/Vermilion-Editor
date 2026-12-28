@@ -31,10 +31,10 @@ with.
 
 - Replace modifies the current match and advances to the following one, and pressing it repeatedly gives exactly what
   Replace All gives, except for matches without a character, which only Replace All fills.
-- Replace All modifies every match in the scope simultaneously; the scope, selected above the buttons, is either Whole
-  document or Selection only (the text that was selected when you opened the window or chose the scope). When that
-  text has gone since, because it was deleted or moved, the document was loaded again, or another tab is in front,
-  Replace All says so once instead of replacing.
+- Replace All modifies every match in the scope simultaneously; the scope, selected above the buttons, is Whole
+  document, Selection only (the text that was selected when you opened the window or chose the scope) or All open tabs.
+  When the selected text has gone since, because it was deleted or moved, the document was loaded again, or another
+  tab is in front, Replace All says so once instead of replacing.
 - A replacement is never searched again: which matches there are is determined by the text as it was before the
   operation, so replacing `^` followed by four spaces with nothing removes exactly one level of indentation.
 - Replace All with `^` or `$` inserts the replacement at the start or the end of every line: `^` replaced with `> `
@@ -47,7 +47,21 @@ with.
   off, the replacement is literal.
 - Replace All counts as one step of Undo, however many matches it modifies, so Edit → Undo takes the entire operation
   back.
-- In a read-only document, both buttons are unavailable (greyed out), whereas Find operates as usual.
+- In a read-only document, both buttons are unavailable (greyed out), whereas Find operates as usual. Replace All
+  remains available for All open tabs.
+
+### In all open tabs
+With All open tabs, Replace All first counts the matches in every open document. When more than one has any, a list
+shows each of them with its number of matches and a tick box: remove the tick from those that are to stay as they
+are, then choose Replace, or Cancel to leave everything unchanged. Two tabs with the same name are shown with their
+paths.
+
+- Nothing is saved: every document that was modified has the asterisk of unsaved changes in its tab.
+- Each document has one step of Undo of its own, so taking the operation back everywhere takes one Undo in each tab.
+- A document that cannot be edited, because it is read-only or is being loaded or saved, is left out, and the message
+  at the end names it. It also names a document for which the pattern is too costly.
+- Cancel while the operation is running keeps the replacements made so far, and the message names the documents that
+  were modified.
 
 ### Large documents
 On an enormous document, Replace All operates in brief slices so that the application stays responsive: the window

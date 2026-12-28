@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+// The one search that the Find and Replace windows share: typed text, options, status, Find Next.
+
+#pragma once
+
+#include <functional>
+#include <memory>
+#include <string>
+
+#include "core/search_options.h"
+#include "flow/debounce_timer.h"
+#include "flow/search_session.h"
+
+namespace vermilion {
+
+// Everything the Find window does that is not drawing, so that it is tested without a display:
+// the text and the three checkboxes, the 200 ms pause before typed text is searched for, the
+// search session on the text of the active document, and the text of the status line. The
+// Replace window uses the same controller (one search for both windows, Adam, 2026-11-15).
+// Creates no widget and includes no window code. Everything runs on the main loop. Scrolling the
+// view to a match and showing the status are the windows' work: they call find_next() and read
+// status().
+//
+// There are two sets of options. The typed ones are what the windows hold (the text may have been
+// typed a moment ago); the applied ones are what the session searches for. They differ only while
+// typed text waits for the timer (pending()).
+class SearchController {
+public:
+    // How long typing must pause before the typed text is searched for (Adam, 2026-11-13).
+    static constexpr unsigned kDebounceMs = 200;
+
+    // The controller owns the timer. It starts with no text and empty options.
+    explicit SearchController(std::unique_ptr<DebounceTimer> timer);
+
+    SearchController(const SearchController&) = delete;
+    SearchController& operator=(const SearchController&) = delete;
+
+    // Makes `text` the one that is searched; none when no document is open. The same text again
+    // changes nothing. Another one: the old session is destroyed first (its highlighting goes with
+    // it), a new one starts with the applied options, and a message shown by show_message() or by a
+    // wrapped search is dropped.
+    void search_in(SearchedText text);
+
+    // The text that is searched (borrowed), or nullptr when there is none.
+    EditedText* searched() const { return searched_.text.get(); }
+
+    // Called on the main loop at the start of search_in() when the text really changes (also
+    // to or from none), before the old session is destroyed, so that something that works on the
+    // session (a Replace All job) can end first. Replaces the previous callback; an empty
+    // function removes it.
+    void set_on_text_changing(std::function<void()> callback);
+
+    // The session on the current text (borrowed), or nullptr without one. The Replace
+    // window calls its replace functions with the replacement it holds.
+    SearchSession* session() const { return session_.get(); }
+
+    // The text as typed. Remembers it and starts the timer again (every keystroke restarts the
+    // 200 ms); when the text is the applied text there is nothing to wait for: the timer is
+    // stopped and pending() is false.
+    void set_text(const std::string& text);
+    const std::string& text() const { return typed_.text; }
+    bool has_text() const { return !typed_.text.empty(); }
+
+    // True from a set_text() that changed the text until the typed text is applied.
+    bool pending() const { return pending_; }
+
+    // Applies the typed text now (Enter, or the timer): stops the timer, clears pending() and, when
+    // the options differ from the applied ones, gives them to the session, which starts a new
+    // scan. When nothing differs the session is left alone, so the count is not lost.
+    void apply();
+
+    // The checkboxes. Each one applies at once, together with the typed text. Setting the value
+    // that is already set does nothing.
+    void set_match_case(bool match_case);
+    void set_whole_word(bool whole_word);
+    void set_regex(bool regex);
+
+    // The applied options: the text that is being searched for and the three flags.
+    const SearchOptions& options() const { return applied_; }
+
+    // Applies the typed text, then Find Next or Find Previous on the session (nothing found
+    // without a text). The message of an earlier wrapped search is dropped; a search that
+    // wrapped sets wrapped_message() until the next find, option change, change of the text or
+    // show_message().
+    FindResult find_next();
+    FindResult find_previous();
+
+    // The status line, recomputed by refresh_status(). In order: a message (show_message() or a
+    // wrapped search); "" without a text or when the applied text is empty; the problem text
+    // pattern_problem_message() of the session's error; search_gave_up_message() when the session
+    // gave up (SearchSession::gave_up()); otherwise match_count_message() of the session's
+    // position and count.
+    const std::string& status() const { return status_; }
+
+    // True when status() is the problem text of a pattern that does not compile, or
+    // search_gave_up_message().
+    bool status_is_problem() const { return problem_; }
+
+    // Shows `message` (for example replaced_message() after Replace All) in place of the count
+    // until the next find, option change or change of the text; an empty message removes it.
+    void show_message(const std::string& message);
+
+    // Works the status out again (the count and position change without a call here: a scan
+    // ends, the text is edited, the selection moves). Called by every function above that can
+    // change it and whenever the session reports a new count; the windows call it when they come
+    // forward. The status callback runs only when status() or status_is_problem() changed.
+    void refresh_status();
+
+    // Called on the main loop whenever status() or status_is_problem() changed. Replaces the
+    // previous callback; an empty function removes it.
+    // Called when a match has been selected whose search said `later` (FindResult), or when there
+    // is none after all; the status is up to date then.
+    void set_on_found_later(std::function<void(const FindResult&)> callback) {
+        on_found_later_ = std::move(callback);
+    }
+    void set_on_status_changed(std::function<void()> callback);
+
+    // While frozen, refresh_status() does nothing: the status keeps its text and no callback runs
+    // (a Replace All job freezes it, because the match count changes with every edit). Unfreezing
+    // refreshes at once. Freezing twice, or unfreezing when not frozen, does nothing more.
+    void set_status_frozen(bool frozen);
+
+    // While resting nothing is searched for or highlighted, whichever text it is in, and the
+    // options stay: for work on many texts that would have the search start again at every edit.
+    void set_resting(bool resting);
+
+private:
+    // Makes applied_ equal to typed_. When that changes it: drops the message, gives the options
+    // to the session (when there is one) and refreshes the status. Never touches the timer.
+    void apply_options();
+
+    // Find Next (forward) or Find Previous: applies the typed text, searches, sets or drops the
+    // wrapped message and refreshes the status.
+    FindResult find(bool forward);
+    void show_found(const FindResult& result);
+
+    std::unique_ptr<DebounceTimer> timer_;
+    SearchedText searched_;                  // empty exactly when there is no session
+    std::unique_ptr<SearchSession> session_; // over it, so it goes first
+    SearchOptions typed_;
+    SearchOptions applied_;
+    bool pending_ = false;
+    std::string message_; // the message that replaces the count; empty when none
+    std::string status_;
+    bool problem_ = false;
+    std::function<void()> on_status_changed_;
+    std::function<void(const FindResult&)> on_found_later_;
+    std::function<void()> on_text_changing_;
+    bool frozen_ = false;
+    bool resting_ = false;
+};
+
+} // namespace vermilion

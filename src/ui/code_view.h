@@ -13,10 +13,12 @@
 #include <vector>
 
 #include "core/style_scheme.h"
+#include "flow/text_words.h"
 #include "gtkx/signal.h"
 #include "ui/cursor_arrival.h"
 #include "ui/line_numbers.h"
 #include "ui/text_gutter.h"
+#include "ui/text_of_buffer.h"
 
 G_DECLARE_DERIVABLE_TYPE(VermilionCodeView, vermilion_code_view, VERMILION, CODE_VIEW, GtkTextView)
 
@@ -32,10 +34,10 @@ namespace vermilion::ui {
 //
 // Keys, besides GTK's: Tab and Shift+Tab indent (Tab with less than a line selected types a tab or
 // spaces); Return indents the new line as the one before; Ctrl+Backspace takes the blanks before
-// the cursor in one go; words are those of ui/word_moves.h, "one_two" is one; Alt with Up and Down
-// moves lines, with Left and Right a word; Alt+Shift with the arrows, Page Up, Page Down, Home and
-// End scrolls; Ctrl+% goes to the other bracket; Ctrl+Shift+X counts the number at the cursor down.
-// Main loop only.
+// the cursor in one go; words are those of flow/word_moves.h, "one_two" is one; Alt with Up and
+// Down moves lines, with Left and Right a word; Alt+Shift with the arrows, Page Up, Page Down, Home
+// and End scrolls; Ctrl+% goes to the other bracket; Ctrl+Shift+X counts the number at the cursor
+// down. Main loop only.
 class CodeView {
 public:
     // Of a widget that is a VermilionCodeView.
@@ -117,13 +119,23 @@ private:
     void take_text_drop();
     gboolean drop_text(GtkDropTarget* target, const char* text);
     bool editable() const;
+    // Ctrl+Left and Ctrl+Right, with Shift to select; in a line that runs from right to left the
+    // arrows change places.
+    void move_by_words(int count, bool extend_selection);
+    // Ctrl+Delete and Ctrl+Backspace.
+    void delete_words(int count);
+    int place_after_words(int from, int count);
+    TextWords& words(); // for one command: what is folded may be other lines at the next
     void show_cursor();
 
     GtkTextView* view_; // borrowed: this object goes with it
     CursorArrival arrival_{view_};
     std::shared_ptr<const StyleScheme> scheme_;
     int tab_width_ = 8;
-    int row_height_ = 1; // in the view's font
+    std::unique_ptr<TextOfBuffer> text_; // the buffer's
+    bool words_asked_ = false;           // what words_ knows of folds is old
+    std::unique_ptr<TextWords> words_;   // of text_, for the keys
+    int row_height_ = 1;                 // in the view's font
     bool types_spaces_ = false;
     bool auto_indent_ = false;
     bool current_line_ = false;

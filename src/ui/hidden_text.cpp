@@ -4,6 +4,7 @@
 
 #include "ui/hidden_text.h"
 
+#include <algorithm>
 #include <iterator>
 #include <memory>
 #include <set>
@@ -16,6 +17,21 @@ GtkTextIter at_offset(GtkTextBuffer* buffer, int offset) {
     GtkTextIter at;
     gtk_text_buffer_get_iter_at_offset(buffer, &at, offset);
     return at;
+}
+
+std::vector<GtkTextTag*> tags_that_hide(GtkTextBuffer* buffer) {
+    std::vector<GtkTextTag*> hiding; // borrowed
+    gtk_text_tag_table_foreach(
+        gtk_text_buffer_get_tag_table(buffer),
+        [](GtkTextTag* tag, gpointer data) {
+            gboolean says = FALSE;
+            g_object_get(tag, "invisible-set", &says, nullptr);
+            if (says != FALSE) {
+                static_cast<std::vector<GtkTextTag*>*>(data)->push_back(tag);
+            }
+        },
+        &hiding);
+    return hiding;
 }
 
 } // namespace
@@ -35,18 +51,43 @@ bool is_hidden(const GtkTextIter& at) {
     return hidden != FALSE;
 }
 
-std::vector<TextMatch> hidden_ranges(GtkTextBuffer* buffer) {
-    std::vector<GtkTextTag*> hiding; // borrowed
-    gtk_text_tag_table_foreach(
-        gtk_text_buffer_get_tag_table(buffer),
-        [](GtkTextTag* tag, gpointer data) {
-            gboolean says = FALSE;
-            g_object_get(tag, "invisible-set", &says, nullptr);
-            if (says != FALSE) {
-                static_cast<std::vector<GtkTextTag*>*>(data)->push_back(tag);
+void HiddenText::forget() {
+    asked_ = false;
+    to_ = from_;
+}
+
+// Only the tags that hide are looked for: the borders of all others, or of none, can be as far away
+// as the ends of the text.
+bool HiddenText::at(int place) {
+    if (!asked_) {
+        hiding_ = tags_that_hide(buffer_);
+        asked_ = true;
+    }
+    if (hiding_.empty()) {
+        return false;
+    }
+    if (place < from_ || place >= to_) {
+        const GtkTextIter here = at_offset(buffer_, place);
+        hidden_ = is_hidden(here);
+        from_ = 0;
+        to_ = gtk_text_buffer_get_char_count(buffer_) + 1;
+        for (GtkTextTag* tag : hiding_) {
+            GtkTextIter border = here;
+            if (gtk_text_iter_toggles_tag(&border, tag) != FALSE ||
+                gtk_text_iter_backward_to_tag_toggle(&border, tag) != FALSE) {
+                from_ = std::max(from_, gtk_text_iter_get_offset(&border));
             }
-        },
-        &hiding);
+            border = here;
+            if (gtk_text_iter_forward_to_tag_toggle(&border, tag) != FALSE) {
+                to_ = std::min(to_, gtk_text_iter_get_offset(&border));
+            }
+        }
+    }
+    return hidden_;
+}
+
+std::vector<TextMatch> hidden_ranges(GtkTextBuffer* buffer) {
+    const std::vector<GtkTextTag*> hiding = tags_that_hide(buffer);
     std::set<int> borders;
     for (GtkTextTag* tag : hiding) {
         GtkTextIter at = at_offset(buffer, 0);

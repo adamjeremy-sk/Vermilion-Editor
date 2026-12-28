@@ -33,11 +33,12 @@ refused() {
   rm "$root/src/$1"
 }
 
-mkdir -p "$root"/src/{gtkx,core,flow}
+mkdir -p "$root"/src/{text,gtkx,core,flow}
 expect 'a layer that is missing' 'MISSING-LAYER src/ui'$'\n''exit=2'
 mkdir "$root/src/ui"
+printf '#include <string>\n#include "text/b.h"\n' >"$root/src/text/a.h"
 printf '#include <glib-object.h>\n' >"$root/src/gtkx/a.h"
-printf '#include <gio/gio.h>\n#include "core/b.h"\n// not #include <gtk/gtk.h>\n' >"$root/src/core/a.cpp"
+printf '#include <gio/gio.h>\n#include "core/b.h"\n#include "text/a.h"\n// not #include <gtk/gtk.h>\n' >"$root/src/core/a.cpp"
 printf '#include "core/a.h"\n#include "gtkx/a.h"\n#include "flow/b.h"\n' >"$root/src/flow/a.cpp"
 printf '#include <gtk/gtk.h>\n#include "flow/a.h"\n#include "core/a.h"\n' >"$root/src/ui/a.cpp"
 expect 'every layer with what it may include' 'layers: clean'$'\n''exit=0'
@@ -49,5 +50,8 @@ refused core/b.h '#include <gdk/gdk.h>'
 refused core/c.h '#include "gtkx/a.h"'
 refused gtkx/b.h '#include "core/a.h"'
 refused gtkx/b.cpp '#include <cairo.h>'
+refused text/b.h '#include <glib.h>'
+refused text/b.cpp '#include "core/a.h"'
+refused text/c.cpp '#include <unistd.h>'
 refused ui/b.cpp '#include "apps/vermilion/main.h"'
 exit "$fail"
