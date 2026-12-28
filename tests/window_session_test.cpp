@@ -558,6 +558,27 @@ TEST_F(WindowSessionTest, ReopenedTabsLeaveThePersonWhereTheyWork) {
     }
 }
 
+// On a slow share each answer comes only when the file before it is open, so that none ever waits:
+// the row is as long as any other (a run on GitHub, 28 December 2026).
+TEST_F(WindowSessionTest, FilesThatTrickleInLeaveThePersonWhereTheyWork) {
+    opener_->make_rows_long();
+    opener_->set_looker([](const std::string& path) {
+        g_usleep(path.back() == 't' ? 40000UL * static_cast<gulong>(path[path.size() - 5] - 'a')
+                                    : 0);
+        return vermilion::look_at_path(path);
+    });
+    DocumentId works_in = 0;
+    opened = [this, &works_in](const std::string& title) {
+        if (title == "c.txt") {
+            works_in = list_.add_untitled(); // Ctrl+N
+        }
+    };
+    session_->open_command_line({file("a.txt"), file("b.txt"), file("c.txt"), file("d.txt")}, {},
+                                true);
+    ASSERT_TRUE(wait_idle(1));
+    EXPECT_EQ(list_.active(), works_in);
+}
+
 TEST_F(WindowSessionTest, ALongRowWhoseLastFileIsRefusedEndsWithTheOneBefore) {
     opener_->make_rows_long();
     session_->open_command_line({file("a.txt"), file("b.txt"), file("c.txt"), root_ + "/gone.txt"},
