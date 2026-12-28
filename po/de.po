@@ -1613,8 +1613,20 @@ msgstr "Diese Wiederherstellungskopie ist nicht mehr da: Ein anderes Fenster hat
 
 #: src/flow/replace_in_tabs.cpp
 #, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] "{names} und {count} weitere"
+msgstr[1] "{names} und {count} weitere"
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
 msgid "{what}: {names}"
 msgstr "{what}: {names}"
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}. The pattern is too costly for all of: {names}"
+msgstr "{what}. Das Muster ist zu aufwendig für alles in: {names}"
 
 #: src/flow/replace_in_tabs.cpp
 #, python-brace-format

@@ -1613,8 +1613,20 @@ msgstr "Esa copia de recuperación ya no está: otra ventana la recuperó o la e
 
 #: src/flow/replace_in_tabs.cpp
 #, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] "{names} y {count} más"
+msgstr[1] "{names} y {count} más"
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
 msgid "{what}: {names}"
 msgstr "{what}: {names}"
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}. The pattern is too costly for all of: {names}"
+msgstr "{what}. El patrón es demasiado costoso para todo el texto de: {names}"
 
 #: src/flow/replace_in_tabs.cpp
 #, python-brace-format

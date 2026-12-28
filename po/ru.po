@@ -1644,8 +1644,21 @@ msgstr "Этой копии для восстановления больше н�
 
 #: src/flow/replace_in_tabs.cpp
 #, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] "{names} и ещё {count}"
+msgstr[1] "{names} и ещё {count}"
+msgstr[2] "{names} и ещё {count}"
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
 msgid "{what}: {names}"
 msgstr "{what}: {names}"
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}. The pattern is too costly for all of: {names}"
+msgstr "{what}. Шаблон слишком сложен для всего текста: {names}"
 
 #: src/flow/replace_in_tabs.cpp
 #, python-brace-format

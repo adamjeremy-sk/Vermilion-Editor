@@ -9,7 +9,9 @@
 #include <string>
 
 #include "marked_text.h"
+#include "ui/hidden_text.h"
 #include "ui/pango_words.h"
+#include "ui/text_of_buffer.h"
 
 namespace {
 
@@ -55,6 +57,29 @@ TEST(WordMovesTest, ADoubleClickTakesTheWordOrTheBlanks) {
     EXPECT_EQ(word_at("a = |= b"), "a = ^=| b");
     EXPECT_EQ(word_at("one  |  two"), "one^    |two");
     EXPECT_EQ(word_at("one\n  |  two"), "one\n^    |two");
+}
+
+// Each key asks anew what is folded: that must not go through the whole text.
+TEST(WordMovesTest, AWordOnCostsTheSameInALongText) {
+    std::string text;
+    for (int i = 0; i < 500000; ++i) {
+        text += "one two\n";
+    }
+    const auto buffer =
+        vermilion::gtkx::ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
+    gtk_text_buffer_set_text(buffer.get(), text.c_str(), static_cast<int>(text.size()));
+    vermilion::ui::TextOfBuffer in_buffer(buffer.get());
+    vermilion::ui::HiddenText hidden(buffer.get());
+    TextWords words(in_buffer, vermilion::ui::pango_word_breaks,
+                    [&hidden](int at) { return hidden.at(at); });
+    int at = 2000000;
+    const gint64 before = g_get_monotonic_time();
+    for (int i = 0; i < 1000; ++i) {
+        hidden.forget();
+        ASSERT_TRUE(forward_word_end(words, &at));
+    }
+    EXPECT_LT(g_get_monotonic_time() - before, 2 * G_USEC_PER_SEC); // it was 11 seconds
+    EXPECT_EQ(at, 2003999);
 }
 
 } // namespace

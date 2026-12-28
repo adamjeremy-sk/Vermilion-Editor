@@ -59,7 +59,7 @@ paths.
 - Nothing is saved: every document that was modified has the asterisk of unsaved changes in its tab.
 - Each document has one step of Undo of its own, so taking the operation back everywhere takes one Undo in each tab.
 - A document that cannot be edited, because it is read-only or is being loaded or saved, is left out, and the message
-  at the end names it.
+  at the end names it. It also names a document for which the pattern is too costly.
 - Cancel while the operation is running keeps the replacements made so far, and the message names the documents that
   were modified.
 

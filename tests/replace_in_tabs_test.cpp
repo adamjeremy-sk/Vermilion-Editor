@@ -153,6 +153,42 @@ TEST_F(ReplaceInTabsTest, WhatCannotBeEditedIsLeftOutAndNamed) {
     EXPECT_EQ(locked.all(), "one");
 }
 
+// What is not whole yet is named even when it has no match so far.
+TEST_F(ReplaceInTabsTest, ADocumentThatIsStillLoadedIsNamed) {
+    open("a.txt", "one");
+    open("loading.txt", "", false);
+    tabs_.back().loading = true;
+    start("one", "1");
+    EXPECT_EQ(outcome(), "Replaced 1 match: a.txt. Left out, because it cannot be edited now: "
+                         "loading.txt");
+}
+
+TEST_F(ReplaceInTabsTest, APatternThatIsTooCostlyIsNoPatternWithoutAMatch) {
+    open("costly.txt", std::string(200000, 'a') + "!");
+    start("(a|aa)+$", "1", true);
+    EXPECT_EQ(outcome(), "Nothing to replace. The pattern is too costly for all of: costly.txt");
+    said_.clear();
+    open("b.txt", "b");
+    start("(a|aa)+$|b$", "1", true);
+    EXPECT_EQ(outcome(),
+              "Replaced 1 match: b.txt. The pattern is too costly for all of: costly.txt");
+}
+
+TEST_F(ReplaceInTabsTest, ManyNamesAreNotAllNamed) {
+    Ids all;
+    for (int i = 1; i <= 80; ++i) {
+        open("file" + std::to_string(i) + ".txt", "one");
+        all.push_back(static_cast<DocumentId>(i));
+    }
+    start("one", "1");
+    ASSERT_TRUE(until_asked());
+    work_->replace(all);
+    const std::string said = outcome();
+    EXPECT_EQ(said.rfind("Replaced 80 matches: file1.txt, file2.txt, ", 0), 0u) << said;
+    EXPECT_NE(said.find(" more"), std::string::npos) << said;
+    EXPECT_LT(said.size(), 220u);
+}
+
 // As many matches are counted as are replaced, also those without a character.
 TEST_F(ReplaceInTabsTest, PlacesWithoutACharacterAreCountedAsTheyAreReplaced) {
     PlainText& a = open("a.txt", "x\ny\n");

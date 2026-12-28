@@ -21,29 +21,42 @@ namespace {
 constexpr std::int64_t kSliceUs = 25000;
 constexpr unsigned kGapMs = 5;
 
-// As many as a ReplaceRun over all of `text` replaces.
-std::uint64_t count_matches(const SearchOptions& options, std::string text,
-                            const CancelCheck& cancelled) {
-    const auto size = static_cast<std::size_t>(text.size());
-    const bool ends_in_line_break = size > 0 && text.back() == '\n';
-    PatternWalk walk(options, std::move(text), 0);
-    walk.ask(cancelled);
-    std::uint64_t count = 0;
-    while (walk.next() && (walk.start_byte() != size || !ends_in_line_break)) {
-        ++count;
-    }
-    return count;
-}
+// How much room the names of the documents may take in the message, in bytes.
+constexpr std::size_t kMostNames = 160;
 
+// The names, as many as there is room for, and how many more there are.
 std::string joined(const std::vector<std::string>& names) {
     std::string all;
-    for (const std::string& name : names) {
-        all += (all.empty() ? "" : ", ") + name;
+    std::size_t named = 0;
+    for (; named < names.size(); ++named) {
+        const std::string& name = names[named];
+        if (named > 0 && all.size() + name.size() > kMostNames) {
+            break;
+        }
+        all += (named == 0 ? "" : ", ") + name;
     }
-    return all;
+    const std::size_t more = names.size() - named;
+    return more == 0 ? all
+                     : fill(tr_count("{names} and {count} more", "{names} and {count} more", more),
+                            {{"names", all}, {"count", std::to_string(more)}});
 }
 
 } // namespace
+
+// As many as a ReplaceRun over all of `text` replaces.
+ReplaceInTabs::Count ReplaceInTabs::count_matches(const SearchOptions& options, std::string text,
+                                                  const CancelCheck& cancelled) {
+    const std::size_t size = text.size();
+    const bool ends_in_line_break = size > 0 && text.back() == '\n';
+    PatternWalk walk(options, std::move(text), 0);
+    walk.ask(cancelled);
+    Count count;
+    while (walk.next() && (walk.start_byte() != size || !ends_in_line_break)) {
+        ++count.matches;
+    }
+    count.gave_up = walk.gave_up();
+    return count;
+}
 
 ReplaceInTabs::ReplaceInTabs(Host host, std::unique_ptr<DebounceTimer> timer)
     : host_(std::move(host)), timer_(std::move(timer)) {}
@@ -67,7 +80,7 @@ void ReplaceInTabs::start(const SearchOptions& options, const std::string& repla
     changed_.clear();
     total_ = 0;
     replaced_ = 0;
-    gave_up_ = false;
+    costly_.clear();
     disturbed_ = false;
     tabs_ = host_.tabs();
     std::reverse(tabs_.begin(), tabs_.end());
@@ -76,7 +89,10 @@ void ReplaceInTabs::start(const SearchOptions& options, const std::string& repla
 
 // One text after the other, so that there is never more than one copy.
 void ReplaceInTabs::count_next() {
-    while (!tabs_.empty() && tabs_.back().text->characters() == 0) {
+    while (!tabs_.empty() && (tabs_.back().loading || tabs_.back().text->characters() == 0)) {
+        if (tabs_.back().loading) { // nobody can say yet what is in it
+            left_out_.push_back(tabs_.back().name);
+        }
         tabs_.pop_back();
     }
     if (tabs_.empty()) {
@@ -93,19 +109,22 @@ void ReplaceInTabs::count_next() {
     if (counting_ == nullptr) {
         counting_ = std::make_unique<BackgroundScope>();
     }
-    counting_->run<std::uint64_t>(
-        [options = options_, text = tabs_.back().text->all()](const CancelCheck& cancelled) {
-            return count_matches(options, text, cancelled);
+    const auto text = std::make_shared<std::string>(tabs_.back().text->all());
+    counting_->run<Count>(
+        [options = options_, text](const CancelCheck& cancelled) {
+            return count_matches(options, std::move(*text), cancelled);
         },
-        [this](std::uint64_t matches) { counted(matches); }, BackgroundPriority::Normal);
+        [this](Count count) { counted(count); }, BackgroundPriority::Normal);
 }
 
-void ReplaceInTabs::counted(std::uint64_t matches) {
+void ReplaceInTabs::counted(Count count) {
     Tab tab = std::move(tabs_.back());
     tabs_.pop_back();
-    if (matches > 0) {
+    if (count.matches == 0 && count.gave_up) {
+        costly_.push_back(tab.name);
+    } else if (count.matches > 0) {
         if (tab.editable) {
-            found_.push_back({std::move(tab), matches});
+            found_.push_back({std::move(tab), count.matches});
         } else {
             left_out_.push_back(tab.name);
         }
@@ -186,7 +205,9 @@ void ReplaceInTabs::end_work() {
         changed_.push_back(work.tab.name);
         work.tab.text->select({work.run->cursor(), work.run->cursor()});
     }
-    gave_up_ = gave_up_ || work.run->gave_up();
+    if (work.run->gave_up()) {
+        costly_.push_back(work.tab.name);
+    }
     disturbed_ = disturbed_ || work.run->disturbed();
     host_.unlock(work.tab.id);
 }
@@ -214,13 +235,19 @@ void ReplaceInTabs::finish(bool stopped) {
 }
 
 std::string ReplaceInTabs::outcome(bool stopped) const {
-    std::string message = gave_up_ && !stopped    ? replace_gave_up_message(replaced_, false)
-                          : stopped || disturbed_ ? replace_stopped_message(replaced_)
-                                                  : replaced_message(replaced_);
+    std::string message =
+        stopped || disturbed_ ? replace_stopped_message(replaced_) : replaced_message(replaced_);
     if (!changed_.empty()) {
         message = fill(tr("{what}: {names}"), {{"what", message}, {"names", joined(changed_)}});
     }
-    if (!left_out_.empty() && !stopped) {
+    if (stopped) {
+        return message;
+    }
+    if (!costly_.empty()) {
+        message = fill(tr("{what}. The pattern is too costly for all of: {names}"),
+                       {{"what", message}, {"names", joined(costly_)}});
+    }
+    if (!left_out_.empty()) {
         message = fill(tr("{what}. Left out, because it cannot be edited now: {names}"),
                        {{"what", message}, {"names", joined(left_out_)}});
     }

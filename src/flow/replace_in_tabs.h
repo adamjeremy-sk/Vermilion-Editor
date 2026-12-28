@@ -34,6 +34,7 @@ public:
         std::string path; // as it is shown; empty for a document without a file
         std::shared_ptr<EditedText> text;
         bool editable = true; // neither read-only nor busy
+        bool loading = false; // its text is not whole yet
     };
     struct Counted {
         Tab tab;
@@ -83,7 +84,14 @@ private:
     };
 
     void count_next();
-    void counted(std::uint64_t matches);
+    // What a look through a text found.
+    struct Count {
+        std::uint64_t matches = 0;
+        bool gave_up = false; // the pattern was too costly for all of it
+    };
+    static Count count_matches(const SearchOptions& options, std::string text,
+                               const CancelCheck& cancelled);
+    void counted(Count count);
     void work_on_next();
     void slice();
     void end_work();
@@ -99,9 +107,9 @@ private:
     std::vector<Counted> found_; // that have a match
     std::vector<std::string> left_out_;
     std::vector<std::string> changed_;
+    std::vector<std::string> costly_; // where the pattern was given up
     std::uint64_t total_ = 0;
     std::uint64_t replaced_ = 0;
-    bool gave_up_ = false;
     bool disturbed_ = false;
     std::optional<Work> work_;
     std::unique_ptr<BackgroundScope> counting_; // last member: it goes first

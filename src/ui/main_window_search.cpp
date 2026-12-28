@@ -220,7 +220,8 @@ std::vector<ReplaceInTabs::Tab> MainWindow::tabs_for_replace() const {
         if (editor != nullptr) {
             open.push_back({document.id, document.title,
                             document.path.empty() ? "" : shown_path(document.path),
-                            std::make_shared<TextOfBuffer>(editor->buffer()), editor->editable()});
+                            std::make_shared<TextOfBuffer>(editor->buffer()), editor->editable(),
+                            editor->loading()});
         }
     }
     return open;

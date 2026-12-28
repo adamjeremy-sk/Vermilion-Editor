@@ -1596,7 +1596,19 @@ msgstr ""
 
 #: src/flow/replace_in_tabs.cpp
 #, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
 msgid "{what}: {names}"
+msgstr ""
+
+#: src/flow/replace_in_tabs.cpp
+#, python-brace-format
+msgid "{what}. The pattern is too costly for all of: {names}"
 msgstr ""
 
 #: src/flow/replace_in_tabs.cpp
