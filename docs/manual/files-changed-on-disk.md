@@ -6,9 +6,9 @@ acts automatically, as described below.
 
 ## What Vermilion does
 - **A document without unsaved modifications** whose file is 10 MB or smaller is reloaded automatically, and the
-  status bar reports "Reloaded “name” (changed on disk)"; the cursor and the scroll position remain, whereas the undo
-  history is cleared, because the reloaded text becomes the new starting point. Typing goes on: no
-  key pressed at that moment is lost. A file that another application writes without pause is reloaded every one to two
+  status bar reports "Reloaded “name” (changed on disk)"; the cursor and the scroll position remain, and so does the
+  undo history: one Undo (Ctrl+Z) returns your text from before the reload, after which the bar comes back and saving
+  asks before it overwrites the file. Typing goes on: no key pressed at that moment is lost. A file that another application writes without pause is reloaded every one to two
   seconds.
 - **A document with unsaved modifications** receives a bar above the text: "“name” changed on disk." **Merge** brings
   the file's changes into your text (see below), **Reload** replaces your text with the file's, **Keep mine** retains
@@ -21,6 +21,7 @@ acts automatically, as described below.
 - When the reloaded file resembles a binary file or contains an excessively long line, Vermilion first asks "Reload
   Anyway" or "Cancel", exactly as when opening a file; if the detected encoding differs from the document's previous
   one, the status bar indicates it, unless you selected the encoding yourself.
+- When the file contains bytes that are not valid text, before or after the reload, the undo history starts anew.
 
 ## Merging the two
 Merge compares both your text and the file with the text you last loaded or saved, and takes every change of the file

@@ -13,17 +13,6 @@
 
 namespace vermilion {
 
-// At `at`, `removed` characters went and `added` ones came.
-struct TextChange {
-    int at = 0;
-    int removed = 0;
-    int added = 0;
-
-    bool operator==(const TextChange& other) const {
-        return at == other.at && removed == other.removed && added == other.added;
-    }
-};
-
 // Every step keeps the state after it, whole (TextState shares what is the same), with a note of
 // what it changed, which serves those who follow the text and not to bring it back. Adam, 27
 // December 2026: speed goes before memory here, so Undo holding much after long work is by design.
@@ -35,6 +24,17 @@ class TextHistory {
 public:
     // Nothing but this state, with a number that none had before.
     void begin(TextState state);
+    // The text was read again from its file: a step like another, made by one change, that begins
+    // an epoch. One after the other, with nothing in between, they are one step: a log that grows
+    // all day has one Undo, to the text before all of it.
+    void read_again(TextState state, TextSelection before);
+    // Whether a read_again() now would be one step with the last: then nothing leads back to the
+    // current state.
+    bool joins_reading() const {
+        return steps_[current_].read_again && current_ + 1 == steps_.size();
+    }
+    // The last begin() or read_again() that the current state goes back to, by a number of its own.
+    std::uint64_t epoch() const { return steps_[current_].epoch; }
 
     // A step was made from the current state to `state`, by `changes` in their order. `before` and
     // `after` are what was selected.
@@ -71,11 +71,14 @@ private:
         std::vector<TextChange> changes;
         TextSelection selected_before;
         TextSelection selected_after;
+        std::uint64_t epoch = 0;
+        bool read_again = false;
     };
 
     std::vector<Step> steps_{1};
     std::size_t current_ = 0;
     std::uint64_t last_number_ = 0;
+    std::uint64_t last_epoch_ = 0;
 };
 
 } // namespace vermilion

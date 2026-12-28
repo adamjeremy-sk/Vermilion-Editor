@@ -144,6 +144,28 @@ void OwnText::load_state(TextState next) {
     tell_after(before, Cause::Load);
 }
 
+bool OwnText::read_again(TextState next) {
+    if (!may_change() || depth_ > 0) {
+        return false;
+    }
+    const TextSelection before = selection_;
+    const TextChange change = change_between(state_, next);
+    selection_ = {};
+    if (change.removed == 0 && change.added == 0) {
+        mark_saved();
+        if (!(selection_ == before)) {
+            tell_selection();
+        }
+        return false;
+    }
+    changing_->tell(change.at, change.removed, change.added);
+    state_ = next;
+    history_.read_again(std::move(next), before);
+    mark_saved();
+    tell_after(before, Cause::Load);
+    return true;
+}
+
 void OwnText::replace(int from, int to, std::string_view with) {
     if ((from == to && with.empty()) || !may_change()) {
         return;

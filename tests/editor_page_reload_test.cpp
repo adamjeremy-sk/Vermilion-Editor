@@ -114,7 +114,12 @@ TEST_F(ReloadTest, AReloadIsDoneInOneGo) {
     EXPECT_TRUE(list_.find(id_)->modified);
     document().undo();
     EXPECT_FALSE(list_.find(id_)->modified);
-    EXPECT_FALSE(document().can_undo());
+    document().undo(); // behind the reload (Adam, 27 December 2026)
+    EXPECT_EQ(text(), "one\ntwo\n");
+    EXPECT_TRUE(list_.find(id_)->modified);
+    document().redo();
+    EXPECT_EQ(text(), "one\ntwo\nthree\n");
+    EXPECT_FALSE(list_.find(id_)->modified);
 }
 
 // A log that grows: the view stays where the person has put it (COMPARE-1 of 0.9.1: it went to
@@ -185,6 +190,45 @@ TEST_F(ReloadTest, AReloadWithBytesThatAreNoTextStillEnds) {
     ASSERT_TRUE(pump_until([this] { return tabs_->editor(id_)->quiet(); }));
     EXPECT_NE(text().find("\\00b"), std::string::npos) << text();
     EXPECT_FALSE(tabs_->editor(id_)->editable());
+}
+
+// Escapes that stand for bytes never come back into a text that can be saved, by Undo or by Redo.
+TEST_F(ReloadTest, NoEscapesComeBackBehindAReload) {
+    open_bytes("one\n");
+    type_in(document(), "x");
+    write_file(path_, std::string("a\0b, and more of it\n", 20));
+    ASSERT_TRUE(tabs_->reload(id_, scan(), "reloaded"));
+    ASSERT_TRUE(pump_until([this] { return tabs_->editor(id_)->quiet(); }));
+    ASSERT_NE(text().find("\\00b"), std::string::npos) << text();
+    EXPECT_FALSE(document().can_undo());
+    write_file(path_, "two\n");
+    ASSERT_TRUE(tabs_->reload(id_, scan(), "reloaded"));
+    ASSERT_TRUE(pump_until([this] { return tabs_->editor(id_)->quiet() && text() == "two\n"; }));
+    EXPECT_TRUE(tabs_->editor(id_)->editable());
+    EXPECT_FALSE(document().can_undo());
+    EXPECT_FALSE(document().can_redo());
+}
+
+// A file that is read on another thread: the same Undo behind it.
+TEST_F(ReloadTest, UndoGoesBehindALargeReload) {
+    std::string bytes;
+    while (bytes.size() < 12U * 1024 * 1024) {
+        bytes += "a line of a large file, as long as lines are\n";
+    }
+    open_bytes(bytes); // which types a line
+    write_file(path_, bytes + "the last\n");
+    ASSERT_TRUE(tabs_->reload(id_, scan(), "reloaded"));
+    ASSERT_TRUE(pump_until([this] { return tabs_->editor(id_)->quiet(); }));
+    EXPECT_TRUE(text() == bytes + "the last\n");
+    document().undo();
+    EXPECT_TRUE(text() == "two\n" + bytes);
+    EXPECT_TRUE(list_.find(id_)->modified);
+    document().undo();
+    EXPECT_TRUE(text() == bytes);
+    EXPECT_TRUE(list_.find(id_)->modified); // the file has a line more
+    document().redo();
+    document().redo();
+    EXPECT_FALSE(list_.find(id_)->modified);
 }
 
 } // namespace

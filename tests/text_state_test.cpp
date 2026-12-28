@@ -155,4 +155,34 @@ TEST_F(TextStateTest, ManyLettersAtOnePlace) {
     EXPECT_EQ(state.all(), std::string(2000, 'x'));
 }
 
+// What is the same at both ends is shared, and never half a character of it.
+TEST_F(TextStateTest, ATextMadeAnewIsTheOtherTextAndToldAsOneChange) {
+    std::mt19937 random(11);
+    const std::string letters[] = {"a", "b", "\n", "\xc3\xa9", "\xc3\xa8", "\xe6\x97\xa5"};
+    const auto some = [&](int most) {
+        std::string text;
+        for (unsigned i = random() % static_cast<unsigned>(most); i > 0; --i) {
+            text += letters[random() % 6];
+        }
+        return text;
+    };
+    for (int round = 0; round < 3000; ++round) {
+        const std::string front = some(12);
+        const std::string back = some(12);
+        const TextState before(front + some(6) + back);
+        const std::string text = front + some(6) + back;
+        const TextState after = before.remade(text);
+        ASSERT_EQ(after.all(), text);
+        ASSERT_TRUE(after.sound());
+        const vermilion::TextChange change = vermilion::change_between(before, after);
+        ASSERT_EQ(before
+                      .replaced(change.at, change.at + change.removed,
+                                after.piece(change.at, change.at + change.added))
+                      .all(),
+                  text);
+    }
+    const TextState one("same");
+    EXPECT_EQ(vermilion::change_between(one, one.remade("same")), (vermilion::TextChange{4, 0, 0}));
+}
+
 } // namespace

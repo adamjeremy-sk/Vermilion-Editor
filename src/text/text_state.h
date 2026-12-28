@@ -49,6 +49,9 @@ public:
     // The text with `with`, valid UTF-8, in the place of the characters from `from` up to `to`.
     TextState replaced(int from, int to, std::string_view with) const;
 
+    // This text made anew from `text`, valid UTF-8, sharing what is the same at both ends.
+    TextState remade(std::string_view text) const;
+
     // Whether both are the same one: not another that happens to have the same characters.
     bool same_as(const TextState& other) const { return root_ == other.root_; }
 
@@ -64,5 +67,19 @@ private:
 
     Link root_; // null for an empty text
 };
+
+// At `at`, `removed` characters went and `added` ones came.
+struct TextChange {
+    int at = 0;
+    int removed = 0;
+    int added = 0;
+
+    bool operator==(const TextChange& other) const {
+        return at == other.at && removed == other.removed && added == other.added;
+    }
+};
+
+// The one change that makes the second out of the first: what lies between their same ends.
+TextChange change_between(const TextState& before, const TextState& after);
 
 } // namespace vermilion

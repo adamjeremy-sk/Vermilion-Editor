@@ -111,11 +111,14 @@ public:
     // page's baseline, with no new read of the file (F1). The page cannot be edited, and the text
     // is outside the undo history, until the load ends.
     void load(const std::string& path, TextEncoding encoding, const ScanResult& scan);
-    // The same for a file of at most kLargeFileBytes, done when this returns (the page's `loaded`
+    // The same for the page's own file, which another program has written. One of at most
+    // kLargeFileBytes is done when this returns (the page's `loaded`
     // has run), unless some of its bytes cannot be shown. The person may be typing when a file is
     // loaded again by itself: while a load goes on the keys are dropped, and the first letters were
     // lost without a sign. In one go the keys wait for it and come into the new text.
-    void load_at_once(const std::string& path, TextEncoding encoding, const ScanResult& scan);
+    // The text stays until the new one is there, and one Undo brings it back, with every step
+    // before it (Adam, 27 December 2026); the file counts as changed again then.
+    void load_again(const std::string& path, TextEncoding encoding, const ScanResult& scan);
     bool loading() const { return loader_ != nullptr || at_once_; }
 
     // After a successful load: editable unless read_only, the language guessed from path, the
@@ -335,7 +338,9 @@ public:
 private:
     void look_at_indent(); // how the text is indented, for the Tab key
     void set_tab_key();
-    void begin_load(const std::string& path, const ScanResult& scan, TextEncoding encoding);
+    void begin_load(const std::string& path, const ScanResult& scan, TextEncoding encoding,
+                    bool again);
+    void load_apart(TextEncoding encoding, const ScanResult& scan);
     void take_loaded(const LoadedText& loaded);
     void on_loaded(LoadOutcome outcome);
     void on_text_changed();
@@ -372,7 +377,9 @@ private:
     bool modified_ = false;
     // A load or restore_text() puts the text in: that is not an edit.
     bool clearing_ = false;
-    bool at_once_ = false; // load_at_once() is at work
+    bool at_once_ = false;                        // load_again() is at work, in one go
+    bool again_ = false;                          // the load is one of load_again()
+    std::optional<std::uint64_t> replaced_epoch_; // DocumentFile::loaded()
     // How the text is indented, if it is, and what Settings say for a text that is not.
     std::optional<IndentStyle> indented_with_;
     IndentStyle indent_with_ = IndentStyle::Spaces;

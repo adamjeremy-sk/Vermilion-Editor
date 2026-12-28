@@ -346,4 +346,67 @@ bool TextState::sound() const {
     return root_ == nullptr || Tree::sound(*root_);
 }
 
+namespace {
+
+bool inside_character(char byte) {
+    return (static_cast<unsigned char>(byte) & 0xC0) == 0x80;
+}
+
+int characters_of(std::string_view text) {
+    return static_cast<int>(
+        std::count_if(text.begin(), text.end(), [](char byte) { return !inside_character(byte); }));
+}
+
+// How many bytes are the same at the start of both, and then at their ends, in whole characters.
+struct SameEnds {
+    std::size_t front = 0;
+    std::size_t back = 0;
+};
+
+SameEnds same_ends(std::string_view a, std::string_view b) {
+    SameEnds same;
+    const std::size_t shorter = std::min(a.size(), b.size());
+    same.front = static_cast<std::size_t>(
+        std::mismatch(a.begin(), a.begin() + static_cast<std::ptrdiff_t>(shorter), b.begin())
+            .first -
+        a.begin());
+    const auto inside = [](std::string_view text, std::size_t at) {
+        return at < text.size() && inside_character(text[at]);
+    };
+    while (same.front > 0 && (inside(a, same.front) || inside(b, same.front))) {
+        --same.front;
+    }
+    while (same.back < shorter - same.front &&
+           a[a.size() - 1 - same.back] == b[b.size() - 1 - same.back]) {
+        ++same.back;
+    }
+    while (same.back > 0 && inside_character(a[a.size() - same.back])) {
+        --same.back;
+    }
+    return same;
+}
+
+} // namespace
+
+TextState TextState::remade(std::string_view text) const {
+    const std::string own = all();
+    const SameEnds same = same_ends(own, text);
+    if (same.front + same.back == 0) {
+        return TextState(text);
+    }
+    const int from = characters_of(std::string_view(own).substr(0, same.front));
+    const int to =
+        characters() - characters_of(std::string_view(own).substr(own.size() - same.back));
+    return replaced(from, to, text.substr(same.front, text.size() - same.front - same.back));
+}
+
+TextChange change_between(const TextState& before, const TextState& after) {
+    const std::string a = before.all();
+    const std::string b = after.all();
+    const SameEnds same = same_ends(a, b);
+    const int front = characters_of(std::string_view(a).substr(0, same.front));
+    const int back = characters_of(std::string_view(a).substr(a.size() - same.back));
+    return {front, before.characters() - front - back, after.characters() - front - back};
+}
+
 } // namespace vermilion

@@ -63,15 +63,27 @@ std::shared_ptr<LoadedText> load_text(std::shared_ptr<const std::string> bytes,
     return loaded;
 }
 
+std::shared_ptr<LoadedText> load_text_again(std::shared_ptr<const std::string> bytes,
+                                            TextEncoding encoding, const TextState& before,
+                                            const CancelCheck& cancelled,
+                                            const std::function<void(int)>& done) {
+    std::shared_ptr<LoadedText> loaded = load_text(std::move(bytes), encoding, cancelled, done);
+    if (loaded != nullptr && before.characters() > 0) {
+        loaded->text = before.remade(loaded->text.all());
+    }
+    return loaded;
+}
+
 // A thread of its own, in the ordinary class: somebody waits for the file.
 DocumentLoader::DocumentLoader(std::shared_ptr<const std::string> bytes, TextEncoding encoding,
-                               Callbacks callbacks, unsigned progress_ms)
+                               Callbacks callbacks, unsigned progress_ms, const TextState& before)
     : callbacks_(std::move(callbacks)), progress_ms_(progress_ms) {
     timer_.start(progress_ms_, [this] { report(); });
     scope_.run<std::shared_ptr<LoadedText>>(
-        [bytes = std::move(bytes), encoding, percent = percent_](const CancelCheck& cancelled) {
-            return load_text(bytes, encoding, cancelled,
-                             [&percent](int now) { percent->store(now); });
+        [bytes = std::move(bytes), encoding, before,
+         percent = percent_](const CancelCheck& cancelled) {
+            return load_text_again(bytes, encoding, before, cancelled,
+                                   [&percent](int now) { percent->store(now); });
         },
         [this](std::shared_ptr<LoadedText> loaded) {
             timer_.stop();

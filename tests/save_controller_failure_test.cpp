@@ -449,7 +449,12 @@ TEST_F(SaveFailureTest, AQuitAskedForAgainGoesOnWhenItsSaveEnds) {
     spin(100);
     EXPECT_EQ(quits, 0);
     *go_ = true;
-    EXPECT_TRUE(pump_until([&quits] { return quits > 0; }));
+    EXPECT_TRUE(pump_until([this, &quits] {
+        if (question_button("Wait") != nullptr) { // the save took longer than the short limit here
+            press("Wait");
+        }
+        return quits > 0;
+    }));
     spin(200);
     EXPECT_EQ(quits, 1);
 }

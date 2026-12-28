@@ -16,7 +16,12 @@ DocumentFile::DocumentFile(DocumentText& text, Callbacks callbacks)
     : text_(text), callbacks_(std::move(callbacks)), file_text_(text_mark()) {}
 
 void DocumentFile::begin_load(const std::string& path, const ScanResult& scan,
-                              TextEncoding encoding) {
+                              TextEncoding encoding, bool again) {
+    if (!again) {
+        epochs_.clear();
+    } else {
+        keep_epoch();
+    }
     location_ = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(path.c_str()));
     baseline_.reset();
     forget_read_back();
@@ -38,7 +43,15 @@ void DocumentFile::take_format(const EditorText& read) {
     loaded_verbatim_ = read.verbatim;
 }
 
-void DocumentFile::loaded(bool whole) {
+void DocumentFile::loaded(bool whole, std::uint64_t epoch, std::optional<std::uint64_t> replaced) {
+    epoch_ = epoch;
+    epoch_now_ = epoch;
+    if (!whole) {
+        epochs_.clear(); // the history began anew
+    } else if (replaced) {
+        epochs_.erase(*replaced);
+    }
+    epochs_.erase(epoch);
     if (loading_baseline_) {
         baseline_ = std::move(loading_baseline_);
         // Where the file's bytes are the text, their hash is known already.
@@ -52,6 +65,33 @@ void DocumentFile::loaded(bool whole) {
         }
     }
     loading_baseline_.reset();
+}
+
+void DocumentFile::keep_epoch() {
+    if (baseline_) {
+        epochs_[epoch_] = Epoch{Known{*baseline_, merge_base_}, before_merge_};
+    }
+}
+
+// As look_behind_merge(): during a save nothing is known yet, and end_save() comes here again.
+void DocumentFile::look_behind_reload() {
+    if (epoch_now_ == epoch_ || saving()) {
+        return;
+    }
+    keep_epoch();
+    epoch_ = epoch_now_;
+    const auto found = epochs_.find(epoch_);
+    if (found == epochs_.end()) {
+        return; // a save since then: the file is the document's
+    }
+    const Epoch then = std::move(found->second);
+    epochs_.erase(found);
+    baseline_ = then.known.baseline;
+    merge_base_ = in_no_file_ ? FileText{} : then.known.base;
+    before_merge_ = then.before_merge;
+    if (callbacks_.undone_after_merge) {
+        callbacks_.undone_after_merge();
+    }
 }
 
 bool DocumentFile::typed_while_saving(bool modified) {

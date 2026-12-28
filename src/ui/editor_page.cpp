@@ -154,6 +154,7 @@ void EditorPage::on_text_changed() {
     if (cause == OwnText::Cause::Undo) {
         file_->undone();
     }
+    file_->went_to(text_->epoch());
     const bool modified = file_->settle_after_history();
     in_history_ = false;
     if (!held_.hold_edited()) {

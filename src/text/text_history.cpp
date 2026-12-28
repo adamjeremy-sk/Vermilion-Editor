@@ -15,7 +15,20 @@ void TextHistory::begin(TextState state) {
     steps_.emplace_back();
     steps_.back().state = std::move(state);
     steps_.back().number = ++last_number_;
+    steps_.back().epoch = ++last_epoch_;
     current_ = 0;
+}
+
+void TextHistory::read_again(TextState state, TextSelection before) {
+    if (!joins_reading()) {
+        add(steps_[current_].state, {}, before, {});
+    }
+    Step& step = steps_[current_];
+    step.changes = {change_between(steps_[step.before].state, state)};
+    step.state = std::move(state);
+    step.number = ++last_number_;
+    step.epoch = ++last_epoch_;
+    step.read_again = true;
 }
 
 void TextHistory::add(TextState state, std::vector<TextChange> changes, TextSelection before,
@@ -24,6 +37,7 @@ void TextHistory::add(TextState state, std::vector<TextChange> changes, TextSele
     step.state = std::move(state);
     step.number = ++last_number_;
     step.before = current_;
+    step.epoch = steps_[current_].epoch;
     step.changes = std::move(changes);
     step.selected_before = before;
     step.selected_after = after;

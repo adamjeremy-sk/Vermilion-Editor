@@ -3,6 +3,7 @@
 // The saves of a document: the check of the file before, the save, and the file read back.
 
 #include <cstdint>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -225,12 +226,16 @@ void DocumentFile::read_file_back() {
         in_no_file_ = false;
         file_text_ = edited_while_writing_ ? std::nullopt : std::optional<TextMark>(text_mark());
         before_merge_.reset();
+        epochs_.clear();
         end_save(DocumentSaver::Outcome::Saved, std::string());
         return;
     }
     const std::string path = gtkx::take_string(raw);
     if (before_merge_ && before_merge_->baseline.path != path) {
         before_merge_.reset(); // the file that was merged is as it was
+    }
+    for (auto epoch = epochs_.begin(); epoch != epochs_.end();) { // and so is one read again
+        epoch = epoch->second.known.baseline.path != path ? epochs_.erase(epoch) : std::next(epoch);
     }
     reading_back_ = true;
     other_format_ = format_during_save_;
@@ -256,6 +261,7 @@ void DocumentFile::read_file_back() {
                 file_text_ = other_format_ ? std::nullopt : std::optional<TextMark>(*mark);
                 set_merge_base(FileText{saved, saved_format_});
                 before_merge_.reset();
+                epochs_.clear(); // whatever Undo brings back, the file is this one
             }
             if (reading_back_) {
                 on_read_back(path, check);
@@ -332,6 +338,7 @@ void DocumentFile::end_save(DocumentSaver::Outcome outcome, const std::string& e
     if (undone_while_saving_ && !written) {
         look_behind_merge(); // an Undo during the save, which could not look then
     }
+    look_behind_reload();
     if (!in_no_file_) {
         settle_modified(); // edited during the save, and taken back
     }

@@ -277,4 +277,71 @@ TEST(OwnTextTest, ALargeStepIsUndoneAtOnce) {
     EXPECT_FALSE(text.modified());
 }
 
+// The file was read again: one Undo brings the text from before back, and the older steps stay.
+TEST(OwnTextTest, UndoGoesBehindATextThatWasReadAgain) {
+    OwnText text;
+    text.load("one\ntwo\n");
+    const std::uint64_t opened = text.epoch();
+    text.select({3, 3});
+    text.type("x");
+    EXPECT_TRUE(text.read_again(vermilion::TextState("one\ntwo\nthree\n")));
+    const std::uint64_t read = text.epoch();
+    EXPECT_NE(read, opened);
+    EXPECT_EQ(text.selection().cursor, 0);
+    text.undo();
+    EXPECT_EQ(text.all(), "onex\ntwo\n");
+    EXPECT_EQ(text.selection().cursor, 4);
+    EXPECT_EQ(text.epoch(), opened);
+    text.undo();
+    EXPECT_EQ(text.all(), "one\ntwo\n");
+    text.redo();
+    text.redo();
+    EXPECT_EQ(text.all(), "one\ntwo\nthree\n");
+    EXPECT_EQ(text.epoch(), read);
+    text.undo();
+    text.type("y"); // a branch from the old text is of the old text's epoch
+    EXPECT_EQ(text.epoch(), opened);
+}
+
+// A log that grows all day is one step, and no more states than two.
+TEST(OwnTextTest, OneReadingAfterAnotherIsOneStep) {
+    OwnText text;
+    std::string log = "0\n";
+    text.load(log);
+    int told = 0;
+    const auto ear = text.listen([&told](int, int removed, int added) { told += removed + added; });
+    for (int i = 1; i < 500; ++i) {
+        log += std::to_string(i) + "\n";
+        text.read_again(text.state().remade(log));
+    }
+    EXPECT_EQ(text.all(), log);
+    EXPECT_EQ(told, static_cast<int>(log.size()) - 2); // what is new, each time
+    EXPECT_EQ(text.history().states(), 2u);
+    EXPECT_FALSE(text.read_again(text.state().remade(log))); // nothing is new
+    text.undo();
+    EXPECT_EQ(text.all(), "0\n");
+    text.redo();
+    EXPECT_EQ(text.all(), log);
+    text.replace(0, 0, "x"); // with an edit in between it is another step
+    text.read_again(vermilion::TextState("new\n"));
+    text.undo();
+    EXPECT_EQ(text.all(), "x" + log);
+}
+
+// What was undone may lie behind the first reading: then a second does not take its place.
+TEST(OwnTextTest, AReadingWithSomethingToRedoIsAStepOfItsOwn) {
+    OwnText text;
+    text.load("one");
+    text.read_again(vermilion::TextState("two"));
+    EXPECT_TRUE(text.history().joins_reading());
+    const std::uint64_t second = text.epoch();
+    text.replace(0, 0, "x");
+    text.undo();
+    EXPECT_FALSE(text.history().joins_reading());
+    text.read_again(vermilion::TextState("three"));
+    text.undo();
+    EXPECT_EQ(text.all(), "two");
+    EXPECT_EQ(text.epoch(), second);
+}
+
 } // namespace

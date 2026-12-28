@@ -37,7 +37,7 @@ void DocumentTabs::Pages::load(DocumentId id, const std::string& path, TextEncod
         return;
     }
     if (at_once) {
-        editor->load_at_once(path, encoding, scan);
+        editor->load_again(path, encoding, scan);
     } else {
         editor->load(path, encoding, scan);
     }

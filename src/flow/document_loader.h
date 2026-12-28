@@ -33,6 +33,11 @@ struct LoadedText {
 std::shared_ptr<LoadedText> load_text(std::shared_ptr<const std::string> bytes,
                                       TextEncoding encoding, const CancelCheck& cancelled = nullptr,
                                       const std::function<void(int)>& done = nullptr);
+// The same for a file that is read again: what is as in `before` is shared with it.
+std::shared_ptr<LoadedText> load_text_again(std::shared_ptr<const std::string> bytes,
+                                            TextEncoding encoding, const TextState& before,
+                                            const CancelCheck& cancelled = nullptr,
+                                            const std::function<void(int)>& done = nullptr);
 
 // The file itself is never opened, so the text is exactly these bytes (F1) and nothing put in the
 // file's place can hold the load up (F2). Destroying the object stops the load; no callback runs
@@ -45,9 +50,10 @@ public:
         std::function<void(std::shared_ptr<LoadedText>)> finished;
     };
 
-    // Tests pass a shorter progress_ms.
+    // `before` is the text that the file had, or an empty one. Tests pass a shorter progress_ms.
     DocumentLoader(std::shared_ptr<const std::string> bytes, TextEncoding encoding,
-                   Callbacks callbacks, unsigned progress_ms = kProgressMs);
+                   Callbacks callbacks, unsigned progress_ms = kProgressMs,
+                   const TextState& before = {});
 
     // How often the progress of a load is told, in milliseconds.
     static constexpr unsigned kProgressMs = 100;

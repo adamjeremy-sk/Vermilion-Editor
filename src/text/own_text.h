@@ -48,6 +48,10 @@ public:
     // is opened.
     void load(std::string_view text) { load_state(TextState(text)); }
     void load_state(TextState text); // the same with one that is made already
+    // The file has another text now: a step of Undo, with the cursor at the start. False when it is
+    // the same text, which changes nothing.
+    bool read_again(TextState text);
+    std::uint64_t epoch() const { return history_.epoch(); } // TextHistory::epoch()
 
     int characters() const override { return state_.characters(); }
     std::string all() const override { return state_.all(); }

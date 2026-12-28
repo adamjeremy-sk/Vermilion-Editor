@@ -357,4 +357,61 @@ TEST_F(MergeTest, AnUndoDuringASaveThatFailsIsNotForgotten) {
     EXPECT_EQ(read_file(path_), disk);
 }
 
+// An Undo behind a reload: the text is the old one, and the file is newer. It counts as changed on
+// disk again, so that nothing of another program's is written over without a question.
+TEST_F(MergeTest, AnUndoBehindAReloadAsksBeforeItSaves) {
+    write_file(path_, "1\ntheirs\n3\n");
+    external_->check(id_); // nothing was typed: it is read again by itself
+    ASSERT_TRUE(pump_until([this] { return text() == "1\ntheirs\n3\n"; }));
+    EXPECT_FALSE(modified());
+    document().undo();
+    EXPECT_EQ(text(), kBase);
+    EXPECT_TRUE(modified());
+    ASSERT_TRUE(pump_until([this] { return page()->banner_visible(); }));
+    expect_a_question("behind the reload");
+    EXPECT_EQ(read_file(path_), "1\ntheirs\n3\n");
+    // And back: the text is the file's, and there is nothing to ask.
+    document().redo();
+    EXPECT_EQ(text(), "1\ntheirs\n3\n");
+    EXPECT_FALSE(modified());
+    type("typed ");
+    ASSERT_TRUE(save_and_wait());
+    EXPECT_EQ(read_file(path_), "typed 1\ntheirs\n3\n");
+}
+
+// Once somebody has said so, the file is the document's again, whatever Undo brings back.
+TEST_F(MergeTest, AfterASaveOverTheReloadedFileUndoAsksNothing) {
+    write_file(path_, "theirs\n");
+    external_->check(id_);
+    ASSERT_TRUE(pump_until([this] { return text() == "theirs\n"; }));
+    document().undo();
+    save_anyway();
+    EXPECT_EQ(read_file(path_), kBase);
+    EXPECT_FALSE(modified());
+    document().redo();
+    EXPECT_EQ(text(), "theirs\n");
+    EXPECT_TRUE(modified());
+    ASSERT_TRUE(save_and_wait());
+    EXPECT_EQ(read_file(path_), "theirs\n");
+}
+
+// Two reloads with an edit between them that was taken back: Undo comes to the first one, and the
+// file is newer than that.
+TEST_F(MergeTest, AnUndoToTheFirstOfTwoReloadsAsksToo) {
+    write_file(path_, "first\n");
+    external_->check(id_);
+    ASSERT_TRUE(pump_until([this] { return text() == "first\n"; }));
+    type("x");
+    document().undo();
+    ASSERT_FALSE(modified());
+    write_file(path_, "second\n");
+    external_->check(id_);
+    ASSERT_TRUE(pump_until([this] { return text() == "second\n"; }));
+    document().undo();
+    ASSERT_EQ(text(), "first\n");
+    EXPECT_TRUE(modified());
+    expect_a_question("the first of two reloads");
+    EXPECT_EQ(read_file(path_), "second\n");
+}
+
 } // namespace
