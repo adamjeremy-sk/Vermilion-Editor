@@ -25,8 +25,7 @@ Lower is better, everywhere. ☑ done, in the next version. ◐ under way.
 - Before: a mark in GTK's text for each word.
 - Ours: one list, beside the text.
 
-## ◐ Text area
-Not in the editor yet. Numbers so far.
+## ☑ Text area
 
 **A small C file, with colours**
 
