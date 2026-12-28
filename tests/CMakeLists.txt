@@ -104,7 +104,7 @@ target_link_libraries(vermilion_pango_tests PRIVATE
 gtest_discover_tests(vermilion_pango_tests)
 
 # The text of our own, which knows nothing but C++.
-add_executable(vermilion_own_text_tests line_layout_test.cpp line_rows_test.cpp own_text_test.cpp text_state_test.cpp)
+add_executable(vermilion_own_text_tests line_layout_test.cpp line_rows_test.cpp own_text_test.cpp text_layout_test.cpp text_state_test.cpp)
 target_link_libraries(vermilion_own_text_tests PRIVATE
     GTest::gtest_main
     vermilion_text

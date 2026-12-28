@@ -1,0 +1,332 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+// Follows the edits, measures what is asked for, guesses the rest.
+
+#include "text/text_layout.h"
+
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+#include <string>
+#include <utility>
+
+namespace vermilion {
+
+namespace {
+
+constexpr std::size_t kMostLines = 400;        // measured ones that are kept: some screens full
+constexpr std::int64_t kMostLetters = 4 << 20; // of all of them, some 80 MB
+constexpr std::size_t kShort = 1024;           // lengths that are counted in a list
+
+// Tells `take` the line and the number of its characters, for the lines from `first` up to `last`.
+template <typename Take>
+void each_length(const TextState& text, int first, int last, const Take& take) {
+    int line = first;
+    int length = 0;
+    text.read(text.line_start(first), text.line_start(last), [&](std::string_view part) {
+        while (!part.empty()) {
+            const std::size_t end = part.find('\n');
+            const std::string_view piece = part.substr(0, end);
+            length += static_cast<int>(std::count_if(piece.begin(), piece.end(), [](char byte) {
+                return (static_cast<unsigned char>(byte) & 0xC0) != 0x80;
+            }));
+            if (end == std::string_view::npos) {
+                break;
+            }
+            take(line++, length);
+            length = 0;
+            part.remove_prefix(end + 1);
+        }
+        return true;
+    });
+    if (line < last) { // the last of the text, which has no end
+        take(line, length);
+    }
+}
+
+} // namespace
+
+void LineLengths::add(int length) {
+    const auto at = static_cast<std::size_t>(length);
+    if (at >= kShort) {
+        ++long_[length];
+        return;
+    }
+    if (at >= short_.size()) {
+        short_.resize(at + 1);
+    }
+    ++short_[at];
+}
+
+void LineLengths::remove(int length) {
+    const auto at = static_cast<std::size_t>(length);
+    if (at < kShort) {
+        --short_[at];
+        while (!short_.empty() && short_.back() == 0) {
+            short_.pop_back();
+        }
+    } else if (const auto found = long_.find(length); --found->second == 0) {
+        long_.erase(found);
+    }
+}
+
+int LineLengths::longest() const {
+    return !long_.empty()    ? long_.rbegin()->first
+           : !short_.empty() ? static_cast<int>(short_.size()) - 1
+                             : 0;
+}
+
+TextLayout::TextLayout(OwnText& text, const LineRoom& room, Measure measure)
+    : text_(text), room_(room), measure_(std::move(measure)), seen_(text.state()),
+      rows_(seen_.lines()) {
+    measure_again();
+    each_length(seen_, 0, rows_.lines(), [this](int, int length) { lengths_.add(length); });
+    listener_ =
+        text_.listen([this](int at, int removed, int added) { changing(at, removed, added); });
+}
+
+// Told before the text is changed, so nothing is asked of it here.
+void TextLayout::changing(int at, int removed, int added) {
+    if (!change_.any) {
+        change_ = {true, at, at + removed, at + added};
+        return;
+    }
+    // Both ranges are made one; what is behind it has moved by the same way in both texts.
+    const int end = std::max(change_.to, at + removed);
+    change_.seen_to += end - change_.to;
+    change_.to = end - removed + added;
+    change_.from = std::min(change_.from, at);
+}
+
+void TextLayout::catch_up() {
+    if (!change_.any) {
+        return;
+    }
+    const Change change = std::exchange(change_, {});
+    const TextState before = std::exchange(seen_, text_.state());
+    const int first = before.line_of(change.from);
+    const int gone = before.line_of(change.seen_to) + 1 - first;
+    const int come = seen_.line_of(change.to) + 1 - first;
+    each_length(before, first, first + gone, [this](int, int length) { lengths_.remove(length); });
+    rows_.replace(first, gone, come);
+    count_lines(first, first + come);
+    const auto from = kept(first);
+    auto to = kept(first + gone);
+    to = kept_.erase(from, to);
+    for (; to != kept_.end(); ++to) {
+        to->line += come - gone;
+    }
+}
+
+int TextLayout::guess(int characters) const {
+    if (!room_.wrap || room_.width <= 0) {
+        return 1;
+    }
+    const double rows = std::ceil(characters * letter_ / room_.width);
+    return static_cast<int>(std::clamp(rows, 1.0, std::max(1.0, static_cast<double>(characters))));
+}
+
+void TextLayout::count_lines(int first, int last) {
+    each_length(seen_, first, last, [this](int line, int length) {
+        lengths_.add(length);
+        if (const int rows = guess(length); rows != 1) {
+            rows_.set(line, rows);
+        }
+    });
+}
+
+// For all lines, but those that are folded away.
+void TextLayout::guess_rows() {
+    if (!room_.wrap) {
+        for (int line = 0; line < rows_.lines(); ++line) {
+            if (rows_.rows_of(line) > 1) {
+                rows_.set(line, 1);
+            }
+        }
+        return;
+    }
+    each_length(seen_, 0, rows_.lines(), [this](int line, int length) {
+        const int before = rows_.rows_of(line);
+        if (const int rows = guess(length); before != 0 && rows != before) {
+            rows_.set(line, rows);
+        }
+    });
+}
+
+void TextLayout::set_room(const LineRoom& room) {
+    if (room.width == room_.width && room.tab == room_.tab && room.wrap == room_.wrap) {
+        return;
+    }
+    catch_up();
+    room_ = room;
+    kept_.clear();
+    guess_rows();
+}
+
+void TextLayout::measure_again() {
+    catch_up();
+    kept_.clear();
+    // Letters of a text as people write it, blanks among them.
+    const LineLayout some(measure_("The five boxing wizards jump quickly.", 0),
+                          LineRoom{0, room_.tab, false});
+    letter_ = (some.right(0) - some.left(0)) / std::max(1, some.characters());
+    guess_rows();
+}
+
+void TextLayout::measure_again(int first, int last) {
+    catch_up();
+    kept_.erase(kept(first), kept(std::max(first, last)));
+}
+
+int TextLayout::lines() {
+    catch_up();
+    return rows_.lines();
+}
+
+std::vector<TextLayout::Kept>::iterator TextLayout::kept(int line) {
+    return std::lower_bound(kept_.begin(), kept_.end(), line,
+                            [](const Kept& kept, int at) { return kept.line < at; });
+}
+
+std::shared_ptr<const LineLayout> TextLayout::line(int line) {
+    catch_up();
+    line = std::clamp(line, 0, rows_.lines() - 1);
+    auto found = kept(line);
+    if (found == kept_.end() || found->line != line) {
+        const int start = seen_.line_start(line);
+        const bool last = line + 1 == rows_.lines();
+        const int end = last ? seen_.characters() : seen_.line_start(line + 1) - 1;
+        auto layout =
+            std::make_shared<const LineLayout>(measure_(seen_.piece(start, end), line), room_);
+        if (const int rows = rows_.rows_of(line); rows != 0 && rows != layout->rows()) {
+            rows_.set(line, layout->rows());
+        }
+        kept_.insert(found, Kept{line, ++used_, layout});
+        drop_some();
+        return layout;
+    }
+    found->used = ++used_;
+    return found->layout;
+}
+
+// Those that were not asked for the longest go, all but the newest.
+void TextLayout::drop_some() {
+    const auto letters = [this] {
+        std::int64_t sum = 0;
+        for (const Kept& one : kept_) {
+            sum += one.layout->characters();
+        }
+        return sum;
+    };
+    while (kept_.size() > 1 && (kept_.size() > kMostLines || letters() > kMostLetters)) {
+        kept_.erase(std::min_element(kept_.begin(), kept_.end(),
+                                     [](const Kept& a, const Kept& b) { return a.used < b.used; }));
+    }
+}
+
+void TextLayout::hide(int first, int last) {
+    catch_up();
+    rows_.set(first, last, 0);
+}
+
+void TextLayout::show(int first, int last) {
+    catch_up();
+    each_length(seen_, first, last, [this](int line, int length) {
+        if (rows_.rows_of(line) == 0) {
+            const auto found = kept(line);
+            const bool known = found != kept_.end() && found->line == line;
+            rows_.set(line, known ? found->layout->rows() : guess(length));
+        }
+    });
+}
+
+bool TextLayout::hidden(int line) {
+    catch_up();
+    return rows_.rows_of(line) == 0;
+}
+
+std::int64_t TextLayout::rows() {
+    catch_up();
+    return rows_.rows();
+}
+
+std::int64_t TextLayout::rows_above(int line) {
+    catch_up();
+    return rows_.rows_above(line);
+}
+
+double TextLayout::widest() {
+    catch_up();
+    double widest = lengths_.longest() * letter_;
+    for (const Kept& one : kept_) {
+        for (int row = 0; !room_.wrap && row < one.layout->rows(); ++row) {
+            widest = std::max(widest, one.layout->right(row));
+        }
+    }
+    return widest;
+}
+
+TextLayout::Row TextLayout::at(std::int64_t row) {
+    catch_up();
+    Row found = rows_.at(row);
+    found.row = std::min(found.row, line(found.line)->rows() - 1);
+    return found;
+}
+
+TextLayout::Row TextLayout::moved(Row from, int rows) {
+    catch_up();
+    // The next line on that side that is not folded away, or -1.
+    const auto beside = [this](int at, int step) {
+        for (at += step; at >= 0 && at < rows_.lines(); at += step) {
+            if (rows_.rows_of(at) != 0) {
+                return at;
+            }
+        }
+        return -1;
+    };
+    int count = line(from.line)->rows();
+    from.row = std::clamp(from.row, 0, count - 1);
+    while (rows > 0) {
+        const int here = std::min(rows, count - 1 - from.row);
+        from.row += here;
+        rows -= here;
+        const int next = rows > 0 ? beside(from.line, 1) : -1;
+        if (next < 0) {
+            break;
+        }
+        from = {next, 0};
+        --rows;
+        count = line(next)->rows();
+    }
+    while (rows < 0) {
+        const int here = std::min(-rows, from.row);
+        from.row -= here;
+        rows += here;
+        const int next = rows < 0 ? beside(from.line, -1) : -1;
+        if (next < 0) {
+            break;
+        }
+        from = {next, line(next)->rows() - 1};
+        ++rows;
+    }
+    return from;
+}
+
+TextLayout::Row TextLayout::row_of(int place) {
+    catch_up();
+    const int at = seen_.line_of(place);
+    return {at, line(at)->row_of(place - seen_.line_start(at))};
+}
+
+double TextLayout::x_of(int place) {
+    catch_up();
+    const int at = seen_.line_of(place);
+    return line(at)->x_of(place - seen_.line_start(at));
+}
+
+int TextLayout::place_at(Row row, double x) {
+    const std::shared_ptr<const LineLayout> here = line(row.line);
+    return seen_.line_start(row.line) + here->place_at(std::clamp(row.row, 0, here->rows() - 1), x);
+}
+
+} // namespace vermilion
