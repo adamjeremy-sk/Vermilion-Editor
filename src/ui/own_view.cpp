@@ -99,7 +99,7 @@ LineRoom room_of(Parts& parts) {
 }
 
 PangoAttrList* letters_of(const Parts& parts, int line) {
-    return parts.looks.letters ? parts.looks.letters(line) : nullptr;
+    return parts.looks.letters && line >= 0 ? parts.looks.letters(line) : nullptr;
 }
 
 void fill(GtkSnapshot* snapshot, const GdkRGBA& colour, double x, double y, double width,
@@ -172,6 +172,10 @@ void size_allocate(GtkWidget* view, int, int, int) {
     if (room.width != parts.layout->room().width) {
         parts.layout->set_room(room);
         parts.scroll.rows_changed();
+    }
+    if (parts.looks.prepare) {
+        const int first = parts.scroll.top().line;
+        parts.looks.prepare(first, first + parts.scroll.whole_rows() + 1);
     }
     parts.scroll.allocate();
 }

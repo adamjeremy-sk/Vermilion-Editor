@@ -260,6 +260,18 @@ gtest_discover_tests(vermilion_colour_resources_tests)
 
 # The code view and what belongs to it: colours, keys, edits, numbers (the tests that need a display
 # skip without one).
+add_executable(vermilion_own_colours_tests own_colours_test.cpp)
+target_link_libraries(vermilion_own_colours_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_gtkx
+    vermilion_resources
+    vermilion_warnings)
+target_compile_definitions(vermilion_own_colours_tests PRIVATE
+    SAMPLES="${CMAKE_CURRENT_SOURCE_DIR}/highlight_samples")
+gtest_discover_tests(vermilion_own_colours_tests)
+
 add_executable(vermilion_code_view_tests text_colours_test.cpp code_edit_test.cpp
     word_moves_test.cpp bracket_match_test.cpp code_view_test.cpp code_view_scroll_test.cpp spell_regions_test.cpp)
 target_link_libraries(vermilion_code_view_tests PRIVATE

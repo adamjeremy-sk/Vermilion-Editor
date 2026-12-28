@@ -12,6 +12,7 @@
 #include <string_view>
 #include <vector>
 
+#include "text/changed_lines.h"
 #include "text/line_layout.h"
 #include "text/line_rows.h"
 #include "text/own_text.h"
@@ -36,7 +37,8 @@ private:
 // it jumps. It follows the edits of the text by itself, and must not outlive it. Main loop only.
 class TextLayout {
 public:
-    // Measures one line, without its end.
+    // Measures one line, without its end. The line -1 is none of the text's: a sample, to know how
+    // wide letters are.
     using Measure = std::function<MeasuredLine(std::string_view text, int line)>;
 
     TextLayout(OwnText& text, const LineRoom& room, Measure measure);
@@ -82,16 +84,7 @@ private:
         std::uint64_t used = 0;
         std::shared_ptr<const LineLayout> layout;
     };
-    // What the edits since the last question changed: from the same place on, up to one place in
-    // the text that was seen last and one in the text as it is.
-    struct Change {
-        bool any = false;
-        int from = 0;
-        int seen_to = 0;
-        int to = 0;
-    };
 
-    void changing(int at, int removed, int added);
     void catch_up();
     int guess(int characters) const;
     void count_lines(int first, int last); // adds their lengths and guesses their rows
@@ -99,17 +92,15 @@ private:
     std::vector<Kept>::iterator kept(int line);
     void drop_some();
 
-    OwnText& text_;
     LineRoom room_;
     Measure measure_;
+    ChangedLines changes_;
     TextState seen_; // what the rest is about
-    Change change_;
     LineRows rows_;
     LineLengths lengths_;
     std::vector<Kept> kept_; // in the order of the lines
     std::uint64_t used_ = 0;
     double letter_ = 0; // how wide one is, more or less
-    std::unique_ptr<EditedText::Listener> listener_;
 };
 
 } // namespace vermilion

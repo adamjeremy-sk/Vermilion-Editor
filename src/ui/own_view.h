@@ -27,6 +27,8 @@ struct OwnViewMark {
 // How the lines look. Each may be empty, and is asked for the lines in view alone. After a change
 // of what they answer, own_view_look_again().
 struct OwnViewLooks {
+    // Before the view is laid out: about the lines from `first` up to `last` will be in view.
+    std::function<void(int first, int last)> prepare;
     // How the letters look, in bytes of the line; null for a plain line. The caller frees it.
     // Colours behind letters are marks, since what is selected covers them.
     std::function<PangoAttrList*(int line)> letters;

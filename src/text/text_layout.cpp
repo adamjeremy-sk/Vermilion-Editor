@@ -77,37 +77,23 @@ int LineLengths::longest() const {
 }
 
 TextLayout::TextLayout(OwnText& text, const LineRoom& room, Measure measure)
-    : text_(text), room_(room), measure_(std::move(measure)), seen_(text.state()),
+    : room_(room), measure_(std::move(measure)), changes_(text), seen_(text.state()),
       rows_(seen_.lines()) {
     measure_again();
     each_length(seen_, 0, rows_.lines(), [this](int, int length) { lengths_.add(length); });
-    listener_ =
-        text_.listen([this](int at, int removed, int added) { changing(at, removed, added); });
-}
-
-// Told before the text is changed, so nothing is asked of it here.
-void TextLayout::changing(int at, int removed, int added) {
-    if (!change_.any) {
-        change_ = {true, at, at + removed, at + added};
-        return;
-    }
-    // Both ranges are made one; what is behind it has moved by the same way in both texts.
-    const int end = std::max(change_.to, at + removed);
-    change_.seen_to += end - change_.to;
-    change_.to = end - removed + added;
-    change_.from = std::min(change_.from, at);
 }
 
 void TextLayout::catch_up() {
-    if (!change_.any) {
+    ChangedLines::Change change;
+    if (!changes_.take(&change)) {
         return;
     }
-    const Change change = std::exchange(change_, {});
-    const TextState before = std::exchange(seen_, text_.state());
-    const int first = before.line_of(change.from);
-    const int gone = before.line_of(change.seen_to) + 1 - first;
-    const int come = seen_.line_of(change.to) + 1 - first;
-    each_length(before, first, first + gone, [this](int, int length) { lengths_.remove(length); });
+    seen_ = changes_.seen();
+    const int first = change.first;
+    const int gone = change.gone;
+    const int come = change.come;
+    each_length(change.before, first, first + gone,
+                [this](int, int length) { lengths_.remove(length); });
     rows_.replace(first, gone, come);
     count_lines(first, first + come);
     const auto from = kept(first);
@@ -167,7 +153,7 @@ void TextLayout::measure_again() {
     catch_up();
     kept_.clear();
     // Letters of a text as people write it, blanks among them.
-    const LineLayout some(measure_("The five boxing wizards jump quickly.", 0),
+    const LineLayout some(measure_("The five boxing wizards jump quickly.", -1),
                           LineRoom{0, room_.tab, false});
     letter_ = (some.right(0) - some.left(0)) / std::max(1, some.characters());
     guess_rows();
@@ -191,7 +177,7 @@ std::vector<TextLayout::Kept>::iterator TextLayout::kept(int line) {
 std::shared_ptr<const LineLayout> TextLayout::line(int line) {
     catch_up();
     line = std::clamp(line, 0, rows_.lines() - 1);
-    auto found = kept(line);
+    const auto found = kept(line);
     if (found == kept_.end() || found->line != line) {
         const int start = seen_.line_start(line);
         const bool last = line + 1 == rows_.lines();
@@ -201,7 +187,8 @@ std::shared_ptr<const LineLayout> TextLayout::line(int line) {
         if (const int rows = rows_.rows_of(line); rows != 0 && rows != layout->rows()) {
             rows_.set(line, layout->rows());
         }
-        kept_.insert(found, Kept{line, ++used_, layout});
+        // Looked for anew: who measures may have called measure_again().
+        kept_.insert(kept(line), Kept{line, ++used_, layout});
         drop_some();
         return layout;
     }
