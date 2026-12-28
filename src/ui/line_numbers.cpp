@@ -15,34 +15,32 @@ namespace {
 
 constexpr int kLinePad = 6; // at both sides of a line's number
 
-GtkTextIter end_of_line(const GtkTextIter& start) {
-    GtkTextIter end = start;
-    if (gtk_text_iter_ends_line(&end) == FALSE) {
-        gtk_text_iter_forward_to_line_end(&end);
-    }
-    return end;
+// Behind the last character of a line, before its line break.
+int end_of(const EditedText& text, int line) {
+    const int next = text.line_start(line + 1); // the text's end when there is no such line
+    return text.line_of(next) > line ? next - 1 : next;
 }
 
 // The selection reaches from its far end over the whole of the clicked line.
-void reach_to(GtkTextBuffer* buffer, const GtkTextIter& line) {
-    GtkTextIter start;
-    GtkTextIter end;
-    gtk_text_buffer_get_selection_bounds(buffer, &start, &end);
-    const GtkTextIter line_end = end_of_line(line);
-    if (gtk_text_iter_compare(&start, &line) < 0) {
-        gtk_text_buffer_select_range(buffer, &start, &line_end);
-    } else if (gtk_text_iter_compare(&end, &line_end) < 0) {
-        gtk_text_buffer_select_range(buffer, &line_end, &line);
+void reach_to(EditedText& text, int line) {
+    const TextSelection now = text.selection();
+    const int start = text.line_start(line);
+    const int end = end_of(text, line);
+    if (now.start() < start) {
+        text.select({end, now.start()});
     } else {
-        gtk_text_buffer_select_range(buffer, &end, &line);
+        text.select({start, std::max(now.end(), end)});
     }
 }
 
 } // namespace
 
-int text_width(GtkTextView* view, const std::string& text, int* height) {
-    const auto layout = gtkx::ObjectPtr<PangoLayout>::adopt(
-        gtk_widget_create_pango_layout(GTK_WIDGET(view), text.c_str()));
+int text_width(GtkWidget* view, const std::string& text, int* height) {
+    // Of its own: the widget's can be older than its style.
+    const auto context =
+        gtkx::ObjectPtr<PangoContext>::adopt(gtk_widget_create_pango_context(view));
+    const auto layout = gtkx::ObjectPtr<PangoLayout>::adopt(pango_layout_new(context.get()));
+    pango_layout_set_text(layout.get(), text.c_str(), -1);
     int width = 0;
     pango_layout_get_pixel_size(layout.get(), &width, height);
     return width;
@@ -62,7 +60,7 @@ bool NumberColumn::make_room(const std::string& number) {
     return std::exchange(width_, width) != width;
 }
 
-void NumberColumn::begin(GtkWidget* gutter) {
+void NumberColumn::begin(GtkWidget* gutter, bool selected) {
     gtk_widget_get_color(gutter, &colour_);
     gutter_ = gutter;
     const guint serial = pango_context_get_serial(gtk_widget_get_pango_context(gutter));
@@ -70,7 +68,7 @@ void NumberColumn::begin(GtkWidget* gutter) {
         kept_.clear();
         font_serial_ = serial;
     }
-    selected_ = gtk_text_buffer_get_has_selection(gtk_text_view_get_buffer(view_)) != FALSE;
+    selected_ = selected;
 }
 
 const NumberColumn::Drawn& NumberColumn::drawn(std::uint32_t number, bool bold) {
@@ -106,12 +104,12 @@ void NumberColumn::draw(GtkSnapshot* snapshot, const GutterLine& line) {
     gtk_snapshot_restore(snapshot);
 }
 
-LineNumbers::LineNumbers(GtkTextView* view) : NumberColumn(view, kLinePad) {}
+LineNumbers::LineNumbers(GtkWidget* view, std::function<int()> lines)
+    : NumberColumn(view, kLinePad), lines_(std::move(lines)) {}
 
 // Room for two digits at least, so that the text does not move at line 10.
 std::string LineNumbers::widest() const {
-    return std::to_string(
-        std::max(gtk_text_buffer_get_line_count(gtk_text_view_get_buffer(view())), 99));
+    return std::to_string(std::max(lines_(), 99));
 }
 
 bool LineNumbers::outgrown() const {
@@ -124,15 +122,14 @@ bool LineNumbers::measure() {
     return make_room(number);
 }
 
-void LineNumbers::clicked(const GtkTextIter& line, int presses, GdkModifierType keys) {
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(view()); // borrowed
+void LineNumbers::clicked(EditedText& text, int line, int presses, GdkModifierType keys) {
+    const int start = text.line_start(line);
     if (presses == 2 || (presses == 1 && (keys & GDK_CONTROL_MASK) != 0)) {
-        const GtkTextIter end = end_of_line(line);
-        gtk_text_buffer_select_range(buffer, &end, &line);
+        text.select({start, end_of(text, line)});
     } else if (presses == 1 && (keys & GDK_SHIFT_MASK) != 0) {
-        reach_to(buffer, line);
+        reach_to(text, line);
     } else if (presses == 1) {
-        gtk_text_buffer_place_cursor(buffer, &line);
+        text.select({start, start});
     }
 }
 

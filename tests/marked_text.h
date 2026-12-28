@@ -15,6 +15,7 @@
 #include "gtkx/object_ptr.h"
 #include "plain_text.h"
 #include "text/edited_text.h"
+#include "text/own_text.h"
 #include "ui/text_of_buffer.h"
 
 namespace vermilion::test {
@@ -68,7 +69,8 @@ inline std::string marked_text(GtkTextBuffer* buffer) {
     return marked_text(ui::TextOfBuffer(buffer));
 }
 
-// `text` after `run`: in GTK's text, and the same in the plain one where it is ASCII.
+// `text` after `run`: in GTK's text, and the same in our own and, where it is ASCII, in the plain
+// one.
 inline std::string after(const std::string& text, const std::function<void(EditedText&)>& run) {
     const auto buffer = gtkx::ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
     put_marked(buffer.get(), text);
@@ -83,6 +85,11 @@ inline std::string after(const std::string& text, const std::function<void(Edite
         EXPECT_FALSE(plain.step_open());
         EXPECT_EQ(plain.hushes, 0);
     }
+    OwnText own;
+    own.load(read_marks(text).text);
+    own.select(read_marks(text).selection);
+    run(own);
+    EXPECT_EQ(marked_text(own), marked_text(gtk));
     return marked_text(gtk);
 }
 

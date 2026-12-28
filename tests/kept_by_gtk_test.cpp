@@ -11,7 +11,6 @@
 #include <string>
 
 #include "gtkx/object_ptr.h"
-#include "ui/diff_text_view.h"
 #include "ui/editor_text_view.h"
 
 namespace {
@@ -136,8 +135,7 @@ TEST_F(KeptByGtkTest, EveryWayToCopyAndCutPutsPlainTextOnTheClipboard) {
 }
 
 TEST_F(KeptByGtkTest, CutInAReadOnlyViewOnlyCopies) {
-    show(vermilion::ui::diff_text_view_new());
-    gtk_text_view_set_buffer(view_, text());
+    show(vermilion::ui::editor_text_view_new(buffer_.get()));
     gtk_text_view_set_editable(view_, FALSE);
     select(0, 3);
     g_signal_emit_by_name(view_, "cut-clipboard");
@@ -177,11 +175,9 @@ TEST_F(KeptByGtkTest, AnEntryTakesItsSelectionAndTheTextKeepsItsOwn) {
     const vermilion::ui::KeepSelection none(nullptr, entry_);
 }
 
-// The lines that a comparison has folded are not in view, and not in what is copied.
+// What is folded away is not in view, and not in what is copied.
 TEST_F(KeptByGtkTest, WhatIsHiddenIsNotCopied) {
-    GtkWidget* pane = vermilion::ui::diff_text_view_new();
-    gtk_text_view_set_buffer(GTK_TEXT_VIEW(pane), text());
-    show(pane);
+    show(vermilion::ui::editor_text_view_new(buffer_.get()));
     GtkTextTag* tag =
         gtk_text_buffer_create_tag(text(), nullptr, "invisible", TRUE, nullptr); // borrowed
     GtkTextIter start;

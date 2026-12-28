@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+// The widget that draws a text of our own, to be put into a scrolled window.
+
+#pragma once
+
+#include <gtk/gtk.h>
+
+#include <functional>
+#include <vector>
+
+#include "text/cursor_moves.h"
+#include "text/own_text.h"
+#include "text/text_layout.h"
+#include "ui/text_gutter.h"
+
+namespace vermilion::ui {
+
+class RowScroll;
+
+// A colour behind characters of a line.
+struct OwnViewMark {
+    int from = 0;
+    int to = 0;
+    GdkRGBA colour{};
+};
+
+// How the lines look. Each may be empty, and is asked for the lines in view alone. After a change
+// of what they answer, own_view_look_again().
+struct OwnViewLooks {
+    // Before the view is laid out: about the lines from `first` up to `last` will be in view.
+    std::function<void(int first, int last)> prepare;
+    // How the letters look, in bytes of the line; null for a plain line. The caller frees it.
+    // Colours behind letters are marks, since what is selected covers them.
+    std::function<PangoAttrList*(int line)> letters;
+    // Adds what is marked, in the order of drawing.
+    std::function<void(int line, std::vector<OwnViewMark>& marks)> marks;
+    // A colour for the whole width of a line; null for none.
+    std::function<const GdkRGBA*(int line)> ground;
+};
+
+// A new view of `text`, which must outlive it, as a floating reference. It draws the rows in view
+// and what is selected, follows the text's edits, and scrolls by whole rows (ui/row_scroll.h). Main
+// loop only.
+//
+// It is for reading: with the mouse and the keys the text is selected (a double click takes a word,
+// a triple one a line) and copied, as plain text. It does not change it, and shows no cursor: so
+// the keys scroll, and with Shift they select.
+GtkWidget* own_view_new(OwnText& text);
+
+bool is_own_view(GtkWidget* widget);
+
+// How high a row is in the context's font, in whole pixels: the nearest to what the font says,
+// which is a fraction on newer systems.
+int own_view_row_height_in(PangoContext* context);
+
+void own_view_set_wrap(GtkWidget* view, bool wrap);
+void own_view_set_tab_width(GtkWidget* view, int blanks);
+int own_view_tab_width(GtkWidget* view);
+
+void own_view_set_looks(GtkWidget* view, OwnViewLooks looks);
+// The letters of the lines from `first` up to `last` look different; the rest is asked for at each
+// drawing, and needs nothing but gtk_widget_queue_draw().
+void own_view_look_again(GtkWidget* view, int first, int last);
+
+// The columns of a gutter at the left (ui/text_gutter.h; borrowed, until others are set), and the
+// colour of the cursor's line there; none takes it away. Null without one.
+void own_view_set_columns(GtkWidget* view, std::vector<GutterColumn*> columns,
+                          std::function<const GdkRGBA*()> line_colour);
+GtkWidget* own_view_gutter(GtkWidget* view);
+
+// Where everything stands, in rows; an x is counted from the left edge of the text. After folding
+// lines: gtk_widget_queue_allocate().
+TextLayout& own_view_layout(GtkWidget* view);
+double own_view_row_height(GtkWidget* view);
+CursorMoves& own_view_moves(GtkWidget* view);
+RowScroll& own_view_scroll(GtkWidget* view);
+// Scrolls only as far as it takes to have what is selected in view, with some rows around it; its
+// end, when that goes over several lines.
+void own_view_show_cursor(GtkWidget* view);
+
+// The row at a point of the view, the last one for a point below it; and the nearest place there.
+TextLayout::Row own_view_row_at(GtkWidget* view, double y);
+int own_view_place_at(GtkWidget* view, double x, double y);
+// The line at a height of the view; -1 where there is none.
+int own_view_line_at(GtkWidget* view, double y);
+
+} // namespace vermilion::ui

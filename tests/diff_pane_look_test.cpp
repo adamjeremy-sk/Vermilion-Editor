@@ -26,7 +26,6 @@
 #include "diff_pixels.h"
 #include "test_resource.h"
 #include "ui/diff_colours.h"
-#include "ui/diff_text_view.h"
 #include "ui/editor_scheme.h"
 #include "ui/text_colours.h"
 
@@ -34,7 +33,6 @@ namespace {
 
 using vermilion::StyleScheme;
 namespace fs = std::filesystem;
-using diff_pane_harness::buffer_of;
 using diff_pane_harness::colours_of;
 using diff_pane_harness::hex;
 using diff_pane_harness::kLeft;
@@ -48,7 +46,6 @@ using vermilion::EditorLook;
 using vermilion::PaneSide;
 using vermilion::RowShade;
 using vermilion::ui::diff_shade_colours;
-using vermilion::ui::diff_text_view_paint;
 using vermilion::ui::DiffPaint;
 using vermilion::ui::DiffPane;
 using vermilion::ui::editor_scheme;
@@ -89,8 +86,8 @@ protected:
     }
 };
 
-std::string scheme_of(GtkTextBuffer* buffer) {
-    const StyleScheme* scheme = vermilion::ui::TextColours::of(buffer).scheme();
+std::string scheme_of(const DiffPane& pane) {
+    const StyleScheme* scheme = pane.scheme();
     return scheme != nullptr ? scheme->id() : "(none)";
 }
 
@@ -101,50 +98,40 @@ EditorLook look_of(bool dark, int tab_width = 4) {
     return look;
 }
 
-TEST_F(DiffPaneLookTest, TheSchemeOfTheLookIsOnEveryBuffer) {
+TEST_F(DiffPaneLookTest, TheSchemeOfTheLookIsOnEveryText) {
     DiffPane pane(PaneSide::Left);
     pane.apply_look(look_of(false));
-    EXPECT_EQ(scheme_of(buffer_of(pane)), "vermilion-classic");
+    EXPECT_EQ(scheme_of(pane), "vermilion-classic");
     bool done = false;
     pane.show("text", DiffLayout{}, [&done] { done = true; });
-    // The look changes during the fill: the empty buffer and the one being filled get it.
+    // The look changes while the text waits.
     pane.apply_look(look_of(true));
-    EXPECT_EQ(scheme_of(buffer_of(pane)), "vermilion-classic-dark");
+    EXPECT_EQ(scheme_of(pane), "vermilion-classic-dark");
     run_until(done);
-    EXPECT_EQ(scheme_of(buffer_of(pane)), "vermilion-classic-dark");
-    // The buffer shown gets a new look.
+    EXPECT_EQ(scheme_of(pane), "vermilion-classic-dark");
+    // The text shown gets a new look.
     pane.apply_look(look_of(false));
-    EXPECT_EQ(scheme_of(buffer_of(pane)), "vermilion-classic");
-    // A buffer made after the look was set has it.
+    EXPECT_EQ(scheme_of(pane), "vermilion-classic");
+    // A text that comes after the look was set has it.
     done = false;
     pane.show("again", DiffLayout{}, [&done] { done = true; });
-    EXPECT_EQ(scheme_of(buffer_of(pane)), "vermilion-classic");
+    EXPECT_EQ(scheme_of(pane), "vermilion-classic");
     run_until(done);
-    EXPECT_EQ(scheme_of(buffer_of(pane)), "vermilion-classic");
+    EXPECT_EQ(scheme_of(pane), "vermilion-classic");
 }
 
-TEST_F(DiffPaneLookTest, TheLookGivesTheTabWidthButNeverTheCurrentLineBand) {
+TEST_F(DiffPaneLookTest, TheLookGivesTheTabWidth) {
     DiffPane pane(PaneSide::Right);
     EditorLook look = look_of(false, 8);
-    look.highlight_current_line = true;
     pane.apply_look(look);
-    EXPECT_EQ(vermilion::ui::CodeView::of(pane.view()).tab_width(), 8);
-    EXPECT_FALSE(vermilion::ui::CodeView::of(pane.view()).current_line());
+    EXPECT_EQ(vermilion::ui::own_view_tab_width(pane.view()), 8);
     pane.apply_look(look_of(false, 4));
-    EXPECT_EQ(vermilion::ui::CodeView::of(pane.view()).tab_width(), 4);
-}
-
-TEST_F(DiffPaneLookTest, TheLookNeverGivesAutoIndent) {
-    DiffPane pane(PaneSide::Left);
-    EditorLook look = look_of(false);
-    look.auto_indent = true;
-    pane.apply_look(look);
-    EXPECT_FALSE(vermilion::ui::CodeView::of(pane.view()).auto_indent());
+    EXPECT_EQ(vermilion::ui::own_view_tab_width(pane.view()), 4);
 }
 
 TEST_F(DiffPaneLookTest, ThePaintHasTheColoursOfTheLook) {
     DiffPane pane(PaneSide::Left);
-    const DiffPaint* paint = diff_text_view_paint(pane.view());
+    const DiffPaint* paint = &pane.paint();
     ASSERT_NE(paint, nullptr);
     pane.apply_look(look_of(true));
     EXPECT_EQ(colours_of(paint->colours),
@@ -170,7 +157,7 @@ std::vector<std::string> painted_rows(PaneSide side, bool dark) {
     diff_pixels::wait_drawn(pane.view());
     std::vector<std::string> rows;
     for (int row = 0; row < 18; ++row) {
-        rows.push_back(diff_pixels::row_pixel(GTK_TEXT_VIEW(pane.view()), -3, row));
+        rows.push_back(diff_pixels::row_pixel(pane.view(), -3, row));
     }
     return rows;
 }

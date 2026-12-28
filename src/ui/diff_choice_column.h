@@ -21,7 +21,7 @@ namespace vermilion::ui {
 class DiffChoiceColumn : public GutterColumn {
 public:
     // `view` is borrowed and outlives this object.
-    DiffChoiceColumn(GtkTextView* view, std::string icon_name)
+    DiffChoiceColumn(GtkWidget* view, std::string icon_name)
         : view_(view), icon_name_(std::move(icon_name)) {}
 
     // Called with the row of a button that is clicked.
@@ -39,12 +39,12 @@ public:
     int width() const override { return shown_ ? wide_ : 0; }
     void draw(GtkSnapshot* snapshot, const GutterLine& line) override;
     bool takes_click(int line) const override { return on_ && has(static_cast<std::size_t>(line)); }
-    void clicked(const GtkTextIter& line, int presses, GdkModifierType keys) override;
+    void clicked(EditedText& text, int line, int presses, GdkModifierType keys) override;
 
 private:
     GtkIconPaintable* icon_of(int size);
 
-    GtkTextView* view_;
+    GtkWidget* view_;
     std::string icon_name_;
     gtkx::ObjectPtr<GtkIconPaintable> icon_; // looked up for icon_size_ at the first drawing
     int icon_size_ = 0;

@@ -26,13 +26,11 @@
 
 namespace {
 
-using diff_pane_harness::buffer_of;
 using diff_pane_harness::text_of;
 using diff_pixels::spin_until;
 using vermilion::DiffChoice;
 using vermilion::DiffPlace;
 using vermilion::DiffRequest;
-using vermilion::ui::CodeView;
 using vermilion::ui::DiffLauncher;
 using vermilion::ui::text_gutter_columns;
 
@@ -162,10 +160,10 @@ protected:
     // A click on the gutter's button at `row`.
     void click(DiffChoice choice, int row) {
         ASSERT_TRUE(column(choice).takes_click(row));
-        GtkTextIter at;
-        gtk_text_buffer_get_iter_at_line(buffer_of(view().right()), &at, row);
-        const auto& columns = text_gutter_columns(CodeView::of(view().right().view()).gutter());
-        columns[static_cast<std::size_t>(choice)]->clicked(at, 1, GDK_NO_MODIFIER_MASK);
+        const auto& columns =
+            text_gutter_columns(vermilion::ui::own_view_gutter(view().right().view()));
+        columns[static_cast<std::size_t>(choice)]->clicked(view().right().text(), row, 1,
+                                                           GDK_NO_MODIFIER_MASK);
         ASSERT_TRUE(settle());
     }
 
@@ -227,7 +225,7 @@ TEST_F(DiffChoiceWindowTest, AChoiceGoesIntoTheTextAndOnToTheNextChange) {
     press("win.use-both");
     EXPECT_EQ(text_, "1\nmine\ntheirs\n3\n4\nmine too\n6\n");
     EXPECT_EQ(takes_, 2);
-    EXPECT_EQ(text_of(buffer_of(view().right())), "1\nmine\ntheirs\n3\n4\nmine too\n6\n");
+    EXPECT_EQ(text_of(view().right()), "1\nmine\ntheirs\n3\n4\nmine too\n6\n");
     ASSERT_EQ(view().change_count(), 3u); // his own line is a change still
     EXPECT_EQ(view().current_change(), 1u);
     EXPECT_EQ(view().message(), "Change 2 of 3: line 5 on disk, line 6 in the editor");
@@ -343,9 +341,9 @@ TEST_F(DiffChoiceWindowTest, TheOldTextStaysUntilTheNewOneIsThere) {
     open();
     launcher_->window()->view().choose(DiffChoice::UseLeft);
     EXPECT_TRUE(launcher_->busy());
-    EXPECT_EQ(text_of(buffer_of(view().right())), "1\nmine\n3\n4\nmine too\n6\n");
+    EXPECT_EQ(text_of(view().right()), "1\nmine\n3\n4\nmine too\n6\n");
     ASSERT_TRUE(settle());
-    EXPECT_EQ(text_of(buffer_of(view().right())), "1\ntheirs\n3\n4\nmine too\n6\n");
+    EXPECT_EQ(text_of(view().right()), "1\ntheirs\n3\n4\nmine too\n6\n");
 }
 
 // The buttons come and go with the changes, so the keyboard stays in the text.

@@ -30,7 +30,7 @@ using ChoiceRows = std::array<std::vector<std::size_t>, 3>;
 // column stands for a choice, and Keep Mine's only while a place is open. Main loop only.
 class DiffGutter {
 public:
-    // Into the gutter of `view`, a code view (borrowed: it must outlive this object).
+    // Into the gutter of `view`, a view of our own text (borrowed: it must outlive this object).
     explicit DiffGutter(GtkWidget* view);
     ~DiffGutter();
 
@@ -64,18 +64,17 @@ public:
     std::uint32_t number_at(std::size_t row) const {
         return row < numbers_.size() ? numbers_[row] : 0;
     }
-    // The number drawn beside it: GTK leaves an empty row for the text's last line when that is
-    // folded away with the ones above it, and that row has none.
-    std::uint32_t shown_number_at(int row) const;
 
 private:
     class Numbers : public NumberColumn {
     public:
-        Numbers(const DiffGutter& owner, GtkTextView* view);
+        Numbers(const DiffGutter& owner, GtkWidget* view);
         void make_room_for(const std::string& number) { make_room(number); }
 
     protected:
-        std::uint32_t number_of(int line) const override { return owner_.shown_number_at(line); }
+        std::uint32_t number_of(int line) const override {
+            return owner_.number_at(static_cast<std::size_t>(line));
+        }
 
     private:
         const DiffGutter& owner_;

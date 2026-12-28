@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
 
+#include <algorithm>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -25,14 +26,8 @@
 #include "gtkx/object_ptr.h"
 #include "ui/diff_view.h"
 #include "ui/find_window.h"
-#include "ui/text_of_buffer.h"
 
 namespace {
-
-// What the search has when it searches this buffer: the same one as long as it does.
-vermilion::EditedText* text_of(GtkTextBuffer* buffer) {
-    return vermilion::ui::searched_text(buffer).text.get();
-}
 
 using diff_pane_harness::report_of;
 using diff_pane_harness::run_until;
@@ -41,6 +36,8 @@ using vermilion::SearchController;
 using vermilion::gtkx::ObjectPtr;
 using vermilion::ui::DiffFind;
 using vermilion::ui::DiffView;
+
+using vermilion::OwnText;
 
 bool g_display = false;
 
@@ -130,11 +127,13 @@ protected:
         ASSERT_TRUE(done);
     }
 
-    GtkTextView* left() { return GTK_TEXT_VIEW(view_->left().view()); }
-    GtkTextView* right() { return GTK_TEXT_VIEW(view_->right().view()); }
-    GtkTextBuffer* buffer_of(GtkTextView* view) {
-        return GTK_TEXT_BUFFER(gtk_text_view_get_buffer(view));
+    GtkWidget* left() { return view_->left().view(); }
+    GtkWidget* right() { return view_->right().view(); }
+    OwnText& text_in(GtkWidget* view) {
+        return view == left() ? view_->left().text() : view_->right().text();
     }
+    // Whether the search goes through the text of `view`.
+    bool searches(GtkWidget* view) { return search().searched() == &text_in(view); }
     SearchController& search() { return find_->controller(); }
 
     // Applies `text` as the search text, as Enter does.
@@ -153,27 +152,20 @@ protected:
         return session != nullptr ? session->count() : -2;
     }
 
-    // Selects the text of `view`'s buffer from character `from` of line `line` to character `to`
-    // of line `to_line`.
-    void select(GtkTextView* view, int line, int from, int to_line, int to) {
-        GtkTextBuffer* buffer = gtk_text_view_get_buffer(view);
-        GtkTextIter start;
-        GtkTextIter end;
-        gtk_text_buffer_get_iter_at_line_offset(buffer, &start, line, from);
-        gtk_text_buffer_get_iter_at_line_offset(buffer, &end, to_line, to);
-        gtk_text_buffer_select_range(buffer, &start, &end);
+    // Selects the text of `view` from character `from` of line `line` to character `to` of line
+    // `to_line`.
+    void select(GtkWidget* view, int line, int from, int to_line, int to) {
+        OwnText& text = text_in(view);
+        text.select({text.line_start(line) + from, text.line_start(to_line) + to});
     }
 
-    // The line of `view`'s buffer on which `text` first stands, hidden text included.
-    int line_of(GtkTextView* view, const char* text) {
-        GtkTextIter start;
-        gtk_text_buffer_get_start_iter(gtk_text_view_get_buffer(view), &start);
-        GtkTextIter match;
-        if (!gtk_text_iter_forward_search(&start, text, GTK_TEXT_SEARCH_TEXT_ONLY, &match, nullptr,
-                                          nullptr)) {
-            return -1;
-        }
-        return gtk_text_iter_get_line(&match);
+    // The line of `view` on which `wanted` first stands, hidden text included.
+    int line_of(GtkWidget* view, const char* wanted) {
+        const std::string all = text_in(view).all();
+        const std::size_t at = all.find(wanted);
+        return at == std::string::npos
+                   ? -1
+                   : static_cast<int>(std::count(all.begin(), all.begin() + at, '\n'));
     }
 
     GtkWindow* window_ = nullptr;
@@ -192,47 +184,45 @@ TEST_F(DiffFindTest, BeforeEitherPaneHadTheFocusItSearchesTheRightPane) {
     GtkWindow* find_window = find_->find_window()->window();
     EXPECT_EQ(gtk_window_get_transient_for(find_window), window_);
     EXPECT_STREQ(gtk_window_get_title(find_window), "Find");
-    EXPECT_EQ(search().searched(), text_of(buffer_of(right())));
+    EXPECT_TRUE(searches(right()));
     search_for("needle");
     EXPECT_EQ(count(), 4);
 }
 
 TEST_F(DiffFindTest, ItSearchesThePaneThatLastHadTheFocus) {
     show(needles());
-    gtk_widget_grab_focus(GTK_WIDGET(left()));
+    gtk_widget_grab_focus(left());
     EXPECT_EQ(find_->searched_view(), left());
     gtk_widget_grab_focus(button_); // the focus leaves the panes: the left pane stays
     EXPECT_EQ(find_->searched_view(), left());
     find_->open();
-    EXPECT_EQ(search().searched(), text_of(buffer_of(left())));
+    EXPECT_TRUE(searches(left()));
     search_for("needle");
     EXPECT_EQ(count(), 3);
     // While Find is open the search moves with the focus.
-    gtk_widget_grab_focus(GTK_WIDGET(right()));
+    gtk_widget_grab_focus(right());
     EXPECT_EQ(find_->searched_view(), right());
-    EXPECT_EQ(search().searched(), text_of(buffer_of(right())));
+    EXPECT_TRUE(searches(right()));
     EXPECT_EQ(count(), 4);
 }
 
 TEST_F(DiffFindTest, ItSearchesOnlyWhileTheFindWindowIsOpen) {
     show(needles());
-    gtk_widget_grab_focus(GTK_WIDGET(left()));
+    gtk_widget_grab_focus(left());
     EXPECT_EQ(search().searched(), nullptr);
     find_->open();
     search_for("needle");
-    EXPECT_EQ(search().searched(), text_of(buffer_of(left())));
-    gtk_widget_grab_focus(GTK_WIDGET(right())); // the right pane is searched from now on
-    gtk_widget_grab_focus(button_);             // and the focus moves on to the bar
-    EXPECT_EQ(search().searched(), text_of(buffer_of(right())));
+    EXPECT_TRUE(searches(left()));
+    gtk_widget_grab_focus(right()); // the right pane is searched from now on
+    gtk_widget_grab_focus(button_); // and the focus moves on to the bar
+    EXPECT_TRUE(searches(right()));
     find_->find_window()->close();
     EXPECT_FALSE(find_->is_open());
     EXPECT_EQ(search().searched(), nullptr); // the search and its highlights are off the pane
-    EXPECT_EQ(gtk_window_get_focus(window_), GTK_WIDGET(right())); // back in the searched pane
-    gtk_widget_grab_focus(GTK_WIDGET(left()));
+    EXPECT_EQ(gtk_window_get_focus(window_), right()); // back in the searched pane
+    gtk_widget_grab_focus(left());
     EXPECT_EQ(find_->searched_view(), left());
     EXPECT_EQ(search().searched(), nullptr); // closed: the focus is noted, nothing is searched
-    gtk_text_view_set_buffer(left(), GTK_TEXT_BUFFER(buffer_of(right())));
-    EXPECT_EQ(search().searched(), nullptr);
 }
 
 TEST_F(DiffFindTest, ReopenedItSearchesTheSameTextAgain) {
@@ -244,7 +234,7 @@ TEST_F(DiffFindTest, ReopenedItSearchesTheSameTextAgain) {
     find_->open();
     EXPECT_EQ(search().text(), "needle");
     EXPECT_EQ(search().options().text, "needle");
-    EXPECT_EQ(search().searched(), text_of(buffer_of(right())));
+    EXPECT_TRUE(searches(right()));
     EXPECT_EQ(count(), 4);
 }
 
@@ -253,30 +243,28 @@ TEST_F(DiffFindTest, ANewReportMovesTheSearchToTheNewText) {
     find_->open();
     search_for("needle");
     EXPECT_EQ(count(), 4);
-    // Held, so the new buffer cannot be made at the same address.
-    auto before = ObjectPtr<GtkTextBuffer>::ref(buffer_of(right()));
     show(needles()); // Refresh
-    EXPECT_NE(buffer_of(right()), before.get());
-    EXPECT_EQ(search().searched(), text_of(buffer_of(right())));
+    EXPECT_TRUE(searches(right()));
     EXPECT_EQ(count(), 4);
 }
 
-TEST_F(DiffFindTest, OnlyTheSearchedPaneMovesTheSearchToANewBuffer) {
+// Its text can change while Find is open: what is found is always in the new one.
+TEST_F(DiffFindTest, TheSearchFollowsTheTextOfItsPane) {
     show(needles());
     find_->open();
     search_for("needle");
-    auto other = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
-    gtk_text_view_set_buffer(left(), GTK_TEXT_BUFFER(other.get()));
-    EXPECT_EQ(search().searched(), text_of(buffer_of(right()))); // the left pane is not searched
-    gtk_text_view_set_buffer(right(), GTK_TEXT_BUFFER(other.get()));
-    EXPECT_EQ(search().searched(), text_of(other.get()));
-    EXPECT_EQ(count(), 0);
+    EXPECT_EQ(count(), 4);
+    show(report_of("nothing\n", "one needle\nand a needle\n"));
+    EXPECT_TRUE(searches(right()));
+    EXPECT_EQ(count(), 2);
+    show(report_of("a needle\n", "nothing\n"));
+    EXPECT_EQ(count(), 0); // the left pane is not searched
 }
 
 TEST_F(DiffFindTest, AOneLineSelectionInTheSearchedPaneBecomesTheText) {
     show(needles());
     const int line = line_of(right(), "needle 4");
-    // GTK keeps one selection at a time (the primary selection), so only the right pane has one.
+    // Each pane keeps what is selected in it.
     select(left(), line, 0, line, 3);
     select(right(), line, 0, line, 6); // "needle"
     find_->open();
@@ -292,13 +280,9 @@ TEST_F(DiffFindTest, FindNextSelectsAMatchInTheSearchedPaneOnly) {
     find_->open();
     search_for("needle");
     find_->find_window()->find_next();
-    GtkTextIter start;
-    GtkTextIter end;
-    ASSERT_TRUE(
-        gtk_text_buffer_get_selection_bounds(gtk_text_view_get_buffer(right()), &start, &end));
-    std::unique_ptr<gchar, decltype(&g_free)> text(gtk_text_iter_get_text(&start, &end), &g_free);
-    EXPECT_STREQ(text.get(), "needle");
-    EXPECT_FALSE(gtk_text_buffer_get_has_selection(gtk_text_view_get_buffer(left())));
+    const vermilion::TextSelection found = text_in(right()).selection();
+    EXPECT_EQ(text_in(right()).piece(found.start(), found.end()), "needle");
+    EXPECT_TRUE(text_in(left()).selection().empty());
 }
 
 TEST_F(DiffFindTest, TheFindWindowGoesWithTheObjectAndTheObjectNoticesItGo) {
@@ -351,13 +335,10 @@ TEST_F(DiffFindTest, ANewReportWhileFindIsOpenShowsAllFolds) {
     find_->open();
     search_for("needle");
     EXPECT_EQ(count(), 4);
-    // Held, so the new buffer cannot be made at the same address.
-    auto before = ObjectPtr<GtkTextBuffer>::ref(buffer_of(right()));
     show(folded_needles()); // Refresh
-    EXPECT_NE(buffer_of(right()), before.get());
     EXPECT_EQ(view_->fold_count(), 3U);
     EXPECT_TRUE(view_->folds_shown());
-    EXPECT_EQ(search().searched(), text_of(buffer_of(right())));
+    EXPECT_TRUE(searches(right()));
     EXPECT_EQ(count(), 4);
 }
 
@@ -400,6 +381,21 @@ TEST(SelectedFindTextTest, OneLineOfAtMostTwoHundredFiftySixCharactersIsTheText)
     select(1, 256, 1, 0); // backwards: the same characters
     EXPECT_EQ(selected_find_text(buffer.get()),
               std::optional<std::string>(long_line.substr(0, 256)));
+}
+
+TEST(SelectedFindTextTest, OurOwnTextHasTheSameRule) {
+    OwnText text;
+    text.load("first line\n" + std::string(300, 'x') + "\n");
+    using vermilion::ui::selected_find_text;
+    EXPECT_EQ(selected_find_text(text), std::nullopt);
+    text.select({10, 6});
+    EXPECT_EQ(selected_find_text(text), std::optional<std::string>("line"));
+    text.select({6, 13});
+    EXPECT_EQ(selected_find_text(text), std::nullopt);
+    text.select({11, 11 + 256});
+    EXPECT_EQ(selected_find_text(text), std::optional<std::string>(std::string(256, 'x')));
+    text.select({11, 11 + 257});
+    EXPECT_EQ(selected_find_text(text), std::nullopt);
 }
 
 } // namespace

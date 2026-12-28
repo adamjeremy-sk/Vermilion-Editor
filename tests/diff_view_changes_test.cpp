@@ -24,7 +24,6 @@
 #include "diff_pixels.h"
 #include "test_resource.h"
 #include "ui/diff_pane.h"
-#include "ui/diff_text_view.h"
 
 namespace {
 
@@ -36,7 +35,6 @@ using diff_pixels::spin_until;
 using vermilion::change_status;
 using vermilion::DiffReport;
 using vermilion::ReportKind;
-using vermilion::ui::diff_text_view_paint;
 using vermilion::ui::DiffPane;
 using vermilion::ui::DiffView;
 
@@ -117,7 +115,7 @@ void show_all(DiffView& view, const DiffReport& report) {
 
 // The band that `pane` paints, as "begin-end".
 std::string band_of(DiffPane& pane) {
-    const vermilion::ui::DiffPaint* paint = diff_text_view_paint(pane.view());
+    const vermilion::ui::DiffPaint* paint = &pane.paint();
     if (paint == nullptr) {
         return "(no paint)";
     }
@@ -138,7 +136,7 @@ std::size_t first_row(const DiffReport& report, std::size_t index) {
 bool at_quarter(DiffPane& pane, std::size_t row) {
     int top = 0;
     int height = 0;
-    diff_pixels::row_place(GTK_TEXT_VIEW(pane.view()), static_cast<int>(row), top, height);
+    diff_pixels::row_place(pane.view(), static_cast<int>(row), top, height);
     const int quarter = gtk_widget_get_height(pane.view()) / 4;
     return height > 0 && top > quarter - height && top < quarter + height;
 }
@@ -147,10 +145,8 @@ GtkAdjustment* across_of(DiffPane& pane) {
     return gtk_scrollable_get_hadjustment(GTK_SCROLLABLE(pane.view()));
 }
 
-// True when the pane shows the start of its lines: GTK scrolls a line start to the left margin.
 bool at_line_start(DiffPane& pane) {
-    return gtk_adjustment_get_value(across_of(pane)) <=
-           gtk_text_view_get_left_margin(GTK_TEXT_VIEW(pane.view()));
+    return gtk_adjustment_get_value(across_of(pane)) == 0;
 }
 
 // Scrolls both panes of `view` sideways, away from the line start.

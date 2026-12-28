@@ -35,7 +35,7 @@ namespace vermilion::ui {
 // them is the current change. The current change has the band in both panes (DiffPane::set_band
 // over its rows) and both panes scroll to its first row (DiffPane::scroll_to_row).
 //
-// The two panes scroll together (DiffScroll, amendment A12): up and down by row, sideways by value.
+// The two panes scroll together (DiffScroll, amendment A12).
 // A new report or message forgets where they were scrolled to.
 //
 // The folds (amendments A1 and A13): both panes show the folds of a report closed. A click on the
@@ -224,7 +224,7 @@ private:
     std::optional<Again> again_;
     // The link of the panes' scrolling; declared after the panes, so it is made after them and
     // goes before them.
-    DiffScroll scroll_{GTK_TEXT_VIEW(left_.view()), GTK_TEXT_VIEW(right_.view())};
+    DiffScroll scroll_{left_.view(), right_.view()};
 };
 
 } // namespace vermilion::ui

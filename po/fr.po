@@ -2028,6 +2028,14 @@ msgstr "Zoom : {percent} %"
 msgid "Open"
 msgstr "Ouvrir"
 
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Copy"
+msgstr "Co_pier"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "Select _All"
+msgstr "_Tout sélectionner"
+
 #: src/ui/print_job.cpp
 msgid "Text"
 msgstr "Texte"
@@ -2534,16 +2542,8 @@ msgid "Cu_t"
 msgstr "_Couper"
 
 #: src/ui/resources/menus.ui
-msgid "_Copy"
-msgstr "Co_pier"
-
-#: src/ui/resources/menus.ui
 msgid "_Paste"
 msgstr "C_oller"
-
-#: src/ui/resources/menus.ui
-msgid "Select _All"
-msgstr "_Tout sélectionner"
 
 #: src/ui/resources/menus.ui
 msgid "_Move Line Up"

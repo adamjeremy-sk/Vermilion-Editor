@@ -24,7 +24,6 @@
 #include "diff_pixels.h"
 #include "test_resource.h"
 #include "ui/diff_colours.h"
-#include "ui/diff_text_view.h"
 #include "ui/editor_scheme.h"
 
 namespace {
@@ -41,7 +40,6 @@ using vermilion::EditorLook;
 using vermilion::PaneSide;
 using vermilion::RowShade;
 using vermilion::ui::diff_band_colours;
-using vermilion::ui::diff_text_view_paint;
 using vermilion::ui::DiffPaint;
 using vermilion::ui::DiffPane;
 using vermilion::ui::editor_scheme;
@@ -111,7 +109,7 @@ public:
     // change.
     std::string row(int row) {
         diff_pixels::wait_drawn(pane_.view());
-        return diff_pixels::row_pixel(GTK_TEXT_VIEW(pane_.view()), -3, row);
+        return diff_pixels::row_pixel(pane_.view(), -3, row);
     }
 
 private:
@@ -121,7 +119,7 @@ private:
 
 TEST_F(DiffPaneBandTest, ANewPaneHasNoBandAndTheLightBuiltInBandColours) {
     DiffPane pane(PaneSide::Left);
-    const DiffPaint* paint = diff_text_view_paint(pane.view());
+    const DiffPaint* paint = &pane.paint();
     ASSERT_NE(paint, nullptr);
     EXPECT_TRUE(no_band(paint));
     EXPECT_EQ(colours_of(paint->band), colours_of(diff_band_colours(nullptr, false)));
@@ -130,7 +128,7 @@ TEST_F(DiffPaneBandTest, ANewPaneHasNoBandAndTheLightBuiltInBandColours) {
 
 TEST_F(DiffPaneBandTest, TheLookGivesTheBandColoursOfItsScheme) {
     DiffPane pane(PaneSide::Right);
-    const DiffPaint* paint = diff_text_view_paint(pane.view());
+    const DiffPaint* paint = &pane.paint();
     ASSERT_NE(paint, nullptr);
     pane.apply_look(look_of(true));
     EXPECT_EQ(colours_of(paint->band),
@@ -144,7 +142,7 @@ TEST_F(DiffPaneBandTest, TheLookGivesTheBandColoursOfItsScheme) {
 
 TEST_F(DiffPaneBandTest, TheRowsOfTheBandArePaintedInTheLightBandColours) {
     Filled left(PaneSide::Left, false);
-    const DiffPaint* paint = diff_text_view_paint(left.pane().view());
+    const DiffPaint* paint = &left.pane().paint();
     ASSERT_NE(paint, nullptr);
     EXPECT_TRUE(no_band(paint));
     EXPECT_EQ(left.row(14), "#FFEC9E");
@@ -180,7 +178,7 @@ TEST_F(DiffPaneBandTest, TheRowsOfTheBandArePaintedInTheDarkBandColours) {
 
 TEST_F(DiffPaneBandTest, ShowAndClearTakeTheBandAway) {
     Filled left(PaneSide::Left, false);
-    const DiffPaint* paint = diff_text_view_paint(left.pane().view());
+    const DiffPaint* paint = &left.pane().paint();
     ASSERT_NE(paint, nullptr);
     left.pane().set_band(14, 16);
     const DiffReport report = report_of(kLeft, kRight);

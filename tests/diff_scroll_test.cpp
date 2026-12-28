@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests of the linked scrolling of two text views on a real display (the tests skip without one):
-// by row up and down, by value sideways, the changes that are not moves, bounds, forget().
+// Tests of the linked scrolling of two views on a real display (the tests skip without one): both
+// ways on both axes, the changes that are not moves, bounds, forget().
 
 #include "ui/diff_scroll.h"
 
@@ -33,18 +33,6 @@ std::string rows(int count, int width) {
     return text;
 }
 
-// Makes rows `first` to `end` (not included) of `view` 12 pixels higher than the others.
-void make_higher(GtkTextView* view, int first, int end) {
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(view);
-    GtkTextTag* tag =
-        gtk_text_buffer_create_tag(buffer, nullptr, "pixels-below-lines", 12, nullptr);
-    GtkTextIter start;
-    GtkTextIter stop;
-    gtk_text_buffer_get_iter_at_line(buffer, &start, first);
-    gtk_text_buffer_get_iter_at_line(buffer, &stop, end);
-    gtk_text_buffer_apply_tag(buffer, tag, &start, &stop);
-}
-
 class DiffScrollTest : public ::testing::Test {
 protected:
     static void SetUpTestSuite() { g_display = gtk_init_check(); }
@@ -62,48 +50,29 @@ protected:
         }
     }
 
-    // Shows `left` and `right` side by side, each in a read-only text view without wrapping in a
-    // scrolled window, in a window 400 by 300 pixels; makes rows 20 to 39 of the left view higher
-    // when `higher`; links the views and waits until both texts are laid out.
-    void open(const std::string& left, const std::string& right, bool higher = false) {
+    // Shows `left` and `right` side by side, each in a view without wrapping in a scrolled window,
+    // in a window 400 by 300 pixels, and links the views.
+    void open(const std::string& left, const std::string& right) {
         window_ = gtk_window_new();
         gtk_window_set_default_size(GTK_WINDOW(window_), 400, 300);
         GtkWidget* row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
         gtk_box_set_homogeneous(GTK_BOX(row), TRUE);
         const std::string* texts[2] = {&left, &right};
         for (int side = 0; side < 2; ++side) {
-            GtkWidget* view = gtk_text_view_new();
-            view_[side] = GTK_TEXT_VIEW(view);
-            gtk_text_view_set_editable(view_[side], FALSE);
-            gtk_text_view_set_monospace(view_[side], TRUE);
-            gtk_text_view_set_wrap_mode(view_[side], GTK_WRAP_NONE);
-            gtk_text_buffer_set_text(gtk_text_view_get_buffer(view_[side]), texts[side]->c_str(),
-                                     -1);
+            text_[side].load(*texts[side]);
+            view_[side] = vermilion::ui::own_view_new(text_[side]);
+            vermilion::ui::own_view_set_wrap(view_[side], false);
             GtkWidget* scrolled = gtk_scrolled_window_new();
-            gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolled), view);
+            gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolled), view_[side]);
             gtk_widget_set_hexpand(scrolled, TRUE);
             gtk_widget_set_vexpand(scrolled, TRUE);
             gtk_box_append(GTK_BOX(row), scrolled);
-        }
-        if (higher) {
-            make_higher(view_[0], 20, 40);
         }
         gtk_window_set_child(GTK_WINDOW(window_), row);
         link_ = std::make_unique<DiffScroll>(view_[0], view_[1]);
         gtk_window_present(GTK_WINDOW(window_));
         ASSERT_TRUE(diff_pixels::wait_drawn(row));
-        ASSERT_TRUE(spin_until([this] { return laid_out(0) && laid_out(1); }));
-    }
-
-    // True when every row of view `side` has its height.
-    bool laid_out(int side) {
-        const int count = gtk_text_buffer_get_line_count(gtk_text_view_get_buffer(view_[side]));
-        for (int row = 0; row < count; ++row) {
-            if (height_of(side, row) <= 0) {
-                return false;
-            }
-        }
-        return true;
+        ASSERT_TRUE(spin_until([this] { return end(down(0)) > 0 && end(down(1)) > 0; }));
     }
 
     GtkAdjustment* down(int side) {
@@ -118,31 +87,12 @@ protected:
         return gtk_adjustment_get_upper(adjustment) - gtk_adjustment_get_page_size(adjustment);
     }
 
-    // The top and the height of `row` in view `side`, in the coordinates of its vertical value.
-    int top_of(int side, int row) {
-        int top = 0;
-        int height = 0;
-        place(side, row, top, height);
-        return top;
-    }
-    int height_of(int side, int row) {
-        int top = 0;
-        int height = 0;
-        place(side, row, top, height);
-        return height;
-    }
-    void place(int side, int row, int& top, int& height) {
-        GtkTextIter line;
-        gtk_text_buffer_get_iter_at_line(gtk_text_view_get_buffer(view_[side]), &line, row);
-        gtk_text_view_get_line_yrange(view_[side], &line, &top, &height);
+    // The top of `row` in view `side`, in the coordinates of its vertical value.
+    double top_of(int side, int row) {
+        return row * vermilion::ui::own_view_row_height(view_[side]);
     }
     // The row at the top of view `side`.
-    int top_row(int side) {
-        GtkTextIter line;
-        int top = 0;
-        gtk_text_view_get_line_at_y(view_[side], &line, static_cast<int>(value(down(side))), &top);
-        return gtk_text_iter_get_line(&line);
-    }
+    int top_row(int side) { return vermilion::ui::own_view_scroll(view_[side]).top().line; }
 
     // Gives `adjustment` new bounds: from 0 to `upper`, its page size kept, its value kept within.
     void bounds(GtkAdjustment* adjustment, double upper) {
@@ -152,7 +102,8 @@ protected:
     }
 
     GtkWidget* window_ = nullptr;
-    GtkTextView* view_[2] = {nullptr, nullptr};
+    vermilion::OwnText text_[2];
+    GtkWidget* view_[2] = {nullptr, nullptr};
     std::unique_ptr<DiffScroll> link_;
 };
 
@@ -169,19 +120,18 @@ TEST_F(DiffScrollTest, UpAndDownTheOtherViewShowsTheSameTopRowBothWays) {
     EXPECT_EQ(value(across(1)), 0.0);
 }
 
-TEST_F(DiffScrollTest, WhereRowsDifferInHeightTheTopRowIsTheSameNotTheValue) {
-    open(rows(200, 30), rows(200, 30), true);
-    ASSERT_EQ(height_of(0, 20), height_of(1, 20) + 12);
-    ASSERT_EQ(height_of(0, 40), height_of(1, 40));
-    // Down from the left: row 100, half of it above the top.
-    gtk_adjustment_set_value(down(0), top_of(0, 100) + height_of(0, 100) / 2.0);
+// Letters of another script are taller, but no row is: the same value is the same row.
+TEST_F(DiffScrollTest, TallLettersOnOneSideKeepTheRowsSideBySide) {
+    std::string tall;
+    for (int row = 0; row < 200; ++row) {
+        tall += "\u65e5\u672c\u8a9e \u0639\u0631\u0628\n";
+    }
+    open(rows(200, 30) + "\n", tall);
+    gtk_adjustment_set_value(down(0), top_of(0, 100));
     EXPECT_EQ(top_row(1), 100);
-    EXPECT_NEAR(value(down(1)), top_of(1, 100) + height_of(1, 100) / 2.0, 0.01);
-    EXPECT_NEAR(value(down(0)) - value(down(1)), 20 * 12, 0.01);
-    // Up from the right: row 30, a higher row on the left, a quarter of it above the top.
-    gtk_adjustment_set_value(down(1), top_of(1, 30) + height_of(1, 30) / 4.0);
-    EXPECT_EQ(top_row(0), 30);
-    EXPECT_NEAR(value(down(0)), top_of(0, 30) + height_of(0, 30) / 4.0, 0.01);
+    EXPECT_EQ(value(down(0)), value(down(1)));
+    gtk_adjustment_set_value(down(1), end(down(1)));
+    EXPECT_EQ(top_row(0), top_row(1));
 }
 
 TEST_F(DiffScrollTest, SidewaysTheSameValueAndANarrowerViewStopsAtItsEnd) {
@@ -259,7 +209,7 @@ TEST_F(DiffScrollTest, TheViewThatFollowsIsSetToThePositionAgainWhenItsBoundsGro
 
 TEST_F(DiffScrollTest, AValueAViewChangesWhileTheLinkSetsItIsNotPassedBack) {
     open(rows(200, 30), rows(200, 30));
-    // As GTK's text view may move the value it was just given, the right view adds 5 pixels, once.
+    // Somebody else moves the value that the right view was just given by 5 pixels, once.
     bool armed = true;
     vermilion::gtkx::SignalConnection nudge = vermilion::gtkx::connect<void(GtkAdjustment*)>(
         down(1), "value-changed", [&armed](GtkAdjustment* adjustment) {
@@ -296,59 +246,38 @@ TEST_F(DiffScrollTest, AfterForgetNewBoundsSetNothingUntilTheNextMove) {
     EXPECT_EQ(value(across(0)), value(across(1)));
 }
 
-TEST_F(DiffScrollTest, AScrollThatGtkAnimatesEndsInBothViews) {
-    open(rows(200, 300), rows(200, 300), true);
-    // Both views scroll to row 150, a quarter of the way down and to the line start, as the diff
-    // panes do; GTK animates each scroll.
-    for (GtkTextView* view : view_) {
-        GtkTextIter line;
-        gtk_text_buffer_get_iter_at_line(gtk_text_view_get_buffer(view), &line, 150);
-        gtk_text_view_scroll_to_iter(view, &line, 0.0, TRUE, 0.0, 0.25);
+// As when a fold is opened in both: each view keeps its own top row, and they stay together.
+TEST_F(DiffScrollTest, FoldsThatOpenAboveKeepBothViewsTogether) {
+    open(rows(400, 30), rows(400, 30));
+    for (GtkWidget* view : view_) {
+        vermilion::ui::own_view_layout(view).hide(10, 60);
+        gtk_widget_queue_allocate(view);
     }
-    const int quarter = static_cast<int>(gtk_adjustment_get_page_size(down(0)) / 4.0);
-    EXPECT_TRUE(spin_until([&] {
-        const int left = top_of(0, 150) - static_cast<int>(value(down(0)));
-        const int right = top_of(1, 150) - static_cast<int>(value(down(1)));
-        return top_row(0) == top_row(1) && left > quarter - 30 && left < quarter + 30 &&
-               right > quarter - 30 && right < quarter + 30;
-    }));
+    ASSERT_TRUE(diff_pixels::wait_drawn(view_[0]));
+    gtk_adjustment_set_value(down(0), end(down(0)) - top_of(0, 5));
+    ASSERT_TRUE(diff_pixels::wait_drawn(view_[0]));
+    const int before = top_row(0);
+    ASSERT_EQ(top_row(1), before);
+    for (GtkWidget* view : view_) {
+        vermilion::ui::own_view_layout(view).show(10, 60);
+        gtk_widget_queue_allocate(view);
+    }
+    ASSERT_TRUE(diff_pixels::wait_drawn(view_[0]));
+    ASSERT_TRUE(diff_pixels::wait_drawn(view_[1]));
+    EXPECT_EQ(top_row(0), before);
+    EXPECT_EQ(top_row(1), before);
+    EXPECT_EQ(value(down(0)), value(down(1)));
 }
 
 TEST_F(DiffScrollTest, AViewOffTheScreenNeitherMovesNorFollows) {
     open(rows(200, 300), rows(200, 300));
     gtk_widget_set_visible(window_, FALSE); // the views are unmapped
-    ASSERT_FALSE(gtk_widget_get_mapped(GTK_WIDGET(view_[0])));
+    ASSERT_FALSE(gtk_widget_get_mapped(view_[0]));
     gtk_adjustment_set_value(down(0), top_of(0, 60));
     gtk_adjustment_set_value(across(1), 100.0);
     EXPECT_EQ(value(down(0)), top_of(0, 60));
     EXPECT_EQ(value(down(1)), 0.0);
     EXPECT_EQ(value(across(0)), 0.0);
-}
-
-// Counts a critical message in `data` (an int).
-void count_critical(const gchar*, GLogLevelFlags, const gchar*, gpointer data) {
-    ++*static_cast<int*>(data);
-}
-
-TEST_F(DiffScrollTest, ClosingTheWindowWhileGtkAnimatesAScrollLogsNothing) {
-    open(rows(200, 30), rows(200, 30));
-    int criticals = 0;
-    const guint gobject =
-        g_log_set_handler("GLib-GObject", G_LOG_LEVEL_CRITICAL, count_critical, &criticals);
-    const guint gdk = g_log_set_handler("Gdk", G_LOG_LEVEL_CRITICAL, count_critical, &criticals);
-    // The left view scrolls to row 150 (GTK animates it) and the rows there become higher; then
-    // the window closes. GTK ends the animation as it takes the view off the screen, and a value
-    // that the link set from inside that would make GLib and GDK log two critical messages.
-    GtkTextIter line;
-    gtk_text_buffer_get_iter_at_line(gtk_text_view_get_buffer(view_[0]), &line, 150);
-    gtk_text_view_scroll_to_iter(view_[0], &line, 0.0, TRUE, 0.0, 0.25);
-    ASSERT_TRUE(spin_until([this] { return value(down(0)) > 0.0; }));
-    make_higher(view_[0], 140, 170);
-    gtk_window_destroy(GTK_WINDOW(window_));
-    window_ = nullptr;
-    g_log_remove_handler("GLib-GObject", gobject);
-    g_log_remove_handler("Gdk", gdk);
-    EXPECT_EQ(criticals, 0);
 }
 
 TEST_F(DiffScrollTest, WithoutTheLinkTheViewsScrollAlone) {

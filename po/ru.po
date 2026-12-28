@@ -2063,6 +2063,14 @@ msgstr "Масштаб: {percent} %"
 msgid "Open"
 msgstr "Открыть"
 
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Copy"
+msgstr "_Копировать"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "Select _All"
+msgstr "Выделить _всё"
+
 #: src/ui/print_job.cpp
 msgid "Text"
 msgstr "Текст"
@@ -2569,16 +2577,8 @@ msgid "Cu_t"
 msgstr "В_ырезать"
 
 #: src/ui/resources/menus.ui
-msgid "_Copy"
-msgstr "_Копировать"
-
-#: src/ui/resources/menus.ui
 msgid "_Paste"
 msgstr "Вст_авить"
-
-#: src/ui/resources/menus.ui
-msgid "Select _All"
-msgstr "Выделить _всё"
 
 #: src/ui/resources/menus.ui
 msgid "_Move Line Up"

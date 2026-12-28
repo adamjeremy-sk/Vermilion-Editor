@@ -12,6 +12,9 @@
 #include <string>
 #include <vector>
 
+#include "ui/own_view.h"
+#include "ui/row_scroll.h"
+
 namespace diff_pixels {
 
 // Runs the main loop for about `ms` milliseconds.
@@ -156,28 +159,30 @@ inline int rectangles_of(GtkWidget* widget, const char* colour) {
     return found;
 }
 
-// The top and the height of row `row` (line `row` of the buffer) in the view's own coordinates.
-inline void row_place(GtkTextView* view, int row, int& top, int& height) {
-    GtkTextIter line;
-    gtk_text_buffer_get_iter_at_line(gtk_text_view_get_buffer(view), &line, row);
-    int buffer_top = 0;
-    gtk_text_view_get_line_yrange(view, &line, &buffer_top, &height);
-    int x = 0;
-    gtk_text_view_buffer_to_window_coords(view, GTK_TEXT_WINDOW_WIDGET, 0, buffer_top, &x, &top);
+// The top and the height of row `row` (line `row` of the text) of a view of our own text, in the
+// view's own coordinates; a hidden one has no height.
+inline void row_place(GtkWidget* view, int row, int& top, int& height) {
+    vermilion::TextLayout& layout = vermilion::ui::own_view_layout(view);
+    const vermilion::TextLayout::Row first = vermilion::ui::own_view_scroll(view).top();
+    const double high = vermilion::ui::own_view_row_height(view);
+    const auto above =
+        static_cast<double>(layout.rows_above(row) - layout.rows_above(first.line) - first.row);
+    top = static_cast<int>(above * high);
+    height = layout.hidden(row) ? 0 : static_cast<int>(high) * layout.line(row)->rows();
 }
 
 // True when row `row` of `view` (shown in a window) lies wholly inside the view.
-inline bool row_in_view(GtkTextView* view, int row) {
+inline bool row_in_view(GtkWidget* view, int row) {
     int top = 0;
     int height = 0;
     row_place(view, row, top, height);
-    return height > 0 && top >= 0 && top + height <= gtk_widget_get_height(GTK_WIDGET(view));
+    return height > 0 && top >= 0 && top + height <= gtk_widget_get_height(view);
 }
 
 // The colours at `x` across (a negative `x` counts from the right edge) on the first, the middle
 // and the last pixel line of `row`, from one rendering of the view.
-inline std::vector<std::string> row_pixels(GtkTextView* view, int x, int row) {
-    const Picture picture = picture_of(GTK_WIDGET(view));
+inline std::vector<std::string> row_pixels(GtkWidget* view, int x, int row) {
+    const Picture picture = picture_of(view);
     int top = 0;
     int height = 0;
     row_place(view, row, top, height);
@@ -187,13 +192,13 @@ inline std::vector<std::string> row_pixels(GtkTextView* view, int x, int row) {
 }
 
 // The colour in the middle of `row` at `x` across.
-inline std::string row_pixel(GtkTextView* view, int x, int row) {
+inline std::string row_pixel(GtkWidget* view, int x, int row) {
     return row_pixels(view, x, row)[1];
 }
 
 // The colours along the middle of `row`, from the left edge of the view to the right one.
-inline std::vector<std::string> row_across(GtkTextView* view, int row) {
-    const Picture picture = picture_of(GTK_WIDGET(view));
+inline std::vector<std::string> row_across(GtkWidget* view, int row) {
+    const Picture picture = picture_of(view);
     int top = 0;
     int height = 0;
     row_place(view, row, top, height);

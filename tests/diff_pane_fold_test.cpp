@@ -26,7 +26,6 @@
 
 namespace {
 
-using diff_pane_harness::buffer_of;
 using diff_pane_harness::report_of;
 using diff_pane_harness::run_until;
 using diff_pane_harness::Shown;
@@ -93,21 +92,17 @@ void fill(DiffPane& pane, const DiffReport& report) {
     ASSERT_TRUE(done);
 }
 
-GtkTextView* text_view(DiffPane& pane) {
-    return GTK_TEXT_VIEW(pane.view());
-}
-
 int height(DiffPane& pane, std::size_t row) {
     int top = 0;
     int high = 0;
-    row_place(text_view(pane), static_cast<int>(row), top, high);
+    row_place(pane.view(), static_cast<int>(row), top, high);
     return high;
 }
 
 // Waits until the rows of `report`'s folds have the heights they have when the folds `open` are
 // open and the others closed: an open fold's marker row has none and its rows have one; a closed
-// fold's marker row has one and its rows none, except the last row of the text, which GTK always
-// lays out (amendment A13). Rows outside folds have a height. True when they got there.
+// fold's marker row has one and its rows none (amendment A13). Rows outside folds have a height.
+// True when they got there.
 bool folded_as(DiffPane& pane, const DiffReport& report, const std::vector<bool>& open) {
     const std::size_t rows = report.layout.rows.size();
     return spin_until([&] {
@@ -116,7 +111,7 @@ bool folded_as(DiffPane& pane, const DiffReport& report, const std::vector<bool>
             const DiffFold& fold = report.layout.folds[index];
             want[fold.marker] = open[index] ? 0 : 1;
             for (std::size_t row = fold.begin; row < fold.end; ++row) {
-                want[row] = open[index] || row + 1 == rows ? 1 : 0;
+                want[row] = open[index] ? 1 : 0;
             }
         }
         for (std::size_t row = 0; row < rows; ++row) {
@@ -132,7 +127,7 @@ bool folded_as(DiffPane& pane, const DiffReport& report, const std::vector<bool>
 std::pair<double, double> middle_of(DiffPane& pane, std::size_t row) {
     int top = 0;
     int high = 0;
-    row_place(text_view(pane), static_cast<int>(row), top, high);
+    row_place(pane.view(), static_cast<int>(row), top, high);
     return {20.0, top + high / 2.0};
 }
 
@@ -157,35 +152,30 @@ GObject* controller(GtkWidget* view, const char* name) {
     return found;
 }
 
-// The text colour and the colour behind the text of the tag that gives `row` of the buffer shown a
-// text colour (the marker tag on a marker row), as "rgb(...)"; empty texts when no tag does.
+std::string colour_text(const GdkRGBA& colour) {
+    gchar* text = gdk_rgba_to_string(&colour);
+    std::string out = text;
+    g_free(text);
+    return out;
+}
+
+// The colour of a whole row's text, and the row's own when that is a marker's; empty for a row of
+// text.
 std::pair<std::string, std::string> marker_colours(DiffPane& pane, std::size_t row) {
-    GtkTextIter at;
-    gtk_text_buffer_get_iter_at_line(buffer_of(pane), &at, static_cast<int>(row));
-    std::pair<std::string, std::string> found;
-    GSList* tags = gtk_text_iter_get_tags(&at);
-    for (GSList* item = tags; item != nullptr; item = item->next) {
-        gboolean set = FALSE;
-        GdkRGBA* text = nullptr;
-        GdkRGBA* behind = nullptr;
-        g_object_get(item->data, "foreground-set", &set, "foreground-rgba", &text,
-                     "background-rgba", &behind, nullptr);
-        if (set != FALSE && text != nullptr && behind != nullptr) {
-            gchar* a = gdk_rgba_to_string(text);
-            gchar* b = gdk_rgba_to_string(behind);
-            found = {a, b};
-            g_free(a);
-            g_free(b);
-        }
-        if (text != nullptr) {
-            gdk_rgba_free(text);
-        }
-        if (behind != nullptr) {
-            gdk_rgba_free(behind);
-        }
+    PangoAttrList* list = pane.letters_of(static_cast<int>(row));
+    if (list == nullptr) {
+        return {};
     }
-    g_slist_free(tags);
-    return found;
+    PangoAttrIterator* at = pango_attr_list_get_iterator(list);
+    const PangoAttrColor* colour =
+        pango_attribute_as_color(pango_attr_iterator_get(at, PANGO_ATTR_FOREGROUND));
+    const GdkRGBA text{static_cast<float>(colour->color.red) / 65535.0F,
+                       static_cast<float>(colour->color.green) / 65535.0F,
+                       static_cast<float>(colour->color.blue) / 65535.0F, 1.0F};
+    pango_attr_iterator_destroy(at);
+    pango_attr_list_unref(list);
+    const vermilion::RowShade shade = vermilion::shade_at(pane.paint().runs, row);
+    return {colour_text(text), colour_text(pane.paint().colours[static_cast<std::size_t>(shade)])};
 }
 
 TEST_F(DiffPaneFoldTest, ATextIsShownWithEveryFoldClosed) {
@@ -195,25 +185,17 @@ TEST_F(DiffPaneFoldTest, ATextIsShownWithEveryFoldClosed) {
     DiffPane pane(PaneSide::Left);
     Shown shown(pane.widget());
     EXPECT_EQ(pane.fold_count(), 0U);
-    bool tagged_at_done = false;
+    bool hidden_at_done = false;
     bool done = false;
     pane.show(report.left_text, report.layout, [&] {
-        // Every fold is tagged before the buffer is shown: a hidden row is already invisible.
-        GtkTextIter at;
-        gtk_text_buffer_get_iter_at_line(buffer_of(pane), &at, 30);
-        GSList* tags = gtk_text_iter_get_tags(&at);
-        for (GSList* item = tags; item != nullptr; item = item->next) {
-            gboolean invisible = FALSE;
-            g_object_get(item->data, "invisible", &invisible, nullptr);
-            tagged_at_done = tagged_at_done || invisible != FALSE;
-        }
-        g_slist_free(tags);
+        // Every fold is closed before the text is seen.
+        hidden_at_done = vermilion::ui::own_view_layout(pane.view()).hidden(30);
         done = true;
     });
     EXPECT_EQ(pane.fold_count(), 0U); // not while it fills
     run_until(done);
     ASSERT_TRUE(done);
-    EXPECT_TRUE(tagged_at_done);
+    EXPECT_TRUE(hidden_at_done);
     EXPECT_EQ(pane.fold_count(), 3U);
     EXPECT_FALSE(pane.folds_shown());
     for (std::size_t index = 0; index < 3; ++index) {
@@ -223,42 +205,30 @@ TEST_F(DiffPaneFoldTest, ATextIsShownWithEveryFoldClosed) {
     EXPECT_TRUE(folded_as(pane, report, {false, false, false}));
 }
 
-TEST_F(DiffPaneFoldTest, TheFoldsAreTaggedInBatchesAfterTheText) {
-    // 1,200 changes, one every 17 lines: 1,201 folds of 10 rows or more, after a text that fills
-    // in one slice.
+TEST_F(DiffPaneFoldTest, ThousandsOfFoldsAreQuick) {
+    // A change every 17 lines: folds of 10 rows or more, in a text of 340,000 lines.
     std::string left;
     std::string right;
-    for (int n = 0; n < 1200 * 17 + 16; ++n) {
+    for (int n = 0; n < 20000 * 17 + 16; ++n) {
         left += "line " + std::to_string(n) + "\n";
         right += (n % 17 == 16 ? "changed " : "line ") + std::to_string(n) + "\n";
     }
     const DiffReport report = report_of(left, right);
-    ASSERT_EQ(report.layout.folds.size(), 1201U);
-    ASSERT_LT(report.left_text.size(), vermilion::kDiffFillSlice);
+    ASSERT_EQ(report.layout.folds.size(), 20001U);
     DiffPane pane(PaneSide::Left);
-    // An idle source of the fill's own priority runs once with each of the fill's idle calls.
-    int calls = 0;
-    std::pair<DiffPane*, int*> counting{&pane, &calls};
-    bool done = false;
-    pane.show(report.left_text, report.layout, [&done] { done = true; });
-    g_idle_add_full(
-        G_PRIORITY_DEFAULT_IDLE,
-        [](gpointer data) -> gboolean {
-            auto* counted = static_cast<std::pair<DiffPane*, int*>*>(data);
-            ++*counted->second;
-            return counted->first->filling() ? G_SOURCE_CONTINUE : G_SOURCE_REMOVE;
-        },
-        &counting, nullptr);
-    run_until(done);
-    ASSERT_TRUE(done);
-    EXPECT_EQ(calls, 4); // the text, then 512, 512 and 177 folds
-    EXPECT_EQ(pane.fold_count(), 1201U);
-    GtkTextIter at;
-    gtk_text_buffer_get_iter_at_line(buffer_of(pane), &at,
-                                     static_cast<int>(report.layout.folds[1200].begin));
-    GSList* tags = gtk_text_iter_get_tags(&at);
-    EXPECT_NE(tags, nullptr); // the last fold is tagged too
-    g_slist_free(tags);
+    const gint64 begin = g_get_monotonic_time();
+    fill(pane, report);
+    pane.show_all_folds(true);
+    pane.show_all_folds(false);
+    for (std::size_t index = 0; index < 1000; ++index) {
+        pane.open_fold(index * 20);
+    }
+    const gint64 took = g_get_monotonic_time() - begin;
+    RecordProperty("milliseconds", static_cast<int>(took / 1000));
+    EXPECT_LT(took, 2 * G_USEC_PER_SEC);
+    vermilion::TextLayout& layout = vermilion::ui::own_view_layout(pane.view());
+    EXPECT_TRUE(layout.hidden(static_cast<int>(report.layout.folds[20000].begin)));
+    EXPECT_FALSE(layout.hidden(static_cast<int>(report.layout.folds[20].begin)));
 }
 
 TEST_F(DiffPaneFoldTest, OpeningAFoldShowsItsRowsAndHidesItsMarker) {
@@ -275,50 +245,6 @@ TEST_F(DiffPaneFoldTest, OpeningAFoldShowsItsRowsAndHidesItsMarker) {
     pane.open_fold(3); // no such fold: nothing
     pane.open_fold(2);
     EXPECT_TRUE(folded_as(pane, report, {false, true, true}));
-}
-
-// The lines that Show All brings into view are coloured like those that a click opens: the view
-// asks what is hidden now, not what a tag could hide.
-TEST_F(DiffPaneFoldTest, ShowAllGivesTheLinesTheirColours) {
-    std::string left;
-    for (int i = 0; i < 40; ++i) {
-        left += "int a" + std::to_string(i) + ";\n";
-    }
-    const DiffReport report = report_of(left, left + "int last;\n");
-    ASSERT_EQ(report.layout.folds.size(), 1U);
-    DiffPane pane(PaneSide::Left);
-    pane.apply_look(vermilion::EditorLook{});
-    pane.set_syntax_file("a.c");
-    Shown shown(pane.widget());
-    fill(pane, report);
-    const auto coloured = [&pane](int line) {
-        GtkTextIter at;
-        gtk_text_buffer_get_iter_at_line(buffer_of(pane), &at, line);
-        GSList* tags = gtk_text_iter_get_tags(&at);
-        bool found = false;
-        for (GSList* item = tags; item != nullptr; item = item->next) {
-            gboolean set = FALSE;
-            gboolean invisible = FALSE;
-            g_object_get(item->data, "foreground-set", &set, "invisible", &invisible, nullptr);
-            found = found || (set != FALSE && invisible == FALSE);
-        }
-        g_slist_free(tags);
-        return found;
-    };
-    const auto rest = [] {
-        const gint64 end = g_get_monotonic_time() + 300 * 1000;
-        while (g_get_monotonic_time() < end) {
-            g_main_context_iteration(nullptr, FALSE);
-            g_usleep(500);
-        }
-    };
-    rest();
-    const int inside = static_cast<int>(report.layout.folds[0].begin) + 3;
-    EXPECT_TRUE(coloured(static_cast<int>(report.layout.folds[0].end) + 1));
-    EXPECT_FALSE(coloured(inside)); // nobody sees it
-    pane.show_all_folds(true);
-    rest();
-    EXPECT_TRUE(coloured(inside));
 }
 
 TEST_F(DiffPaneFoldTest, ShowAllOpensEveryFoldAndFoldingAgainClosesThemAll) {
@@ -389,13 +315,9 @@ TEST_F(DiffPaneFoldTest, AClickOnTheMarkerOfAClosedFoldCallsTheListener) {
     g_signal_emit_by_name(click, "released", 1, at.first, at.second);
     EXPECT_EQ(clicked.size(), 3U);
     // Not while text is selected, and not on the marker of an open fold.
-    GtkTextIter from;
-    GtkTextIter to;
-    gtk_text_buffer_get_iter_at_line(buffer_of(pane), &from, 21);
-    gtk_text_buffer_get_iter_at_line(buffer_of(pane), &to, 22);
-    gtk_text_buffer_select_range(buffer_of(pane), &from, &to);
+    pane.text().select({pane.text().line_start(21), pane.text().line_start(22)});
     EXPECT_FALSE(pane.click_at(at.first, at.second));
-    gtk_text_buffer_select_range(buffer_of(pane), &from, &from);
+    pane.put_cursor(21);
     pane.open_fold(1);
     ASSERT_TRUE(folded_as(pane, report, {false, true, false}));
     EXPECT_FALSE(pane.click_at(at.first, at.second));

@@ -13,7 +13,7 @@ G_DECLARE_FINAL_TYPE(VermilionTextGutter, vermilion_text_gutter, VERMILION, TEXT
 namespace {
 
 struct Parts {
-    GtkTextView* view = nullptr; // borrowed: the gutter is a child of it
+    std::unique_ptr<vermilion::ui::GutterText> text; // null once the gutter is cleared
     std::vector<vermilion::ui::GutterColumn*> columns;
     std::function<const GdkRGBA*()> line_colour;
     double pointer_x = -1.0; // below 0: the pointer is not over the gutter
@@ -54,58 +54,17 @@ void measure(GtkWidget* widget, GtkOrientation orientation, int /*for_size*/, in
     *natural_baseline = -1;
 }
 
-// The height of the first row of a line that may be wrapped into several.
-int first_row_height(GtkTextView* view, const GtkTextIter& line, int top, int height) {
-    if (gtk_text_view_get_wrap_mode(view) == GTK_WRAP_NONE ||
-        gtk_text_iter_ends_line(&line) != FALSE) {
-        return height;
-    }
-    GdkRectangle row;
-    gtk_text_view_get_iter_location(view, &line, &row);
-    return (row.y - top) * 2 + row.height;
-}
-
-// The lines in view, from the top. GTK gives hidden ones no height, all at one place.
-std::vector<GutterLine> lines_in_view(GtkTextView* view) {
-    GdkRectangle visible;
-    gtk_text_view_get_visible_rect(view, &visible);
-    GtkTextBuffer* buffer = gtk_text_view_get_buffer(view); // borrowed
-    GtkTextIter cursor;
-    gtk_text_buffer_get_iter_at_mark(buffer, &cursor, gtk_text_buffer_get_insert(buffer));
-    const int cursor_line = gtk_text_iter_get_line(&cursor);
-    std::vector<GutterLine> lines;
-    int y = visible.y;
-    const int bottom = visible.y + visible.height;
-    while (y < bottom || lines.empty()) {
-        GtkTextIter at;
-        gtk_text_view_get_line_at_y(view, &at, y, nullptr);
-        GutterLine line;
-        int top = 0;
-        gtk_text_view_get_line_yrange(view, &at, &top, &line.height);
-        line.number = gtk_text_iter_get_line(&at);
-        if (line.height <= 0 || top + line.height <= y) {
-            break; // behind the last line
-        }
-        line.top = top - visible.y;
-        line.first_height = first_row_height(view, at, top, line.height);
-        line.cursor = line.number == cursor_line;
-        lines.push_back(line);
-        y = top + line.height;
-    }
-    return lines;
-}
-
-bool active_and_nothing_selected(GtkTextView* view) {
-    GtkRoot* root = gtk_widget_get_root(GTK_WIDGET(view)); // borrowed
-    return gtk_text_buffer_get_has_selection(gtk_text_view_get_buffer(view)) == FALSE &&
-           root != nullptr && GTK_IS_WINDOW(root) &&
+bool in_active_window(GtkWidget* view) {
+    GtkRoot* root = gtk_widget_get_root(view); // borrowed
+    return root != nullptr && GTK_IS_WINDOW(root) &&
            gtk_window_is_active(GTK_WINDOW(root)) != FALSE;
 }
 
 void draw_cursor_line(const Parts& parts, const std::vector<GutterLine>& lines, float width,
                       GtkSnapshot* snapshot) {
     const GdkRGBA* colour = parts.line_colour ? parts.line_colour() : nullptr;
-    if (colour == nullptr || !active_and_nothing_selected(parts.view)) {
+    if (colour == nullptr || !parts.text->text().selection().empty() ||
+        !in_active_window(parts.text->view())) {
         return;
     }
     for (const GutterLine& line : lines) {
@@ -120,16 +79,17 @@ void draw_cursor_line(const Parts& parts, const std::vector<GutterLine>& lines, 
 void snapshot_gutter(GtkWidget* widget, GtkSnapshot* snapshot) {
     const Parts& parts = parts_of(widget);
     const int width = gtk_widget_get_width(widget);
-    if (parts.view == nullptr || width <= 0) {
+    if (parts.text == nullptr || width <= 0) {
         return;
     }
-    const std::vector<GutterLine> lines = lines_in_view(parts.view);
+    const std::vector<GutterLine> lines = parts.text->lines_in_view();
     const auto wide = static_cast<float>(width);
     draw_cursor_line(parts, lines, wide, snapshot);
-    const graphene_rect_t clip = GRAPHENE_RECT_INIT(
-        0.0F, 0.0F, wide + static_cast<float>(gtk_text_view_get_left_margin(parts.view)),
-        static_cast<float>(gtk_widget_get_height(widget)));
+    const graphene_rect_t clip =
+        GRAPHENE_RECT_INIT(0.0F, 0.0F, wide + static_cast<float>(parts.text->margin()),
+                           static_cast<float>(gtk_widget_get_height(widget)));
     gtk_snapshot_push_clip(snapshot, &clip);
+    const bool selected = !parts.text->text().selection().empty();
     int left = 0;
     for (GutterColumn* column : parts.columns) {
         const int own = column->width();
@@ -137,7 +97,7 @@ void snapshot_gutter(GtkWidget* widget, GtkSnapshot* snapshot) {
             continue;
         }
         const bool over = parts.pointer_x >= left && parts.pointer_x < left + own;
-        column->begin(widget);
+        column->begin(widget, selected);
         gtk_snapshot_save(snapshot);
         const graphene_point_t at = GRAPHENE_POINT_INIT(static_cast<float>(left), 0.0F);
         gtk_snapshot_translate(snapshot, &at);
@@ -200,11 +160,11 @@ static void vermilion_text_gutter_init(VermilionTextGutter* self) {
 
 namespace vermilion::ui {
 
-GtkWidget* text_gutter_new(GtkTextView* view, std::vector<GutterColumn*> columns,
+GtkWidget* text_gutter_new(std::unique_ptr<GutterText> text, std::vector<GutterColumn*> columns,
                            std::function<const GdkRGBA*()> line_colour) {
     auto* gutter = GTK_WIDGET(g_object_new(vermilion_text_gutter_get_type(), nullptr));
     Parts& parts = parts_of(gutter);
-    parts.view = view;
+    parts.text = std::move(text);
     parts.columns = std::move(columns);
     parts.line_colour = std::move(line_colour);
     gtk_widget_set_vexpand(gutter, TRUE);
@@ -233,19 +193,12 @@ bool text_gutter_press(GtkWidget* gutter, double x, double y, int presses, GdkMo
             left += width;
             continue;
         }
-        GdkRectangle visible;
-        gtk_text_view_get_visible_rect(parts.view, &visible);
-        const int place = visible.y + static_cast<int>(y);
-        GtkTextIter line;
-        gtk_text_view_get_line_at_y(parts.view, &line, place, nullptr);
-        int top = 0;
-        int height = 0;
-        gtk_text_view_get_line_yrange(parts.view, &line, &top, &height);
-        if (place < top || place > top + height ||
-            !column->takes_click(gtk_text_iter_get_line(&line))) {
+        const int line = parts.text->line_at(y);
+        if (line < 0 || !column->takes_click(line)) {
             return false;
         }
-        column->clicked(line, presses, keys); // last: it may have this gutter cleared
+        // Last: it may have this gutter cleared.
+        column->clicked(parts.text->text(), line, presses, keys);
         return true;
     }
     return false;

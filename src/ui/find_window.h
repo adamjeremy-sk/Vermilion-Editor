@@ -13,6 +13,7 @@
 
 #include "flow/search_controller.h"
 #include "gtkx/signal.h"
+#include "text/edited_text.h"
 
 namespace vermilion::ui {
 
@@ -24,6 +25,7 @@ inline constexpr int kMaxFindSelectionChars = 256;
 // kMaxFindSelectionChars characters; nothing without a selection, for a selection over two lines
 // or more, or for a longer one. The main window and the diff window both open Find with it.
 std::optional<std::string> selected_find_text(GtkTextBuffer* buffer);
+std::optional<std::string> selected_find_text(const EditedText& text);
 
 // A small non-modal window over the main window (Adam's design talk of
 // 2026-11-13). It holds no search state of its own: the text, the three checkboxes and the status
@@ -33,8 +35,9 @@ class FindWindow {
 public:
     // What the window needs from the main window.
     struct Host {
-        // The text view of the active document (borrowed), or nullptr when no document is open.
-        std::function<GtkTextView*()> active_view;
+        // The view of the active document (borrowed): a text view, or one of our own text. Or
+        // nullptr when no document is open.
+        std::function<GtkWidget*()> active_view;
         // The window was closed (Esc, the Close button or the title bar): the main window gives
         // the keyboard focus back to the text. The window is already hidden when this is called.
         std::function<void()> closed;

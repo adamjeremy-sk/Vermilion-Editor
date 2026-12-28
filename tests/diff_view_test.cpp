@@ -25,12 +25,10 @@
 #include "diff_pane_harness.h"
 #include "diff_pixels.h"
 #include "test_resource.h"
-#include "ui/diff_text_view.h"
 #include "ui/text_colours.h"
 
 namespace {
 
-using diff_pane_harness::buffer_of;
 using diff_pane_harness::kLeft;
 using diff_pane_harness::kRight;
 using diff_pane_harness::report_of;
@@ -42,7 +40,6 @@ using vermilion::DiffReport;
 using vermilion::PaneSide;
 using vermilion::ReportKind;
 using vermilion::ShadeRun;
-using vermilion::ui::diff_text_view_paint;
 using vermilion::ui::DiffView;
 
 bool g_display = false;
@@ -91,7 +88,7 @@ std::string describe(const std::vector<ShadeRun>& runs) {
 
 // The runs that `pane` paints.
 std::string painted(vermilion::ui::DiffPane& pane) {
-    const vermilion::ui::DiffPaint* paint = diff_text_view_paint(pane.view());
+    const vermilion::ui::DiffPaint* paint = &pane.paint();
     return paint != nullptr ? describe(paint->runs) : "(no paint)";
 }
 
@@ -131,21 +128,13 @@ void show_all(DiffView& view, const DiffReport& report) {
     EXPECT_TRUE(done);
 }
 
-// Runs the main loop while the left pane fills, for at most 10 seconds.
-void fill_left(DiffView& view) {
-    const gint64 end = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
-    while (view.left().filling() && g_get_monotonic_time() < end) {
-        g_main_context_iteration(nullptr, FALSE);
-    }
-}
-
 TEST_F(DiffViewTest, ANewViewHoldsTwoEmptyColumnsUnderTheirTitlesThenTheStatusLine) {
     DiffView view;
     EXPECT_EQ(view.left_title() + view.right_title() + view.message() + view.formats(), "");
     EXPECT_FALSE(view.formats_shown());
     EXPECT_FALSE(view.filling());
-    EXPECT_EQ(gtk_text_buffer_get_char_count(buffer_of(view.left())), 0);
-    EXPECT_EQ(gtk_text_buffer_get_char_count(buffer_of(view.right())), 0);
+    EXPECT_EQ(view.left().text().characters(), 0);
+    EXPECT_EQ(view.right().text().characters(), 0);
     const std::vector<GtkWidget*> parts = children_of(view.widget());
     ASSERT_EQ(parts.size(), 3U);
     EXPECT_FALSE(gtk_widget_get_visible(parts[0])); // the note, above the titles
@@ -210,12 +199,12 @@ TEST_F(DiffViewTest, ADifferentReportFillsBothPanesAndTheStatusLine) {
     EXPECT_TRUE(view.formats_shown());
     EXPECT_FALSE(done);
     EXPECT_TRUE(view.filling());
-    EXPECT_EQ(gtk_text_buffer_get_char_count(buffer_of(view.left())), 0);
+    EXPECT_EQ(view.left().text().characters(), 0);
     run_until(done);
     ASSERT_TRUE(done);
     EXPECT_FALSE(view.filling());
-    EXPECT_EQ(text_of(buffer_of(view.left())), report.left_text);
-    EXPECT_EQ(text_of(buffer_of(view.right())), report.right_text);
+    EXPECT_EQ(text_of(view.left()), report.left_text);
+    EXPECT_EQ(text_of(view.right()), report.right_text);
     EXPECT_EQ(painted(view.left()), describe(vermilion::shade_runs(report.layout, PaneSide::Left)));
     EXPECT_EQ(painted(view.right()),
               describe(vermilion::shade_runs(report.layout, PaneSide::Right)));
@@ -233,8 +222,8 @@ TEST_F(DiffViewTest, AnIdenticalReportShowsBothTextsAndSaysSo) {
     run_until(done);
     ASSERT_TRUE(done);
     // A pane's text has no LF after its last row.
-    EXPECT_EQ(text_of(buffer_of(view.left())), "same\ntext");
-    EXPECT_EQ(text_of(buffer_of(view.right())), "same\ntext");
+    EXPECT_EQ(text_of(view.left()), "same\ntext");
+    EXPECT_EQ(text_of(view.right()), "same\ntext");
 }
 
 TEST_F(DiffViewTest, AProblemEmptiesThePanesAndHidesTheFormats) {
@@ -248,8 +237,8 @@ TEST_F(DiffViewTest, AProblemEmptiesThePanesAndHidesTheFormats) {
     EXPECT_EQ(view.formats(), "");
     run_until(done);
     ASSERT_TRUE(done);
-    EXPECT_EQ(gtk_text_buffer_get_char_count(buffer_of(view.left())), 0);
-    EXPECT_EQ(gtk_text_buffer_get_char_count(buffer_of(view.right())), 0);
+    EXPECT_EQ(view.left().text().characters(), 0);
+    EXPECT_EQ(view.right().text().characters(), 0);
     EXPECT_EQ(painted(view.left()) + painted(view.right()), "");
 }
 
@@ -264,12 +253,11 @@ TEST_F(DiffViewTest, ACancelledReportChangesNothingAndIsNeverDone) {
     EXPECT_EQ(calls, 0);
     EXPECT_EQ(view.message(), report.message);
     EXPECT_TRUE(view.formats_shown());
-    EXPECT_EQ(text_of(buffer_of(view.left())), report.left_text);
-    EXPECT_EQ(text_of(buffer_of(view.right())), report.right_text);
+    EXPECT_EQ(text_of(view.left()), report.left_text);
+    EXPECT_EQ(text_of(view.right()), report.right_text);
 }
 
 TEST_F(DiffViewTest, DoneComesOnceWhenBothPanesHaveTheirText) {
-    // The right text takes many slices, so the left pane is done long before it.
     DiffReport report = report_of("short\n", lines_of(2 * 1024 * 1024));
     ASSERT_EQ(report.kind, ReportKind::Different);
     DiffView view;
@@ -277,14 +265,10 @@ TEST_F(DiffViewTest, DoneComesOnceWhenBothPanesHaveTheirText) {
     bool both = false;
     view.show(report, [&] {
         ++calls;
-        both = !view.filling() && text_of(buffer_of(view.right())) == report.right_text;
+        both = !view.filling() && text_of(view.right()) == report.right_text;
     });
     EXPECT_EQ(calls, 0);
-    fill_left(view);
-    ASSERT_FALSE(view.left().filling());
-    EXPECT_TRUE(view.right().filling());
     EXPECT_TRUE(view.filling());
-    EXPECT_EQ(calls, 0);
     const gint64 end = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
     while (calls == 0 && g_get_monotonic_time() < end) {
         g_main_context_iteration(nullptr, FALSE);
@@ -295,21 +279,20 @@ TEST_F(DiffViewTest, DoneComesOnceWhenBothPanesHaveTheirText) {
     EXPECT_EQ(calls, 1);
 }
 
-TEST_F(DiffViewTest, ASecondReportStopsTheFirstEvenWithOnePaneDone) {
+TEST_F(DiffViewTest, ASecondReportStopsTheFirst) {
     const DiffReport first = report_of("short\n", lines_of(2 * 1024 * 1024));
     const DiffReport second = report_of("one\ntwo\n", "one\n2\n");
     DiffView view;
     int first_calls = 0;
     view.show(first, [&first_calls] { ++first_calls; });
-    fill_left(view);
-    ASSERT_TRUE(view.right().filling());
+    ASSERT_TRUE(view.filling());
     int second_calls = 0;
     bool both = false;
     bool done = false;
     view.show(second, [&] {
         ++second_calls;
-        both = !view.filling() && text_of(buffer_of(view.left())) == second.left_text &&
-               text_of(buffer_of(view.right())) == second.right_text;
+        both = !view.filling() && text_of(view.left()) == second.left_text &&
+               text_of(view.right()) == second.right_text;
         done = true;
     });
     EXPECT_EQ(view.message(), second.message);
@@ -346,8 +329,8 @@ TEST_F(DiffViewTest, ADoneThatShowsAgainGetsItsReportShown) {
     spin(100);
     EXPECT_EQ(again.first_calls, 1);
     EXPECT_EQ(view.message(), second.message);
-    EXPECT_EQ(text_of(buffer_of(view.left())), second.left_text);
-    EXPECT_EQ(text_of(buffer_of(view.right())), second.right_text);
+    EXPECT_EQ(text_of(view.left()), second.left_text);
+    EXPECT_EQ(text_of(view.right()), second.right_text);
 }
 
 TEST_F(DiffViewTest, AMessageStopsTheFillsEmptiesThePanesAndKeepsTheTitles) {
@@ -356,7 +339,6 @@ TEST_F(DiffViewTest, AMessageStopsTheFillsEmptiesThePanesAndKeepsTheTitles) {
     show_all(view, report_of(kLeft, kRight));
     int calls = 0;
     view.show(report_of("short\n", lines_of(1024 * 1024)), [&calls] { ++calls; });
-    g_main_context_iteration(nullptr, FALSE);
     view.show_message("Comparing...");
     EXPECT_FALSE(view.filling());
     spin(200);
@@ -364,8 +346,8 @@ TEST_F(DiffViewTest, AMessageStopsTheFillsEmptiesThePanesAndKeepsTheTitles) {
     EXPECT_EQ(view.message(), "Comparing...");
     EXPECT_FALSE(view.formats_shown());
     EXPECT_EQ(view.formats(), "");
-    EXPECT_EQ(gtk_text_buffer_get_char_count(buffer_of(view.left())), 0);
-    EXPECT_EQ(gtk_text_buffer_get_char_count(buffer_of(view.right())), 0);
+    EXPECT_EQ(view.left().text().characters(), 0);
+    EXPECT_EQ(view.right().text().characters(), 0);
     EXPECT_EQ(painted(view.left()) + painted(view.right()), "");
     EXPECT_EQ(view.left_title(), "left title");
     EXPECT_EQ(view.right_title(), "right title");
@@ -378,11 +360,10 @@ TEST_F(DiffViewTest, TheLookReachesBothPanes) {
     look.tab_width = 8;
     view.apply_look(look);
     for (vermilion::ui::DiffPane* pane : {&view.left(), &view.right()}) {
-        const vermilion::StyleScheme* scheme =
-            vermilion::ui::TextColours::of(buffer_of(*pane)).scheme();
+        const vermilion::StyleScheme* scheme = pane->scheme();
         ASSERT_NE(scheme, nullptr);
         EXPECT_EQ(scheme->id(), "vermilion-classic-dark");
-        EXPECT_EQ(vermilion::ui::CodeView::of(pane->view()).tab_width(), 8);
+        EXPECT_EQ(vermilion::ui::own_view_tab_width(pane->view()), 8);
     }
 }
 
@@ -391,28 +372,16 @@ TEST_F(DiffViewTest, TheTextSizesAreLinesAndColumnsOfThePanesFontAndItsMargins) 
     Shown shown(view.widget());
     show_all(view, report_of(std::string(100, '0') + "\n1\n2\n", std::string(100, '0') + "\n"));
     ASSERT_TRUE(diff_pixels::wait_drawn(view.left().view()));
-    GtkTextView* text = GTK_TEXT_VIEW(view.left().view());
-    GtkTextBuffer* buffer = buffer_of(view.left());
-    // The height of the first line as the view lays it out.
-    GtkTextIter at;
-    gtk_text_buffer_get_start_iter(buffer, &at);
-    int top = 0;
-    int line = 0;
-    gtk_text_view_get_line_yrange(text, &at, &top, &line);
+    GtkWidget* pane = view.left().view();
+    const auto line = static_cast<int>(vermilion::ui::own_view_row_height(pane));
     ASSERT_GT(line, 5);
-    const int down = gtk_text_view_get_top_margin(text) + gtk_text_view_get_bottom_margin(text);
-    EXPECT_EQ(view.text_height(1), line + down);
-    EXPECT_EQ(view.text_height(36), 36 * line + down);
-    // Where the 81st column begins (the x of a place counts the left margin): 80 columns and
-    // room for one more.
-    GdkRectangle place;
-    gtk_text_buffer_get_iter_at_offset(buffer, &at, 81);
-    gtk_text_view_get_iter_location(text, &at, &place);
-    const int right = gtk_text_view_get_right_margin(text);
-    EXPECT_NEAR(view.text_width(80) - right, place.x, 1);
-    gtk_text_buffer_get_iter_at_offset(buffer, &at, 1);
-    gtk_text_view_get_iter_location(text, &at, &place);
-    EXPECT_NEAR(view.text_width(0) - right, place.x, 1);
+    EXPECT_EQ(view.text_height(1), line);
+    EXPECT_EQ(view.text_height(36), 36 * line);
+    // Where the 81st column begins: 80 columns and room for one more.
+    const auto edges = static_cast<int>(2 * vermilion::ui::RowScroll::kEdge);
+    vermilion::TextLayout& layout = vermilion::ui::own_view_layout(pane);
+    EXPECT_NEAR(view.text_width(80) - edges, layout.x_of(81), 1);
+    EXPECT_NEAR(view.text_width(0) - edges, layout.x_of(1), 1);
 }
 
 } // namespace

@@ -45,12 +45,11 @@ bool DiffChoiceColumn::has(std::size_t row) const {
 
 GtkIconPaintable* DiffChoiceColumn::icon_of(int size) {
     if (!icon_ || icon_size_ != size) {
-        GtkWidget* widget = GTK_WIDGET(view_);
         GtkIconTheme* theme =
-            gtk_icon_theme_get_for_display(gtk_widget_get_display(widget)); // borrowed
+            gtk_icon_theme_get_for_display(gtk_widget_get_display(view_)); // borrowed
         icon_ = gtkx::ObjectPtr<GtkIconPaintable>::adopt(gtk_icon_theme_lookup_icon(
-            theme, icon_name_.c_str(), nullptr, size, gtk_widget_get_scale_factor(widget),
-            gtk_widget_get_direction(widget), GTK_ICON_LOOKUP_FORCE_SYMBOLIC));
+            theme, icon_name_.c_str(), nullptr, size, gtk_widget_get_scale_factor(view_),
+            gtk_widget_get_direction(view_), GTK_ICON_LOOKUP_FORCE_SYMBOLIC));
         icon_size_ = size;
     }
     return icon_.get();
@@ -62,7 +61,7 @@ void DiffChoiceColumn::draw(GtkSnapshot* snapshot, const GutterLine& line) {
     }
     GdkRGBA ink;
     // The colour of the text: the gutter's own, that of the numbers, would look switched off.
-    gtk_widget_get_color(GTK_WIDGET(view_), &ink);
+    gtk_widget_get_color(view_, &ink);
     ink.alpha = on_ ? 1.0f : 0.35f;
     const graphene_rect_t box = GRAPHENE_RECT_INIT(kGap, static_cast<float>(line.top) + kGap,
                                                    static_cast<float>(wide_) - 2 * kGap,
@@ -82,10 +81,11 @@ void DiffChoiceColumn::draw(GtkSnapshot* snapshot, const GutterLine& line) {
     gtk_snapshot_restore(snapshot);
 }
 
-void DiffChoiceColumn::clicked(const GtkTextIter& line, int /*presses*/, GdkModifierType /*keys*/) {
+void DiffChoiceColumn::clicked(EditedText& /*text*/, int line, int /*presses*/,
+                               GdkModifierType /*keys*/) {
     const std::function<void(std::size_t)> run = chosen_;
     if (run) {
-        run(static_cast<std::size_t>(gtk_text_iter_get_line(&line)));
+        run(static_cast<std::size_t>(line));
     }
 }
 

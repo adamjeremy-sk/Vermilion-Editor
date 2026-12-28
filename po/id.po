@@ -1993,6 +1993,14 @@ msgstr "Zum: {percent}%"
 msgid "Open"
 msgstr "Buka"
 
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "_Copy"
+msgstr "_Salin"
+
+#: src/ui/own_view_input.cpp src/ui/resources/menus.ui
+msgid "Select _All"
+msgstr "_Pilih Semua"
+
 #: src/ui/print_job.cpp
 msgid "Text"
 msgstr "Teks"
@@ -2499,16 +2507,8 @@ msgid "Cu_t"
 msgstr "P_otong"
 
 #: src/ui/resources/menus.ui
-msgid "_Copy"
-msgstr "_Salin"
-
-#: src/ui/resources/menus.ui
 msgid "_Paste"
 msgstr "T_empel"
-
-#: src/ui/resources/menus.ui
-msgid "Select _All"
-msgstr "_Pilih Semua"
 
 #: src/ui/resources/menus.ui
 msgid "_Move Line Up"
