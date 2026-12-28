@@ -1999,6 +1999,10 @@ msgid "Editor"
 msgstr "Editor"
 
 #: src/ui/main_window_settings.cpp
+msgid "Writing"
+msgstr "Schreiben"
+
+#: src/ui/main_window_settings.cpp
 msgid "Files"
 msgstr "Dateien"
 
@@ -2183,7 +2187,7 @@ msgstr "A_bbrechen"
 msgid "All open _tabs"
 msgstr "Alle _offenen Reiter"
 
-#: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
+#: src/ui/settings_page_appearance.cpp src/ui/settings_page_writing.h
 msgid "System"
 msgstr "System"
 
@@ -2191,7 +2195,7 @@ msgstr "System"
 msgid "Report a wrong translation"
 msgstr "Übersetzungsfehler melden"
 
-#: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.cpp
+#: src/ui/settings_page_appearance.cpp
 msgid "_Language:"
 msgstr "_Sprache:"
 
@@ -2260,16 +2264,16 @@ msgid "pixels"
 msgstr "Pixel"
 
 #: src/ui/settings_page_editor.cpp
-msgid "_Tab width:"
-msgstr "_Tabulatorbreite:"
-
-#: src/ui/settings_page_editor.cpp
 msgid "Spaces"
 msgstr "Leerzeichen"
 
 #: src/ui/settings_page_editor.cpp
 msgid "Tabs"
 msgstr "Tabulatoren"
+
+#: src/ui/settings_page_editor.cpp
+msgid "_Tab width:"
+msgstr "_Tabulatorbreite:"
 
 #: src/ui/settings_page_editor.cpp
 msgid "Indent _with:"
@@ -2304,41 +2308,8 @@ msgid "Lens strength"
 msgstr "Stärke des Blockfokus"
 
 #: src/ui/settings_page_editor.cpp
-msgid "S_uggest words while typing"
-msgstr "Beim Tippen Wörter _vorschlagen"
-
-#: src/ui/settings_page_editor.cpp
 msgid "Personal language _files"
 msgstr "Eigene Sprach_dateien"
-
-#: src/ui/settings_page_editor.cpp
-msgid "T_ypewriter mode"
-msgstr "Schreib_maschinenmodus"
-
-#: src/ui/settings_page_editor.cpp
-msgid "Centre on a clic_k"
-msgstr "Bei einem Klick _zentrieren"
-
-#: src/ui/settings_page_editor.cpp
-msgid "Check _spelling"
-msgstr "_Rechtschreibung prüfen"
-
-#: src/ui/settings_page_editor.cpp
-msgid "Language:"
-msgstr "Sprache:"
-
-#: src/ui/settings_page_editor.cpp
-#, python-brace-format
-msgid "_{program}'s word list"
-msgstr "Wortliste von _{program}"
-
-#: src/ui/settings_page_editor.cpp
-msgid "_Personal word list"
-msgstr "_Persönliche Wortliste"
-
-#: src/ui/settings_page_editor.h src/ui/spell_menu.cpp
-msgid "No dictionary is installed"
-msgstr "Es ist kein Wörterbuch installiert"
 
 #: src/ui/settings_page_files.cpp
 msgid "Blank page"
@@ -2371,6 +2342,39 @@ msgstr "Grenze für große _Dateien:"
 #: src/ui/settings_page_files.cpp
 msgid "Ask before _reloading files over 10 MB"
 msgstr "Vor dem _Neuladen von Dateien über 10 MB fragen"
+
+#: src/ui/settings_page_writing.cpp
+msgid "T_ypewriter mode"
+msgstr "Schreib_maschinenmodus"
+
+#: src/ui/settings_page_writing.cpp
+msgid "Centre on a clic_k"
+msgstr "Bei einem Klick _zentrieren"
+
+#: src/ui/settings_page_writing.cpp
+msgid "S_uggest words while typing"
+msgstr "Beim _Tippen Wörter vorschlagen"
+
+#: src/ui/settings_page_writing.cpp
+msgid "Check _spelling"
+msgstr "_Rechtschreibung prüfen"
+
+#: src/ui/settings_page_writing.cpp
+#, python-brace-format
+msgid "_{program}'s word list"
+msgstr "Wortliste von _{program}"
+
+#: src/ui/settings_page_writing.cpp
+msgid "_Personal word list"
+msgstr "_Persönliche Wortliste"
+
+#: src/ui/settings_page_writing.cpp
+msgid "Language:"
+msgstr "Sprache:"
+
+#: src/ui/settings_page_writing.h src/ui/spell_menu.cpp
+msgid "No dictionary is installed"
+msgstr "Es ist kein Wörterbuch installiert"
 
 #: src/ui/settings_window.cpp
 msgid "Settings"

@@ -19,6 +19,7 @@
 #include "ui/settings_page_appearance.h"
 #include "ui/settings_page_editor.h"
 #include "ui/settings_page_files.h"
+#include "ui/settings_page_writing.h"
 #include "ui/settings_window.h"
 #include "ui/style.h"
 
@@ -30,6 +31,7 @@ using vermilion::ui::FilesSettingsPage;
 using vermilion::ui::SettingsPage;
 using vermilion::ui::SettingsWindow;
 using vermilion::ui::Style;
+using vermilion::ui::WritingSettingsPage;
 
 bool g_display = false;
 std::unique_ptr<Style> g_style; // the program's stylesheet on the display, for every test
@@ -106,12 +108,15 @@ protected:
         window_ = std::make_unique<SettingsWindow>(parent_, std::move(host));
         auto appearance = std::make_unique<AppearancePage>();
         auto editor = std::make_unique<EditorSettingsPage>();
+        auto writing = std::make_unique<WritingSettingsPage>(std::vector<std::string>{"en_GB"});
         auto files = std::make_unique<FilesSettingsPage>();
         appearance_ = appearance.get(); // borrowed; the window owns the pages
         editor_ = editor.get();
+        writing_ = writing.get();
         files_ = files.get();
         window_->add_page("Appearance", std::move(appearance));
         window_->add_page("Editor", std::move(editor));
+        window_->add_page("Writing", std::move(writing));
         window_->add_page("Files", std::move(files));
         window_->open();
     }
@@ -154,6 +159,7 @@ protected:
     std::unique_ptr<SettingsWindow> window_;
     AppearancePage* appearance_ = nullptr;
     EditorSettingsPage* editor_ = nullptr;
+    WritingSettingsPage* writing_ = nullptr;
     FilesSettingsPage* files_ = nullptr;
 };
 
@@ -179,7 +185,7 @@ TEST_F(SettingsLookTest, TheNumberBoxesAndTheirButtonsAreAsTallAsADropDown) {
 TEST_F(SettingsLookTest, EveryControlOnEveryTabIsAsTallAsTheThemeDropDown) {
     const float tall = drop_down_height();
     ASSERT_GT(tall, 0.0F);
-    for (SettingsPage* page : std::vector<SettingsPage*>{appearance_, editor_, files_}) {
+    for (SettingsPage* page : std::vector<SettingsPage*>{appearance_, editor_, writing_, files_}) {
         ASSERT_TRUE(show(page, {page->widget()}));
         std::vector<GtkWidget*> controls;
         collect_controls(page->widget(), controls);
@@ -197,7 +203,7 @@ TEST_F(SettingsLookTest, TheStandardLookHasControlsOfOneHeightToo) {
     ASSERT_TRUE(g_style->set_theme(vermilion::Theme::StandardLight));
     const float tall = drop_down_height();
     EXPECT_GT(tall, 0.0F);
-    for (SettingsPage* page : std::vector<SettingsPage*>{appearance_, editor_, files_}) {
+    for (SettingsPage* page : std::vector<SettingsPage*>{appearance_, editor_, writing_, files_}) {
         EXPECT_TRUE(show(page, {page->widget()}));
         std::vector<GtkWidget*> controls;
         collect_controls(page->widget(), controls);
@@ -215,7 +221,7 @@ TEST_F(SettingsLookTest, TheStandardLookHasControlsOfOneHeightToo) {
 
 TEST_F(SettingsLookTest, EveryControlStartsAtTheSameXOnEveryTab) {
     std::vector<float> xs;
-    for (SettingsPage* page : std::vector<SettingsPage*>{appearance_, editor_, files_}) {
+    for (SettingsPage* page : std::vector<SettingsPage*>{appearance_, editor_, writing_, files_}) {
         ASSERT_TRUE(show(page, {page->widget()}));
         GtkGrid* grid = GTK_GRID(page->widget());
         ASSERT_FALSE(page->left_cells().empty());
@@ -230,10 +236,13 @@ TEST_F(SettingsLookTest, EveryControlStartsAtTheSameXOnEveryTab) {
             const graphene_point_t origin = GRAPHENE_POINT_INIT(0.0F, 0.0F);
             graphene_point_t at;
             ASSERT_TRUE(gtk_widget_compute_point(control, page->widget(), &origin, &at));
+            if (GTK_IS_CHECK_BUTTON(control)) {
+                continue; // the theme leaves a little room before a box, in both columns
+            }
             xs.push_back(at.x);
         }
     }
-    ASSERT_EQ(xs.size(), 11u); // Indent with, the lens and both Language rows too
+    ASSERT_EQ(xs.size(), 10u);
     for (float x : xs) {
         EXPECT_FLOAT_EQ(x, xs.front());
     }

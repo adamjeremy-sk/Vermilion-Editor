@@ -1999,6 +1999,10 @@ msgid "Editor"
 msgstr "Editor"
 
 #: src/ui/main_window_settings.cpp
+msgid "Writing"
+msgstr "Escritura"
+
+#: src/ui/main_window_settings.cpp
 msgid "Files"
 msgstr "Archivos"
 
@@ -2183,7 +2187,7 @@ msgstr "_Cancelar"
 msgid "All open _tabs"
 msgstr "T_odas las pestañas abiertas"
 
-#: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.h
+#: src/ui/settings_page_appearance.cpp src/ui/settings_page_writing.h
 msgid "System"
 msgstr "Sistema"
 
@@ -2191,7 +2195,7 @@ msgstr "Sistema"
 msgid "Report a wrong translation"
 msgstr "Avisar de una traducción incorrecta"
 
-#: src/ui/settings_page_appearance.cpp src/ui/settings_page_editor.cpp
+#: src/ui/settings_page_appearance.cpp
 msgid "_Language:"
 msgstr "_Idioma:"
 
@@ -2260,16 +2264,16 @@ msgid "pixels"
 msgstr "píxeles"
 
 #: src/ui/settings_page_editor.cpp
-msgid "_Tab width:"
-msgstr "Ancho de _tabulación:"
-
-#: src/ui/settings_page_editor.cpp
 msgid "Spaces"
 msgstr "Espacios"
 
 #: src/ui/settings_page_editor.cpp
 msgid "Tabs"
 msgstr "Tabuladores"
+
+#: src/ui/settings_page_editor.cpp
+msgid "_Tab width:"
+msgstr "Ancho de _tabulación:"
 
 #: src/ui/settings_page_editor.cpp
 msgid "Indent _with:"
@@ -2304,41 +2308,8 @@ msgid "Lens strength"
 msgstr "Intensidad del enfoque"
 
 #: src/ui/settings_page_editor.cpp
-msgid "S_uggest words while typing"
-msgstr "S_ugerir palabras al escribir"
-
-#: src/ui/settings_page_editor.cpp
 msgid "Personal language _files"
 msgstr "Archivos de le_nguaje propios"
-
-#: src/ui/settings_page_editor.cpp
-msgid "T_ypewriter mode"
-msgstr "_Modo máquina de escribir"
-
-#: src/ui/settings_page_editor.cpp
-msgid "Centre on a clic_k"
-msgstr "Centrar con un c_lic"
-
-#: src/ui/settings_page_editor.cpp
-msgid "Check _spelling"
-msgstr "Revisar la _ortografía"
-
-#: src/ui/settings_page_editor.cpp
-msgid "Language:"
-msgstr "Idioma:"
-
-#: src/ui/settings_page_editor.cpp
-#, python-brace-format
-msgid "_{program}'s word list"
-msgstr "Lista de palabras de _{program}"
-
-#: src/ui/settings_page_editor.cpp
-msgid "_Personal word list"
-msgstr "Lista de palabras p_ersonal"
-
-#: src/ui/settings_page_editor.h src/ui/spell_menu.cpp
-msgid "No dictionary is installed"
-msgstr "No hay ningún diccionario instalado"
 
 #: src/ui/settings_page_files.cpp
 msgid "Blank page"
@@ -2371,6 +2342,39 @@ msgstr "Límite de archivos _grandes:"
 #: src/ui/settings_page_files.cpp
 msgid "Ask before _reloading files over 10 MB"
 msgstr "Preguntar antes _de recargar archivos de más de 10 MB"
+
+#: src/ui/settings_page_writing.cpp
+msgid "T_ypewriter mode"
+msgstr "_Modo máquina de escribir"
+
+#: src/ui/settings_page_writing.cpp
+msgid "Centre on a clic_k"
+msgstr "Centrar con un c_lic"
+
+#: src/ui/settings_page_writing.cpp
+msgid "S_uggest words while typing"
+msgstr "S_ugerir palabras al escribir"
+
+#: src/ui/settings_page_writing.cpp
+msgid "Check _spelling"
+msgstr "Revisar la _ortografía"
+
+#: src/ui/settings_page_writing.cpp
+#, python-brace-format
+msgid "_{program}'s word list"
+msgstr "Lista de palabras de _{program}"
+
+#: src/ui/settings_page_writing.cpp
+msgid "_Personal word list"
+msgstr "Lista de palabras p_ersonal"
+
+#: src/ui/settings_page_writing.cpp
+msgid "Language:"
+msgstr "Idioma:"
+
+#: src/ui/settings_page_writing.h src/ui/spell_menu.cpp
+msgid "No dictionary is installed"
+msgstr "No hay ningún diccionario instalado"
 
 #: src/ui/settings_window.cpp
 msgid "Settings"

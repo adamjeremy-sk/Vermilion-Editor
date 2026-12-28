@@ -4,7 +4,7 @@ draws a dotted red line under every word that the dictionary of the document's l
 remains off until you turn it on, and it never alters the text by itself.
 
 ## Turning it on
-- **Check spelling** on the Editor tab of Settings (Tools → Settings…), off by default, is the choice for every
+- **Check spelling** on the Writing tab of Settings (Tools → Settings…), off by default, is the choice for every
   document that has no choice of its own, and Apply or OK immediately turns checking on or off in each such document
   that is open; see [Settings](settings.md).
 - **Tools → Check Spelling** turns checking on or off for the active document alone, which keeps that choice until its
@@ -54,9 +54,9 @@ is checked, and they find only words already marked, so in a long document they 
 the background check has marked it.
 
 ## Settings for spelling
-The Editor tab of Settings holds four rows for spelling, below Centre on a click:
+The Writing tab of Settings holds two rows for spelling:
 - **Check spelling**, off by default, makes the choice described above for every document without a choice of its own.
-- **Language** lists System, the default, followed by each installed dictionary by its tag; a language chosen earlier
+- The list beside it holds System, the default, followed by each installed dictionary by its tag; a language chosen earlier
   that is no longer installed remains at the end of the list, and without any dictionary the row says "No dictionary
   is installed" instead.
 - **Vermilion's word list**, on by default, counts the words of Vermilion's own list as spelt right and offers Add to

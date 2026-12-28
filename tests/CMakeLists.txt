@@ -388,9 +388,9 @@ target_link_libraries(vermilion_settings_page_appearance_tests PRIVATE
     PkgConfig::GTK4)
 gtest_discover_tests(vermilion_settings_page_appearance_tests)
 
-# The Editor and Files tabs on a real display (the tests skip without one).
+# The Editor and Writing tabs on a real display (the tests skip without one).
 add_executable(vermilion_settings_page_editor_tests settings_page_editor_test.cpp settings_page_editing_test.cpp
-    settings_page_spelling_test.cpp)
+    settings_page_writing_test.cpp)
 target_link_libraries(vermilion_settings_page_editor_tests PRIVATE
     GTest::gtest_main
     vermilion_editor

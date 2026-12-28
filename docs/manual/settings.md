@@ -45,10 +45,10 @@ The window reads the settings file again whenever it opens.
   [Comparing texts](comparing-with-disk.md).
 
 ## Editor
-- **Tab width** is 4 or 8: the width at which a tab character is displayed, and the number of spaces that the Tab key
-  inserts where it inserts spaces.
 - **Indent with** is Spaces, the default, or Tabs: what the Tab key inserts in a document that is not indented yet;
   makefiles and documents that are indented already follow their own rule, see [Edit commands](edit-commands.md).
+- **Tab width** is 4 or 8: the width at which a tab character is displayed, and the number of spaces that the Tab key
+  inserts where it inserts spaces.
 - **Auto-indent**, on by default, begins every new line that Enter creates with the identical spaces and tabs that
   begin the previous line, whereas Shift+Enter always starts at the left edge, without indentation; see [Edit
   commands](edit-commands.md).
@@ -58,17 +58,19 @@ The window reads the settings file again whenever it opens.
   line outside it, so that the function or the loop you are working on stands out. The list beside it makes the band
   Soft, the default, Medium or Strong. The block is determined from the indentation, in any language; at
   the outermost level nothing is dimmed, nor are lines with a selection or a search match.
-- **Suggest words while typing**, off by default, opens the list of words that could complete the one you are typing
-  after its second letter; Ctrl+Space opens the list in either case, see [Edit commands](edit-commands.md).
 - **Personal language files**, off by default, reads the language files in a folder of your own, in addition to those
   within the program; see "Language files of your own" below.
+
+## Writing
 - **Typewriter mode**, off by default, holds the cursor's line in the middle of the window while the text moves past
   it, whether you type, press the arrow keys or jump with Find; the empty space below the last line lets that one
   reach the middle too, whereas the first lines of a text remain at the top. The mouse wheel and the scroll bar work
   as usual until the cursor moves again, and a click leaves the text where it is unless **Centre on a click** is on
   too, which is unavailable without Typewriter mode.
+- **Suggest words while typing**, off by default, opens the list of words that could complete the one you are typing
+  after its second letter; Ctrl+Space opens the list in either case, see [Edit commands](edit-commands.md).
 - **Check spelling**, off by default, checks the spelling of every document that Tools → Check Spelling has not given
-  a choice of its own, and **Language** chooses the dictionary, System by default; see [Spell
+  a choice of its own, and the list beside it chooses the dictionary, System by default; see [Spell
   checking](spell-checking.md).
 - **Vermilion's word list** and **Personal word list**, both on by default, decide whether the words of Vermilion's
   own list and of Enchant's personal list count as spelt right, and whether the right-click menu offers to add a word

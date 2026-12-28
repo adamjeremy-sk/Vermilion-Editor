@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Tests of the spelling rows of the Editor tab on a real display (the tests skip without one): the
-// check boxes, the language drop-down or the words that no dictionary is installed, and what is
-// stored back.
+// Tests of the Writing tab on a real display (the tests skip without one): typewriter mode, the
+// list of words, and spell checking with and without a dictionary.
 
 #include <glib.h>
 #include <gtest/gtest.h>
@@ -13,17 +12,17 @@
 #include <vector>
 
 #include "core/editor_settings.h"
-#include "ui/settings_page_editor.h"
+#include "ui/settings_page_writing.h"
 
 namespace {
 
 using vermilion::default_settings;
 using vermilion::EditorSettings;
-using vermilion::ui::EditorSettingsPage;
+using vermilion::ui::WritingSettingsPage;
 
 bool g_display = false;
 
-class SpellingSettingsPageTest : public ::testing::Test {
+class WritingPageTest : public ::testing::Test {
 protected:
     static void SetUpTestSuite() { g_display = gtk_init_check(); }
 
@@ -43,7 +42,7 @@ protected:
     // The page with `languages` installed, in a window, changes counted.
     void make(std::vector<std::string> languages) {
         window_ = GTK_WINDOW(gtk_window_new()); // toplevel; destroyed in TearDown
-        page_ = std::make_unique<EditorSettingsPage>(std::move(languages));
+        page_ = std::make_unique<WritingSettingsPage>(std::move(languages));
         gtk_window_set_child(window_, page_->widget());
         page_->set_changed([this] { ++changes_; });
     }
@@ -66,12 +65,17 @@ protected:
         return gtk_check_button_get_active(GTK_CHECK_BUTTON(check)) != FALSE;
     }
 
+    EditorSettings stored(EditorSettings base = EditorSettings{}) const {
+        page_->store(base);
+        return base;
+    }
+
     GtkWindow* window_ = nullptr;
-    std::unique_ptr<EditorSettingsPage> page_;
+    std::unique_ptr<WritingSettingsPage> page_;
     int changes_ = 0;
 };
 
-TEST_F(SpellingSettingsPageTest, TheDefaultsShowOffSystemAndBothLists) {
+TEST_F(WritingPageTest, TheDefaultsShowOffSystemAndBothLists) {
     make({"en_GB", "en_US"});
     page_->load(default_settings());
     EXPECT_FALSE(active(page_->spelling_check()));
@@ -83,7 +87,7 @@ TEST_F(SpellingSettingsPageTest, TheDefaultsShowOffSystemAndBothLists) {
     EXPECT_EQ(changes_, 0);
 }
 
-TEST_F(SpellingSettingsPageTest, EveryControlIsStoredBack) {
+TEST_F(WritingPageTest, EveryControlIsStoredBack) {
     make({"en_GB", "en_US"});
     page_->load(default_settings());
     gtk_check_button_set_active(GTK_CHECK_BUTTON(page_->spelling_check()), TRUE);
@@ -98,13 +102,13 @@ TEST_F(SpellingSettingsPageTest, EveryControlIsStoredBack) {
     EXPECT_FALSE(settings.spelling_vermilion_words);
     EXPECT_FALSE(settings.spelling_personal_words);
     EXPECT_EQ(settings.spelling_language, "en_US");
-    EXPECT_EQ(settings.tab_width, 4); // the tab's own drop-down was at 4
+    EXPECT_EQ(settings.tab_width, 8); // another tab's
     gtk_drop_down_set_selected(GTK_DROP_DOWN(page_->language_dropdown()), 0);
     page_->store(settings);
     EXPECT_EQ(settings.spelling_language, "");
 }
 
-TEST_F(SpellingSettingsPageTest, LoadShowsTheSettingsAndIsNoChange) {
+TEST_F(WritingPageTest, LoadShowsTheSettingsAndIsNoChange) {
     make({"en_GB", "en_US"});
     EditorSettings settings = default_settings();
     settings.check_spelling = true;
@@ -117,7 +121,7 @@ TEST_F(SpellingSettingsPageTest, LoadShowsTheSettingsAndIsNoChange) {
     EXPECT_EQ(changes_, 0);
 }
 
-TEST_F(SpellingSettingsPageTest, ALanguageThatIsNotInstalledIsKept) {
+TEST_F(WritingPageTest, ALanguageThatIsNotInstalledIsKept) {
     make({"en_US"});
     EditorSettings settings = default_settings();
     settings.spelling_language = "fr_FR";
@@ -130,7 +134,7 @@ TEST_F(SpellingSettingsPageTest, ALanguageThatIsNotInstalledIsKept) {
     EXPECT_EQ(stored.spelling_language, "fr_FR");
 }
 
-TEST_F(SpellingSettingsPageTest, WithoutADictionaryTheRowSaysSoAndKeepsTheLanguage) {
+TEST_F(WritingPageTest, WithoutADictionaryTheRowSaysSoAndKeepsTheLanguage) {
     make({});
     ASSERT_NE(page_->no_dictionary_label(), nullptr);
     EXPECT_EQ(page_->language_dropdown(), nullptr);
@@ -142,6 +146,76 @@ TEST_F(SpellingSettingsPageTest, WithoutADictionaryTheRowSaysSoAndKeepsTheLangua
     EditorSettings stored = default_settings();
     page_->store(stored);
     EXPECT_EQ(stored.spelling_language, "en_GB");
+}
+
+TEST_F(WritingPageTest, WhatBelongsTogetherStandsInOneRow) {
+    make({"en_GB"});
+    GtkWidget* grid = page_->widget();
+    const auto row_of = [grid](GtkWidget* left, GtkWidget* right) {
+        int column = -1;
+        int row = -1;
+        int width = 0;
+        int height = 0;
+        gtk_grid_query_child(GTK_GRID(grid), left, &column, &row, &width, &height);
+        EXPECT_EQ(column, 0);
+        EXPECT_EQ(gtk_grid_get_child_at(GTK_GRID(grid), 1, row), right);
+        return row;
+    };
+    EXPECT_EQ(row_of(page_->typewriter_check(), page_->typewriter_click_check()), 0);
+    EXPECT_EQ(row_of(page_->suggest_check(), page_->suggest_check()), 1); // over both columns
+    EXPECT_EQ(row_of(page_->spelling_check(), page_->language_dropdown()), 2);
+    EXPECT_EQ(row_of(page_->vermilion_words_check(), page_->personal_words_check()), 3);
+    page_->load(default_settings());
+    EXPECT_TRUE(gtk_widget_get_sensitive(page_->language_dropdown())); // for one document's choice
+}
+
+// The second box is about the first, so it can only be ticked with that one (Adam, 2026-12-23).
+TEST_F(WritingPageTest, TypewriterModeHasABoxAndItsClickAnother) {
+    make({});
+    GtkWidget* mode = page_->typewriter_check();
+    GtkWidget* click = page_->typewriter_click_check();
+    EXPECT_EQ(std::string(gtk_check_button_get_label(GTK_CHECK_BUTTON(mode))),
+              std::string("T_ypewriter mode"));
+    EXPECT_EQ(std::string(gtk_check_button_get_label(GTK_CHECK_BUTTON(click))),
+              std::string("Centre on a clic_k"));
+    page_->load(vermilion::default_settings());
+    EXPECT_FALSE(active(mode));
+    EXPECT_FALSE(active(click));
+    EXPECT_FALSE(gtk_widget_get_sensitive(click));
+    changes_ = 0;
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(mode), TRUE);
+    EXPECT_EQ(changes_, 1);
+    EXPECT_TRUE(gtk_widget_get_sensitive(click));
+    EXPECT_TRUE(stored().typewriter_mode);
+    EXPECT_FALSE(stored().typewriter_click);
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(click), TRUE);
+    EXPECT_EQ(changes_, 2);
+    EXPECT_TRUE(stored().typewriter_click);
+    EditorSettings settings;
+    settings.typewriter_click = true;
+    page_->load(settings);
+    EXPECT_FALSE(active(mode));
+    EXPECT_TRUE(active(click)); // kept while the first is off
+    EXPECT_FALSE(gtk_widget_get_sensitive(click));
+}
+
+// LB-74: the list of words by itself, off until it is ticked.
+TEST_F(WritingPageTest, SuggestingWordsWhileTypingHasABox) {
+    make({});
+    GtkWidget* box = page_->suggest_check();
+    EXPECT_EQ(std::string(gtk_check_button_get_label(GTK_CHECK_BUTTON(box))),
+              std::string("S_uggest words while typing"));
+    page_->load(vermilion::default_settings());
+    EXPECT_FALSE(active(box));
+    changes_ = 0;
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(box), TRUE);
+    EXPECT_EQ(changes_, 1);
+    const EditorSettings settings = stored();
+    EXPECT_TRUE(settings.suggest_words);
+    page_->load(vermilion::default_settings());
+    EXPECT_FALSE(active(box));
+    page_->load(settings);
+    EXPECT_TRUE(active(box));
 }
 
 } // namespace
