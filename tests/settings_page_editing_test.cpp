@@ -86,19 +86,18 @@ TEST_F(EditingPageTest, TheTabWidthRowComesFirstAndTheBoxesFollowAlone) {
     EXPECT_EQ(cell_of(grid, page_->indent_with_dropdown()), std::vector<int>({1, 1, 1}));
     EXPECT_EQ(cell_of(grid, page_->auto_indent_check()), std::vector<int>({0, 2, 2}));
     EXPECT_EQ(cell_of(grid, page_->brackets_check()), std::vector<int>({0, 3, 2}));
-    EXPECT_EQ(cell_of(grid, page_->lens_check()), std::vector<int>({0, 4, 2}));
-    EXPECT_EQ(cell_of(grid, page_->left_cells()[2]), std::vector<int>({0, 5, 1}));
-    EXPECT_EQ(cell_of(grid, page_->lens_band_dropdown()), std::vector<int>({1, 5, 1}));
-    EXPECT_EQ(cell_of(grid, page_->suggest_check()), std::vector<int>({0, 6, 2}));
-    EXPECT_EQ(cell_of(grid, page_->personal_languages_check()), std::vector<int>({0, 7, 2}));
-    EXPECT_EQ(cell_of(grid, page_->typewriter_check()), std::vector<int>({0, 8, 2}));
-    EXPECT_EQ(cell_of(grid, page_->typewriter_click_check()), std::vector<int>({0, 9, 2}));
+    EXPECT_EQ(cell_of(grid, page_->lens_check()), std::vector<int>({0, 4, 1}));
+    EXPECT_EQ(cell_of(grid, page_->lens_band_dropdown()), std::vector<int>({1, 4, 1}));
+    EXPECT_EQ(cell_of(grid, page_->suggest_check()), std::vector<int>({0, 5, 2}));
+    EXPECT_EQ(cell_of(grid, page_->personal_languages_check()), std::vector<int>({0, 6, 2}));
+    EXPECT_EQ(cell_of(grid, page_->typewriter_check()), std::vector<int>({0, 7, 2}));
+    EXPECT_EQ(cell_of(grid, page_->typewriter_click_check()), std::vector<int>({0, 8, 2}));
     // Spell checking below them (LB-34); without a dictionary the Language row says so.
-    EXPECT_EQ(cell_of(grid, page_->spelling_check()), std::vector<int>({0, 10, 2}));
-    EXPECT_EQ(cell_of(grid, page_->left_cells()[3]), std::vector<int>({0, 11, 1}));
-    EXPECT_EQ(cell_of(grid, page_->no_dictionary_label()), std::vector<int>({1, 11, 1}));
-    EXPECT_EQ(cell_of(grid, page_->vermilion_words_check()), std::vector<int>({0, 12, 2}));
-    EXPECT_EQ(cell_of(grid, page_->personal_words_check()), std::vector<int>({0, 13, 2}));
+    EXPECT_EQ(cell_of(grid, page_->spelling_check()), std::vector<int>({0, 9, 2}));
+    EXPECT_EQ(cell_of(grid, page_->left_cells()[3]), std::vector<int>({0, 10, 1}));
+    EXPECT_EQ(cell_of(grid, page_->no_dictionary_label()), std::vector<int>({1, 10, 1}));
+    EXPECT_EQ(cell_of(grid, page_->vermilion_words_check()), std::vector<int>({0, 11, 2}));
+    EXPECT_EQ(cell_of(grid, page_->personal_words_check()), std::vector<int>({0, 12, 2}));
 }
 
 TEST_F(EditingPageTest, TheTabHasNoNotes) {
@@ -107,7 +106,7 @@ TEST_F(EditingPageTest, TheTabHasNoNotes) {
          child = gtk_widget_get_next_sibling(child)) {
         ++children;
     }
-    EXPECT_EQ(children, 18); // thirteen of the editing settings, five of spell checking
+    EXPECT_EQ(children, 17); // twelve of the editing settings, five of spell checking
 }
 
 TEST_F(EditingPageTest, TheBoxesHaveTheirLabelsAndAccessLetters) {

@@ -2266,8 +2266,8 @@ msgid "Strong"
 msgstr "Kuat"
 
 #: src/ui/settings_page_editor.cpp
-msgid "Lens st_rength:"
-msgstr "I_ntensitas fokus:"
+msgid "Lens strength"
+msgstr "Intensitas fokus"
 
 #: src/ui/settings_page_editor.cpp
 msgid "S_uggest words while typing"

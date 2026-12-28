@@ -9,6 +9,7 @@
 
 #include "core/editor_program.h"
 #include "core/translate.h"
+#include "ui/reader_name.h"
 #include "ui/settings_page_layout.h"
 
 namespace vermilion::ui {
@@ -36,11 +37,11 @@ EditorSettingsPage::EditorSettingsPage(std::vector<std::string> languages)
     brackets_ = gtk_check_button_new_with_mnemonic(
         tr("_Matching brackets")); // floating; the grid takes it over
     settings_grid_wide_row(GTK_GRID(grid_), brackets_);
-    lens_ = gtk_check_button_new_with_mnemonic(tr("Scope le_ns")); // floating; the grid takes it
-    settings_grid_wide_row(GTK_GRID(grid_), lens_);
+    lens_ = gtk_check_button_new_with_mnemonic(tr("Scope le_ns")); // floating; the grid takes both
     const char* const bands[] = {tr("Soft"), tr("Medium"), tr("Strong"), nullptr};
-    lens_band_ = gtk_drop_down_new_from_strings(bands); // floating; the grid takes it over
-    add_row(GTK_GRID(grid_), settings_label(tr("Lens st_rength:"), lens_band_), lens_band_);
+    lens_band_ = gtk_drop_down_new_from_strings(bands);
+    set_reader_name(lens_band_, tr("Lens strength")); // the box beside it says it to the eye
+    add_row(GTK_GRID(grid_), lens_, lens_band_);
     g_object_bind_property(lens_, "active", lens_band_, "sensitive", G_BINDING_SYNC_CREATE);
     suggest_ = gtk_check_button_new_with_mnemonic(
         tr("S_uggest words while typing")); // floating; the grid takes it over

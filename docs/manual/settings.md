@@ -55,7 +55,7 @@ The window reads the settings file again whenever it opens.
 - **Matching brackets**, off by default, shades the bracket beside the cursor together with its corresponding partner;
   the Compare window never shades either, whatever this setting specifies.
 - **Scope lens**, off by default, sets a pale band behind the block of code that contains the cursor and dims every
-  line outside it, so that the function or the loop you are working on stands out. **Lens strength** makes the band
+  line outside it, so that the function or the loop you are working on stands out. The list beside it makes the band
   Soft, the default, Medium or Strong. The block is determined from the indentation, in any language; at
   the outermost level nothing is dimmed, nor are lines with a selection or a search match.
 - **Suggest words while typing**, off by default, opens the list of words that could complete the one you are typing

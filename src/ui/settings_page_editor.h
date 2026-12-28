@@ -20,8 +20,8 @@ namespace vermilion::ui {
 // The fields of EditorSettings that change how a document is edited, in two columns (M2.8): the row
 // "Tab width:" with a drop-down of "4" and "8", "Indent with:" with "Spaces" and "Tabs" (what the
 // Tab key types in a text that is not indented yet), then the check boxes "Auto-indent" and
-// "Matching brackets", "Scope lens" (scope_lens; under it "Lens strength:", greyed out while that
-// is off), "Suggest words while typing" and "Personal language files" (personal_languages), each
+// "Matching brackets", "Scope lens" (scope_lens; beside it how strong its band is, greyed out while
+// it is off), "Suggest words while typing" and "Personal language files" (personal_languages), each
 // alone on its row. Then the check boxes "Typewriter mode" (typewriter_mode) and "Centre on a
 // click" (typewriter_click), which is greyed out while the first is off. Then spell checking
 // (LB-34): the check box "Check spelling" (check_spelling), the row "Language:" with a drop-down of

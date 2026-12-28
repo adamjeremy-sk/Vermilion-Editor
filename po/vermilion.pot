@@ -2283,7 +2283,7 @@ msgid "Strong"
 msgstr ""
 
 #: src/ui/settings_page_editor.cpp
-msgid "Lens st_rength:"
+msgid "Lens strength"
 msgstr ""
 
 #: src/ui/settings_page_editor.cpp
