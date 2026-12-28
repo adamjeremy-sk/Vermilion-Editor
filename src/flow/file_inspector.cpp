@@ -30,10 +30,11 @@ void free_job(gpointer data) {
     delete static_cast<InspectJob*>(data);
 }
 
-// Runs on a worker thread: no widget, no GTK call, no global state.
-void run(GTask* task, gpointer /*source_object*/, gpointer task_data,
-         GCancellable* /*cancellable*/) {
-    InspectJob* job = static_cast<InspectJob*>(task_data);
+// Whether the times and the hash are of one version of the file. When it is written between the two
+// looks they are of none, and a stamp made of both took the new bytes for the ones that a person
+// had been told of.
+bool look(InspectJob* job) {
+    bool one_version = true;
     GError* raw = nullptr;
     GFile* file = g_file_new_for_path(job->path.c_str());
     GFileInfo* info =
@@ -63,8 +64,13 @@ void run(GTask* task, gpointer /*source_object*/, gpointer task_data,
         if (job->with_hash) {
             Result<FileHash> hashed = hash_file_blocking(job->path);
             job->result.readable = hashed.is_ok();
-            if (hashed.is_ok() && hashed.value().size == job->result.disk.size) {
-                job->result.hash = hashed.value().hash;
+            if (hashed.is_ok()) {
+                const FileHash& read = hashed.value();
+                one_version = !read.changed && read.size == job->result.disk.size &&
+                              read.mtime_us == job->result.disk.mtime_us;
+                if (one_version) {
+                    job->result.hash = read.hash;
+                }
             }
         }
     } else if (other || g_error_matches(raw, G_IO_ERROR, G_IO_ERROR_NOT_FOUND) ||
@@ -77,6 +83,21 @@ void run(GTask* task, gpointer /*source_object*/, gpointer task_data,
     g_clear_error(&raw);
     g_clear_object(&info);
     g_clear_object(&file);
+    return one_version;
+}
+
+// Runs on a worker thread: no widget, no GTK call, no global state. A file that never rests is
+// told of without a hash, which is taken for a change.
+void run(GTask* task, gpointer /*source_object*/, gpointer task_data,
+         GCancellable* /*cancellable*/) {
+    InspectJob* job = static_cast<InspectJob*>(task_data);
+    constexpr int kMostTries = 3;
+    for (int i = 0; i < kMostTries; ++i) {
+        job->result = FileInspection{};
+        if (look(job)) {
+            break;
+        }
+    }
     g_task_return_boolean(task, TRUE);
 }
 

@@ -7,6 +7,7 @@
 #include <gtk/gtk.h>
 
 #include <functional>
+#include <string>
 #include <utility>
 
 #include "flow/code_edit.h"
@@ -56,8 +57,16 @@ public:
     // Puts in what was typed.
     void put_in(const char* text);
 
-    // What is unfinished ends here: before the cursor is moved.
+    // What is unfinished ends here, before the cursor is moved. Most input methods give it then.
     void end_unfinished();
+    // The same, and the letters are put in whatever the input method does with them: before the
+    // document is closed or read again.
+    void settle();
+    // Every key, before the input method has it.
+    void pressed(guint key, GdkModifierType held);
+    bool has_unfinished() const { return unfinished_; }
+    // `told` when nothing is unfinished any more, whether it was put in or taken back.
+    void set_finished_told(std::function<void()> told) { finished_told_ = std::move(told); }
     // The text or the cursor is another one, whoever did it.
     void text_moved();
     // The cursor within the unfinished letters, in characters.
@@ -80,6 +89,8 @@ private:
         ViewTyping& typing_;
     };
 
+    void finished(const char* typed);
+    void set_unfinished(bool on);
     static void on_unfinished(GtkIMContext* input, gpointer typing);
     static gboolean on_around(GtkIMContext* input, gpointer typing);
     static gboolean on_delete_around(GtkIMContext* input, int offset, int count, gpointer typing);
@@ -105,9 +116,14 @@ private:
     bool auto_indent_ = false;
     bool overwrite_ = false;
     std::function<void()> overwrite_told_;
+    std::function<void()> finished_told_;
     std::function<void()> completion_;
     std::function<int(int)> bracket_;
     bool unfinished_ = false;
+    std::string letters_;   // the unfinished ones, as the input method gave them
+    bool finished_ = false; // finished() has put something in; for settle()
+    std::string given_;     // a finished word that the input method goes on showing
+    guint forget_ = 0;      // the source that forgets it
     int unfinished_cursor_ = 0;
     int own_ = 0; // of Own
     GdkRectangle cursor_{};

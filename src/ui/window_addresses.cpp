@@ -8,6 +8,8 @@ namespace vermilion::ui {
 
 namespace {
 
+constexpr const char* kKnown = "vermilion-has-address";
+
 // GTK tells the bus when a widget can take the keyboard, or no longer can, and makes sure before
 // that it has an address there. It has no function for that alone.
 void give_address(GtkWidget* window) {
@@ -18,14 +20,18 @@ void give_address(GtkWidget* window) {
 
 } // namespace
 
+WindowAddresses* WindowAddresses::there_ = nullptr;
+
 WindowAddresses::WindowAddresses()
     : windows_(gtkx::ObjectPtr<GListModel>::ref(gtk_window_get_toplevels())) {
     listed_ = gtkx::connect<void(GListModel*, guint, guint, guint)>(
         windows_.get(), "items-changed", [this](GListModel*, guint, guint, guint) { look_soon(); });
+    there_ = this;
     look_soon();
 }
 
 WindowAddresses::~WindowAddresses() {
+    there_ = nullptr;
     if (soon_ != 0) {
         g_source_remove(soon_);
     }
@@ -47,9 +53,17 @@ void WindowAddresses::look_soon() {
     }
 }
 
+// GTK gives an address when it maps the window and takes it back when it unmaps it, just before
+// this.
+void WindowAddresses::on_unmapped(GtkWidget* window, gpointer) {
+    if (there_ != nullptr && gtk_widget_in_destruction(window) == FALSE) {
+        g_object_set_data(G_OBJECT(window), kKnown, nullptr);
+        there_->look_soon();
+    }
+}
+
 // A window is known by a mark of its own, which goes with it.
 void WindowAddresses::look() {
-    constexpr const char* kKnown = "vermilion-has-address";
     for (guint i = 0; i < g_list_model_get_n_items(windows_.get()); ++i) {
         auto item =
             gtkx::ObjectPtr<GObject>::adopt(G_OBJECT(g_list_model_get_item(windows_.get(), i)));
@@ -58,15 +72,14 @@ void WindowAddresses::look() {
             continue;
         }
         g_object_set_data(item.get(), kKnown, item.get());
-        // GTK gives an address when it maps the window and takes it back when it unmaps it, just
-        // before this. The handler holds nothing, so it may stay for as long as the window.
-        const auto unmapped = +[](GtkWidget* gone, gpointer) {
-            if (gtk_widget_in_destruction(gone) == FALSE) {
-                give_address(gone);
+        g_signal_handlers_disconnect_by_func(window, reinterpret_cast<gpointer>(on_unmapped),
+                                             nullptr);
+        g_signal_connect_after(window, "unmap", G_CALLBACK(on_unmapped), nullptr);
+        if (gtk_widget_get_mapped(window) == FALSE && gtk_widget_in_destruction(window) == FALSE) {
+            if (gtk_widget_get_visible(window) == FALSE &&
+                gtk_widget_get_realized(window) != FALSE) {
+                gtk_widget_unrealize(window); // showing it makes it anew
             }
-        };
-        g_signal_connect_after(window, "unmap", G_CALLBACK(unmapped), nullptr);
-        if (gtk_widget_get_mapped(window) == FALSE) {
             give_address(window);
         }
     }

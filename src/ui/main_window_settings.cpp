@@ -23,6 +23,15 @@
 
 namespace vermilion::ui {
 
+void MainWindow::use_settings(const EditorSettings& settings) {
+    if (appearance_ != nullptr) {
+        appearance_->apply(settings);
+    }
+    apply_spelling(settings);
+    apply_words(settings);
+    update_state();
+}
+
 void MainWindow::open_settings() {
     if (!settings_window_) {
         SettingsWindow::Host host;
@@ -57,20 +66,15 @@ void MainWindow::open_settings() {
                 status_.show_message(fill(tr("The language changes when {program} starts again."),
                                           {{"program", program().short_name}}));
             }
-            if (appearance_ != nullptr) {
-                appearance_->apply(chosen);
-            }
-            apply_spelling(chosen);
-            apply_words(chosen);
-            update_state();
+            use_settings(chosen);
             return chosen;
         };
         host.confirmed = [this] {
             const EditorSettings now = load_settings(settings_);
             if (now.personal_languages) {
                 apply_languages(now);
-                update_state(); // the status bar names the language
             }
+            use_settings(now); // what the window has shown may have come from another program
         };
         // The focus goes back to the text.
         host.closed = [this] { focus_active_view(); };

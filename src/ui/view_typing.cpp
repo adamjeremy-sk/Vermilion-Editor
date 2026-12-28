@@ -9,6 +9,7 @@
 #include <string>
 #include <utility>
 
+#include "gtkx/soon.h"
 #include "ui/own_view.h"
 #include "ui/own_view_input.h"
 #include "ui/row_scroll.h"
@@ -22,7 +23,7 @@ ViewTyping::ViewTyping(GtkWidget* view, OwnText& text)
     GtkIMContext* input = input_.get();
     g_signal_connect_swapped(
         input, "commit",
-        G_CALLBACK(+[](ViewTyping* self, const char* typed) { self->put_in(typed); }), this);
+        G_CALLBACK(+[](ViewTyping* self, const char* typed) { self->finished(typed); }), this);
     g_signal_connect(input, "preedit-changed", G_CALLBACK(on_unfinished), this);
     g_signal_connect(input, "retrieve-surrounding", G_CALLBACK(on_around), this);
     g_signal_connect(input, "delete-surrounding", G_CALLBACK(on_delete_around), this);
@@ -38,6 +39,9 @@ ViewTyping::ViewTyping(GtkWidget* view, OwnText& text)
 
 void ViewTyping::drop() {
     if (view_ != nullptr) {
+        if (forget_ != 0) {
+            g_source_remove(std::exchange(forget_, 0));
+        }
         g_signal_handlers_disconnect_by_data(view_, this);
         g_signal_handlers_disconnect_by_data(input_.get(), this);
         gtk_im_context_set_client_widget(input_.get(), nullptr);
@@ -79,6 +83,32 @@ void ViewTyping::show_cursor() {
     own_view_cursor(view_).rest();
 }
 
+// ibus gives the word and does not say that nothing is unfinished any more, unless something new is
+// already. What it goes on showing it gives once more at every reset and whenever the view loses
+// the keyboard, however often and whatever came between. So a word that was put in is not put in
+// again before the input method shows something else. At a reset ibus says that it shows nothing
+// any more and gives the word after that, in the same moment: the word is forgotten when that is
+// over.
+void ViewTyping::finished(const char* typed) {
+    if (!unfinished_ && typed != nullptr && !given_.empty() && given_ == typed) {
+        return;
+    }
+    finished_ = true;
+    put_in(typed);
+    if (!unfinished_) {
+        return;
+    }
+    char* text = nullptr;
+    gtk_im_context_get_preedit_string(input_.get(), &text, nullptr, nullptr);
+    const bool new_ones = text != nullptr && *text != '\0' && letters_ != text;
+    g_free(text);
+    if (!new_ones) {
+        given_ = letters_;
+        own_view_show_unfinished(view_, 0, {}, nullptr);
+        set_unfinished(false);
+    }
+}
+
 void ViewTyping::put_in(const char* typed) {
     if (!editable_ || typed == nullptr || *typed == '\0') {
         return;
@@ -105,14 +135,35 @@ void ViewTyping::on_unfinished(GtkIMContext* input, gpointer typing) {
     int cursor = 0;
     gtk_im_context_get_preedit_string(input, &text, &looks, &cursor);
     std::string letters = self.editable_ && text != nullptr ? text : "";
+    self.letters_ = letters;
+    if (!letters.empty()) {
+        self.given_.clear(); // it shows something else
+    } else if (self.forget_ == 0 && !self.given_.empty()) {
+        self.forget_ = gtkx::run_soon(
+            [](gpointer typing) {
+                auto& later = *static_cast<ViewTyping*>(typing);
+                later.forget_ = 0;
+                later.given_.clear();
+            },
+            &self);
+    }
     g_free(text);
     std::replace(letters.begin(), letters.end(), '\n', ' '); // it stays in its row
-    self.unfinished_ = !letters.empty();
+    const bool any = !letters.empty();
     self.unfinished_cursor_ = cursor;
     own_view_show_unfinished(self.view_, self.text_.selection().cursor, std::move(letters), looks);
     pango_attr_list_unref(looks);
-    if (self.unfinished_) {
+    self.set_unfinished(any);
+    if (any) {
         self.show_cursor();
+    }
+}
+
+void ViewTyping::set_unfinished(bool on) {
+    const bool ended = unfinished_ && !on;
+    unfinished_ = on;
+    if (ended && finished_told_) {
+        finished_told_();
     }
 }
 
@@ -145,12 +196,45 @@ gboolean ViewTyping::on_delete_around(GtkIMContext* /*input*/, int offset, int c
     return TRUE;
 }
 
+// One that drops the letters at a reset has them put in by us. GTK's own shows a dead accent or the
+// digits of a character's number, which are no text.
+void ViewTyping::settle() {
+    if (!unfinished_) {
+        return;
+    }
+    const char* const id = gtk_im_multicontext_get_context_id(GTK_IM_MULTICONTEXT(input_.get()));
+    const bool words = g_strcmp0(id, "gtk-im-context-simple") != 0;
+    const std::string letters = letters_;
+    finished_ = false;
+    end_unfinished();
+    if (!finished_ && words) {
+        put_in(letters.c_str());
+    }
+}
+
+// A letter that is typed by itself is never the repetition of a word, which it can only be taken
+// for when that word is the same one letter.
+void ViewTyping::pressed(guint key, GdkModifierType held) {
+    if ((held & (GDK_CONTROL_MASK | GDK_ALT_MASK | GDK_SUPER_MASK)) != 0) {
+        return;
+    }
+    char letter[7] = {};
+    g_unichar_to_utf8(gdk_keyval_to_unicode(key), letter);
+    if (given_ == letter) {
+        given_.clear();
+    }
+}
+
+// An input method is not reset without a reason: ibus puts what it showed last in once more then.
 void ViewTyping::end_unfinished() {
+    if (!unfinished_) {
+        return;
+    }
     const Own own(*this);
     gtk_im_context_reset(input_.get());
     if (unfinished_) { // one that has nothing to say about it
-        unfinished_ = false;
         own_view_show_unfinished(view_, 0, {}, nullptr);
+        set_unfinished(false);
     }
 }
 

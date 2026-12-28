@@ -15,6 +15,7 @@
 
 #include "core/text_words.h"
 #include "flow/background_task.h"
+#include "flow/glib_timer.h"
 #include "text/own_text.h"
 
 namespace vermilion::ui {
@@ -70,6 +71,8 @@ private:
     std::function<std::vector<Source>()> sources_;
     bool while_typing_ = false;
     std::map<std::uint64_t, Known> known_; // by the document
+    void forget_closed();
+    GlibTimer closed_; // since the last view went
     std::function<void(std::vector<std::string>)> waiting_;
     class Follower; // one view, and its list
     std::map<GtkWidget*, std::unique_ptr<Follower>> followers_;

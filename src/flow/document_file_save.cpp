@@ -28,6 +28,7 @@ void DocumentFile::save(const std::string& path, const TextFormat& format, bool 
     // A recovered document has no location before its first save, but it knows whose text it is.
     saving_own_ = location_ ? g_file_equal(location_.get(), target.get()) != FALSE
                             : baseline_ && baseline_->path == path;
+    text_.part_steps();
     saving_state_ = text_.state();
     modified_before_save_ = text_.modified();
     edited_while_writing_ = false;
@@ -55,6 +56,7 @@ void DocumentFile::save(const std::string& path, const TextFormat& format, bool 
                 return;
             }
             written_ = written.value();
+            written_path_ = path;
             check_file(path, written.value(), format, overwrite_changes);
         },
         BackgroundPriority::Own);
@@ -66,11 +68,36 @@ void DocumentFile::save(const std::string& path, const TextFormat& format, bool 
 // is not a change either (the save then fails or succeeds on its own terms).
 void DocumentFile::check_file(const std::string& path, const std::string& written,
                               const TextFormat& format, bool overwrite_changes) {
-    if (!needs_baseline_check(baseline_, path, overwrite_changes)) {
+    // What is written over is what the question told of. When that version is not known, the file
+    // has to be as the text knows it, or the question comes again.
+    const bool unseen = std::exchange(refused_unseen_, false);
+    std::optional<Baseline> known = overwrite_changes && !unseen ? std::move(refused_) : baseline();
+    refused_.reset();
+    if (!needs_baseline_check(known, path, false)) {
         begin_save(path, written, format, std::nullopt);
         return;
     }
+    expected_ = std::move(known);
     look_at_file(path, written, format, false);
+}
+
+// Another program has changed the file, so nothing is written. The question that comes is about the
+// file as it is now, whose bytes are looked at for that.
+void DocumentFile::refuse(const std::string& path, const std::string& written) {
+    checking_ = true;
+    inspect_file(written, true,
+                 [this, ticket = guard_.ticket(), path](const FileInspection& inspection) {
+                     if (gtkx::AsyncGuard<DocumentFile>::take(ticket) == nullptr) {
+                         return;
+                     }
+                     checking_ = false;
+                     if (inspection.readable && inspection.disk.exists) {
+                         refused_ = Baseline{path, stamp_of(version_of(inspection.disk),
+                                                            inspection.hash, inspection.looked_us)};
+                     }
+                     refused_unseen_ = !refused_.has_value();
+                     end_save(DocumentSaver::Outcome::ChangedOnDisk, std::string());
+                 });
 }
 
 // First its times and size alone; its bytes when these cannot tell whether it is as it was.
@@ -85,7 +112,7 @@ void DocumentFile::look_at_file(const std::string& path, const std::string& writ
                 return;
             }
             checking_ = false;
-            std::optional<Baseline> known = baseline_;
+            std::optional<Baseline> known = expected_;
             if (known && inspection.readable) {
                 const FileMatch found = match(*known, inspection.disk);
                 const bool can_tell = known->stamp.hash.has_value();
@@ -97,7 +124,7 @@ void DocumentFile::look_at_file(const std::string& path, const std::string& writ
                 }
                 if (found != FileMatch::Same &&
                     (!may_be_same || !can_tell || inspection.hash != known->stamp.hash)) {
-                    end_save(DocumentSaver::Outcome::ChangedOnDisk, std::string());
+                    refuse(path, written);
                     return;
                 }
                 if (inspection.disk.exists) { // what the last look before the writing expects
@@ -147,11 +174,15 @@ void DocumentFile::on_saved(DocumentSaver::Outcome outcome, const std::string& e
         look_after_failure(outcome, error);
         return;
     }
+    if (outcome == DocumentSaver::Outcome::ChangedOnDisk) {
+        refuse(written_path_, written_);
+        return;
+    }
     if (outcome != DocumentSaver::Outcome::Saved) {
         end_save(outcome, error);
         return;
     }
-    baseline_.reset();
+    made_from(std::nullopt);
     place_.target = written_;
     file_text_.reset();
     set_merge_base(FileText{});
@@ -162,8 +193,9 @@ void DocumentFile::on_saved(DocumentSaver::Outcome outcome, const std::string& e
 
 // A page without a baseline knows nothing of its file: one that has a file is taken for harmed. A
 // save under another name that failed has left the page's own file as it was, and the look says so.
+// What an earlier save left there still holds then, and so does the bar that tells of it.
 void DocumentFile::look_after_failure(DocumentSaver::Outcome outcome, const std::string& error) {
-    forget_read_back();
+    ++read_number_; // the answers still to come are of a save before this one
     if (!baseline_) {
         end_failed(!location_, outcome, error);
         return;
@@ -183,15 +215,19 @@ void DocumentFile::look_after_failure(DocumentSaver::Outcome outcome, const std:
                 return;
             }
             read_back_timer_.stop();
-            const std::optional<std::uint64_t> known = baseline_->stamp.hash;
+            FileStamp& stamp = accepted_ ? accepted_->stamp : baseline_->stamp;
             const bool as_it_was =
                 check.readable &&
-                (known.has_value() ? known == check.stamp.hash
-                                   : match(version_of(baseline_->stamp), version_of(check.stamp)) ==
-                                         FileMatch::Same);
+                (stamp.hash.has_value()
+                     ? stamp.hash == check.stamp.hash
+                     : match(version_of(stamp), version_of(check.stamp)) == FileMatch::Same);
+            // Only a save that has begun to write this file leaves a part of the text in it. A
+            // shorter file than the text is another program's else.
             const bool half = saving_own_ && outcome == DocumentSaver::Outcome::Harmed;
-            if (check.readable && (as_it_was || check.same || check.cut_off || half)) {
-                baseline_->stamp = check.stamp;
+            if (as_it_was) {
+                stamp = check.stamp;
+            } else if (check.readable && (check.same || half)) {
+                made_from(Baseline{baseline_->path, check.stamp});
             }
             // A file that is whole after all is none that was harmed; of another file nothing is
             // known here.
@@ -207,6 +243,7 @@ void DocumentFile::look_after_failure(DocumentSaver::Outcome outcome, const std:
 void DocumentFile::end_failed(bool as_it_was, DocumentSaver::Outcome outcome,
                               const std::string& error) {
     if (!as_it_was) {
+        bar_ends();
         if (saving_own_ && outcome == DocumentSaver::Outcome::Harmed) {
             read_back_ = ReadBack::Half;
         }
@@ -223,7 +260,15 @@ void DocumentFile::end_failed(bool as_it_was, DocumentSaver::Outcome outcome,
 // The answers still to come are of a file or a text that is no longer the page's.
 void DocumentFile::forget_read_back() {
     ++read_number_;
+    bar_ends();
+}
+
+// What the person was only told of is known no more when nothing tells them any longer.
+void DocumentFile::bar_ends() {
     read_back_ = ReadBack::None;
+    if (accepted_ && !accepted_->by_person) {
+        accepted_.reset();
+    }
 }
 
 // The worker has a thread of its own because a network share may never
@@ -235,7 +280,7 @@ void DocumentFile::read_file_back(const FileStamp& wrote) {
         in_no_file_ = false;
         file_text_ = saving_state_;
         before_merge_.reset();
-        saved_for_all_epochs(std::nullopt, FileText{});
+        saved_for_epochs(std::nullopt, FileText{});
         end_save(DocumentSaver::Outcome::Saved, std::string());
         return;
     }
@@ -254,7 +299,7 @@ void DocumentFile::read_file_back(const FileStamp& wrote) {
     }
     // Until it is read back, and when it cannot be: what was written. Without it the next save
     // wrote over whatever another program had put there meanwhile, unasked.
-    baseline_ = Baseline{path, wrote};
+    made_from(Baseline{path, wrote});
     reading_back_ = true;
     other_format_ = format_during_save_;
     read_back_timer_.start(read_back_limit_ms_, [this] {
@@ -273,7 +318,7 @@ void DocumentFile::read_file_back(const FileStamp& wrote) {
                 file_text_ = other_format_ ? std::nullopt : std::optional<TextState>(state);
                 set_merge_base(FileText{saved, saved_format_});
                 before_merge_.reset();
-                saved_for_all_epochs(Baseline{path, check.stamp}, merge_base_);
+                saved_for_epochs(Baseline{path, check.stamp}, merge_base_);
             }
             if (reading_back_) {
                 on_read_back(path, check);
@@ -284,15 +329,20 @@ void DocumentFile::read_file_back(const FileStamp& wrote) {
         BackgroundPriority::Own);
 }
 
-// The baseline of a file that holds something else is that something: when it changes again,
-// another program did it, and the next save asks first.
+// Of a file that holds something else the person is told, and a save writes over that and nothing
+// later: when it changes again, another program did it, and the next save asks first. The text is
+// still made from what was written (baseline_).
 void DocumentFile::take_read_back(const std::string& path, const SavedCheck& check) {
     if (!check.readable) {
         read_back_ = ReadBack::Unreadable;
         return;
     }
     read_back_ = check.same ? ReadBack::Same : ReadBack::Differs;
-    baseline_ = Baseline{path, check.stamp};
+    if (check.same) {
+        made_from(Baseline{path, check.stamp});
+    } else {
+        accepted_ = Accepted{check.stamp, false};
+    }
     note_mode(check.mode);
 }
 

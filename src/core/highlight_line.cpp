@@ -159,7 +159,11 @@ bool LineHighlighter::start_container(const ContextChild& child, std::size_t* at
         !definition.start->match(line_, *at, until_)) {
         return false;
     }
-    HighlightContext& context = open_.back().context->inside(child);
+    HighlightContext* const inner = open_.back().context->inside(child);
+    if (inner == nullptr) {
+        return false;
+    }
+    HighlightContext& context = *inner;
     std::size_t end = 0;
     if (!cut_match(context, *definition.start, *at, &end)) {
         return false;
@@ -183,7 +187,11 @@ bool LineHighlighter::start_simple(const ContextChild& child, std::size_t* at) {
     if (!definition.match->match(line_, *at, until_)) {
         return false;
     }
-    HighlightContext& context = open_.back().context->inside(child);
+    HighlightContext* const inner = open_.back().context->inside(child);
+    if (inner == nullptr) {
+        return false;
+    }
+    HighlightContext& context = *inner;
     std::size_t end = 0;
     if (!cut_match(context, *definition.match, *at, &end)) {
         return false;
@@ -293,9 +301,16 @@ void LineHighlighter::end_line() {
 LineState LineHighlighter::state_of_open() {
     LineState id = -1;
     for (const Open& one : open_) {
-        const auto [found, added] =
-            state_ids_.try_emplace({id, {one.context, one.once}}, static_cast<int>(states_.size()));
-        if (added) {
+        std::pair<LineState, std::pair<HighlightContext*, std::vector<const ContextDefinition*>>>
+            key{id, {one.context, one.once}};
+        auto found = state_ids_.find(key);
+        if (found == state_ids_.end()) {
+            const std::size_t bytes = sizeof(key) + sizeof(State) + 50 +
+                                      2 * one.once.size() * sizeof(const ContextDefinition*);
+            if (id != -1 && !patterns_.may_keep(bytes)) {
+                return id; // the next line begins as if this one had ended here
+            }
+            found = state_ids_.emplace(std::move(key), static_cast<int>(states_.size())).first;
             if (id == -1 && one.once.empty()) {
                 found->second = kFirstLine;
             } else {
@@ -313,7 +328,9 @@ LineState LineHighlighter::read(std::string_view line, LineState state, bool fir
     open_.clear();
     ops_.clear();
     class_ops_.clear();
-    if (stopped()) {
+    // One step of a strange pattern can read the whole line, and nothing stops it on the way.
+    constexpr std::size_t kLongestStrange = 50000;
+    if (stopped() || (!language_->trusted && line.size() > kLongestStrange)) {
         if (out != nullptr) {
             *out = LineLooks{};
         }
@@ -333,13 +350,14 @@ LineState LineHighlighter::read(std::string_view line, LineState state, bool fir
     for (std::size_t at = 0; at <= line.size() && step(&at, first);) {
     }
     late();
-    slow_lines_ += gave_up_ && !language_->trusted ? 1 : 0;
     end_line();
     const LineState next = state_of_open();
     if (out != nullptr) {
         flatten(out);
+        late(); // laying the styles over each other takes its time too
         out->gave_up = gave_up_;
     }
+    slow_lines_ += gave_up_ && !language_->trusted ? 1 : 0;
     return next;
 }
 
@@ -374,7 +392,7 @@ void LineHighlighter::flatten(LineLooks* out) {
     const int size = static_cast<int>(line_.size()) + 1; // the line break is a place too
     // The parts in the order of their starts, those over others later: they were made so, except
     // for the groups of one match.
-    const auto sweep = [size](std::vector<Op>* ops, const auto& take) {
+    const auto sweep = [this, size](std::vector<Op>* ops, const auto& take) {
         std::vector<int> places;
         for (Op& op : *ops) {
             op.end = std::min(op.end, size);
@@ -399,6 +417,9 @@ void LineHighlighter::flatten(LineLooks* out) {
                          active.end());
             for (const std::size_t i : starting[p]) {
                 active.insert(std::upper_bound(active.begin(), active.end(), i), i);
+            }
+            if (!language_->trusted && p % 64 == 63 && late()) {
+                return; // the rest is plain
             }
             if (!active.empty() && !take(places[p], places[p + 1], active)) {
                 return;

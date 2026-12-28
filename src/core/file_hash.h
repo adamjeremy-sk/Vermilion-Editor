@@ -18,6 +18,8 @@ namespace vermilion {
 struct FileHash {
     std::uint64_t size = 0;
     std::uint64_t hash = 0;
+    std::int64_t mtime_us = 0; // when it was opened (core/file_stamp.h)
+    bool changed = false;      // while it was read: the bytes may be of two versions
 };
 
 // SipHash-2-4 (Jean-Philippe Aumasson and Daniel J. Bernstein, 2012) over the bytes fed so far,

@@ -87,9 +87,10 @@
   Vermilion refuses to save, names the file it leads to now, and leaves Save As… to you. The
   new file has the owner, the group, the permissions, the access list and the extended attributes of the old one.
 - Where that is impossible, Vermilion writes into the existing file: a file with several names (hard links), so that
-  all of them keep the same contents, a file whose owner or group you cannot give to a new one, and a file in a folder
-  that takes no new files. It first verifies that the disk has sufficient space and makes a recovery copy of your text,
-  and if the save fails halfway it puts the previous contents back. When even that fails, a message says that the file
+  all of them keep the same contents, a file whose owner, group or attributes you cannot give to a new one, a file in
+  a folder that takes no new files, and one that the system does not let another file replace, as in some containers and
+  network shares. It first verifies that the disk has sufficient space and makes a recovery copy of your text, up to
+  400 MB, and if the save fails halfway it puts the previous contents back, up to 1 GB. When even that fails, a message says that the file
   on the disk is incomplete, Save As opens immediately so that your text reaches another place, and a bar above the
   text offers Save Again, Save As and Show diff until it has.
 - Vermilion then reads the file back to verify it, and a bar above the text appears if it does not hold what you saved

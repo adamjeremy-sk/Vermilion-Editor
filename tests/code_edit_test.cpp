@@ -8,7 +8,9 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <random>
 #include <string>
+#include <vector>
 
 #include "marked_text.h"
 #include "ui/pango_words.h"
@@ -60,6 +62,32 @@ TEST(CodeEditTest, AWholeLineStaysAWholeLine) {
     EXPECT_EQ(out(in("^  one|\ntwo")), "^  one|\ntwo");
     EXPECT_EQ(in("one|"), "    one|"); // the cursor alone
     EXPECT_EQ(in("|one"), "    |one");
+}
+
+// Very many lines are changed in blocks, and come out as one by one.
+TEST(CodeEditTest, ManyLinesComeOutAsFewDo) {
+    const std::vector<std::string> kinds = {"",        "a",   "  b",  "\tc",  " \t d",
+                                            "      e", "   ", "\t\t", "äö ü", "\t  \t日本"};
+    std::mt19937 random(3);
+    for (const bool goes_in : {true, false}) {
+        std::string text = "x\n  fir^st\n";
+        std::string first = goes_in ? in("  fir^st|", kTabs) : out("  fir^st|", kTabs);
+        first.erase(first.find('|'), 1);
+        std::string want = "x\n" + first + "\n";
+        for (int i = 0; i < 45000; ++i) {
+            const std::string& line = kinds[random() % kinds.size()];
+            text += line + "\n";
+            const std::string one = goes_in ? in("|" + line, kTabs) : out("|" + line, kTabs);
+            std::string plain = one;
+            plain.erase(plain.find('|'), 1);
+            want += plain + "\n";
+        }
+        text += "\tla|st\nbehind\n";
+        const std::string got = goes_in ? in(text, kTabs) : out(text, kTabs);
+        const std::string last = goes_in ? in("\tla|st", kTabs) : out("\tla|st", kTabs);
+        want += last + "\nbehind\n";
+        EXPECT_TRUE(got == want) << goes_in;
+    }
 }
 
 // A selection that ends at the start of a line leaves that line alone.

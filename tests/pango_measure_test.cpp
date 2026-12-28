@@ -16,6 +16,7 @@
 
 #include "gtkx/object_ptr.h"
 #include "text/line_layout.h"
+#include "ui/piece_layout.h"
 
 namespace {
 
@@ -266,6 +267,77 @@ TEST(PangoMeasureTest, ALongLineWrapsAsItsPartsDo) {
         }
     }
     EXPECT_EQ(next, ours.letters.size());
+}
+
+// The widest gap between where a part of the line is painted to end and where its places end.
+double widest_gap(PangoContext* context, const std::string& text) {
+    const MeasuredLine measured = pango_measure(context, text, nullptr, false);
+    const LineLayout line(measured, LineRoom{0, kTab, false});
+    double widest = 0;
+    for (const LineLayout::Piece& piece : line.pieces(0, -1e9, 1e9)) {
+        const char* const from = g_utf8_offset_to_pointer(text.c_str(), piece.from);
+        const char* const to = g_utf8_offset_to_pointer(text.c_str(), piece.to);
+        const auto layout = vermilion::ui::piece_layout(
+            context, std::string_view(from, static_cast<std::size_t>(to - from)), piece.from,
+            piece.right_to_left, nullptr, line.fonts());
+        int painted = 0;
+        pango_layout_get_size(layout.get(), &painted, nullptr);
+        double places = 0;
+        for (const LineLayout::Stretch& one : line.stretches(0, piece.from, piece.to)) {
+            places += one.width;
+        }
+        widest = std::max(widest, std::abs(painted / static_cast<double>(PANGO_SCALE) - places));
+    }
+    return widest;
+}
+
+// A part of a line by itself does not have the letters before it, which gave the blanks and signs
+// at its start their font (DRAW-2 of the third round).
+TEST(PangoMeasureTest, EachPartIsPaintedAsWideAsItWasMeasured) {
+    for (const char* font : {"Monospace 11", "Sans 11", "Noto Sans Mono 12"}) {
+        const auto context = context_with(font);
+        EXPECT_LT(widest_gap(context.get(), "日本語\t" + std::string(40, ' ') + "value = 1"), 1.5)
+            << font;
+        std::mt19937 random(7);
+        int apart = 0;
+        for (int i = 0; i < 700; ++i) {
+            std::string text;
+            for (unsigned words = 2 + random() % 9; words > 0; --words) {
+                text += kWords[random() % kWords.size()];
+                text += random() % 5 == 0 ? "\t" : std::string(1 + random() % 4, ' ');
+            }
+            apart += widest_gap(context.get(), text) > 1.5 ? 1 : 0;
+        }
+        EXPECT_EQ(apart, 0) << font;
+    }
+}
+
+// What turned the letters stands before the part (DRAW-1): their order on the screen is that of
+// their places.
+TEST(PangoMeasureTest, LettersThatWereTurnedArePaintedTurned) {
+    const auto context = context_with("Monospace 11");
+    const std::string text = "x\u202Eabc\u202Cy";
+    const LineLayout line(pango_measure(context.get(), text, nullptr, false),
+                          LineRoom{0, kTab, false});
+    const auto layout =
+        vermilion::ui::piece_layout(context.get(), "abc", 2, true, nullptr, nullptr);
+    PangoRectangle a{};
+    PangoRectangle c{};
+    pango_layout_index_to_pos(layout.get(), 3, &a);
+    pango_layout_index_to_pos(layout.get(), 5, &c);
+    EXPECT_GT(std::max(a.x, a.x + a.width), std::max(c.x, c.x + c.width));
+    EXPECT_GT(line.x_of(2), line.x_of(4));
+}
+
+// Nimbus Mono PS draws "fi" as one letter as wide as any other (DRAW-6).
+TEST(PangoMeasureTest, AFontThatJoinsLettersIsShaped) {
+    const auto context = context_with("Nimbus Mono PS 14");
+    const std::string text = "offer efficient fluffy office files end";
+    const LineLayout line(pango_measure(context.get(), text, nullptr, false),
+                          LineRoom{0, kTab, false});
+    int width = 0;
+    pango_layout_get_size(layout_of(context.get(), text, -1).get(), &width, nullptr);
+    EXPECT_NEAR(line.right(0), width / static_cast<double>(PANGO_SCALE), 1.5);
 }
 
 } // namespace

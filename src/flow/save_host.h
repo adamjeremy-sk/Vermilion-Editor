@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
@@ -32,10 +33,14 @@ public:
         bool busy = false;     // it loads, saves or is locked: it takes no save now
         bool modified = false; // the text's own flag: it may be newer than the list's
         ReadBack read_back = ReadBack::None;
+        std::uint64_t edits = 0; // another number whenever the text is another one
     };
 
     // Nothing for an id that has no page.
     virtual std::optional<Page> page(DocumentId id) const = 0;
+
+    // Letters that an input method has not finished are put in: they are the person's text.
+    virtual void settle_typing(DocumentId /*id*/) {}
 
     // How many places of a merge still wait for a choice.
     virtual std::size_t undecided(DocumentId id) const = 0;

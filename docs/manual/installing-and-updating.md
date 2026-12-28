@@ -4,6 +4,8 @@ exist there: its PPA, a `.deb` file, or a `.tar.gz` folder in your home folder, 
 file offers to add, delivers new versions automatically together with the rest of the system. Debian 13, Fedora 44 and
 45, RHEL 10, openSUSE Leap 16 and openSUSE Tumbleweed have repositories of their own, described below.
 
+In the file names on this page, VERSION stands for the number of a release: write that of the newest one instead.
+
 ## From the PPA
 The PPA `ppa:adamjeremy-sk/vermilion` publishes every version for each of these releases, so that apt installs new
 versions automatically alongside your other updates once these two commands have added the repository and installed
@@ -13,7 +15,7 @@ the package:
 
 ## From a .deb file on Ubuntu
 Every release on the project's GitHub page, `github.com/adamjeremy-sk/Vermilion-Editor`, offers a file named like
-`vermilion-0.1.3-amd64.deb`, which `sudo apt install ./vermilion-0.1.3-amd64.deb` installs on each of these releases,
+`vermilion-VERSION-amd64.deb`, which `sudo apt install ./vermilion-VERSION-amd64.deb` installs on each of these releases,
 together with every library it needs. During the installation the package asks "Keep Vermilion updated via apt through
 its PPA?": Yes, the default, adds the PPA and its signing key, trusted exclusively for this repository, whereas No adds
 nothing, and `sudo dpkg-reconfigure vermilion` repeats the question later. When the PPA is already among your software
@@ -62,25 +64,25 @@ fingerprint is `28D429B9B2CC25DE1416C05833AB28004F7BBD27` on Fedora and RHEL, an
 Since version 0.9.1, every release also offers its packages as files on the project's GitHub page, except for
 Tumbleweed, whose libraries change too often for a file that nobody builds again. A file adds no repository, so a newer
 version is installed the same way, over the previous one. `wget` downloads it, for example
-`wget https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/v0.9.2/vermilion-0.9.2-debian13-amd64.deb`, and
+`wget https://github.com/adamjeremy-sk/Vermilion-Editor/releases/download/vVERSION/vermilion-VERSION-debian13-amd64.deb`, and
 in the same folder one of these commands installs it together with every library
 it needs:
-- Debian 13: `sudo apt install ./vermilion-0.9.2-debian13-amd64.deb`
-- Fedora 45: `sudo dnf install ./vermilion-0.9.2-fedora45-x86_64.rpm`, or the file named `fedora44`
-- RHEL 10 and Rocky Linux 10: `sudo dnf install ./vermilion-0.9.2-rhel10-x86_64.rpm`
-- openSUSE Leap 16: `sudo zypper install --allow-unsigned-rpm ./vermilion-0.9.2-opensuse-leap16-x86_64.rpm`
+- Debian 13: `sudo apt install ./vermilion-VERSION-debian13-amd64.deb`
+- Fedora 45: `sudo dnf install ./vermilion-VERSION-fedora45-x86_64.rpm`, or the file named `fedora44`
+- RHEL 10 and Rocky Linux 10: `sudo dnf install ./vermilion-VERSION-rhel10-x86_64.rpm`
+- openSUSE Leap 16: `sudo zypper install --allow-unsigned-rpm ./vermilion-VERSION-opensuse-leap16-x86_64.rpm`
 
 These files carry no signature of their own, which is why zypper requires that additional option, whereas the signed
 checksums described under Checking a download confirm that a file is genuine.
 
 ## From the .tar.gz folder
-The file named like `vermilion-0.1.3-linux-x86_64.tar.gz` contains the program with its menu entry, icons and manual
+The file named like `vermilion-VERSION-linux-x86_64.tar.gz` contains the program with its menu entry, icons and manual
 page, and its installation script copies everything into your home folder without requiring a password:
-- `tar -xzf vermilion-0.1.3-linux-x86_64.tar.gz`
-- `vermilion-0.1.3/install.sh`
+- `tar -xzf vermilion-VERSION-linux-x86_64.tar.gz`
+- `vermilion-VERSION/install.sh`
 
 The script first verifies that the program actually runs on your system, and when it cannot, it names what is missing,
-such as a library together with the package that provides it, and installs nothing. Otherwise it copies the files into
+such as a library together with the name of its package on Ubuntu, and installs nothing. Otherwise it copies the files into
 `~/.local`, refreshes the menu and the icons, and asks "Make Vermilion your default text editor? [y/N]", where Enter
 means no and `install.sh --make-default` answers yes immediately (see [Command-line options](command-line-options.md)).
 It also warns when the package `vermilion` is installed simultaneously, and when `~/.local/bin` is missing from your

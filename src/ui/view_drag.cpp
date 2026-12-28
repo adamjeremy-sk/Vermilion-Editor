@@ -183,35 +183,58 @@ gboolean ViewDrag::scroll_on(gpointer drag) {
 void ViewDrag::begin_own() {
     const TextSelection selection = text_.selection();
     own_ = std::make_unique<FollowedRange>(text_, selection.start(), selection.end());
+    own_text_ = text_.piece(selection.start(), selection.end());
+    own_length_ = selection.end() - selection.start();
+}
+
+std::optional<TextSelection> ViewDrag::own_now() const {
+    if (!own_ || own_->gone() || own_->to() - own_->from() < own_length_) {
+        return std::nullopt;
+    }
+    for (const int from : {own_->from(), own_->to() - own_length_}) {
+        if (text_.piece(from, from + own_length_) == own_text_) {
+            return TextSelection{from, from + own_length_};
+        }
+    }
+    return std::nullopt;
 }
 
 // Moved to another place it is taken from here: what was moved within the text has gone already.
 void ViewDrag::end_own(bool take_away) {
-    if (view_ != nullptr && own_ && take_away && !own_->gone() &&
-        own_view_typing(view_).editable()) {
-        text_.replace(own_->from(), own_->to(), {});
+    if (view_ != nullptr && take_away && own_view_typing(view_).editable()) {
+        if (const std::optional<TextSelection> own = own_now()) {
+            text_.replace(own->start(), own->end(), {});
+        }
     }
     own_.reset();
+    own_text_.clear();
 }
 
 bool ViewDrag::put_down(int at, const std::string& what, bool moves) {
     if (at < 0 || what.empty() || !own_view_typing(view_).editable()) {
         return false;
     }
+    {
+        const FollowedRange here(text_, at, at); // the letters that come now may stand before it
+        own_view_typing(view_).end_unfinished();
+        at = here.to();
+    }
     const bool own = own_ != nullptr && moves;
-    if (own && own_->from() <= at && at <= own_->to()) {
-        own_.reset(); // onto itself: GTK says "moved" to the source even of a drop refused
+    const std::optional<TextSelection> held = own ? own_now() : std::nullopt;
+    if (own && (!held || (held->start() <= at && at <= held->end()))) {
+        // Onto itself, or what was dragged is another text now and nothing is moved. GTK says
+        // "moved" to the source even of a drop refused.
+        own_.reset();
         return true;
     }
-    own_view_typing(view_).end_unfinished();
     {
         const OneStep step(text_);
         const int before = text_.characters();
         text_.replace(at, at, what);
         int end = at + text_.characters() - before;
         if (own) {
-            const int from = own_->from();
-            const int to = own_->to();
+            const int from = at <= held->start() ? held->start() + end - at : held->start();
+            const int to = from + own_length_;
             text_.replace(from, to, {});
             end = from < end ? end - (to - from) : end;
             own_.reset();

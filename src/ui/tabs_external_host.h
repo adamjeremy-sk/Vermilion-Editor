@@ -39,6 +39,7 @@ public:
     TabsExternalHost& operator=(const TabsExternalHost&) = delete;
 
     std::optional<PageState> page_state(DocumentId id) const override;
+    void settle_typing(DocumentId id) override;
     void set_baseline(DocumentId id, const FileStamp& stamp) override;
     void show_banner(DocumentId id, BannerOffer offer) override;
     std::shared_ptr<const std::string> merge_base(DocumentId id) const override;

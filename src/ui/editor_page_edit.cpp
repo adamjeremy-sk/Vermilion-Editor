@@ -30,7 +30,7 @@ void EditorPage::insert(const std::string& text) {
 }
 
 // The view's own command leaves the moved lines selected, where the next key typed would replace
-// them, so the cursor and the selection are put back.
+// them, so the cursor and the selection are put back, within the step: a Redo selects what it did.
 void EditorPage::move_lines(bool down) {
     if (!editable()) {
         return;
@@ -42,9 +42,8 @@ void EditorPage::move_lines(bool down) {
     const int anchor_line = text_->line_of(selected.anchor);
     const int cursor_in_line = selected.cursor - text_->line_start(cursor_line);
     const int anchor_in_line = selected.anchor - text_->line_start(anchor_line);
-    const std::uint64_t before = edits_;
-    vermilion::move_lines(*text_, down);
-    const int moved = edits_ == before ? 0 : (down ? 1 : -1);
+    const OneStep step(*text_);
+    const int moved = !vermilion::move_lines(*text_, down) ? 0 : (down ? 1 : -1);
     // The end of the line, or of the text, for a place beyond it.
     const auto place = [this](int line, int in_line) {
         const int last = text_->line_of(text_->characters());

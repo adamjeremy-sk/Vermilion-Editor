@@ -395,6 +395,29 @@ TEST_F(MergeTest, AfterASaveOverTheReloadedFileUndoAsksNothing) {
     EXPECT_EQ(read_file(path_), "theirs\n");
 }
 
+// The places of a merge are of the text that an Undo behind the reload brings back.
+TEST_F(MergeTest, BehindAReloadTheOpenPlacesAreWhereTheyWere) {
+    type_over(1, "mine");
+    type_over(6, "mine too");
+    others_write("1\ntheirs\n3\n4\n5\n6\ntheirs too\n8\n9\n");
+    merge();
+    const auto places = page()->open_places();
+    ASSERT_EQ(places.size(), 2U);
+    external_->reload_from_disk(id_);
+    press("Discard and Reload");
+    ASSERT_TRUE(pump_until([this] { return text() == read_file(path_); }));
+    EXPECT_EQ(page()->undecided(), 0U);
+    document().undo();
+    const auto back = page()->open_places();
+    ASSERT_EQ(back.size(), 2U);
+    for (std::size_t i = 0; i < 2; ++i) {
+        EXPECT_EQ(back[i].b_begin, places[i].b_begin);
+        EXPECT_EQ(back[i].b_end, places[i].b_end);
+    }
+    document().redo();
+    EXPECT_EQ(page()->undecided(), 0U);
+}
+
 // Two reloads with an edit between them that was taken back: Undo comes to the first one, and the
 // file is newer than that.
 TEST_F(MergeTest, AnUndoToTheFirstOfTwoReloadsAsksToo) {

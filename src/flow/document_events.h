@@ -43,6 +43,7 @@ public:
 
     // Nothing for an id that has no page.
     virtual std::optional<Page> page(DocumentId id) const = 0;
+    // The version of the file that a recovery copy names (DocumentFile::baseline_for_copy()).
     virtual std::optional<Baseline> baseline(DocumentId id) const = 0;
     virtual FilePlace place(DocumentId id) const = 0;
     virtual Loaded loaded(DocumentId id) const = 0;
@@ -56,6 +57,8 @@ public:
     virtual void note_file_mode(DocumentId id, unsigned mode) = 0;
     // Where the person is looking: kept before a reload, and put back after it.
     virtual void keep_view(DocumentId id) = 0;
+    // The list is about to take the format of a reload; the old one stays with the old text.
+    virtual void keep_format(DocumentId id) = 0;
     virtual void restore_view(DocumentId id) = 0;
     // Shows the record's title, path and mark on the tab.
     virtual void refresh_tab(DocumentId id) = 0;
@@ -108,6 +111,10 @@ public:
     void on_read_back_late(DocumentId id);
     // A look at the file found its bytes as they were, with other times: the copies are to know.
     void baseline_moved(DocumentId id);
+    // An Undo or a Redo went to a text that is made from another version of the file.
+    void on_other_version(DocumentId id);
+    DocumentFormat format(DocumentId id) const;
+    void on_format_back(DocumentId id, const DocumentFormat& format);
     // The file is about to be written in place (DocumentObserver::document_at_risk()).
     void at_risk(DocumentId id, std::function<void()> go_on);
 

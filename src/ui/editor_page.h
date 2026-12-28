@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -69,6 +70,11 @@ public:
         std::function<void()> undone_after_merge = {};
         // The save is about to write the file in place (DocumentSaver::Callbacks::before_in_place).
         std::function<void(std::function<void()> go_on)> at_risk = {};
+        // DocumentFile::Callbacks::format and format_back.
+        std::function<DocumentFormat()> format = {};
+        std::function<void(const DocumentFormat&)> format_back = {};
+        // Nothing is unfinished any more: what waited for that may go on.
+        std::function<void()> finished = {};
     };
 
     // An empty, editable page with the classic scheme, line numbers and no word wrap. The text is
@@ -228,9 +234,16 @@ public:
     // True when the page's text and baseline can be trusted: it does not load or save, and is not
     // locked. A look at the file waits until this is true.
     bool quiet() const { return !busy(); }
+    // Letters that an input method has not finished (ViewTyping).
+    bool has_unfinished() const;
+    void settle_typing();
 
     // The page's baseline (core/baseline.h), when it has one.
-    const std::optional<Baseline>& baseline() const { return file_->baseline(); }
+    std::optional<Baseline> baseline() const { return file_->baseline(); }
+    std::optional<Baseline> baseline_for_copy() const {
+        return file_->baseline_for_copy(places_hold());
+    }
+    void keep_format() { file_->keep_format(); }
 
     // Makes this stamp the baseline; its path stays. Does nothing for a page without a baseline.
     void set_baseline_stamp(const FileStamp& stamp);
@@ -386,6 +399,13 @@ private:
     std::uint64_t edits_at_merge_ = 0; // as many when begin_merge() gave it
     // The places that a merge left open. They count only while merge_base() is the text they name.
     std::unique_ptr<MergePlaces> places_;
+    // What they are while the text is of this epoch, and what they were in the ones that an Undo or
+    // a Redo can still come back to: a change of the whole text says nothing of where they went.
+    void note_places();
+    void change_epoch();
+    std::uint64_t places_epoch_ = 0;
+    MergePlaces::State places_now_;
+    std::map<std::uint64_t, MergePlaces::State> places_then_;
     // A choice that can be taken back while the text is as it left it (`edits`): what was there,
     // and the places.
     struct Chosen {
@@ -407,6 +427,8 @@ private:
         explicit TextForFile(EditorPage& page) : page_(page) {}
         TextState state() const override { return page_.text_->state(); }
         std::uint64_t epoch() const override { return page_.text_->epoch(); }
+        void part_steps() override { page_.text_->part_steps(); }
+        bool joins_reading() const override { return page_.text_->history().joins_reading(); }
         bool modified() const override { return page_.modified_; }
         void set_modified(bool modified) override { page_.set_modified(modified); }
 

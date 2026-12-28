@@ -185,6 +185,19 @@ TEST_F(FileSaveTest, AFileThatChangesDuringTheSaveIsNotWrittenOver) {
     EXPECT_EQ(files(), 1U);
 }
 
+// The old bytes are read first when a file is written in place, which takes time with a large one.
+TEST_F(FileSaveTest, WhatIsAddedBeforeAWriteInPlaceIsNotCutOff) {
+    const std::string path = make("a.txt", "old");
+    ASSERT_EQ(::link(path.c_str(), (path + ".too").c_str()), 0);
+    FileSave save = plain(path, true);
+    save.unchanged = [&](const struct stat&) { // after the look, before the reading
+        std::ofstream(path, std::ios::binary | std::ios::app) << " and theirs";
+        return true;
+    };
+    EXPECT_EQ(save_file(save, "mine").end, FileSaveEnd::ChangedOnDisk);
+    EXPECT_EQ(read(path), "old and theirs");
+}
+
 // It writes as many bytes, and puts the old time back.
 TEST_F(FileSaveTest, AChangeDuringTheSaveIsSeenAlsoWhenItsTimeWasSetBack) {
     const std::string path = make("a.txt", "old");

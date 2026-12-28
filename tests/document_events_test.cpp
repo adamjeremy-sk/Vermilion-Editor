@@ -79,6 +79,7 @@ public:
         states.at(id).place.mode = static_cast<mode_t>(mode);
     }
     void keep_view(DocumentId /*id*/) override { did_.emplace_back("keep view"); }
+    void keep_format(DocumentId /*id*/) override {}
     void restore_view(DocumentId /*id*/) override { did_.emplace_back("restore view"); }
     void refresh_tab(DocumentId /*id*/) override { ++refreshed; }
     int refreshed = 0;

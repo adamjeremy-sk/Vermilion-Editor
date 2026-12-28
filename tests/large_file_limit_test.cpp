@@ -95,7 +95,7 @@ TEST_F(LargeFileLimitFileTest, TextThatIsNotAValueGivesTheDefault) {
     put("[files]\nlarge_file_limit=abc\n");
     EXPECT_EQ(read_back().large_file_limit, std::uint64_t{100});
     put("[files]\nlarge_file_limit=99999999999\n");
-    EXPECT_EQ(read_back().large_file_limit, std::uint64_t{100});
+    EXPECT_EQ(read_back().large_file_limit, std::uint64_t{10000});
     put("[editor]\nlarge_file_limit=500\n");
     EXPECT_EQ(read_back().large_file_limit, std::uint64_t{100});
 }

@@ -98,11 +98,12 @@ EditorPage::EditorPage(Callbacks callbacks)
     gtk_box_append(GTK_BOX(root_.get()), banner_->widget());
     gtk_box_append(GTK_BOX(root_.get()), scrolled_.get());
     places_ = std::make_unique<MergePlaces>(*text_);
+    places_epoch_ = text_->epoch();
     file_ = std::make_unique<DocumentFile>(
-        for_file_,
-        DocumentFile::Callbacks{callbacks_.save_begun, callbacks_.saved, callbacks_.modified,
-                                callbacks_.edited, callbacks_.read_back_late,
-                                callbacks_.undone_after_merge, callbacks_.at_risk});
+        for_file_, DocumentFile::Callbacks{
+                       callbacks_.save_begun, callbacks_.saved, callbacks_.modified,
+                       callbacks_.edited, callbacks_.read_back_late, callbacks_.undone_after_merge,
+                       callbacks_.at_risk, callbacks_.format, callbacks_.format_back});
     label_ = std::make_unique<TabLabel>(TabLabel::Callbacks{
         [this] { callbacks_.close(); }, [this](int step) { callbacks_.scroll_tabs(step); }});
     changed_ = text_->listen_after([this] { on_text_changed(); });
@@ -110,6 +111,11 @@ EditorPage::EditorPage(Callbacks callbacks)
     own_view_typing(view).set_overwrite_told([this] {
         if (!loading() && !held_.hold_cursor()) {
             callbacks_.cursor();
+        }
+    });
+    own_view_typing(view).set_finished_told([this] {
+        if (callbacks_.finished) {
+            callbacks_.finished();
         }
     });
     // The default look (editor_page_look.cpp), until the tabs give this page the wanted one.
@@ -125,6 +131,15 @@ EditorPage::~EditorPage() {
     own_view_set_columns(view, {}, nullptr);
     own_view_typing(view).set_other_bracket(nullptr);
     own_view_typing(view).set_overwrite_told(nullptr);
+    own_view_typing(view).set_finished_told(nullptr);
+}
+
+bool EditorPage::has_unfinished() const {
+    return own_view_typing(view_.get()).has_unfinished();
+}
+
+void EditorPage::settle_typing() {
+    own_view_typing(view_.get()).settle();
 }
 
 void EditorPage::measure_numbers() {
@@ -144,6 +159,11 @@ void EditorPage::on_text_changed() {
         return;
     }
     view_place_->let_go();
+    if (text_->epoch() != places_epoch_) {
+        change_epoch();
+    } else {
+        note_places();
+    }
     const OwnText::Cause cause = text_->cause();
     if (cause == OwnText::Cause::Edit) {
         if (!held_.hold_edited()) {
@@ -270,6 +290,8 @@ void EditorPage::restore_text(const std::string& copied) {
     clearing_ = true;
     text_->load(lf_endings(copied));
     clearing_ = false;
+    places_then_.clear();
+    change_epoch();
     file_->restored();
 }
 

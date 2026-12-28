@@ -143,6 +143,8 @@ Result<FileHash> hash_file_blocking(const std::string& path) {
     FileHash out;
     out.size = size;
     out.hash = hasher.digest();
+    out.mtime_us = file.mtime_us();
+    out.changed = file.changed_since_open();
     return Result<FileHash>::ok(out);
 }
 

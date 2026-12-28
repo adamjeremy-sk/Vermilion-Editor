@@ -35,7 +35,7 @@ bool delete_back_to_line_start(EditedText& text, bool editable);
 
 // The lines of the selection, or the cursor's, change places with the line below or above; they
 // are selected afterwards.
-void move_lines(EditedText& text, bool down);
+bool move_lines(EditedText& text, bool down); // false: there is no place to go
 // The word at the cursor, or the selection, changes places with the word behind it or the one
 // before.
 void move_word(TextWords& words, bool forward);

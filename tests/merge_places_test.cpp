@@ -10,7 +10,9 @@
 #include <string>
 #include <vector>
 
+#include "flow/code_edit.h"
 #include "plain_text.h"
+#include "text/own_text.h"
 
 namespace {
 
@@ -46,6 +48,39 @@ TEST(MergePlacesTextTest, APlaceStaysWithItsLines) {
         EXPECT_EQ(now[0].a_begin, 1u);
         EXPECT_EQ(now[0].b_begin, one.first) << one.from << " to " << one.to << one.with;
         EXPECT_EQ(now[0].b_end, one.behind) << one.from << " to " << one.to << one.with;
+    }
+}
+
+// Tab on very many lines works in blocks, and every line's change is told all the same: the places
+// were at the first line of their block, and one of them counted as decided.
+TEST(MergePlacesTextTest, PlacesAmongManyLinesStayWhereTheyAre) {
+    std::string mine;
+    std::string theirs;
+    for (int i = 0; i < 25000; ++i) {
+        mine += i == 100 ? "mine here\n" : i == 200 ? "mine two\n" : "";
+        theirs += i == 200 ? "theirs two\n" : "";
+        mine += "line\n";
+        theirs += "line\n";
+    }
+    vermilion::OwnText text;
+    text.load(mine);
+    MergePlaces places(text);
+    places.set(std::make_shared<const std::string>(theirs), mine,
+               {DiffPlace{100, 100, 100, 101}, DiffPlace{200, 201, 201, 202}});
+    text.select({0, text.characters()});
+    vermilion::indent_lines(text, {4, true});
+    for (const bool undone : {false, true}) {
+        const std::vector<DiffPlace> now = places.now(text.all());
+        ASSERT_EQ(now.size(), 2U);
+        EXPECT_EQ(now[0].b_begin, 100U);
+        EXPECT_EQ(now[0].b_end, 101U);
+        EXPECT_EQ(now[1].b_begin, 201U);
+        EXPECT_EQ(now[1].b_end, 202U);
+        EXPECT_EQ(places.undecided(text.all()), 2U);
+        if (!undone) {
+            text.undo(); // in one step
+            EXPECT_EQ(text.all(), mine);
+        }
     }
 }
 

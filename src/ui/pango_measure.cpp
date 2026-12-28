@@ -11,6 +11,9 @@
 #include <string>
 #include <vector>
 
+#include "gtkx/object_ptr.h"
+#include "ui/piece_layout.h"
+
 namespace vermilion::ui {
 
 namespace {
@@ -109,11 +112,22 @@ MeasuredLine shaped(PangoContext* context, std::string_view line, PangoAttrList*
                                       ? PANGO_SHAPE_ROUND_POSITIONS
                                       : PANGO_SHAPE_NONE;
     std::vector<int> widths;
+    const auto usual = gtkx::ObjectPtr<PangoFont>::adopt(
+        pango_context_load_font(context, pango_context_get_font_description(context)));
+    const PangoFont* font = nullptr;
+    auto fonts = std::make_shared<LineFonts>();
+    bool others = false;
     out.letters.reserve(static_cast<std::size_t>(characters));
     int at = 0;
     for (GList* i = items.get(); i != nullptr; i = i->next) {
         auto* item = static_cast<PangoItem*>(i->data);
         const char* text = line.data() + item->offset;
+        if (item->analysis.font != font) {
+            font = item->analysis.font;
+            others = others || font != usual.get();
+            fonts->parts.push_back({at, std::unique_ptr<PangoFontDescription, LineFonts::FreeFont>(
+                                            pango_font_describe(item->analysis.font))});
+        }
         PangoLogAttr* place = places.data() + at;
         // What the language says of it: Thai has no blanks between its words.
         pango_tailor_break(text, item->length, &item->analysis, item->offset, place,
@@ -144,11 +158,15 @@ MeasuredLine shaped(PangoContext* context, std::string_view line, PangoAttrList*
             text = g_utf8_next_char(text);
         }
     }
+    if (others) {
+        out.fonts = std::move(fonts);
+    }
     return out;
 }
 
 // The letters of a font that are all equally wide, in each of its faces, and stand alone: nothing
-// joins them or turns them. Such letters need not be shaped to be measured.
+// joins them or turns them. Such letters need not be shaped to be measured. A font that draws two
+// of them as one, "fi" as wide as one letter, has none of them (Nimbus Mono PS).
 class EvenLetters {
 public:
     // Those of the context's font as it is now.
@@ -175,7 +193,7 @@ public:
             tried_[block] = true;
             try_out(context, static_cast<gunichar>(block * kBlock));
         }
-        return even_[letter];
+        return width_ != 0 && even_[letter];
     }
 
 private:
@@ -197,6 +215,21 @@ private:
                (c >= 0x48A && c < 0x530 && g_unichar_isdefined(c) != FALSE);
     }
 
+    // Each letter beside each other one, both ways: "abacad...". It takes less than a millisecond.
+    bool stand_alone(PangoContext* context, PangoAttrList* looks) const {
+        std::string text;
+        for (char a = '!'; a <= '~'; ++a) {
+            for (char b = a; b <= '~'; ++b) {
+                text += a;
+                text += b;
+            }
+        }
+        const MeasuredLine line = shaped(context, text, looks);
+        return line.letters.size() == text.size() &&
+               std::all_of(line.letters.begin(), line.letters.end(),
+                           [this](const Letter& one) { return one.width == width_; });
+    }
+
     // All of a block at once, in each face: to try one takes as long.
     void try_out(PangoContext* context, gunichar first) {
         std::vector<gunichar> letters;
@@ -215,6 +248,9 @@ private:
                 pango_attr_list_insert(looks, pango_attr_weight_new(weight));
                 pango_attr_list_insert(looks, pango_attr_style_new(style));
                 const MeasuredLine line = shaped(context, text, looks);
+                if (first == 0 && !stand_alone(context, looks)) {
+                    width_ = 0;
+                }
                 pango_attr_list_unref(looks);
                 for (std::size_t i = 0; i < letters.size(); ++i) {
                     even_[letters[i]] = even_[letters[i]] &&

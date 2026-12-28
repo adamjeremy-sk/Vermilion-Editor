@@ -332,7 +332,9 @@
       const dark = root.classList.contains("dark");
       const gtk = root.classList.contains("gtk");
       const twin = gtk ? (dark ? link.dataset.gtkDark : link.dataset.gtk) : dark && link.dataset.dark;
+      // A picture has two of its pixels for each of the page's, so that it is sharp on every screen.
       img.src = twin || link.getAttribute("href");
+      img.srcset = img.src + " 2x";
       const inner = link.querySelector("img");
       img.alt = inner ? inner.alt : "";
       viewer.setAttribute("aria-label", img.alt);

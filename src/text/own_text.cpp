@@ -183,6 +183,27 @@ void OwnText::replace(int from, int to, std::string_view with) {
     tell_after(before);
 }
 
+void OwnText::replace_parts(int from, int to, std::string_view with,
+                            const std::vector<TextChange>& parts) {
+    if (parts.empty() || !may_change()) {
+        return;
+    }
+    const TextSelection before = selection_;
+    TextState next = state_.replaced(from, to, with);
+    for (const TextChange& part : parts) {
+        changing_->tell(part.at, part.removed, part.added);
+        selection_ = {moved(selection_.anchor, part), moved(selection_.cursor, part)};
+    }
+    state_ = std::move(next);
+    part_steps();
+    if (depth_ > 0) {
+        changes_.insert(changes_.end(), parts.begin(), parts.end());
+        return;
+    }
+    history_.add(state_, parts, before, selection_);
+    tell_after(before);
+}
+
 void OwnText::begin_step() {
     if (depth_++ == 0) {
         step_selection_ = selection_;

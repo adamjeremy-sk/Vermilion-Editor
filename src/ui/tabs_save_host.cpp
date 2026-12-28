@@ -54,7 +54,15 @@ std::optional<SaveHost::Page> TabsSaveHost::page(DocumentId id) const {
     page.busy = editor->busy();
     page.modified = editor->modified();
     page.read_back = editor->read_back();
+    page.edits = editor->edits();
     return page;
+}
+
+void TabsSaveHost::settle_typing(DocumentId id) {
+    EditorPage* editor = tabs_.editor(id); // borrowed
+    if (editor != nullptr) {
+        editor->settle_typing();
+    }
 }
 
 std::size_t TabsSaveHost::undecided(DocumentId id) const {

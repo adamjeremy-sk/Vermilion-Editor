@@ -37,6 +37,7 @@ private:
 } // namespace
 
 void ExternalChangeController::reload_from_disk(DocumentId id) {
+    host_.settle_typing(id); // it is text, which is asked about
     const DocumentRecord* record = list_.find(id);
     std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
     if (record == nullptr || record->path.empty() || !state) {

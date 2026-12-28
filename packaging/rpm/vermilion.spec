@@ -37,7 +37,7 @@ Recommends:     hunspell-en-US
 Requires:       hicolor-icon-theme
 
 %description
-Vermilion Editor is a light, fast text and code editor for Linux, with syntax
+Vermilion Editor is a small text and code editor for Linux, with syntax
 colours for many languages and a menu bar where every command has its place.
 
 It offers back unsaved text after a crash, reads every file again after a save,

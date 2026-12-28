@@ -209,12 +209,19 @@ DocumentTabs::Page& DocumentTabs::create_page(DocumentId id, std::optional<std::
             },
             [this, id] { events_.on_edited(id); }, [this, id] { events_.on_read_back_late(id); },
             [this, id] {
-                events_.baseline_moved(id); // a recovery copy names the version, too
+                events_.on_other_version(id); // a recovery copy names it, too
                 if (callbacks_.undone_after_merge) {
                     callbacks_.undone_after_merge(id);
                 }
             },
-            [this, id](std::function<void()> go_on) { events_.at_risk(id, std::move(go_on)); }});
+            [this, id](std::function<void()> go_on) { events_.at_risk(id, std::move(go_on)); },
+            [this, id] { return events_.format(id); },
+            [this, id](const DocumentFormat& format) { events_.on_format_back(id, format); },
+            [this, id] {
+                if (callbacks_.settled) {
+                    callbacks_.settled(id);
+                }
+            }});
     Page& added = *page;
     added.editor.apply_look(look_);
     attach_spelling(added);

@@ -128,8 +128,7 @@ void RecoveryController::document_at_risk(DocumentId id, std::function<void()> g
     std::optional<TextState> text;
     std::optional<RecoveryJob> job;
     if (active() && (text = callbacks_.take_text(id))) {
-        job = tracker_.copy_now(id, static_cast<std::uint64_t>(text->characters()),
-                                g_get_real_time());
+        job = tracker_.copy_now(id, static_cast<std::uint64_t>(text->bytes()), g_get_real_time());
     }
     if (!job) {
         go_on();

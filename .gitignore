@@ -6,6 +6,7 @@ cmake-build-*/
 compile_commands.json
 *.swp
 .cache/
+__pycache__/
 evidence/
 .vermilion/process/
 opencode.json

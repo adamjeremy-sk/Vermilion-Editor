@@ -199,6 +199,7 @@ private:
     // window draws and answers keys. The more tabs, the longer that takes, and the more files open
     // before the next one: most of the time goes to them.
     void open_on();
+    void note_long_row();
     // The file has a tab now: notes the last one of a long row.
     void came(const std::string& path);
     static constexpr std::int64_t kShortestStretchUs = 30000;

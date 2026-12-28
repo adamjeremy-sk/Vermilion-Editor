@@ -89,8 +89,7 @@ void FileOpener::open_on() {
     if (queue_.answered_waits() && now - stretch_began_us_ >= stretch_us_) {
         breath_.start([this, now] {
             stretch_began_us_ = g_get_monotonic_time();
-            long_row_ = long_row_ || stretch_began_us_ - row_began_us_ >=
-                                         static_cast<std::int64_t>(front_ms_) * 1000;
+            note_long_row();
             stretch_us_ = std::clamp((stretch_began_us_ - now) * kStretchPerBreath,
                                      shortest_stretch_us_, kLongestStretchUs);
             if (long_row_) {
@@ -103,6 +102,14 @@ void FileOpener::open_on() {
     pump();
 }
 
+// Asked before every file, not only when one waits for a pause: the answers of a slow share come
+// one by one, and none ever waits. The first file is in nobody's way.
+void FileOpener::note_long_row() {
+    const std::int64_t front_us = static_cast<std::int64_t>(front_ms_) * 1000;
+    long_row_ =
+        long_row_ || (row_opened_ > 0 && g_get_monotonic_time() - row_began_us_ >= front_us);
+}
+
 void FileOpener::pump() {
     start_looks();
     if (queue_.busy() || breath_.pending()) {
@@ -112,6 +119,7 @@ void FileOpener::pump() {
     while (std::optional<OpenTurn> turn = queue_.next()) {
         turn_ = std::move(turn);
         idle_told_ = false;
+        note_long_row();
         if (start()) {
             set_timers();
             return;

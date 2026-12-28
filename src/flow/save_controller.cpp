@@ -92,6 +92,7 @@ void SaveController::on_chosen(const std::string& path) {
 }
 
 void SaveController::request_close(DocumentId id) {
+    host_.settle_typing(id);
     const DocumentRecord* record = list_.find(id);
     const std::optional<SaveHost::Page> page = host_.page(id);
     if (record == nullptr || !page) {

@@ -297,6 +297,7 @@ private:
     // window and the status bar, and the list that finishes a word. start_words() makes both,
     // apply_words() takes the settings, follow_words() the active document.
     void start_words();
+    void use_settings(const EditorSettings& settings);
     void apply_words(const EditorSettings& settings);
     void follow_words();
     void show_counts();

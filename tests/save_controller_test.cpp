@@ -195,6 +195,41 @@ TEST_F(SaveFlowTest, ACloseStopsAtAFailedSaveAndAtCancel) {
     EXPECT_NE(list_.find(id), nullptr);
 }
 
+// The window works while a save runs, so somebody can go on in a tab that was given up.
+TEST_F(SaveFlowTest, WhatIsTypedAfterCloseWithoutSavingIsAskedAbout) {
+    const DocumentId a = file("a", true);
+    const DocumentId b = file("b", true);
+    bool quit = false;
+    saves_->ask_before_quit([&quit] { quit = true; });
+    settle();
+    answer(1);
+    answer(0);
+    ++window_.pages[a].edits;
+    end_save(b, Outcome::Saved);
+    EXPECT_FALSE(quit);
+    ASSERT_EQ(window_.questions.size(), 1U);
+    EXPECT_EQ(window_.did, (Did{"select a", "select b", "save /d/b", "select a"}));
+    answer(1); // and once more for the text as it is now
+    EXPECT_TRUE(quit);
+}
+
+// The file went while a question stood: its text is in this tab alone now.
+TEST_F(SaveFlowTest, AFileThatGoesDuringTheQuestionsIsAskedAbout) {
+    const DocumentId a = file("a", false);
+    file("b", true);
+    bool quit = false;
+    saves_->ask_before_quit([&quit] { quit = true; });
+    settle();
+    ASSERT_EQ(window_.questions.size(), 1U);
+    list_.set_deleted_on_disk(a, true); // as the look finds it
+    look_ = FileLook::Gone;
+    answer(1);
+    EXPECT_FALSE(quit);
+    ASSERT_EQ(window_.questions.size(), 1U);
+    answer(1);
+    EXPECT_TRUE(quit);
+}
+
 TEST_F(SaveFlowTest, AQuitAsksAboutEachChangedDocumentInTurn) {
     const DocumentId a = file("a", true);
     file("b", false);

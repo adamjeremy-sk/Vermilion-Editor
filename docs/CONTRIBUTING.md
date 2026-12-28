@@ -10,7 +10,7 @@ Fixes are welcome at any time, whether they repair a defect, correct the documen
 
 Translations are welcome at any time too. The program's texts are in [`po/`](https://github.com/adamjeremy-sk/Vermilion-Editor/tree/main/po), one file for each language, and every one of them began as a draft made with the help of AI that no native speaker had read. A correction can be a pull request that changes the `.po` file, or simply an [issue](https://github.com/adamjeremy-sk/Vermilion-Editor/issues/new/choose) that names the wrong text and the right one. For a new language, open an issue first; the pull request then adds its file, its name to `po/LINGUAS` and `src/core/languages.h`, and an access letter for each label, and `tools/check_translations.sh` tells whether they fit together.
 
-What cannot fit the project stays closed: telemetry, support for systems other than Linux, any layer over the plain GTK 4 C API such as gtkmm or libadwaita, C++ exceptions, a look that comes from anywhere but the CSS stylesheets, and any new dependency the maintainer has not approved. The [coding guidelines](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/coding-guidelines.md) give the rules that every change follows.
+What cannot fit the project stays closed: telemetry, support for systems other than Linux, any layer over the plain GTK 4 C API such as gtkmm or libadwaita, C++ exceptions, a look that comes from anywhere but the stylesheets and the colour schemes in `res/schemes`, and any new dependency the maintainer has not approved. The [coding guidelines](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/coding-guidelines.md) give the rules that every change follows.
 
 ## Where a pull request goes
 

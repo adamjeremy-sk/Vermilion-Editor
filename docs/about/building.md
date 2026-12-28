@@ -10,7 +10,7 @@ Besides the unit and display tests, `ctest` runs the repository checks, each a s
 | `SourceCheck.Rules`, `SignOff.Check` | The header rules and the sign-off check themselves, on sample headers and throw-away commits |
 | `Format.Check` | The layout of every C++ file, with clang-format 18 |
 | `Translations.Check` | That every text can be translated, that `po/vermilion.pot` is up to date, and that the languages offered in Settings are those in `po/` |
-| `LinkCheck.Vermilion` | That `vermilion` links no VTE, libsoup, libsecret or expat, none of which an editor needs |
+| `LinkCheck.Vermilion` | That `vermilion` links no GtkSourceView, VTE, libsoup, libsecret or expat, none of which it needs |
 | `LinkCheck.Flow` | That the code in `src/flow` needs no library of GTK |
 | `LayerCheck.Repo`, `LayerCheck.Rules` | That no layer of the source includes one above it, or GTK below `src/ui`, and that check itself |
 | `LinkCheck.Rules` | The link check itself, on small libraries built with and without link-time optimisation |
@@ -19,6 +19,7 @@ Besides the unit and display tests, `ctest` runs the repository checks, each a s
 | `Version.Changelog`, `Changelog.Sections` | That the version agrees with `debian/changelog`, the AppStream file and `CHANGELOG.md` |
 | `EarlyOptions.Vermilion`, `MakeDefault.Vermilion` | The options answered before the window opens, and the two default-program options |
 | `Icons.Vermilion` | That the program carries its icon in seven sizes under its application ID |
+| `Roadmap.Pictures` | That the roadmap's pictures say what its list says |
 | `PpaFiles.Scripts` | That the package's scripts change only their own entry in apt's list of sources |
 | `TestResource.RegisteredInOnePlace`, `RunTests.Rules` | That the test programs register their resources once, and the rules of `tools/run_tests.sh` |
 | `Workflows.PinnedActions` | That every GitHub action is pinned to a commit |
@@ -32,7 +33,7 @@ Besides the unit and display tests, `ctest` runs the repository checks, each a s
 A check whose tool is unavailable (clang-format 18, binutils, `desktop-file-utils`, `appstream`, `dpkg-dev`, debhelper, git, `gresource`) is skipped rather than failed, and so is a test that needs a display, or a German locale, when there is none.
 
 ## CI
-GitHub Actions repeats the same build and every test on clean installations of Ubuntu 24.04, 26.04 and 26.10 for each push to `main` and `release/**`, for each pull request into one of those branches or into a gate branch and, on a gate branch, for each run started by hand, running the display tests under a virtual X server with a session bus of their own, so that a test that skips for lack of a display fails the run. A second job builds the Debian package on 26.10 and fails on any compiler warning, and a third, on pull requests only, checks that every commit carries its author's sign-off. A gate branch reuses the compiled objects of its previous run, a push that changes only documentation runs nothing, and a pushed `v*` tag drafts a GitHub release with its installation files. Once a week, another workflow builds, tests and installs the package on Debian 13, Fedora 44 and 45, Rocky Linux 10, openSUSE Leap 16 and Tumbleweed, and Arch Linux; at the tag of a release, the same workflow makes the packages that the release offers for the systems with fixed versions.
+GitHub Actions repeats the same build and every test on clean installations of Ubuntu 24.04, 26.04 and 26.10 for each push to `main` and `release/**`, for each pull request into one of those branches or into a gate branch and, on a gate branch, for each run started by hand, running the display tests under a virtual X server with a session bus of their own, so that a test that skips for lack of a display fails the run. A second job builds the Debian package on 26.10 and fails on any compiler warning, and a third, on pull requests only, checks that every commit carries its author's sign-off. A gate branch reuses the compiled objects of its previous run, a push that changes only documents other than the manual runs nothing, and a pushed `v*` tag drafts a GitHub release with its installation files. Once a week, another workflow builds, tests and installs the package on Debian 13, Fedora 44 and 45, Rocky Linux 10, openSUSE Leap 16 and Tumbleweed, and Arch Linux; at the tag of a release, the same workflow makes the packages that the release offers for the systems with fixed versions.
 
 ## Installing from the build folder
 `cmake --install build --prefix ~/.local` copies the executable, its desktop entry, icons, manual page and AppStream file into your home directory and refreshes that directory's database of file types, so the application menu and a file manager's "Open with" offer Vermilion immediately, provided `~/.local/bin` is on your `PATH`. To uninstall it, run `xargs rm -v < build/install_manifest.txt` and then `update-desktop-database ~/.local/share/applications`.

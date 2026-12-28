@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "gtkx/object_ptr.h"
+#include "ui/piece_layout.h"
 
 namespace vermilion::ui {
 
@@ -35,24 +36,15 @@ void RowPainter::begin(GtkWidget* view, const GdkRGBA& colour) {
     std::swap(now_, before_);
 }
 
-void RowPainter::piece(GtkSnapshot* snapshot, std::string_view text, PangoAttrList* looks,
-                       bool right_to_left, double x, double baseline) const {
-    PangoContext* context = gtk_widget_get_pango_context(view_);
-    const PangoDirection before = pango_context_get_base_dir(context);
-    pango_context_set_base_dir(context, right_to_left ? PANGO_DIRECTION_RTL : PANGO_DIRECTION_LTR);
-    const auto layout = gtkx::ObjectPtr<PangoLayout>::adopt(pango_layout_new(context));
-    pango_layout_set_auto_dir(layout.get(), FALSE);
-    pango_layout_set_single_paragraph_mode(layout.get(), TRUE);
-    pango_layout_set_text(layout.get(), text.data(), static_cast<int>(text.size()));
-    pango_layout_set_attributes(layout.get(), looks);
-    const double own = pango_layout_get_baseline(layout.get()) / static_cast<double>(PANGO_SCALE);
+void RowPainter::piece(GtkSnapshot* snapshot, PangoLayout* layout, double x,
+                       double baseline) const {
+    const double own = pango_layout_get_baseline(layout) / static_cast<double>(PANGO_SCALE);
     const graphene_point_t place =
         GRAPHENE_POINT_INIT(static_cast<float>(x), static_cast<float>(std::round(baseline - own)));
     gtk_snapshot_save(snapshot);
     gtk_snapshot_translate(snapshot, &place);
-    gtk_snapshot_append_layout(snapshot, layout.get(), &colour_);
+    gtk_snapshot_append_layout(snapshot, layout, &colour_);
     gtk_snapshot_restore(snapshot);
-    pango_context_set_base_dir(context, before);
 }
 
 void RowPainter::row(GtkSnapshot* snapshot, const TextState& text, int start,
@@ -86,8 +78,10 @@ void RowPainter::row(GtkSnapshot* snapshot, const TextState& text, int start,
                 cut = pango_attr_list_copy(whole);
                 pango_attr_list_update(cut, 0, static_cast<int>(byte), 0);
             }
-            piece(own, text.piece(start + part.from, start + part.to), cut, part.right_to_left,
-                  left + part.x, baseline);
+            const auto layout = piece_layout(gtk_widget_get_pango_context(view_),
+                                             text.piece(start + part.from, start + part.to),
+                                             part.from, part.right_to_left, cut, now.line->fonts());
+            piece(own, layout.get(), left + part.x, baseline);
             g_clear_pointer(&cut, pango_attr_list_unref);
         }
         g_clear_pointer(&whole, pango_attr_list_unref);

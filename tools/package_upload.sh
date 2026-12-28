@@ -67,7 +67,7 @@ send_copr() {
     copr-cli modify "${args[@]}" "$project" || die 'copr-cli modify'
   else
     copr-cli create "${args[@]}" --enable-net off --unlisted-on-hp off \
-      --description 'Vermilion Editor: a light, fast text and code editor for Linux.' \
+      --description 'Vermilion Editor: a small text and code editor for Linux.' \
       --instructions "sudo dnf copr enable $owner/$project && sudo dnf install vermilion" \
       "$project" || die 'copr-cli create'
   fi
@@ -81,7 +81,7 @@ send_copr() {
 obs_meta() {
   local name project repository
   printf '<project name="%s">\n  <title>Vermilion Editor</title>\n' "$obs_project"
-  printf '  <description>A light, fast text and code editor for Linux.</description>\n'
+  printf '  <description>A small text and code editor for Linux.</description>\n'
   printf '  <person userid="%s" role="maintainer"/>\n' "$owner"
   while read -r name project repository; do
     printf '  <repository name="%s">\n    <path project="%s" repository="%s"/>\n' \
@@ -100,7 +100,7 @@ send_obs() {
   printf 'Prefer: %s\n' "$prefer" >"$work/project.conf"
   osc meta prjconf -F "$work/project.conf" "$obs_project" || die 'osc meta prjconf'
   printf '<package name="%s" project="%s">\n  <title>Vermilion Editor</title>\n  <description>%s</description>\n</package>\n' \
-    "$project" "$obs_project" 'A light, fast text and code editor for Linux.' >"$work/package.xml"
+    "$project" "$obs_project" 'A small text and code editor for Linux.' >"$work/package.xml"
   osc meta pkg -F "$work/package.xml" "$obs_project" "$project" || die 'osc meta pkg'
   osc checkout -o "$tree" "$obs_project" "$project" || die 'osc checkout'
   # The files of the version before go; .osc is osc's own.

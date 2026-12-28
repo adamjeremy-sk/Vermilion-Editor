@@ -23,4 +23,11 @@ Vermilion Editor is published only through the accounts below and signed only wi
 | Source code and releases | GitHub | [adamjeremy-sk/Vermilion-Editor](https://github.com/adamjeremy-sk/Vermilion-Editor) |
 | Ubuntu packages | Launchpad | `ppa:adamjeremy-sk/vermilion` |
 | Key that signs the PPA's packages | Launchpad | `94A70E16BAF42FDD5457428928D31A3D001FDABD` |
+| Fedora and RHEL packages | Copr | `adamjeremy-sk/vermilion` |
+| Key that signs Copr's packages | Copr | `28D429B9B2CC25DE1416C05833AB28004F7BBD27` |
+| Debian and openSUSE packages | Open Build Service | `home:adamjeremy-sk:vermilion` |
+| Key that signs the Open Build Service's packages | Open Build Service | `2BF8E475DC705168FFF174F52768318B4C4DB4FA` |
 | Key that signs the uploads to the PPA and each release's `SHA256SUMS` | The maintainer | `BD192105D1EA9F985672CA36270B03703093AFC7` |
+| Website | | [www.vermilioneditor.org](https://www.vermilioneditor.org/) |
+
+The package files on a release's page carry no signature of their own: the signed `SHA256SUMS` there covers them.

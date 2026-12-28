@@ -263,6 +263,23 @@ TEST_F(SettingsFileTest, SaveFailsWhenThePathRunsThroughAFile) {
     EXPECT_FALSE(settings.get_bool("files", "confirm_large_reload", true));
 }
 
+// The program goes on with what it could not save, and the next change does not end that.
+TEST_F(SettingsFileTest, WhatCouldNotBeSavedIsSavedWithTheNextChange) {
+    put(root_ + "/blocker", "a plain file where a folder is needed");
+    SettingsFile settings(root_ + "/blocker/vermilion/settings.ini");
+    settings.load();
+    settings.set_bool("test", "a", true);
+    ASSERT_FALSE(settings.save().is_ok());
+    settings.load(); // the Settings window opens
+    EXPECT_TRUE(settings.get_bool("test", "a", false));
+    ASSERT_EQ(std::remove((root_ + "/blocker").c_str()), 0);
+    settings.set_bool("test", "b", true);
+    ASSERT_TRUE(settings.save().is_ok());
+    settings.load();
+    EXPECT_TRUE(settings.get_bool("test", "a", false));
+    EXPECT_TRUE(settings.get_bool("test", "b", false));
+}
+
 TEST_F(SettingsFileTest, LoadAgainDropsPendingChanges) {
     make_folder();
     put(path_, "[files]\nconfirm_large_reload=true\n");

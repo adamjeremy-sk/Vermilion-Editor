@@ -248,7 +248,7 @@ gtest_discover_tests(vermilion_line_jump_tests)
 # The editor's colour schemes and languages, in the program's resources, and the palettes of its
 # windows (no window and no display).
 add_executable(vermilion_colour_resources_tests editor_scheme_test.cpp languages_test.cpp
-    palette_test.cpp)
+    packed_languages_test.cpp palette_test.cpp)
 target_link_libraries(vermilion_colour_resources_tests PRIVATE
     GTest::gtest_main
     vermilion_editor
@@ -256,6 +256,8 @@ target_link_libraries(vermilion_colour_resources_tests PRIVATE
     vermilion_gtkx
     vermilion_resources
     vermilion_warnings)
+target_compile_definitions(vermilion_colour_resources_tests PRIVATE
+    VERMILION_LANGUAGE_DIR="${PROJECT_SOURCE_DIR}/res/languages")
 gtest_discover_tests(vermilion_colour_resources_tests)
 
 # The code view and what belongs to it: colours, keys, edits, numbers (the tests that need a display
@@ -736,6 +738,15 @@ target_link_libraries(vermilion_view_typing_tests PRIVATE
     vermilion_core
     vermilion_warnings)
 gtest_discover_tests(vermilion_view_typing_tests)
+
+# Unfinished letters, with an input method made up for the test.
+add_executable(vermilion_input_method_tests input_method_test.cpp)
+target_link_libraries(vermilion_input_method_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_warnings)
+gtest_discover_tests(vermilion_input_method_tests)
 
 # What lies over and under the letters: matches, brackets, dots, the current line.
 add_executable(vermilion_page_looks_tests page_looks_test.cpp)

@@ -299,9 +299,10 @@ def alternates(page, site_url):
 
 
 def png_size(path):
+    """How large a PNG is on the page: it has two pixels for each of the page's."""
     with open(path, "rb") as f:
         head = f.read(24)
-    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+    return int.from_bytes(head[16:20], "big") // 2, int.from_bytes(head[20:24], "big") // 2
 
 
 def translated(page, text, language, entries, site, version, site_url):

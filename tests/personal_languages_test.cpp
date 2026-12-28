@@ -272,7 +272,7 @@ TEST_F(PersonalLanguagesTest, ALanguageThatIsAlwaysTooSlowStops) {
     highlighter->read("zap", kFirstLine, true, &looks);
     EXPECT_EQ(looks.looks.size(), 1u);
     const gint64 before = g_get_monotonic_time();
-    const std::string slow(60000, 'a');
+    const std::string slow(45000, 'a');
     for (int i = 0; i < 1000; ++i) {
         highlighter->read(slow, kFirstLine, false, &looks);
     }
@@ -283,6 +283,13 @@ TEST_F(PersonalLanguagesTest, ALanguageThatIsAlwaysTooSlowStops) {
     // Opened anew, it gets another chance.
     ASSERT_EQ(refusal(file_of("my", word("my", "a(?=[^b]*$)|zap"))), "");
     EXPECT_EQ(parts("my", "zap"), 1u);
+}
+
+// One step of a pattern may read the whole line, so a very long one is not read at all.
+TEST_F(PersonalLanguagesTest, AVeryLongLineHasNoStyles) {
+    ASSERT_EQ(refusal(file_of("my", word("my", "zap"))), "");
+    EXPECT_EQ(parts("my", "zap" + std::string(40000, ' ')), 1u);
+    EXPECT_EQ(parts("my", "zap" + std::string(60000, ' ')), 0u);
 }
 
 // A number too large for any group, in what an end takes from its start.

@@ -65,11 +65,55 @@ std::string repeated(int count, char c) {
     return std::string(static_cast<std::size_t>(count), c);
 }
 
-// Runs `edit` for the start of each line of the selection; a line that is only touched at its start
-// is left out. The selection moves with its text, and one from the start of a line still starts
-// there: otherwise the next Tab would find less than the line selected, and put a tab in the place
-// of it. It is never let go: on X11 what is selected belongs to one program at a time, and the news
-// that it was given up comes after it was taken again.
+// What to change at the start of a line.
+struct LineEdit {
+    int at = 0; // characters from its start
+    int removed = 0;
+    std::string added;
+};
+
+// The lines from `first` up to `last` in blocks: to make a new text for each of millions of lines
+// took most of a minute. Whoever follows the text is told of each line all the same. `edit` is
+// asked with the blanks at a line's start and what follows them.
+template <typename Edit>
+void edit_in_blocks(EditedText& text, int first, int last, const Edit& edit) {
+    constexpr int kBlock = 2000; // lines
+    for (int line = first; line < last; line += kBlock) {
+        const int start = text.line_start(line);
+        const int end = text.line_start(std::min(line + kBlock, last)); // the start of a line
+        const std::string before = text.piece(start, end);
+        std::vector<TextChange> parts;
+        int here = start; // where the line begins, those before it changed already
+        std::string after;
+        after.reserve(before.size() + before.size() / 4);
+        for (std::size_t at = 0; at < before.size();) {
+            const std::size_t stop = std::min(before.find('\n', at), before.size() - 1) + 1;
+            const std::size_t blank = std::min(before.find_first_not_of("\t ", at), stop);
+            const gunichar next = blank < stop ? g_utf8_get_char(before.data() + blank) : '\n';
+            const LineEdit made = edit(before.substr(at, blank - at), next);
+            const std::size_t place = at + static_cast<std::size_t>(made.at); // blanks are bytes
+            after.append(before, at, place - at);
+            after += made.added;
+            const std::size_t behind = place + static_cast<std::size_t>(made.removed);
+            after.append(before, behind, stop - behind);
+            const int added = static_cast<int>(made.added.size());
+            if (made.removed > 0 || added > 0) {
+                parts.push_back({here + made.at, made.removed, added});
+            }
+            here += static_cast<int>(
+                        g_utf8_strlen(before.data() + at, static_cast<gssize>(stop - at))) +
+                    added - made.removed;
+            at = stop;
+        }
+        text.replace_parts(start, end, after, parts);
+    }
+}
+
+// Runs `edit` for each line of the selection; a line that is only touched at its start is left out.
+// The selection moves with its text, and one from the start of a line still starts there: otherwise
+// the next Tab would find less than the line selected, and put a tab in the place of it. It is
+// never let go: on X11 what is selected belongs to one program at a time, and the news that it was
+// given up comes after it was taken again.
 template <typename Edit>
 void for_selected_lines(EditedText& text, const Edit& edit) {
     const TextSelection selected = text.selection();
@@ -80,8 +124,23 @@ void for_selected_lines(EditedText& text, const Edit& edit) {
         --last;
     }
     const OneStep step(text);
-    for (int line = first; line <= last; ++line) {
-        edit(text.line_start(line));
+    const auto one = [&](int line) {
+        const int start = text.line_start(line);
+        const Run run = run_of(text, start, [](gunichar c) { return c == '\t' || c == ' '; });
+        const LineEdit made = edit(run.text, run.next);
+        if (made.removed > 0 || !made.added.empty()) {
+            text.replace(start + made.at, start + made.at + made.removed, made.added);
+        }
+    };
+    // The ends of the selection are in the first and the last line and move with their text.
+    constexpr int kMany = 20000;
+    const bool many = last - first > kMany;
+    for (int line = first; line <= (many ? first : last); ++line) {
+        one(line);
+    }
+    if (many) {
+        edit_in_blocks(text, first + 1, last, edit);
+        one(last);
     }
     if (whole) {
         TextSelection now = text.selection();
@@ -105,40 +164,35 @@ int visual_column(const EditedText& text, int at, int tab_width) {
 // The new blanks go behind the tabs that are there. Where tabs are wanted, the spaces that follow
 // those are made tabs too as far as they fill one.
 void indent_lines(EditedText& text, const IndentUnit& unit) {
-    for_selected_lines(text, [&](int start) {
-        const Run run = run_of(text, start, [](gunichar c) { return c == '\t' || c == ' '; });
-        const std::string& blanks = run.text;
-        if (blanks.empty() && ends_line(run.next)) {
-            return;
+    for_selected_lines(text, [&](const std::string& blanks, gunichar next) {
+        if (blanks.empty() && ends_line(next)) {
+            return LineEdit{};
         }
         const std::size_t tabs = std::min(blanks.find_first_not_of('\t'), blanks.size());
-        const int at = start + static_cast<int>(tabs);
+        const int at = static_cast<int>(tabs);
         if (unit.spaces) {
-            text.replace(at, at, repeated(unit.tab_width, ' '));
-            return;
+            return LineEdit{at, 0, repeated(unit.tab_width, ' ')};
         }
         const std::size_t behind = std::min(blanks.find_first_not_of(' ', tabs), blanks.size());
         const int spaces = std::min(static_cast<int>(behind - tabs), unit.tab_width);
-        text.replace(at, at + spaces,
-                     repeated(1 + spaces / unit.tab_width, '\t') +
-                         repeated(spaces % unit.tab_width, ' '));
+        return LineEdit{at, spaces,
+                        repeated(1 + spaces / unit.tab_width, '\t') +
+                            repeated(spaces % unit.tab_width, ' ')};
     });
 }
 
 void unindent_lines(EditedText& text, const IndentUnit& unit) {
-    for_selected_lines(text, [&](int start) {
+    for_selected_lines(text, [&](const std::string& blanks, gunichar /*next*/) {
         int column = 0;
-        const std::string blanks = run_of(text, start, [&](gunichar c) {
-                                       if (column >= unit.tab_width || (c != '\t' && c != ' ')) {
-                                           return false;
-                                       }
-                                       column +=
-                                           c == '\t' ? unit.tab_width - column % unit.tab_width : 1;
-                                       return true;
-                                   }).text;
-        if (!blanks.empty()) {
-            text.replace(start, start + static_cast<int>(blanks.size()), {});
+        int count = 0;
+        for (const char c : blanks) {
+            if (column >= unit.tab_width) {
+                break;
+            }
+            column += c == '\t' ? unit.tab_width - column % unit.tab_width : 1;
+            ++count;
         }
+        return LineEdit{0, count, {}};
     });
 }
 

@@ -8,7 +8,7 @@
 Writes into SITE_DIR, from the Markdown of REPO_ROOT:
   manual/index.html    docs/manual/index.md (linked as manual/)
   manual/TOPIC.html    docs/manual/TOPIC.md, one page per topic
-  changelog.html       docs/CHANGELOG.md
+  changelog.html       docs/CHANGELOG.md, four releases to a page, with a line between two
   contributing.html    docs/CONTRIBUTING.md
   blog/SLUG.html       website/blog/YYYY-MM-DD-SLUG.md, one page per post, signed "Claude & Adam"
 A post may start with header lines, each an HTML comment: <!-- byline: NAME --> signs it with NAME
@@ -107,6 +107,7 @@ GUIDES_MOVED = {
     "symlinks": ["fundamentals", "history", "security"],
 }
 PER_PAGE = 7
+CHANGES_PER_PAGE = 4
 # Where the comments are, for a visitor without the script that shows them.
 TALK_URL = REPO_URL + "/discussions/categories/comments"
 # Who has no account at GitHub can write here.
@@ -319,12 +320,13 @@ def convert(text, source, root, page_of_path, here):
 
 
 def png_size(path):
-    """A PNG's width and height, from its header."""
+    """How large a PNG is on the page: its header's width and height, two pixels for each of the page's."""
     with open(path, "rb") as f:
         head = f.read(24)
     if head[:8] != b"\x89PNG\r\n\x1a\n":
         fail("%s is not a PNG" % path)
-    return struct.unpack(">II", head[16:24])
+    width, height = struct.unpack(">II", head[16:24])
+    return width // 2, height // 2
 
 
 def pictures_of(root):
@@ -347,23 +349,19 @@ def pictures_of(root):
             full = os.path.join(root, "website", "images", image)
             if not os.path.exists(full):
                 fail("manual-pictures.txt line %d names no picture %s" % (number, image))
-            small = image[:-4] + "-small.png" if image.endswith(".png") else image
-            if not os.path.exists(os.path.join(root, "website", "images", small)):
-                small = image
             text = html.escape(caption.strip(), quote=True)
             # A picture taken in every look has three twins beside it, NAME-dark.png, NAME-gtk.png and
-            # NAME-gtk-dark.png, and the -small.png of each when it has thumbnails; the page shows
-            # the one of its own look (style.css). A picture without all of them shows in each look.
+            # NAME-gtk-dark.png; the page shows the one of its own look (style.css). A picture without
+            # all of them shows in each look.
             twins = [("in-dark", "data-dark", "-dark"), ("in-gtk", "data-gtk", "-gtk"),
                      ("in-gtk-dark", "data-gtk-dark", "-gtk-dark")]
-            end = "" if small == image else "-small"
             every = all(os.path.exists(os.path.join(root, "website", "images",
-                                                    image[:-4] + look + part + ".png"))
-                        for _, _, look in twins for part in {"", end})
-            shown = [("in-light", small)]
+                                                    image[:-4] + look + ".png"))
+                        for _, _, look in twins)
+            shown = [("in-light", image)]
             data = ""
             if every:
-                shown += [(name, image[:-4] + look + end + ".png") for name, _, look in twins]
+                shown += [(name, image[:-4] + look + ".png") for name, _, look in twins]
                 data = "".join(' %s="../images/%s%s.png"' % (key, image[:-4], look)
                                for _, key, look in twins)
             picture = ""
@@ -596,6 +594,22 @@ def news_list(top, releases):
     return pages
 
 
+def changelog_pages(body):
+    """The changelog's BODY, CHANGES_PER_PAGE releases to a page: {page name: body}."""
+    top, *releases = re.split(r"(?=<h2[ >])", body)
+    chunks = [releases[i:i + CHANGES_PER_PAGE]
+              for i in range(0, len(releases), CHANGES_PER_PAGE)] or [[]]
+    names = ["changelog.html"] + ["changelog-page-%d.html" % n for n in range(2, len(chunks) + 1)]
+    pages = {}
+    for n, chunk in enumerate(chunks, 1):
+        page = top if n == 1 else re.sub(r"</h1>", ", page %d</h1>" % n, top, count=1)
+        page += '<hr class="between">\n'.join(chunk)
+        if len(chunks) > 1:
+            page += pager(names, n, "Newer releases", "Older releases") + "\n"
+        pages[names[n - 1]] = page
+    return pages
+
+
 def commit_time(root, path):
     """Seconds since 1970 of the last commit that changed PATH, or None outside a git checkout."""
     try:
@@ -757,7 +771,11 @@ def main(argv):
         others = [linked("news/%s.html" % r[0], r[1]) for r in releases if r[0] != anchor][:3]
         beside[page] = (box("Other releases", others + [linked("news.html", "All releases")])
                         + follow)
-    beside["changelog.html"] = follow
+    body, title, current = out["changelog.html"]
+    for n, (page, part) in enumerate(changelog_pages(body).items(), 1):
+        out[page] = (part, title if n == 1 else "%s, page %d" % (title, n), current)
+        source_of[page] = "docs/CHANGELOG.md"
+        beside[page] = follow
     beside["contributing.html"] = box("Ask first", [
         '<p>Not sure where to begin? Ask in the <a href="%s/discussions">discussions</a>.</p>'
         % REPO_URL])

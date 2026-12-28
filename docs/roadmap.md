@@ -8,16 +8,17 @@ Versions and dates stand only at what is done. The rest comes out when it is rea
 The same in words: ☑ done, ◐ under way, ☐ to do.
 
 ## Now
-- ☑ **Our own highlighting**: a 20 MB file opens in 7 seconds instead of 12, with a third of the memory
+- ☑ **Our own highlighting**: a 20 MB C file opens in 3 seconds instead of 12, with a quarter of the memory
 - ☑ **Replace All in every open tab**: tick the tabs you want
 - ☑ **Quicker spell checking**: less than half the time, a sixth of the memory
-- ☑ **Two rounds of trying to break it**: 72 faults found, 62 fixed so far
-- ◐ **Our own text area**: quicker typing, large files, long lines
-- ☐ **Scope lens**: dims what is outside the block you are in; off by default
+- ☑ **Three rounds of trying to break it**: 119 faults found, all but one fixed
+- ☑ **Our own text area**: quicker typing, large files, long lines
+- ☑ **Undo across a reload**: one step back to your text from before
+- ☑ **A smaller program**: compressed language files
+- ☑ **Scope lens**: dims what is outside the block you are in; off by default
 
 ## Next
 - ☐ **Arch Linux and Gentoo**: packages with updates
-- ☐ **A smaller program**: compressed language files
 - ☐ **Keys for the line numbers**: select, copy and cut whole lines from there
 - ☐ **Memory checks on every change**: run by GitHub
 

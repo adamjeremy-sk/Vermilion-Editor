@@ -84,11 +84,11 @@ void snapshot_gutter(GtkWidget* widget, GtkSnapshot* snapshot) {
     }
     const std::vector<GutterLine> lines = parts.text->lines_in_view();
     const auto wide = static_cast<float>(width);
-    draw_cursor_line(parts, lines, wide, snapshot);
     const graphene_rect_t clip =
         GRAPHENE_RECT_INIT(0.0F, 0.0F, wide + static_cast<float>(parts.text->margin()),
                            static_cast<float>(gtk_widget_get_height(widget)));
-    gtk_snapshot_push_clip(snapshot, &clip);
+    gtk_snapshot_push_clip(snapshot, &clip); // a wrapped line begins above it and ends below
+    draw_cursor_line(parts, lines, wide, snapshot);
     const bool selected = !parts.text->text().selection().empty();
     int left = 0;
     for (GutterColumn* column : parts.columns) {

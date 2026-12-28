@@ -61,4 +61,11 @@ const char* line_ending_id(LineEnding ending);
 // The line ending id names, or nothing for an unknown id.
 std::optional<LineEnding> line_ending_from_id(const std::string& id);
 
+// How a document is written, as the list of documents has it.
+struct DocumentFormat {
+    TextFormat format;
+    bool mixed_line_endings = false;
+    bool encoding_chosen = false; // with Reopen as
+};
+
 } // namespace vermilion
