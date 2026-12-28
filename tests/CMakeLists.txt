@@ -95,6 +95,14 @@ target_link_libraries(vermilion_search_plain_tests PRIVATE
     vermilion_warnings)
 gtest_discover_tests(vermilion_search_plain_tests)
 
+# The text of our own, which knows nothing but C++.
+add_executable(vermilion_own_text_tests text_state_test.cpp)
+target_link_libraries(vermilion_own_text_tests PRIVATE
+    GTest::gtest_main
+    vermilion_text
+    vermilion_warnings)
+gtest_discover_tests(vermilion_own_text_tests)
+
 # The search session on a real GtkTextBuffer with no window and no display (GTK is
 # linked for the buffer and the search context; no widget is created).
 add_executable(vermilion_search_session_tests search_session_test.cpp
