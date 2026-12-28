@@ -11,8 +11,8 @@
 #include <string>
 #include <vector>
 
+#include "flow/search_controller.h"
 #include "gtkx/signal.h"
-#include "ui/search_controller.h"
 
 namespace vermilion::ui {
 

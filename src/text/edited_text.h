@@ -37,6 +37,8 @@ public:
     virtual std::string all() const = 0;
     // Whether a line begins at the place.
     virtual bool starts_line(int at) const = 0;
+    // The line of the place, counted from 0.
+    virtual int line_of(int at) const = 0;
 
     virtual TextSelection selection() const = 0;
     virtual void select(TextSelection selection) = 0;

@@ -15,13 +15,14 @@
 #include "core/search_messages.h"
 #include "gtkx/signal.h"
 #include "ui/editor_page.h"
+#include "ui/text_of_buffer.h"
 #include "ui/view_place.h"
 
 namespace vermilion::ui {
 
 void MainWindow::sync_search_buffer() {
     EditorPage* editor = tabs_.active_editor(); // borrowed
-    search_.set_buffer(editor != nullptr ? editor->buffer() : nullptr);
+    search_.search_in(searched_text(editor != nullptr ? editor->buffer() : nullptr));
 }
 
 std::optional<std::string> MainWindow::selected_search_text() const {

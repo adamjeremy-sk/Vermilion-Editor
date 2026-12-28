@@ -4,8 +4,6 @@
 
 #pragma once
 
-#include <gtk/gtk.h>
-
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -13,12 +11,11 @@
 #include <string>
 
 #include "flow/debounce_timer.h"
+#include "flow/search_controller.h"
 #include "flow/search_session.h"
-#include "gtkx/object_ptr.h"
-#include "gtkx/signal.h"
-#include "ui/search_controller.h"
+#include "text/followed_range.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 // Where Replace All works (Adam, 2026-11-13, design talk topic 5). Replace and Find Next always
 // work on the whole document.
@@ -30,7 +27,7 @@ enum class ReplaceStart {
     Started,
     // The pattern or the replacement text is not valid: status() says why; nothing was done.
     Refused,
-    // Nothing to do, so no job was started: there is no buffer (nothing is shown), or the search
+    // Nothing to do, so no job was started: there is no text (nothing is shown), or the search
     // is not active or the range is empty (the status line says "Nothing to replace").
     NothingToReplace,
     // A job is already running.
@@ -39,9 +36,9 @@ enum class ReplaceStart {
 
 // How a Replace All job ended.
 enum class ReplaceJobEnd {
-    Finished,     // every match in the range was replaced (or there was none)
-    Cancelled,    // cancel_job(): what was replaced so far stays
-    BufferChanged // the search moved to another buffer (a tab change, or the last tab closed)
+    Finished,   // every match in the range was replaced (or there was none)
+    Cancelled,  // cancel_job(): what was replaced so far stays
+    TextChanged // the search moved to another text (a tab change, or the last tab closed)
 };
 
 // What the job-done callback is given.
@@ -68,24 +65,23 @@ struct ReplacePacing {
 // runs Replace and Replace All on the controller's session. It creates no widget and includes no
 // window code, so it is tested without a display. Everything runs on the main loop.
 //
-// "Selection only" works on a range that is remembered as two text marks, so that it follows the
+// "Selection only" works on a range that is remembered (FollowedRange), so that it follows the
 // edits that Replace makes inside it. The range is taken from the document's selection when the
 // window opens (capture_selection) and when the user chooses the scope (choose_scope); Find Next
-// and Replace move the selection but never change the range. A range belongs to one buffer: after
-// the controller moves to another buffer it is gone.
+// and Replace move the selection but never change the range. A range belongs to one text: after
+// the controller moves to another text it is gone.
 //
 // Replace All runs as a job in slices (start_replace_all, Adam 2026-11-16), so that the window
 // stays alive on a very large text. The job is one undo step; cancelling it, or a change of
-// buffer, keeps what was replaced. While a job runs, replace() does nothing, and the caller must
-// not edit the buffer or change the search options (the window locks it).
+// text, keeps what was replaced. While a job runs, replace() does nothing, and the caller must
+// not edit the text or change the search options (the window locks it).
 class ReplaceController {
 public:
     // `search` (borrowed) must outlive this object. `job_timer` is the scheduler of the job: every
     // slice is one start() of it (the tests give a fake).
     ReplaceController(SearchController& search, std::unique_ptr<DebounceTimer> job_timer);
 
-    // Ends a running job without calling the callbacks, then removes the range's marks from the
-    // buffer when they are still there.
+    // Ends a running job without calling the callbacks.
     ~ReplaceController();
 
     ReplaceController(const ReplaceController&) = delete;
@@ -97,8 +93,9 @@ public:
     const std::string& replacement() const { return replacement_; }
 
     // `read_only` tells whether the document in the search cannot be edited: Replace and Replace
-    // All are then refused, with replace_read_only_message() as the status (LB-66). GTK's buffer
-    // knows nothing of it: only its view is locked. Until it is set every document can be edited.
+    // All are then refused, with replace_read_only_message() as the status (LB-66). The text
+    // itself knows nothing of it: only its view is locked. Until it is set every document can be
+    // edited.
     void set_read_only(std::function<bool()> read_only) { read_only_ = std::move(read_only); }
     bool read_only() const { return read_only_ && read_only_(); }
 
@@ -118,7 +115,7 @@ public:
     bool choose_scope(ReplaceScope scope);
 
     // The scope that was chosen. It stays SelectionOnly when the range is no longer usable
-    // (another buffer, its text deleted or moved, the document loaded again): the next Replace All
+    // (another text, its text deleted or moved, the document loaded again): the next Replace All
     // is then refused and says so, and only after that is it WholeDocument. It used to change by
     // itself, and one click changed the whole of the document, or of another one.
     ReplaceScope scope() const;
@@ -126,13 +123,13 @@ public:
     // Applies the typed search text, then does what SearchSession::replace() does with the
     // replacement. Afterwards the status shows "Replaced 1 match" when that was the last match,
     // "Wrapped to the top" when the next match was found past the end of the text, and otherwise
-    // the usual count and position. Without a buffer nothing happens. `refused` is set when the
+    // the usual count and position. Without a text nothing happens. `refused` is set when the
     // pattern or the replacement is not valid; status() then says why. While a job runs it does
     // nothing and returns an empty result.
     ReplaceResult replace();
 
     // Starts Replace All as a job. Busy, and nothing else, when a job runs. Otherwise it applies
-    // the typed search text and then, in this order: NothingToReplace without a buffer; Refused
+    // the typed search text and then, in this order: NothingToReplace without a text; Refused
     // when the pattern or the replacement is not valid, or when the range has gone; it
     // takes the range (the whole document, or the remembered range for the SelectionOnly scope) and
     // opens the session's run, which when it is not started (the search is not active, or the range
@@ -167,7 +164,7 @@ public:
 
     // The status line of the Replace window: the search controller's status, except that the
     // problem of the replacement text (replacement_problem_message() of replacement_error()) is
-    // shown whenever there is a buffer, the search pattern is valid and the replacement is not,
+    // shown whenever there is a text, the search pattern is valid and the replacement is not,
     // so it appears while the user types, not only at the click. A problem of the pattern itself
     // comes first. While a job runs it is replacing_message() of the job's progress.
     std::string status() const;
@@ -179,8 +176,8 @@ public:
 private:
     // The state of a running job.
     struct Job {
-        // The controller's session, borrowed; alive until the buffer changes, and the controller's
-        // buffer hook ends the job first.
+        // The controller's session, borrowed; alive until the text changes, and the controller's
+        // hook ends the job first.
         SearchSession* session = nullptr;
         std::uint64_t replaced = 0;
         // The match count of the whole document when the job began; 0 when unknown or not used.
@@ -192,21 +189,14 @@ private:
         std::int64_t started_us = 0; // g_get_monotonic_time() at the start
         std::int64_t work_us = 0;    // the time spent inside slices
         std::int64_t rss_start_kb = 0;
-        // Left gravity, at the insert mark when the job began, so that the cursor stays where it
-        // was in the text after a whole-document job. A reference of our own (transfer none).
-        gtkx::ObjectPtr<GtkTextMark> cursor;
     };
 
-    GtkTextBuffer* text_buffer() const;
     // Why the replacement cannot be used, in words, or nothing.
     std::optional<std::string> replacement_problem() const;
-    // Remembers [start, end) as the range, replacing an older one.
-    void remember_range(const GtkTextIter& start, const GtkTextIter& end);
-    // Forgets the range and removes its marks from the buffer when they are still in it.
-    void drop_range();
-    // The usable range as character offsets: false when there is none, when it belongs to another
-    // buffer than the controller's, or when it has become empty.
-    bool range_offsets(int* from, int* to) const;
+    // Remembers what is selected as the range, replacing an older one.
+    void remember_range(const TextSelection& selected);
+    // Whether the range can be used: false when there is none or when it has become empty.
+    bool has_range() const;
 
     // The job (replace_controller_job.cpp). Runs one slice, then schedules the next or ends the
     // job.
@@ -231,12 +221,7 @@ private:
     std::optional<Job> job_;
     std::function<void()> on_job_progress_;
     std::function<void(const ReplaceJobResult&)> on_job_done_;
-    // The range's marks: start with left gravity, end with right gravity. References of our own
-    // (the buffer owns the marks only until they are deleted).
-    gtkx::ObjectPtr<GtkTextMark> range_start_;
-    gtkx::ObjectPtr<GtkTextMark> range_end_;
-    gtkx::SignalConnection emptied_; // a load empties the text, and the marks stay in it
-    bool replacing_ = false;         // replace() is at work: its own edits lose no range
+    std::unique_ptr<FollowedRange> range_; // in the text that is searched, and goes before it
 };
 
-} // namespace vermilion::ui
+} // namespace vermilion

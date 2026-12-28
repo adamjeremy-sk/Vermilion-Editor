@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // The Replace All job of the replace controller: slices on the main loop, Cancel and the end.
 
-#include "ui/replace_controller.h"
+#include "flow/replace_controller.h"
 
 #include <glib.h>
 
@@ -18,7 +18,7 @@
 #include "core/translate.h"
 #include "gtkx/string.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 namespace {
 
@@ -54,7 +54,7 @@ const char* end_name(ReplaceJobEnd end) {
         return "finished";
     case ReplaceJobEnd::Cancelled:
         return "cancelled";
-    case ReplaceJobEnd::BufferChanged:
+    case ReplaceJobEnd::TextChanged:
         return "buffer-changed";
     }
     return "finished";
@@ -78,18 +78,15 @@ ReplaceStart ReplaceController::start_replace_all() {
         replacement_error(search_.options(), replacement_).has_value()) {
         return ReplaceStart::Refused;
     }
-    GtkTextBuffer* buffer = text_buffer();
-    const int characters = gtk_text_buffer_get_char_count(buffer);
-    int range_from = 0;
-    int range_to = 0;
+    const int characters = search_.searched()->characters();
     const bool in_range = scope_ == ReplaceScope::SelectionOnly;
-    if (in_range && !range_offsets(&range_from, &range_to)) {
+    if (in_range && !has_range()) {
         choose_scope(ReplaceScope::WholeDocument);
         search_.show_message(replace_selection_gone_message());
         return ReplaceStart::Refused;
     }
-    const int from = in_range ? range_from : 0;
-    const int to = in_range ? range_to : characters;
+    const int from = in_range ? range_->from() : 0;
+    const int to = in_range ? range_->to() : characters;
     const int count = session->count(); // of a search that is off during the run
     if (!session->begin_replace_run(replacement_, from, to)) {
         search_.show_message(replaced_message(0));
@@ -103,10 +100,9 @@ ReplaceStart ReplaceController::start_replace_all() {
     job.total = (!in_range && count > 0) ? static_cast<std::uint64_t>(count) : 0;
     job.started_us = g_get_monotonic_time();
     job.rss_start_kb = memory_kb("VmRSS");
-    GtkTextIter iter;
-    gtk_text_buffer_get_iter_at_mark(buffer, &iter, gtk_text_buffer_get_insert(buffer));
-    GtkTextMark* mark = gtk_text_buffer_create_mark(buffer, nullptr, &iter, TRUE);
-    job.cursor = gtkx::ObjectPtr<GtkTextMark>::ref(mark);
+    if (range_ != nullptr) {
+        range_->set_kept(true);
+    }
     job_ = std::move(job);
     search_.set_status_frozen(true);
     schedule_job_slice();
@@ -162,15 +158,11 @@ void ReplaceController::log_job_end(ReplaceJobEnd end, std::uint64_t count) cons
 void ReplaceController::finish_job(ReplaceJobEnd end, bool notify) {
     timer_->stop();
     const ReplaceAllResult run = job_->session->end_replace_run();
-    GtkTextMark* mark = job_->cursor.get();
-    GtkTextBuffer* owner = mark == nullptr ? nullptr : gtk_text_mark_get_buffer(mark);
-    if (owner != nullptr) {
-        if (!job_->in_range && run.count > 0) {
-            GtkTextIter iter;
-            gtk_text_buffer_get_iter_at_mark(owner, &iter, mark);
-            gtk_text_buffer_place_cursor(owner, &iter);
-        }
-        gtk_text_buffer_delete_mark(owner, mark);
+    if (!job_->in_range && run.count > 0) { // the cursor stays where it was in the text
+        search_.searched()->select({run.cursor, run.cursor});
+    }
+    if (range_ != nullptr) {
+        range_->set_kept(false);
     }
     log_job_end(end, run.count);
     ReplaceJobResult result;
@@ -181,7 +173,7 @@ void ReplaceController::finish_job(ReplaceJobEnd end, bool notify) {
     job_.reset();
     if (end == ReplaceJobEnd::Finished && run.gave_up) {
         search_.show_message(replace_gave_up_message(run.count, in_range));
-    } else if (end != ReplaceJobEnd::BufferChanged) {
+    } else if (end != ReplaceJobEnd::TextChanged) {
         search_.show_message(end == ReplaceJobEnd::Finished && !run.disturbed
                                  ? replaced_message(run.count, in_range)
                                  : replace_stopped_message(run.count, in_range));
@@ -211,4 +203,4 @@ void ReplaceController::set_on_job_done(std::function<void(const ReplaceJobResul
     on_job_done_ = std::move(callback);
 }
 
-} // namespace vermilion::ui
+} // namespace vermilion

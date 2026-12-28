@@ -6,6 +6,7 @@
 
 #include <utility>
 
+#include "ui/text_of_buffer.h"
 #include "ui/view_place.h"
 
 namespace vermilion::ui {
@@ -91,13 +92,13 @@ void DiffFind::buffer_changed() {
 void DiffFind::follow() {
     // The pane views only ever show GtkTextBuffers: an empty one while they fill, then the
     // filled one, so the cast is safe.
-    controller_.set_buffer(gtk_text_view_get_buffer(searched_));
+    controller_.search_in(searched_text(gtk_text_view_get_buffer(searched_)));
 }
 
 void DiffFind::restart() {
     // The search library does not notice text being hidden or shown, and a new session counts the
     // text in view (amendment A8).
-    controller_.set_buffer(nullptr);
+    controller_.search_in({});
     follow();
 }
 
@@ -111,7 +112,7 @@ void DiffFind::show_all() {
 }
 
 void DiffFind::closed() {
-    controller_.set_buffer(nullptr);
+    controller_.search_in({});
     gtk_window_present(window_);
     gtk_widget_grab_focus(GTK_WIDGET(searched_));
 }

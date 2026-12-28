@@ -32,6 +32,7 @@ public:
     int characters() const override;
     std::string all() const override;
     bool starts_line(int at) const override;
+    int line_of(int at) const override;
     TextSelection selection() const override;
     void select(TextSelection selection) override;
     void replace(int from, int to, std::string_view with) override;
@@ -52,5 +53,9 @@ public:
     void show_matches(const std::vector<TextMatch>* matches) override;
     std::vector<TextMatch> hidden() const override;
 };
+
+// The buffer as a search asks for it: the same one for as long as somebody keeps it, so that a
+// search can tell whether it is given another text. Nothing for a null buffer.
+SearchedText searched_text(GtkTextBuffer* buffer);
 
 } // namespace vermilion::ui

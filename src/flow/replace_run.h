@@ -45,8 +45,12 @@ public:
 
     // The text is changing. An edit that is not the run's own (a paste that was asked for before
     // it began) ends the run: the places it knows are no longer the matches'.
-    void edited() { disturbed_ = disturbed_ || !writing_; }
+    void edited(int at, int removed, int added);
     bool disturbed() const { return disturbed_; }
+
+    // Where the cursor would be if nobody had moved it but the changes: what comes in its place
+    // stays behind it. Reckoned here, since nothing else looks at each of so many changes.
+    int cursor() const { return cursor_; }
 
     // The range as it is now.
     int from() const { return from_; }
@@ -55,12 +59,14 @@ public:
 private:
     bool next();
     void put();
+    void move_cursor(int at, int removed, int added);
 
     EditedText& text_;
     std::string replacement_;
     int from_;
     int to_;
     int shift_ = 0; // how much longer the text has become so far
+    int cursor_;
     std::uint64_t count_ = 0;
     bool writing_ = false;
     bool disturbed_ = false;

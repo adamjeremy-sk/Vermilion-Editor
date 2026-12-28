@@ -55,6 +55,8 @@ struct ReplaceAllResult {
     bool gave_up = false;
     // Another edit came in between: the run ended there.
     bool disturbed = false;
+    // Where the cursor was when the run began, among the same characters (ReplaceRun::cursor()).
+    int cursor = 0;
 };
 
 // What a search shows of itself on the screen, and what the screen knows and the text does not.
@@ -66,6 +68,12 @@ public:
     virtual void show_matches(const std::vector<TextMatch>* matches) = 0;
     // The parts of the text that are folded away, in order: nothing is found there.
     virtual std::vector<TextMatch> hidden() const = 0;
+};
+
+// A text to search, and what shows the search in it; both or neither.
+struct SearchedText {
+    std::shared_ptr<EditedText> text;
+    std::shared_ptr<SearchView> view;
 };
 
 // The search that the Find and Replace windows run on one document's text. Where the matches are

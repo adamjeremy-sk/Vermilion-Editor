@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // The one search that the Find and Replace windows share: typed text, options, status, Find Next.
 
-#include "ui/search_controller.h"
+#include "flow/search_controller.h"
 
 #include <functional>
 #include <memory>
@@ -11,25 +11,24 @@
 
 #include "core/search_messages.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 SearchController::SearchController(std::unique_ptr<DebounceTimer> timer)
     : timer_(std::move(timer)) {}
 
-void SearchController::set_buffer(GtkTextBuffer* buffer) {
-    if (buffer == this->buffer()) {
+void SearchController::search_in(SearchedText text) {
+    if (text.text == searched_.text) {
         return;
     }
-    if (on_buffer_changing_) {
-        std::function<void()> callback = on_buffer_changing_;
+    if (on_text_changing_) {
+        std::function<void()> callback = on_text_changing_;
         callback();
     }
     session_.reset();
-    searched_.reset();
+    searched_ = std::move(text);
     message_.clear();
-    if (buffer != nullptr) {
-        searched_ = std::make_unique<SearchedBuffer>(buffer);
-        session_ = std::make_unique<SearchSession>(*searched_, *searched_);
+    if (searched_.text != nullptr) {
+        session_ = std::make_unique<SearchSession>(*searched_.text, *searched_.view);
         session_->set_on_count_changed([this]() { refresh_status(); });
         session_->set_on_found_later([this](const FindResult& result) {
             show_found(result);
@@ -163,8 +162,8 @@ void SearchController::set_on_status_changed(std::function<void()> callback) {
     on_status_changed_ = std::move(callback);
 }
 
-void SearchController::set_on_buffer_changing(std::function<void()> callback) {
-    on_buffer_changing_ = std::move(callback);
+void SearchController::set_on_text_changing(std::function<void()> callback) {
+    on_text_changing_ = std::move(callback);
 }
 
 void SearchController::set_status_frozen(bool frozen) {
@@ -177,4 +176,4 @@ void SearchController::set_status_frozen(bool frozen) {
     }
 }
 
-} // namespace vermilion::ui
+} // namespace vermilion

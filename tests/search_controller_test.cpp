@@ -14,17 +14,18 @@
 #include "core/search_messages.h"
 #include "core/search_options.h"
 #include "flow/debounce_timer.h"
+#include "flow/search_controller.h"
 #include "gtkx/object_ptr.h"
-#include "ui/search_controller.h"
+#include "ui/text_of_buffer.h"
 
 namespace {
 
 using vermilion::DebounceTimer;
 using vermilion::FindResult;
+using vermilion::SearchController;
 using vermilion::SearchOptions;
 using vermilion::SearchSession;
 using vermilion::gtkx::ObjectPtr;
-using vermilion::ui::SearchController;
 
 // A timer that fires when the test says so.
 class FakeTimer : public DebounceTimer {
@@ -101,7 +102,7 @@ protected:
     void open(const char* text) {
         gtk_text_buffer_set_text(text_buffer(), text, -1);
         select_range(text_buffer(), 0, 0);
-        controller_->set_buffer(buffer_.get());
+        controller_->search_in(vermilion::ui::searched_text(buffer_.get()));
     }
 
     // Types `text` and presses Enter.
@@ -120,7 +121,7 @@ protected:
 
 TEST_F(SearchControllerTest, WithoutABufferThereIsNothingToFind) {
     search("ab");
-    EXPECT_FALSE(controller_->has_buffer());
+    EXPECT_EQ(controller_->searched(), nullptr);
     EXPECT_EQ(controller_->session(), nullptr);
     EXPECT_FALSE(controller_->find_next().found);
     EXPECT_FALSE(controller_->find_previous().found);
@@ -336,8 +337,8 @@ TEST_F(SearchControllerTest, ChangingTheBufferMovesTheSearch) {
     GtkTextBuffer* other_text = GTK_TEXT_BUFFER(other.get());
     gtk_text_buffer_set_text(other_text, "ab ab ab", -1);
     select_range(other_text, 0, 0);
-    controller_->set_buffer(other.get());
-    EXPECT_TRUE(controller_->has_buffer());
+    controller_->search_in(vermilion::ui::searched_text(other.get()));
+    EXPECT_NE(controller_->searched(), nullptr);
     wait_for_status(*controller_, "3 matches");
     EXPECT_EQ(controller_->status(), "3 matches");
     EXPECT_TRUE(controller_->find_next().found);
@@ -345,12 +346,12 @@ TEST_F(SearchControllerTest, ChangingTheBufferMovesTheSearch) {
     EXPECT_EQ(selection_end(other_text), 2);
     EXPECT_EQ(start(), 0);
     EXPECT_EQ(end(), 0);
-    controller_->set_buffer(nullptr);
-    EXPECT_FALSE(controller_->has_buffer());
+    controller_->search_in({});
+    EXPECT_EQ(controller_->searched(), nullptr);
     EXPECT_EQ(controller_->status(), "");
     EXPECT_EQ(controller_->options().text, "ab");
     EXPECT_FALSE(controller_->find_next().found);
-    controller_->set_buffer(buffer_.get());
+    controller_->search_in(vermilion::ui::searched_text(buffer_.get()));
     wait_for_status(*controller_, "2 matches");
     EXPECT_EQ(controller_->status(), "2 matches");
 }
@@ -359,7 +360,7 @@ TEST_F(SearchControllerTest, TheSameBufferKeepsTheSession) {
     open("ab ab");
     SearchSession* first = controller_->session();
     ASSERT_NE(first, nullptr);
-    controller_->set_buffer(buffer_.get());
+    controller_->search_in(vermilion::ui::searched_text(buffer_.get()));
     EXPECT_EQ(controller_->session(), first);
 }
 
@@ -398,28 +399,30 @@ TEST_F(SearchControllerTest, ShowMessageReplacesTheStatusUntilTheNextFind) {
 TEST_F(SearchControllerTest, TheBufferHookRunsBeforeTheOldSessionGoes) {
     int calls = 0;
     bool had_session = false;
-    GtkTextBuffer* seen = nullptr;
-    controller_->set_on_buffer_changing([&]() {
+    vermilion::EditedText* seen = nullptr;
+    controller_->set_on_text_changing([&]() {
         ++calls;
         had_session = controller_->session() != nullptr;
-        seen = controller_->buffer();
+        seen = controller_->searched();
     });
     open("ab");
     EXPECT_EQ(calls, 1);
     EXPECT_FALSE(had_session);
     EXPECT_EQ(seen, nullptr);
-    controller_->set_buffer(buffer_.get());
+    controller_->search_in(vermilion::ui::searched_text(buffer_.get()));
     EXPECT_EQ(calls, 1);
     ObjectPtr<GtkTextBuffer> other = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
-    controller_->set_buffer(other.get());
+    const vermilion::EditedText* old = controller_->searched();
+    controller_->search_in(vermilion::ui::searched_text(other.get()));
     EXPECT_EQ(calls, 2);
     EXPECT_TRUE(had_session);
-    EXPECT_EQ(seen, buffer_.get());
-    controller_->set_buffer(nullptr);
+    EXPECT_EQ(seen, old);
+    old = controller_->searched();
+    controller_->search_in({});
     EXPECT_EQ(calls, 3);
-    EXPECT_EQ(seen, other.get());
-    controller_->set_on_buffer_changing(nullptr);
-    controller_->set_buffer(buffer_.get());
+    EXPECT_EQ(seen, old);
+    controller_->set_on_text_changing(nullptr);
+    controller_->search_in(vermilion::ui::searched_text(buffer_.get()));
     EXPECT_EQ(calls, 3);
 }
 

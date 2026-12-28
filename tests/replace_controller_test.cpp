@@ -16,23 +16,24 @@
 #include "core/search_options.h"
 #include "core/search_replacement.h"
 #include "flow/debounce_timer.h"
+#include "flow/replace_controller.h"
+#include "flow/search_controller.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/string.h"
-#include "ui/replace_controller.h"
-#include "ui/search_controller.h"
+#include "ui/text_of_buffer.h"
 
 namespace {
 
 using vermilion::DebounceTimer;
+using vermilion::ReplaceController;
+using vermilion::ReplaceJobResult;
 using vermilion::ReplaceResult;
+using vermilion::ReplaceScope;
+using vermilion::ReplaceStart;
+using vermilion::SearchController;
 using vermilion::SearchOptions;
 using vermilion::gtkx::ObjectPtr;
 using vermilion::gtkx::take_string;
-using vermilion::ui::ReplaceController;
-using vermilion::ui::ReplaceJobResult;
-using vermilion::ui::ReplaceScope;
-using vermilion::ui::ReplaceStart;
-using vermilion::ui::SearchController;
 
 // A timer that never fires by itself: the tests apply the search text with apply().
 class IdleTimer : public DebounceTimer {
@@ -108,7 +109,7 @@ protected:
     void open(const char* text) {
         gtk_text_buffer_set_text(text_buffer(), text, -1);
         select(0, 0);
-        search_->set_buffer(buffer_.get());
+        search_->search_in(vermilion::ui::searched_text(buffer_.get()));
     }
 
     void select(int from, int to) { select_range(text_buffer(), from, to); }
@@ -475,7 +476,7 @@ TEST_F(ReplaceControllerTest, AnotherBufferDropsTheRange) {
     ObjectPtr<GtkTextBuffer> other = ObjectPtr<GtkTextBuffer>::adopt(gtk_text_buffer_new(nullptr));
     gtk_text_buffer_set_text(GTK_TEXT_BUFFER(other.get()), "ab ab", -1);
     select_range(GTK_TEXT_BUFFER(other.get()), 0, 0);
-    search_->set_buffer(other.get());
+    search_->search_in(vermilion::ui::searched_text(other.get()));
     EXPECT_FALSE(replace_->selection_available());
     search("ab");
     replace_->set_replacement("X");

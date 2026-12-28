@@ -14,10 +14,10 @@
 #include "core/search_messages.h"
 #include "core/search_options.h"
 #include "flow/debounce_timer.h"
+#include "flow/replace_controller.h"
+#include "flow/search_controller.h"
 #include "flow/search_session.h"
 #include "gtkx/object_ptr.h"
-#include "ui/replace_controller.h"
-#include "ui/search_controller.h"
 #include "ui/text_of_buffer.h"
 
 namespace {
@@ -25,14 +25,14 @@ namespace {
 using vermilion::DebounceTimer;
 using vermilion::FindResult;
 using vermilion::ReplaceAllResult;
+using vermilion::ReplaceController;
+using vermilion::ReplaceScope;
+using vermilion::ReplaceStart;
 using vermilion::search_gave_up_message;
+using vermilion::SearchController;
 using vermilion::SearchOptions;
 using vermilion::SearchSession;
 using vermilion::gtkx::ObjectPtr;
-using vermilion::ui::ReplaceController;
-using vermilion::ui::ReplaceScope;
-using vermilion::ui::ReplaceStart;
-using vermilion::ui::SearchController;
 using vermilion::ui::SearchedBuffer;
 
 // Nested repetition: on a run of 30 letters a that ends in "!", PCRE2 passes its match limit
@@ -260,7 +260,7 @@ TEST_F(SearchGaveUpTest, AnOrdinaryReplaceAllRunDoesNotSayItGaveUp) {
 TEST_F(SearchGaveUpTest, TheStatusLineSaysTheSearchStopped) {
     put(costly_text());
     SearchController controller(std::make_unique<StillTimer>());
-    controller.set_buffer(buffer_.get());
+    controller.search_in(vermilion::ui::searched_text(buffer_.get()));
     controller.set_regex(true);
     controller.set_text(kCostly);
     controller.apply();
@@ -277,7 +277,7 @@ TEST_F(SearchGaveUpTest, TheStatusLineSaysTheSearchStopped) {
 TEST_F(SearchGaveUpTest, FindNextShowsTheStopAtOnce) {
     put(costly_text());
     SearchController controller(std::make_unique<StillTimer>());
-    controller.set_buffer(buffer_.get());
+    controller.search_in(vermilion::ui::searched_text(buffer_.get()));
     controller.set_regex(true);
     controller.set_text(kCostly);
     EXPECT_FALSE(controller.find_next().found);
@@ -291,7 +291,7 @@ TEST_F(SearchGaveUpTest, ReplaceAllSaysHowFarItGotBeforeTheStop) {
     std::unique_ptr<StepTimer> owned = std::make_unique<StepTimer>();
     StepTimer* timer = owned.get();
     ReplaceController replace(search, std::move(owned));
-    search.set_buffer(buffer_.get());
+    search.search_in(vermilion::ui::searched_text(buffer_.get()));
     search.set_regex(true);
     search.set_text(kCostly);
     replace.set_replacement("b");
@@ -310,7 +310,7 @@ TEST_F(SearchGaveUpTest, ReplaceAllInASelectionSaysSoBeforeTheStop) {
     std::unique_ptr<StepTimer> owned = std::make_unique<StepTimer>();
     StepTimer* timer = owned.get();
     ReplaceController replace(search, std::move(owned));
-    search.set_buffer(buffer_.get());
+    search.search_in(vermilion::ui::searched_text(buffer_.get()));
     select_all();
     replace.capture_selection();
     ASSERT_TRUE(replace.choose_scope(ReplaceScope::SelectionOnly));
@@ -332,7 +332,7 @@ TEST_F(SearchGaveUpTest, ReplaceAllOnAStoppedSearchReplacesNothingAndSaysWhy) {
     std::unique_ptr<StepTimer> owned = std::make_unique<StepTimer>();
     StepTimer* timer = owned.get();
     ReplaceController replace(search, std::move(owned));
-    search.set_buffer(buffer_.get());
+    search.search_in(vermilion::ui::searched_text(buffer_.get()));
     search.set_regex(true);
     search.set_text(kCostly);
     search.apply();

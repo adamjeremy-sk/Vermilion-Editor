@@ -179,7 +179,7 @@ int SearchSession::count() const {
 // Before the text changes. The highlights stay on their words until the new list is there.
 void SearchSession::on_edit(int at, int removed, int added) {
     if (run_ != nullptr) {
-        run_->edited();
+        run_->edited(at, removed, added);
         return;
     }
     if (!replacing_) {
@@ -395,6 +395,7 @@ ReplaceAllResult SearchSession::end_replace_run() {
     result.count = run->count();
     result.gave_up = run->gave_up();
     result.disturbed = run->disturbed();
+    result.cursor = run->cursor();
     if (result.count > 0) {
         select(TextMatch{run->from(), run->to()}, true);
     }

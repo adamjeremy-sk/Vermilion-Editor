@@ -81,6 +81,11 @@ bool TextOfBuffer::starts_line(int at) const {
     return gtk_text_iter_starts_line(&place) != FALSE;
 }
 
+int TextOfBuffer::line_of(int at) const {
+    const GtkTextIter place = iter_at(buffer(), at);
+    return gtk_text_iter_get_line(&place);
+}
+
 TextSelection TextOfBuffer::selection() const {
     return {offset_of(buffer(), gtk_text_buffer_get_selection_bound(buffer())),
             offset_of(buffer(), gtk_text_buffer_get_insert(buffer()))};
@@ -126,6 +131,26 @@ void SearchedBuffer::show_matches(const std::vector<TextMatch>* matches) {
 
 std::vector<TextMatch> SearchedBuffer::hidden() const {
     return hidden_ranges(buffer());
+}
+
+SearchedText searched_text(GtkTextBuffer* buffer) {
+    constexpr char kKey[] = "vermilion-searched-text";
+    if (buffer == nullptr) {
+        return {};
+    }
+    using Kept = std::weak_ptr<SearchedBuffer>; // the text keeps the buffer, not the other way
+    auto* kept = static_cast<Kept*>(g_object_get_data(G_OBJECT(buffer), kKey));
+    if (kept == nullptr) {
+        kept = new Kept();
+        g_object_set_data_full(G_OBJECT(buffer), kKey, kept,
+                               [](gpointer data) { delete static_cast<Kept*>(data); });
+    }
+    std::shared_ptr<SearchedBuffer> text = kept->lock();
+    if (text == nullptr) {
+        text = std::make_shared<SearchedBuffer>(buffer);
+        *kept = text;
+    }
+    return {text, text};
 }
 
 } // namespace vermilion::ui

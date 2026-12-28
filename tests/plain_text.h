@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <functional>
 #include <map>
@@ -25,6 +26,9 @@ public:
     std::string all() const override { return text_; }
     bool starts_line(int at) const override {
         return at == 0 || text_[static_cast<std::size_t>(at) - 1] == '\n';
+    }
+    int line_of(int at) const override {
+        return static_cast<int>(std::count(text_.begin(), text_.begin() + at, '\n'));
     }
     vermilion::TextSelection selection() const override { return selection_; }
     void select(vermilion::TextSelection selection) override { selection_ = selection; }

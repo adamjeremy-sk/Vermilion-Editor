@@ -352,7 +352,7 @@ void ReplaceWindow::on_job_done(const ReplaceJobResult& result) {
     update_status();
     if (host_.message) {
         std::string message = replace_.status();
-        if (result.end == ReplaceJobEnd::BufferChanged) {
+        if (result.end == ReplaceJobEnd::TextChanged) {
             message = replace_stopped_message(result.count, result.in_selection);
         }
         host_.message(message);

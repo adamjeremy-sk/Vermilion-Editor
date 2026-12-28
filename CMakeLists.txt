@@ -45,6 +45,7 @@ find_package(GTest REQUIRED)
 enable_testing()
 
 add_subdirectory(po)
+add_subdirectory(src/text)
 add_subdirectory(src/gtkx)
 add_subdirectory(src/core)
 add_subdirectory(src/flow)

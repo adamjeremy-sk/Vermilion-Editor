@@ -4,8 +4,6 @@
 
 #pragma once
 
-#include <gtk/gtk.h>
-
 #include <functional>
 #include <memory>
 #include <string>
@@ -13,13 +11,12 @@
 #include "core/search_options.h"
 #include "flow/debounce_timer.h"
 #include "flow/search_session.h"
-#include "ui/text_of_buffer.h"
 
-namespace vermilion::ui {
+namespace vermilion {
 
 // Everything the Find window does that is not drawing, so that it is tested without a display:
 // the text and the three checkboxes, the 200 ms pause before typed text is searched for, the
-// search session on the buffer of the active document, and the text of the status line. The
+// search session on the text of the active document, and the text of the status line. The
 // Replace window uses the same controller (one search for both windows, Adam, 2026-11-15).
 // Creates no widget and includes no window code. Everything runs on the main loop. Scrolling the
 // view to a match and showing the status are the windows' work: they call find_next() and read
@@ -33,29 +30,28 @@ public:
     // How long typing must pause before the typed text is searched for (Adam, 2026-11-13).
     static constexpr unsigned kDebounceMs = 200;
 
-    // The controller owns the timer. It starts with no buffer and empty options.
+    // The controller owns the timer. It starts with no text and empty options.
     explicit SearchController(std::unique_ptr<DebounceTimer> timer);
 
     SearchController(const SearchController&) = delete;
     SearchController& operator=(const SearchController&) = delete;
 
-    // Makes `buffer` (borrowed; nullptr when no document is open) the text that is searched. The
-    // same buffer again changes nothing. Another buffer: the old session is destroyed first (its
-    // highlighting goes with it), a new one starts with the applied options, and a message shown
-    // by show_message() or by a wrapped search is dropped.
-    void set_buffer(GtkTextBuffer* buffer);
-    bool has_buffer() const { return session_ != nullptr; }
+    // Makes `text` the one that is searched; none when no document is open. The same text again
+    // changes nothing. Another one: the old session is destroyed first (its highlighting goes with
+    // it), a new one starts with the applied options, and a message shown by show_message() or by a
+    // wrapped search is dropped.
+    void search_in(SearchedText text);
 
-    // The buffer that is searched (borrowed), or nullptr when there is none.
-    GtkTextBuffer* buffer() const { return searched_ != nullptr ? searched_->buffer() : nullptr; }
+    // The text that is searched (borrowed), or nullptr when there is none.
+    EditedText* searched() const { return searched_.text.get(); }
 
-    // Called on the main loop at the start of set_buffer() when the buffer really changes (also
+    // Called on the main loop at the start of search_in() when the text really changes (also
     // to or from none), before the old session is destroyed, so that something that works on the
     // session (a Replace All job) can end first. Replaces the previous callback; an empty
     // function removes it.
-    void set_on_buffer_changing(std::function<void()> callback);
+    void set_on_text_changing(std::function<void()> callback);
 
-    // The session on the current buffer (borrowed), or nullptr without a buffer. The Replace
+    // The session on the current text (borrowed), or nullptr without one. The Replace
     // window calls its replace functions with the replacement it holds.
     SearchSession* session() const { return session_.get(); }
 
@@ -84,14 +80,14 @@ public:
     const SearchOptions& options() const { return applied_; }
 
     // Applies the typed text, then Find Next or Find Previous on the session (nothing found
-    // without a buffer). The message of an earlier wrapped search is dropped; a search that
-    // wrapped sets wrapped_message() until the next find, option change, buffer change or
+    // without a text). The message of an earlier wrapped search is dropped; a search that
+    // wrapped sets wrapped_message() until the next find, option change, change of the text or
     // show_message().
     FindResult find_next();
     FindResult find_previous();
 
     // The status line, recomputed by refresh_status(). In order: a message (show_message() or a
-    // wrapped search); "" without a buffer or when the applied text is empty; the problem text
+    // wrapped search); "" without a text or when the applied text is empty; the problem text
     // pattern_problem_message() of the session's error; search_gave_up_message() when the session
     // gave up (SearchSession::gave_up()); otherwise match_count_message() of the session's
     // position and count.
@@ -102,7 +98,7 @@ public:
     bool status_is_problem() const { return problem_; }
 
     // Shows `message` (for example replaced_message() after Replace All) in place of the count
-    // until the next find, option change or buffer change; an empty message removes it.
+    // until the next find, option change or change of the text; an empty message removes it.
     void show_message(const std::string& message);
 
     // Works the status out again (the count and position change without a call here: a scan
@@ -136,9 +132,7 @@ private:
     void show_found(const FindResult& result);
 
     std::unique_ptr<DebounceTimer> timer_;
-    // The text that is searched, which keeps the buffer alive; null exactly when there is no
-    // session.
-    std::unique_ptr<SearchedBuffer> searched_;
+    SearchedText searched_;                  // empty exactly when there is no session
     std::unique_ptr<SearchSession> session_; // over it, so it goes first
     SearchOptions typed_;
     SearchOptions applied_;
@@ -148,8 +142,8 @@ private:
     bool problem_ = false;
     std::function<void()> on_status_changed_;
     std::function<void(const FindResult&)> on_found_later_;
-    std::function<void()> on_buffer_changing_;
+    std::function<void()> on_text_changing_;
     bool frozen_ = false;
 };
 
-} // namespace vermilion::ui
+} // namespace vermilion
