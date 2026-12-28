@@ -38,8 +38,11 @@ struct OwnViewLooks {
     // How the letters look, in bytes of the line; null for a plain line. The caller frees it.
     // Colours behind letters are marks, since what is selected covers them.
     std::function<PangoAttrList*(int line)> letters;
-    // Adds what is marked, in the order of drawing.
-    std::function<void(int line, std::vector<OwnViewMark>& marks)> marks;
+    // Adds what is marked, in the order of drawing: of the characters from `from` up to `to` of the
+    // line, since a line can be long; what goes beyond them does no harm.
+    std::function<void(int line, int from, int to, std::vector<OwnViewMark>& marks)> marks;
+    // The same for a row of dots under the letters, over everything else.
+    std::function<void(int line, int from, int to, std::vector<OwnViewMark>& marks)> dots;
     // A colour for the whole width of a line; null for none.
     std::function<const GdkRGBA*(int line)> ground;
 };

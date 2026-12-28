@@ -11,7 +11,7 @@ add_library(vermilion_flow STATIC code_edit.cpp code_edit_lines.cpp external_cha
     save_controller_undecided.cpp spare_memory.cpp spell_adapter.cpp
     spell_adapter_marks.cpp spell_adapter_pass.cpp spell_checker.cpp spell_dictionary.cpp spell_pool.cpp
     text_words.cpp word_moves.cpp
-    text_wishes.cpp late_paste.cpp window_session.cpp)
+    text_wishes.cpp late_paste.cpp bracket_pair.cpp checked_regions.cpp window_session.cpp)
 target_include_directories(vermilion_flow PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(vermilion_flow
     PUBLIC PkgConfig::GIO2

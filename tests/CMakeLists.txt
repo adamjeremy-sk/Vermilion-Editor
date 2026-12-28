@@ -495,7 +495,7 @@ gtest_discover_tests(vermilion_look_limit_tests)
 # knows of its file, with a text that is only a string, and the order of a start and a quit; no
 # display.
 add_executable(vermilion_save_controller_tests save_controller_test.cpp document_file_test.cpp
-    window_session_test.cpp document_events_test.cpp text_wishes_test.cpp late_paste_test.cpp)
+    window_session_test.cpp document_events_test.cpp text_wishes_test.cpp late_paste_test.cpp bracket_pair_test.cpp)
 target_link_libraries(vermilion_save_controller_tests PRIVATE
     GTest::gtest_main
     vermilion_flow
@@ -735,6 +735,15 @@ target_link_libraries(vermilion_view_typing_tests PRIVATE
     vermilion_core
     vermilion_warnings)
 gtest_discover_tests(vermilion_view_typing_tests)
+
+# What lies over and under the letters: matches, brackets, dots, the current line.
+add_executable(vermilion_page_looks_tests page_looks_test.cpp)
+target_link_libraries(vermilion_page_looks_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_warnings)
+gtest_discover_tests(vermilion_page_looks_tests)
 
 # The colours of the diff rows from the style schemes (no display needed).
 add_executable(vermilion_diff_colours_tests diff_colours_test.cpp)

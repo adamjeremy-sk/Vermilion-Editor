@@ -5,9 +5,15 @@
 
 #include "ui/view_painter.h"
 
+#include <algorithm>
+#include <cmath>
+
 namespace vermilion::ui {
 
 namespace {
+
+constexpr double kDot = 2; // the side of a square, in pixels
+constexpr double kDotPeriod = 4;
 
 graphene_rect_t area_of(double x, double y, double width, double height) {
     return GRAPHENE_RECT_INIT(static_cast<float>(x), static_cast<float>(y),
@@ -79,17 +85,60 @@ void ViewPainter::paint_ground(GtkSnapshot* snapshot, const LineLayout& line, Te
     if (const GdkRGBA* ground = looks_.ground ? looks_.ground(row.line) : nullptr) {
         fill(snapshot, *ground, 0, y, width_, height_);
     }
+    gather(looks_.marks, line, row, left);
+    for (const OwnViewMark& mark : marks_) {
+        for (const LineLayout::Stretch& covered : line.stretches(row.row, mark.from, mark.to)) {
+            fill(snapshot, mark.colour, left + covered.x, y, covered.width, height_);
+        }
+    }
+}
+
+int ViewPainter::own(int place) const {
+    return place <= unfinished_at_ ? place : std::max(unfinished_at_, place - unfinished_);
+}
+
+void ViewPainter::gather(const Ask& ask, const LineLayout& line, TextLayout::Row row, double left) {
     marks_.clear();
-    if (looks_.marks) {
-        looks_.marks(row.line, marks_);
+    if (!ask) {
+        return;
+    }
+    int from = line.row_end(row.row);
+    int to = line.row_start(row.row);
+    for (const LineLayout::Piece& piece : line.pieces(row.row, -left, width_ - left)) {
+        from = std::min(from, piece.from);
+        to = std::max(to, piece.to);
+    }
+    if (from >= to) {
+        return;
     }
     const int start = text_->line_start(row.line);
     const int shown_start = shown_.line_start(row.line);
+    ask(row.line, own(shown_start + from) - start, own(shown_start + to) - start, marks_);
+    for (OwnViewMark& mark : marks_) {
+        mark.from = shown(start + mark.from) - shown_start;
+        mark.to = shown(start + mark.to) - shown_start;
+    }
+}
+
+// Squares, one after the other. Whole ones are left out at the left, so that they stand still while
+// the text moves sideways.
+void ViewPainter::paint_dots(GtkSnapshot* snapshot, const LineLayout& line, TextLayout::Row row,
+                             double left, double y) {
+    gather(looks_.dots, line, row, left);
     for (const OwnViewMark& mark : marks_) {
-        const int from = shown(start + mark.from) - shown_start;
-        const int to = shown(start + mark.to) - shown_start;
-        for (const LineLayout::Stretch& covered : line.stretches(row.row, from, to)) {
-            fill(snapshot, mark.colour, left + covered.x, y, covered.width, height_);
+        for (const LineLayout::Stretch& covered : line.stretches(row.row, mark.from, mark.to)) {
+            const double x = std::round(left + covered.x);
+            const double from = x + std::floor(std::max(0.0, -x) / kDotPeriod) * kDotPeriod;
+            const double to = std::min(x + covered.width, static_cast<double>(width_));
+            if (to <= from) {
+                continue;
+            }
+            const double top = y + height_ - kDot;
+            const graphene_rect_t all = area_of(from, top, to - from, kDot);
+            const graphene_rect_t one = area_of(from, top, kDotPeriod, kDot);
+            gtk_snapshot_push_repeat(snapshot, &all, &one);
+            fill(snapshot, mark.colour, from, top, kDot, kDot);
+            gtk_snapshot_pop(snapshot);
         }
     }
 }
@@ -176,6 +225,7 @@ void ViewPainter::paint(GtkWidget* view, GtkSnapshot* snapshot, const OwnText& t
         if (selected_.letters.has_value()) {
             paint_selected(snapshot, line, row, place.left, y);
         }
+        paint_dots(snapshot, *line, row, place.left, y);
         const TextLayout::Row next = layout.moved(row, 1);
         if (next.line == row.line && next.row == row.row) {
             break;

@@ -6,6 +6,7 @@
 
 #include <gtk/gtk.h>
 
+#include <functional>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -49,7 +50,13 @@ public:
 private:
     void paint_ground(GtkSnapshot* snapshot, const LineLayout& line, TextLayout::Row row,
                       double left, double y);
+    void paint_dots(GtkSnapshot* snapshot, const LineLayout& line, TextLayout::Row row, double left,
+                    double y);
+    // What `ask` marks of the part of a row that is in view, as the places of the shown line.
+    using Ask = std::function<void(int line, int from, int to, std::vector<OwnViewMark>& marks)>;
+    void gather(const Ask& ask, const LineLayout& line, TextLayout::Row row, double left);
     int shown(int place) const;
+    int own(int place) const; // and back
     std::vector<LineLayout::Stretch> selected_in(const TextSelection& selection, int start,
                                                  const LineLayout& line, int row,
                                                  double left) const;

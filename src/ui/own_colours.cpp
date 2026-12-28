@@ -76,6 +76,9 @@ void OwnColours::set_language(const LanguageInfo* language) {
     if (language != language_) {
         language_ = language;
         restart();
+        if (language_told_) {
+            language_told_();
+        }
     }
 }
 
@@ -148,6 +151,9 @@ bool OwnColours::read_to(int line, std::int64_t limit_us) {
         if (read_->take_reread(&first, &last)) {
             ready_.erase(ready_.lower_bound(first), ready_.lower_bound(last));
             again_(first, last);
+            if (reread_told_) {
+                reread_told_(first, last);
+            }
         }
         if (plain_from_ < plain_to_ && read_->known() >= std::min(plain_to_, read_->lines())) {
             again_(plain_from_, plain_to_);
@@ -262,6 +268,30 @@ const std::vector<LineLooks::Classes>& OwnColours::classes_of(int line) {
     }
     const bool known = read_ != nullptr && line >= 0 && line < read_->known();
     return known ? ready(line)->classes : kNone;
+}
+
+int OwnColours::classes_at(int place) {
+    const int line = text_.line_of(place);
+    if (line != bytes_line_ || text_.number() != bytes_in_ || text_.stepping()) {
+        const std::string all = text_.piece(text_.line_start(line), text_.line_start(line + 1));
+        bytes_.clear();
+        for (std::size_t i = 0; i < all.size(); ++i) {
+            if ((static_cast<unsigned char>(all[i]) & 0xC0) != 0x80) {
+                bytes_.push_back(static_cast<int>(i));
+            }
+        }
+        bytes_line_ = line;
+        bytes_in_ = text_.number();
+    }
+    const auto at = static_cast<std::size_t>(place - text_.line_start(line));
+    if (at >= bytes_.size()) {
+        return 0;
+    }
+    const std::vector<LineLooks::Classes>& parts = classes_of(line);
+    const auto part =
+        std::upper_bound(parts.begin(), parts.end(), bytes_[at],
+                         [](int byte, const LineLooks::Classes& one) { return byte < one.end; });
+    return part != parts.end() && part->start <= bytes_[at] ? part->classes : 0;
 }
 
 void OwnColours::finish() {

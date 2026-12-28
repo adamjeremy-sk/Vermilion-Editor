@@ -37,6 +37,7 @@ public:
     // Another number for each state; an Undo gives the number that state had. While a step is open
     // it is the one from before.
     std::uint64_t number() const { return history_.number(); }
+    bool stepping() const { return depth_ > 0; }
 
     // Another text, valid UTF-8, with nothing to undo and the cursor at its start: a document that
     // is opened.

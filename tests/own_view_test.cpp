@@ -497,7 +497,7 @@ TEST_F(OwnViewTest, LooksAreDrawnAndTheSelectionCoversMarks) {
     const GdkRGBA ground = diff_pixels::rgba("#00FF00");
     vermilion::ui::OwnViewLooks looks;
     looks.ground = [&ground](int line) { return line == 2 ? &ground : nullptr; };
-    looks.marks = [](int line, std::vector<vermilion::ui::OwnViewMark>& marks) {
+    looks.marks = [](int line, int, int, std::vector<vermilion::ui::OwnViewMark>& marks) {
         if (line == 1) {
             marks.push_back({0, 6, diff_pixels::rgba("#0000FF")});
         }
