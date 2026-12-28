@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -393,6 +394,13 @@ private:
     std::uint64_t edits_at_merge_ = 0; // as many when begin_merge() gave it
     // The places that a merge left open. They count only while merge_base() is the text they name.
     std::unique_ptr<MergePlaces> places_;
+    // What they are while the text is of this epoch, and what they were in the ones that an Undo or
+    // a Redo can still come back to: a change of the whole text says nothing of where they went.
+    void note_places();
+    void change_epoch();
+    std::uint64_t places_epoch_ = 0;
+    MergePlaces::State places_now_;
+    std::map<std::uint64_t, MergePlaces::State> places_then_;
     // A choice that can be taken back while the text is as it left it (`edits`): what was there,
     // and the places.
     struct Chosen {

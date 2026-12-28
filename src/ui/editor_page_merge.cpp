@@ -64,6 +64,7 @@ bool EditorPage::end_merge(const GatheredEdits& edits, const FileStamp& stamp, F
     } else {
         places_->set(file_->merge_base().text, text(), places);
     }
+    note_places();
     set_locked(false);
     return true;
 }

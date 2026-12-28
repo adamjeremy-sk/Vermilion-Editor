@@ -226,6 +226,20 @@ TEST_F(DocumentFileTest, AnUndoToTheTextBeforeKeepMineIsAnEdit) {
     EXPECT_TRUE(text_.flag);
 }
 
+// The question told of one version, and the answer is about that one.
+TEST_F(DocumentFileTest, SaveAnywayIsAboutTheVersionThatTheQuestionToldOf) {
+    type("one\n");
+    ASSERT_EQ(save(), Outcome::Saved);
+    type("mine\n");
+    write("first\n");
+    ASSERT_EQ(save(), Outcome::ChangedOnDisk);
+    write("other\n"); // as long as the first
+    EXPECT_EQ(save(true), Outcome::ChangedOnDisk);
+    EXPECT_EQ(read(), "other\n");
+    EXPECT_EQ(save(true), Outcome::Saved);
+    EXPECT_EQ(read(), "mine\n");
+}
+
 // Its time alone is another one, as after `touch`: the bytes decide, not a question.
 TEST_F(DocumentFileTest, AFileThatWasOnlyTouchedIsSavedWithoutAQuestion) {
     type("one\n");

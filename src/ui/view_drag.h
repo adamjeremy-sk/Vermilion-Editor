@@ -7,6 +7,7 @@
 #include <gtk/gtk.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "text/followed_range.h"
@@ -50,7 +51,13 @@ private:
     int place_ = -1;
     double y_ = 0;
     guint timer_ = 0;
+    // Where what is dragged from here is now; nothing when it is not whole any more. Letters that
+    // came at one of its ends meanwhile, by typing, a paste or a reload, are not of it.
+    std::optional<TextSelection> own_now() const;
+
     std::unique_ptr<FollowedRange> own_; // what is dragged from here
+    std::string own_text_;               // its letters
+    int own_length_ = 0;                 // and how many they are
 };
 
 } // namespace vermilion::ui

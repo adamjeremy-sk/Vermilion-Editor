@@ -16,6 +16,28 @@ bool EditorPage::places_hold() const {
     return !places_->empty() && merge_base() != nullptr && places_->theirs() == merge_base();
 }
 
+void EditorPage::note_places() {
+    places_now_ = places_->state();
+}
+
+// The text is of another reading of its file now: a reload has come, or an Undo or a Redo has gone
+// behind one, which always comes to the very text that was there when the reload came.
+void EditorPage::change_epoch() {
+    if (places_now_.places.empty()) {
+        places_then_.erase(places_epoch_);
+    } else {
+        places_then_[places_epoch_] = std::move(places_now_);
+    }
+    places_epoch_ = text_->epoch();
+    const auto then = places_then_.find(places_epoch_);
+    if (then != places_then_.end()) {
+        places_->restore(then->second);
+    } else {
+        places_->clear();
+    }
+    note_places();
+}
+
 std::vector<DiffPlace> EditorPage::open_places() const {
     return places_hold() ? places_->now(text()) : std::vector<DiffPlace>{};
 }
@@ -27,6 +49,7 @@ std::size_t EditorPage::undecided() const {
 void EditorPage::decide_all() {
     places_->clear();
     chosen_.clear();
+    note_places();
 }
 
 bool EditorPage::editable() const {
@@ -76,6 +99,7 @@ bool EditorPage::choose(const Choice& choice) {
         chosen_.erase(chosen_.begin());
     }
     chosen_.push_back(std::move(step));
+    note_places();
     return true;
 }
 
@@ -95,6 +119,7 @@ bool EditorPage::take_back() {
     // A save or a load since then has made the file's version another one.
     if (step.places.theirs != nullptr && step.places.theirs == merge_base()) {
         places_->restore(step.places);
+        note_places();
     }
     if (!chosen_.empty()) {
         chosen_.back().edits = edits_; // the text is as that choice left it

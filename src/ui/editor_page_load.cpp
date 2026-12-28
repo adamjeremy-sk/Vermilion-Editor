@@ -77,6 +77,13 @@ void EditorPage::take_loaded(const LoadedText& loaded) {
     }
     looks_->set_wrong(loaded.wrong);
     clearing_ = false;
+    if (!again_ || !loaded.wrong.empty()) {
+        places_then_.clear(); // no Undo leads back
+        places_now_ = {};
+    }
+    if (text_->epoch() != places_epoch_) {
+        change_epoch();
+    }
 }
 
 void EditorPage::finish_load(const std::string& path, bool read_only) {

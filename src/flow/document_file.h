@@ -166,6 +166,7 @@ private:
                     bool overwrite_changes);
     void look_at_file(const std::string& path, const std::string& written, const TextFormat& format,
                       bool with_hash);
+    void refuse(const std::string& path, const std::string& written);
     void begin_save(const std::string& path, const std::string& written, const TextFormat& format,
                     std::optional<Baseline> known);
     void read_file_back(const FileStamp& wrote);
@@ -226,6 +227,8 @@ private:
     std::uint64_t saved_oldest_ = 0;
     std::uint64_t saved_newest_ = 0;
     std::optional<DocumentFormat> leaving_format_; // keep_format()
+    // The version that the last save was refused for: a Save Anyway is about that one.
+    std::optional<Baseline> refused_;
     std::uint64_t epoch_;
     std::uint64_t newest_;
     bool undone_since_written_ = false;
@@ -239,6 +242,8 @@ private:
     // that it writes, and whether that is the document's own.
     std::shared_ptr<SaveUnderWay> under_way_;
     std::string written_;
+    std::string written_path_;         // the name that it was given
+    std::optional<Baseline> expected_; // what it may write over
     bool saving_own_ = false;
     // save() is reading the file's time, before it starts the saver or after a save that failed.
     bool checking_ = false;

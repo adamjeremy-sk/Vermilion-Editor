@@ -129,7 +129,9 @@ private:
     void look_at(DocumentId id, std::function<void(FileLook)> done);
     static bool must_ask(const DocumentRecord& record, FileLook look);
     void continue_close(DocumentId id, FileLook look);
+    void look_at_every_file();
     void quit_looked(DocumentId id, FileLook look);
+    bool given_up(DocumentId id) const;
     void next_quit_question();
     void defer(std::function<void()> work);
     void on_chosen(const std::string& path);
@@ -142,18 +144,24 @@ private:
     DocumentId choosing_ = 0;               // the document the Save As dialog is for
     std::function<void(bool)> choosing_done_;
     bool quitting_ = false;
-    std::vector<DocumentId> quit_skipped_;      // answered Close Without Saving while quitting
+    // Answered Close Without Saving while quitting, and the text that this was about, by its edits.
+    std::map<DocumentId, std::uint64_t> quit_skipped_;
     std::map<DocumentId, FileLook> quit_looks_; // what the look at each file found, at quit
-    std::size_t quit_waiting_ = 0;              // looks at quit that have not answered yet
-    std::set<DocumentId> closing_;              // tabs whose close waits for their look
-    std::set<DocumentId> close_after_save_;     // tabs whose close waits for their save
-    std::set<DocumentId> again_;                // Save was asked for once more during the save
-    bool quit_after_saves_ = false;             // the questions at quit wait for the saves
-    bool quit_waited_ = false;                  // they have waited their time
-    bool quit_asking_ = false;                  // a question at quit is open
-    unsigned quit_round_ = 0;                   // ask_before_quit() has begun this many times
-    DocumentId quit_saving_ = 0;                // the document that the quit's question saves
-    unsigned save_anyway_open_ = 0;             // "Save Anyway?" questions that are open
+    // Saved in answer to a question of this quit, by its edits then: that nobody may read its file
+    // needs no second question.
+    std::map<DocumentId, std::uint64_t> quit_saved_;
+    // No question and no save has taken time since those looks.
+    bool quit_looks_fresh_ = false;
+    std::size_t quit_waiting_ = 0;          // looks at quit that have not answered yet
+    std::set<DocumentId> closing_;          // tabs whose close waits for their look
+    std::set<DocumentId> close_after_save_; // tabs whose close waits for their save
+    std::set<DocumentId> again_;            // Save was asked for once more during the save
+    bool quit_after_saves_ = false;         // the questions at quit wait for the saves
+    bool quit_waited_ = false;              // they have waited their time
+    bool quit_asking_ = false;              // a question at quit is open
+    unsigned quit_round_ = 0;               // ask_before_quit() has begun this many times
+    DocumentId quit_saving_ = 0;            // the document that the quit's question saves
+    unsigned save_anyway_open_ = 0;         // "Save Anyway?" questions that are open
     unsigned look_limit_ms_;
     GlibTimer save_wait_; // the time that a quit waits for the saves
     std::function<void()> quit_;

@@ -397,8 +397,23 @@ TEST_F(ViewTypingTest, WhatIsDraggedIsMovedInOneStep) {
     text.select({0, 5});
     drag.begin_own();
     text.replace(0, 0, "x");
-    drag.end_own(true); // to another program, while something was typed: what was put in at the
-    EXPECT_EQ(text.all(), "one three two "); // edge belongs to it
+    drag.end_own(true); // to another program, while something was typed at its edge: that stays
+    EXPECT_EQ(text.all(), "xone three two ");
+    // Another program adds lines behind the one that is held: only what was dragged is moved.
+    begin("one\ntwo\nlast\n", 0);
+    text.select({8, 13});
+    drag.begin_own();
+    text.replace(13, 13, "NEW\n");
+    EXPECT_TRUE(drag.put_down(0, "last\n", true));
+    drag.end_own(true);
+    EXPECT_EQ(text.all(), "last\none\ntwo\nNEW\n");
+    // Something was typed into it: it is another text now, and nothing is moved.
+    text.select({0, 5});
+    drag.begin_own();
+    text.replace(2, 2, "x");
+    EXPECT_TRUE(drag.put_down(9, "last\n", true));
+    drag.end_own(true);
+    EXPECT_EQ(text.all(), "laxst\none\ntwo\nNEW\n");
     vermilion::ui::own_view_set_editable(view, false);
     EXPECT_FALSE(drag.put_down(0, "x", false));
 }

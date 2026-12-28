@@ -28,8 +28,14 @@ void SaveController::ask_before_quit(std::function<void()> quit) {
     quit_saving_ = 0;
     quit_waited_ = false;
     quit_skipped_.clear();
+    quit_saved_.clear();
     quit_looks_.clear();
     quit_ = std::move(quit);
+    look_at_every_file();
+}
+
+void SaveController::look_at_every_file() {
+    quit_looks_fresh_ = true;
     std::vector<DocumentId> ids;
     for (const DocumentRecord& record : list_.records()) {
         ids.push_back(record.id);
@@ -46,7 +52,10 @@ void SaveController::ask_before_quit(std::function<void()> quit) {
 
 // One look at quit answered; when every look has, the questions start from the main loop.
 void SaveController::quit_looked(DocumentId id, FileLook look) {
-    quit_looks_[id] = look;
+    const auto saved = quit_saved_.find(id);
+    const std::optional<SaveHost::Page> page = host_.page(id);
+    const bool answered = saved != quit_saved_.end() && page && page->edits == saved->second;
+    quit_looks_[id] = answered && look == FileLook::Unreadable ? FileLook::Same : look;
     if (quit_waiting_ > 0) {
         --quit_waiting_;
     }
@@ -55,9 +64,17 @@ void SaveController::quit_looked(DocumentId id, FileLook look) {
     }
 }
 
+// What was typed since the answer has not been given up.
+bool SaveController::given_up(DocumentId id) const {
+    const auto skipped = quit_skipped_.find(id);
+    const std::optional<SaveHost::Page> page = host_.page(id);
+    return skipped != quit_skipped_.end() && (!page || page->edits == skipped->second);
+}
+
 // While "Save Anyway?" is open the wait has no end: the person is answering.
 void SaveController::wait_for_saves() {
     quit_after_saves_ = true; // go_on_after_save() comes back to the questions
+    quit_looks_fresh_ = false;
     if (save_anyway_open_ > 0) {
         return;
     }
@@ -86,9 +103,12 @@ void SaveController::next_quit_question() {
             ids.push_back(record.id);
         }
     }
-    auto next = std::find_if(ids.begin(), ids.end(), [this](DocumentId id) {
-        return std::find(quit_skipped_.begin(), quit_skipped_.end(), id) == quit_skipped_.end();
-    });
+    const auto next =
+        std::find_if(ids.begin(), ids.end(), [this](DocumentId id) { return !given_up(id); });
+    if (next == ids.end() && !quit_looks_fresh_) {
+        look_at_every_file(); // while somebody answered a file can have gone
+        return;
+    }
     if (next == ids.end()) {
         quitting_ = false;
         quit_looks_.clear();
@@ -108,6 +128,7 @@ void SaveController::next_quit_question() {
                      : close_case(record->modified, record->deleted_on_disk, look),
         undecided(id));
     quit_asking_ = true;
+    quit_looks_fresh_ = false;
     host_.ask(question.message, question.detail,
               {still_saving ? tr("Wait") : tr("Save"), tr("Close Without Saving"), tr("Cancel")},
               [this, id, still_saving](int button) {
@@ -123,6 +144,8 @@ void SaveController::next_quit_question() {
                           }
                           quit_saving_ = 0;
                           if (saved) {
+                              const std::optional<SaveHost::Page> page = host_.page(id);
+                              quit_saved_[id] = page ? page->edits : 0;
                               quit_looks_[id] = FileLook::Same;
                               next_quit_question();
                           } else {
@@ -130,7 +153,8 @@ void SaveController::next_quit_question() {
                           }
                       });
                   } else if (button == kCloseWithoutSaving) {
-                      quit_skipped_.push_back(id);
+                      const std::optional<SaveHost::Page> page = host_.page(id);
+                      quit_skipped_[id] = page ? page->edits : 0;
                       next_quit_question();
                   } else {
                       quitting_ = false;

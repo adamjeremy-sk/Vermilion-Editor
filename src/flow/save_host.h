@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
@@ -32,6 +33,7 @@ public:
         bool busy = false;     // it loads, saves or is locked: it takes no save now
         bool modified = false; // the text's own flag: it may be newer than the list's
         ReadBack read_back = ReadBack::None;
+        std::uint64_t edits = 0; // another number whenever the text is another one
     };
 
     // Nothing for an id that has no page.

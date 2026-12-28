@@ -122,14 +122,15 @@ void MainWindow::compare_with_clipboard() {
     auto target = std::make_shared<CompareTarget>(tabs_, *active, passage,
                                                   [this](DocumentId at) { places_changed(at); });
     target->join(request, std::string(), std::nullopt);
-    // A load puts a new text in the place of the old one, and with it the marks of the passage lose
-    // what was between them.
+    // A load puts a new text in the place of the old one, and so does an Undo behind it: the marks
+    // of the passage lose what was between them.
     const auto lost = std::make_shared<bool>(false);
     request.take = [this, id = *active, passage, held, target, lost,
-                    loads = editor->loads()]() -> std::optional<DiffRequest> {
+                    exchanged = editor->document()->exchanged()]() -> std::optional<DiffRequest> {
         const DocumentRecord* record = list_.find(id);
         const EditorPage* page = tabs_.editor(id);
-        *lost = page != nullptr && passage->selection() && page->loads() != loads;
+        *lost =
+            page != nullptr && passage->selection() && page->document()->exchanged() != exchanged;
         if (record == nullptr || !held->text || *lost) {
             return std::nullopt;
         }

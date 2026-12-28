@@ -55,6 +55,7 @@ void DocumentFile::save(const std::string& path, const TextFormat& format, bool 
                 return;
             }
             written_ = written.value();
+            written_path_ = path;
             check_file(path, written.value(), format, overwrite_changes);
         },
         BackgroundPriority::Own);
@@ -66,11 +67,33 @@ void DocumentFile::save(const std::string& path, const TextFormat& format, bool 
 // is not a change either (the save then fails or succeeds on its own terms).
 void DocumentFile::check_file(const std::string& path, const std::string& written,
                               const TextFormat& format, bool overwrite_changes) {
-    if (!needs_baseline_check(baseline(), path, overwrite_changes)) {
+    // What is written over is what the question told of; without one there is nothing to look for.
+    std::optional<Baseline> known = overwrite_changes ? std::move(refused_) : baseline();
+    refused_.reset();
+    if (!needs_baseline_check(known, path, false)) {
         begin_save(path, written, format, std::nullopt);
         return;
     }
+    expected_ = std::move(known);
     look_at_file(path, written, format, false);
+}
+
+// Another program has changed the file, so nothing is written. The question that comes is about the
+// file as it is now, whose bytes are looked at for that.
+void DocumentFile::refuse(const std::string& path, const std::string& written) {
+    checking_ = true;
+    inspect_file(written, true,
+                 [this, ticket = guard_.ticket(), path](const FileInspection& inspection) {
+                     if (gtkx::AsyncGuard<DocumentFile>::take(ticket) == nullptr) {
+                         return;
+                     }
+                     checking_ = false;
+                     if (inspection.readable && inspection.disk.exists) {
+                         refused_ = Baseline{path, stamp_of(version_of(inspection.disk),
+                                                            inspection.hash, inspection.looked_us)};
+                     }
+                     end_save(DocumentSaver::Outcome::ChangedOnDisk, std::string());
+                 });
 }
 
 // First its times and size alone; its bytes when these cannot tell whether it is as it was.
@@ -85,7 +108,7 @@ void DocumentFile::look_at_file(const std::string& path, const std::string& writ
                 return;
             }
             checking_ = false;
-            std::optional<Baseline> known = baseline();
+            std::optional<Baseline> known = expected_;
             if (known && inspection.readable) {
                 const FileMatch found = match(*known, inspection.disk);
                 const bool can_tell = known->stamp.hash.has_value();
@@ -97,7 +120,7 @@ void DocumentFile::look_at_file(const std::string& path, const std::string& writ
                 }
                 if (found != FileMatch::Same &&
                     (!may_be_same || !can_tell || inspection.hash != known->stamp.hash)) {
-                    end_save(DocumentSaver::Outcome::ChangedOnDisk, std::string());
+                    refuse(path, written);
                     return;
                 }
                 if (inspection.disk.exists) { // what the last look before the writing expects
@@ -145,6 +168,10 @@ void DocumentFile::on_saved(DocumentSaver::Outcome outcome, const std::string& e
     saver_.reset();
     if (outcome == DocumentSaver::Outcome::Failed || outcome == DocumentSaver::Outcome::Harmed) {
         look_after_failure(outcome, error);
+        return;
+    }
+    if (outcome == DocumentSaver::Outcome::ChangedOnDisk) {
+        refuse(written_path_, written_);
         return;
     }
     if (outcome != DocumentSaver::Outcome::Saved) {

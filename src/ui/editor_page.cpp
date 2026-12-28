@@ -98,6 +98,7 @@ EditorPage::EditorPage(Callbacks callbacks)
     gtk_box_append(GTK_BOX(root_.get()), banner_->widget());
     gtk_box_append(GTK_BOX(root_.get()), scrolled_.get());
     places_ = std::make_unique<MergePlaces>(*text_);
+    places_epoch_ = text_->epoch();
     file_ = std::make_unique<DocumentFile>(
         for_file_, DocumentFile::Callbacks{
                        callbacks_.save_begun, callbacks_.saved, callbacks_.modified,
@@ -144,6 +145,11 @@ void EditorPage::on_text_changed() {
         return;
     }
     view_place_->let_go();
+    if (text_->epoch() != places_epoch_) {
+        change_epoch();
+    } else {
+        note_places();
+    }
     const OwnText::Cause cause = text_->cause();
     if (cause == OwnText::Cause::Edit) {
         if (!held_.hold_edited()) {
@@ -270,6 +276,8 @@ void EditorPage::restore_text(const std::string& copied) {
     clearing_ = true;
     text_->load(lf_endings(copied));
     clearing_ = false;
+    places_then_.clear();
+    change_epoch();
     file_->restored();
 }
 
