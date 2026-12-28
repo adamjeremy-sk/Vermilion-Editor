@@ -70,11 +70,7 @@ void EditorPage::begin_load(const std::string& path, const ScanResult& scan, Tex
 void EditorPage::take_loaded(const LoadedText& loaded) {
     file_->take_format(loaded.read);
     clearing_ = true;
-    replaced_epoch_.reset();
     if (again_ && loaded.wrong.empty()) {
-        if (text_->history().joins_reading()) {
-            replaced_epoch_ = text_->epoch(); // the two are one step
-        }
         text_->read_again(loaded.text);
     } else {
         text_->load_state(loaded.text);
@@ -99,7 +95,7 @@ void EditorPage::on_loaded(LoadOutcome outcome) {
     load_times_.read_us = g_get_monotonic_time() - load_times_.started_us;
     loader_.reset();
     at_once_ = false;
-    file_->loaded(outcome == LoadOutcome::Loaded, text_->epoch(), replaced_epoch_);
+    file_->loaded(outcome == LoadOutcome::Loaded);
     if (banner_->visible()) {
         leave_banner();
         banner_->hide_after_drawing();

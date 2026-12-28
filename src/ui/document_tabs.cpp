@@ -209,6 +209,7 @@ DocumentTabs::Page& DocumentTabs::create_page(DocumentId id, std::optional<std::
             },
             [this, id] { events_.on_edited(id); }, [this, id] { events_.on_read_back_late(id); },
             [this, id] {
+                events_.baseline_moved(id); // a recovery copy names the version, too
                 if (callbacks_.undone_after_merge) {
                     callbacks_.undone_after_merge(id);
                 }

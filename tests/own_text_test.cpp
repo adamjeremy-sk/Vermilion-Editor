@@ -3,6 +3,7 @@
 // Tests of the text of our own: its steps of Undo, its selection, and that who listens hears of
 // every change.
 
+#include "text/followed_range.h"
 #include "text/own_text.h"
 
 #include <gtest/gtest.h>
@@ -342,6 +343,27 @@ TEST(OwnTextTest, AReadingWithSomethingToRedoIsAStepOfItsOwn) {
     text.undo();
     EXPECT_EQ(text.all(), "two");
     EXPECT_EQ(text.epoch(), second);
+}
+
+// Another text in its place says nothing of a range, even where a part of it is the same: it grew
+// over everything between the first difference and the last.
+TEST(OwnTextTest, ARangeIsGoneWhenTheTextWasReadAgain) {
+    OwnText text;
+    text.load("time 1\nhead\nmine\ntail\ncount 1\n");
+    vermilion::FollowedRange range(text, 12, 16);
+    text.replace(0, 0, "x");
+    EXPECT_FALSE(range.gone());
+    EXPECT_EQ(text.piece(range.from(), range.to()), "mine");
+    text.read_again(vermilion::TextState("time 2\nhead\nmine\ntail\ncount 2\n"));
+    EXPECT_TRUE(range.gone());
+    text.undo();
+    EXPECT_TRUE(range.gone()); // for good: its places went with the other text
+    const std::uint64_t before = text.exchanged();
+    text.undo();
+    text.redo();
+    EXPECT_EQ(text.exchanged(), before); // steps of the same text
+    text.redo();
+    EXPECT_NE(text.exchanged(), before);
 }
 
 } // namespace

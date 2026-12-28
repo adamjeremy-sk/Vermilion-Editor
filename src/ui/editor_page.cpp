@@ -160,7 +160,7 @@ void EditorPage::on_text_changed() {
     if (cause == OwnText::Cause::Undo) {
         file_->undone();
     }
-    file_->went_to(text_->epoch());
+    file_->moved_in_history();
     if (!held_.hold_edited()) {
         callbacks_.edited();
     }

@@ -377,9 +377,8 @@ private:
     bool modified_ = false;
     // A load or restore_text() puts the text in: that is not an edit.
     bool clearing_ = false;
-    bool at_once_ = false;                        // load_again() is at work, in one go
-    bool again_ = false;                          // the load is one of load_again()
-    std::optional<std::uint64_t> replaced_epoch_; // DocumentFile::loaded()
+    bool at_once_ = false; // load_again() is at work, in one go
+    bool again_ = false;   // the load is one of load_again()
     // How the text is indented, if it is, and what Settings say for a text that is not.
     std::optional<IndentStyle> indented_with_;
     IndentStyle indent_with_ = IndentStyle::Spaces;
@@ -407,6 +406,7 @@ private:
     public:
         explicit TextForFile(EditorPage& page) : page_(page) {}
         TextState state() const override { return page_.text_->state(); }
+        std::uint64_t epoch() const override { return page_.text_->epoch(); }
         bool modified() const override { return page_.modified_; }
         void set_modified(bool modified) override { page_.set_modified(modified); }
 

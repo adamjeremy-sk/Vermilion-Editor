@@ -4,6 +4,7 @@
 
 #include "flow/document_file.h"
 
+#include <algorithm>
 #include <utility>
 
 #include "core/diff_source.h"
@@ -13,12 +14,13 @@
 namespace vermilion {
 
 DocumentFile::DocumentFile(DocumentText& text, Callbacks callbacks)
-    : text_(text), callbacks_(std::move(callbacks)), file_text_(text_.state()) {}
+    : text_(text), callbacks_(std::move(callbacks)), epoch_(text_.epoch()), newest_(epoch_),
+      file_text_(text_.state()) {}
 
 void DocumentFile::begin_load(const std::string& path, const ScanResult& scan,
                               TextEncoding encoding, bool again) {
     if (!again) {
-        epochs_.clear();
+        forget_epochs();
     } else {
         keep_epoch();
     }
@@ -42,15 +44,12 @@ void DocumentFile::take_format(const EditorText& read) {
     loaded_mixed_ = has_mixed_line_endings(read.endings);
 }
 
-void DocumentFile::loaded(bool whole, std::uint64_t epoch, std::optional<std::uint64_t> replaced) {
-    epoch_ = epoch;
-    epoch_now_ = epoch;
+void DocumentFile::loaded(bool whole) {
     if (!whole) {
-        epochs_.clear(); // the history began anew
-    } else if (replaced) {
-        epochs_.erase(*replaced);
+        forget_epochs(); // the history began anew
     }
-    epochs_.erase(epoch);
+    now_of_epoch(text_.epoch());
+    epochs_.erase(epoch_);
     if (loading_baseline_) {
         baseline_ = std::move(loading_baseline_);
         file_text_ = text_.state();
@@ -62,31 +61,54 @@ void DocumentFile::loaded(bool whole, std::uint64_t epoch, std::optional<std::ui
     loading_baseline_.reset();
 }
 
+void DocumentFile::now_of_epoch(std::uint64_t epoch) {
+    epoch_ = epoch;
+    newest_ = std::max(newest_, epoch);
+}
+
 void DocumentFile::keep_epoch() {
-    if (baseline_) {
-        epochs_[epoch_] = Epoch{Known{*baseline_, merge_base_}, before_merge_};
-    }
+    epochs_[epoch_] = Epoch{baseline_, merge_base_, before_merge_};
+}
+
+void DocumentFile::forget_epochs() {
+    epochs_.clear();
+    saved_.reset();
+}
+
+// A save that wrote the file, and knows it: whatever Undo brings back, the file is the document's.
+void DocumentFile::saved_for_all_epochs(std::optional<Baseline> baseline, FileText base) {
+    epochs_.clear();
+    saved_ = Epoch{std::move(baseline), std::move(base), std::nullopt};
+    saved_newest_ = newest_;
 }
 
 // As look_behind_merge(): during a save nothing is known yet, and end_save() comes here again.
-void DocumentFile::look_behind_reload() {
-    if (epoch_now_ == epoch_ || saving()) {
-        return;
+bool DocumentFile::look_behind_reload() {
+    const std::uint64_t now = text_.epoch();
+    if (now == epoch_ || saving()) {
+        return false;
     }
     keep_epoch();
-    epoch_ = epoch_now_;
-    const auto found = epochs_.find(epoch_);
-    if (found == epochs_.end()) {
-        return; // a save since then: the file is the document's
+    now_of_epoch(now);
+    Epoch then;
+    const auto found = epochs_.find(now);
+    if (found != epochs_.end()) {
+        then = std::move(found->second);
+        epochs_.erase(found);
+    } else if (saved_ && now <= saved_newest_) {
+        then = *saved_;
     }
-    const Epoch then = std::move(found->second);
-    epochs_.erase(found);
-    baseline_ = then.known.baseline;
-    merge_base_ = in_no_file_ ? FileText{} : then.known.base;
-    before_merge_ = then.before_merge;
+    if (!then.baseline && baseline_) { // nobody knows: no file is as it was, and a save asks
+        then.baseline = Baseline{baseline_->path, FileStamp{}};
+        then.baseline->stamp.mtime_us = 1; // long ago
+    }
+    baseline_ = std::move(then.baseline);
+    merge_base_ = in_no_file_ ? FileText{} : std::move(then.base);
+    before_merge_ = std::move(then.before_merge);
     if (callbacks_.undone_after_merge) {
         callbacks_.undone_after_merge();
     }
+    return true;
 }
 
 bool DocumentFile::typed_while_saving(bool modified) {
@@ -134,6 +156,8 @@ void DocumentFile::format_changed() {
 
 void DocumentFile::restored() {
     file_text_.reset();
+    forget_epochs();
+    now_of_epoch(text_.epoch());
     text_.set_modified(true);
 }
 

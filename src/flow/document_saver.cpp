@@ -41,14 +41,14 @@ DocumentSaver::DocumentSaver(Request request, Callbacks callbacks)
 // end also when this object is gone: the person has asked for it, and a tab or a window that closes
 // takes nothing of that back.
 void DocumentSaver::write(bool in_place) {
-    work_.run<FileSaveResult>(
+    work_.run<Written>(
         [request = request_, in_place](const CancelCheck& /*cancelled*/) mutable {
             // Let go here, on this thread: the closure itself lives until the main loop has taken
             // the result, and at the end of the program that loop runs no more.
             const std::shared_ptr<SaveUnderWay> under_way = std::move(request.under_way);
             const Result<std::string> bytes = bytes_for_file(*request.text, request.format);
             if (!bytes) {
-                return FileSaveResult{FileSaveEnd::Failed, bytes.error().message, false};
+                return Written{{FileSaveEnd::Failed, bytes.error().message, false}, {}};
             }
             FileSave save;
             save.path = request.written;
@@ -76,12 +76,18 @@ void DocumentSaver::write(bool in_place) {
             if (result.end == FileSaveEnd::Written && under_way) {
                 under_way->written();
             }
-            return result;
+            FileStamp stamp;
+            stamp.size = bytes.value().size();
+            stamp.hash = hash_bytes(bytes.value().data(), bytes.value().size());
+            stamp.mtime_us = 1; // not known: the bytes decide
+            return Written{std::move(result), stamp};
         },
-        [this](const FileSaveResult& result) { on_written(result); }, BackgroundPriority::Promised);
+        [this](const Written& written) { on_written(written); }, BackgroundPriority::Promised);
 }
 
-void DocumentSaver::on_written(const FileSaveResult& result) {
+void DocumentSaver::on_written(const Written& written) {
+    const FileSaveResult& result = written.result;
+    stamp_ = written.stamp;
     switch (result.end) {
     case FileSaveEnd::NeedsInPlace: {
         std::function<void()> go_on = [this, alive = std::weak_ptr<bool>(alive_)] {

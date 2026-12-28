@@ -138,4 +138,19 @@ TEST(LatePasteTest, LineEndsOfOtherSystemsBecomeOurs) {
     EXPECT_EQ(page.text.all(), "a\nb");
 }
 
+// The file was read again meanwhile, with other lines above and below: the text goes to the cursor.
+TEST(LatePasteTest, OverAReloadItGoesToTheCursor) {
+    vermilion::OwnText text;
+    text.load("time 1\nhead\n\ntail\ncount 1\n");
+    text.select({12, 12}); // the empty line
+    bool editable = true;
+    vermilion::LatePaste paste(text, 12, [&] { return editable; });
+    editable = false; // as EditorPage::load_again() does
+    text.read_again(vermilion::TextState("time 2\nhead\n\ntail\ncount 2\n"));
+    editable = true;
+    text.select({12, 12}); // the view's place is put back
+    EXPECT_TRUE(paste.put_in("PASTED"));
+    EXPECT_EQ(text.all(), "time 2\nhead\nPASTED\ntail\ncount 2\n");
+}
+
 } // namespace

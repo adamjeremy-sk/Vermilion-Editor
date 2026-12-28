@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string_view>
@@ -42,9 +43,10 @@ private:
     int at_;            // stays before what is typed at it
     TextRanges chosen_; // what it replaces
     int end_ = -1;
-    // The file was read again: no place in the old text says anything of the new one, and the text
-    // goes to the cursor, which was put back to where it had been.
-    bool replaced_ = false;
+    // The text's, when the paste was asked for. Another one now: the file was read again, no place
+    // in the old text says anything of the new one, and what comes goes to the cursor, which was
+    // put back to where it had been.
+    std::uint64_t exchanged_;
     std::unique_ptr<EditedText::Listener> listener_;
 };
 

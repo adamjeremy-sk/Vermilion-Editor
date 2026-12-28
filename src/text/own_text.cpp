@@ -131,6 +131,7 @@ void OwnText::load_state(TextState next) {
         return;
     }
     const TextSelection before = selection_;
+    ++exchanged_;
     if (characters() > 0 || next.characters() > 0) {
         changing_->tell(0, characters(), 0); // an emptied text: nothing of it is in the next
         changing_->tell(0, 0, next.characters());
@@ -158,6 +159,7 @@ bool OwnText::read_again(TextState next) {
         }
         return false;
     }
+    ++exchanged_;
     changing_->tell(change.at, change.removed, change.added);
     state_ = next;
     history_.read_again(std::move(next), before);
@@ -274,13 +276,19 @@ void OwnText::rub_out(int from, int to) {
 
 void OwnText::undo() {
     if (can_undo() && may_change()) {
-        go_to(history_.undo(), Cause::Undo);
+        const std::uint64_t epoch = history_.epoch();
+        const TextHistory::Way way = history_.undo();
+        exchanged_ += history_.epoch() != epoch ? 1 : 0;
+        go_to(way, Cause::Undo);
     }
 }
 
 void OwnText::redo() {
     if (can_redo() && may_change()) {
-        go_to(history_.redo(), Cause::Redo);
+        const std::uint64_t epoch = history_.epoch();
+        const TextHistory::Way way = history_.redo();
+        exchanged_ += history_.epoch() != epoch ? 1 : 0;
+        go_to(way, Cause::Redo);
     }
 }
 

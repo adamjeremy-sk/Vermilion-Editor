@@ -309,11 +309,16 @@ TEST_F(TabsReadBackTest, AFileThatCannotBeReadBackIsNotSaved) {
     edit_and_save(id, "two\n");
     EXPECT_EQ(outcomes, std::vector<Outcome>{Outcome::NotReadBack});
     EXPECT_EQ(tabs->editor(id)->read_back(), EditorPage::ReadBack::Unreadable);
-    EXPECT_FALSE(tabs->editor(id)->baseline().has_value());
+    const std::string written = tabs->editor(id)->text();
+    // What was written is known, and no time of it: whatever stands there next is compared by it.
+    ASSERT_TRUE(tabs->editor(id)->baseline().has_value());
+    EXPECT_EQ(tabs->editor(id)->baseline()->stamp.hash,
+              vermilion::hash_bytes(written.data(), written.size()));
+    EXPECT_EQ(tabs->editor(id)->baseline()->stamp.mtime_us, 1);
     EXPECT_TRUE(list.find(id)->modified);
     EXPECT_EQ(observer.saves, 0);
     ASSERT_FALSE(observer.synced.empty());
-    EXPECT_EQ(observer.synced.back(), std::make_pair(id, std::optional<std::int64_t>()));
+    EXPECT_EQ(observer.synced.back(), std::make_pair(id, std::optional<std::int64_t>(1)));
 }
 
 // Undo and Redo pass the text of the wrong save: it is in no file, so it never counts as saved.
@@ -383,7 +388,8 @@ TEST_F(TabsReadBackTest, ALateAnswerIsStillTaken) {
         edit_and_save(id, "two\n");
         EXPECT_EQ(outcomes, std::vector<Outcome>{Outcome::NotReadBack});
         EXPECT_EQ(tabs->editor(id)->read_back(), EditorPage::ReadBack::Unreadable);
-        EXPECT_FALSE(tabs->editor(id)->baseline().has_value());
+        ASSERT_TRUE(tabs->editor(id)->baseline().has_value());
+        EXPECT_EQ(tabs->editor(id)->baseline()->stamp.mtime_us, 1);
         EXPECT_TRUE(list.find(id)->modified);
         if (kind == Case::RightButEdited) {
             OwnText& document = (*tabs->editor(id)->document());
@@ -393,7 +399,7 @@ TEST_F(TabsReadBackTest, ALateAnswerIsStillTaken) {
         ASSERT_TRUE(pump_until([this] { return late == 1; }));
         EXPECT_EQ(tabs->editor(id)->read_back(),
                   kind == Case::Wrong ? EditorPage::ReadBack::Differs : EditorPage::ReadBack::Same);
-        EXPECT_TRUE(tabs->editor(id)->baseline().has_value());
+        EXPECT_GT(tabs->editor(id)->baseline()->stamp.mtime_us, 1);
         EXPECT_EQ(list.find(id)->modified, kind != Case::Right);
     }
 }

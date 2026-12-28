@@ -24,7 +24,7 @@ std::vector<LatePaste*>& on_their_way() {
 
 LatePaste::LatePaste(EditedText& text, int at, std::function<bool()> editable)
     : text_(text), editable_(std::move(editable)), was_editable_(editable_()),
-      characters_(text.characters()), at_(at), chosen_(characters_) {
+      characters_(text.characters()), at_(at), chosen_(characters_), exchanged_(text.exchanged()) {
     const TextSelection selected = text.selection();
     if (!selected.empty() && selected.start() <= at && at <= selected.end()) {
         at_ = selected.start();
@@ -41,11 +41,6 @@ LatePaste::~LatePaste() {
 }
 
 void LatePaste::changing(int at, int removed, int added) {
-    // Nobody but the program changes a text that cannot be edited, and the whole of it only when
-    // its file is read again.
-    if (removed > 0 && removed == characters_ && !editable_()) {
-        replaced_ = true;
-    }
     characters_ += added - removed;
     chosen_.changing(at, removed, added);
     if (added > 0) {
@@ -64,10 +59,14 @@ bool LatePaste::put_in(std::string_view pasted) {
         return !was_editable_;
     }
     const OneStep step(text_);
+    const bool another = text_.exchanged() != exchanged_; // its file was read again
+    if (another) {
+        chosen_.remove(0, characters_);
+    }
     while (const auto last = chosen_.starting_before(characters_)) {
         text_.replace(last->from, last->to, {});
     }
-    const int at = replaced_ ? text_.selection().cursor : at_;
+    const int at = another ? text_.selection().cursor : at_;
     const int before = text_.characters();
     text_.replace(at, at, pasted);
     end_ = at + text_.characters() - before;

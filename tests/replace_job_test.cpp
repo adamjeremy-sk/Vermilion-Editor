@@ -475,4 +475,22 @@ TEST_F(ReplaceJobTest, EverySliceAndTheEndAreLogged) {
     EXPECT_TRUE(g_ascii_isdigit(run[peak + 9]));
 }
 
+// "Selection only", and the file was read again with other lines around it: nothing outside what
+// was selected is touched.
+TEST_F(ReplaceJobTest, SelectionOnlyIsRefusedAfterAReload) {
+    open("time 1 ab\nab\nab mine\nab mine\nab\ncount 1 ab\n");
+    const int from = static_cast<int>(std::string("time 1 ab\nab\n").size());
+    select(from, from + 15); // the two lines "ab mine"
+    replace_->capture_selection();
+    ASSERT_EQ(replace_->scope(), ReplaceScope::SelectionOnly);
+    search("ab");
+    replace_->set_replacement("X");
+    document().read_again(
+        vermilion::TextState("time 2 ab\nab\nab mine\nab mine\nab\ncount 2 ab\n"));
+    const ReplaceStart started = replace_->start_replace_all();
+    run_job();
+    EXPECT_EQ(started, ReplaceStart::Refused);
+    EXPECT_EQ(text(), "time 2 ab\nab\nab mine\nab mine\nab\ncount 2 ab\n");
+}
+
 } // namespace

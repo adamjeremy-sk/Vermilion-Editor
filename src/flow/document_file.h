@@ -42,6 +42,9 @@ public:
     virtual ~DocumentText() = default;
     // As it is now: UTF-8, every line ending an LF. Costs nothing, however long it is.
     virtual TextState state() const = 0;
+    // Another number once the text comes from another reading of its file, and the old one again
+    // when an Undo goes back behind that (text/text_history.h). Later ones are higher.
+    virtual std::uint64_t epoch() const = 0;
     // The flag that says "edited". Setting it may tell DocumentFile::typed_while_saving().
     virtual bool modified() const = 0;
     virtual void set_modified(bool modified) = 0;
@@ -93,22 +96,16 @@ public:
     // when every byte could be shown. The baseline waits for the end: a load that fails leaves the
     // document without one.
     // `again` when it is the document's own file, whose old text stays in the history: what is
-    // known of the file with that text is kept, for went_to().
+    // known of the file with that text is kept, for moved_in_history().
     void begin_load(const std::string& path, const ScanResult& scan, TextEncoding encoding,
                     bool again = false);
     void take_format(const EditorText& read);
-    // `epoch` is the text's from now on (text/text_history.h); one that `replaced` another, which
-    // no Undo comes back to, is told with that.
-    void loaded(bool whole, std::uint64_t epoch = 0,
-                std::optional<std::uint64_t> replaced = std::nullopt);
-    // An Undo or a Redo went to a text of this epoch. Before a reload the file is another one than
-    // the text was made from: it counts as changed again, so that a save asks; and behind the
-    // reload it does not any more. Once a save has written the file, it is the document's in any
-    // case.
-    void went_to(std::uint64_t epoch) {
-        epoch_now_ = epoch;
-        look_behind_reload();
-    }
+    void loaded(bool whole);
+    // An Undo or a Redo has run. Before a reload the file is another one than the text was made
+    // from: it counts as changed again, so that a save asks; and behind the reload it does not any
+    // more. Once a save has written the file, it is the document's whatever text of before comes
+    // back. Where it is not known what a text was made from, a save asks.
+    void moved_in_history() { look_behind_reload(); }
     const TextFormat& loaded_format() const { return loading_format_; }
     bool loaded_mixed() const { return loaded_mixed_; }
 
@@ -153,7 +150,7 @@ private:
                       bool with_hash);
     void begin_save(const std::string& path, const std::string& written, const TextFormat& format,
                     std::optional<Baseline> known);
-    void read_file_back();
+    void read_file_back(const FileStamp& wrote);
     void on_read_back(const std::string& path, const SavedCheck& check);
     void on_late_read_back(const std::string& path, const SavedCheck& check);
     void take_read_back(const std::string& path, const SavedCheck& check);
@@ -164,8 +161,11 @@ private:
     void end_save(DocumentSaver::Outcome outcome, const std::string& error);
     void set_merge_base(FileText file);
     void look_behind_merge();
-    void look_behind_reload();
+    bool look_behind_reload(); // whether the text is of another reading now
     void keep_epoch();
+    void forget_epochs();
+    void saved_for_all_epochs(std::optional<Baseline> baseline, FileText base);
+    void now_of_epoch(std::uint64_t epoch);
     void settle_modified();
 
     DocumentText& text_;
@@ -182,15 +182,19 @@ private:
     // What was known before the first merge since the last load or good save; and whether an
     // Undo has come since the last save wrote the file.
     std::optional<Known> before_merge_;
-    // The same for each epoch of the text but the one that baseline_ is of, until the next good
-    // save; and the epoch of the text itself, which is another while an Undo waits for a save.
+    // What is known with the text of another epoch than epoch_, which baseline_ is of. The text's
+    // own is another one still while an Undo waits for the end of a save.
     struct Epoch {
-        Known known;
+        std::optional<Baseline> baseline; // none: nobody knows
+        FileText base;
         std::optional<Known> before_merge;
     };
-    std::map<std::uint64_t, Epoch> epochs_;
-    std::uint64_t epoch_ = 0;
-    std::uint64_t epoch_now_ = 0;
+    std::map<std::uint64_t, Epoch> epochs_; // since the last good save
+    // What that save wrote, for all epochs up to the newest one then.
+    std::optional<Epoch> saved_;
+    std::uint64_t saved_newest_ = 0;
+    std::uint64_t epoch_;
+    std::uint64_t newest_;
     bool undone_since_written_ = false;
     bool undone_while_saving_ = false; // an Undo since the save under way took the text
     // While checked bytes load: the baseline they bring, set as baseline_ when the load ends well.

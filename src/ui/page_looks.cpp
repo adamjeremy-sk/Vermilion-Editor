@@ -62,7 +62,9 @@ PageLooks::PageLooks(GtkWidget* view, OwnText& text)
     own_view_set_looks(view, std::move(looks));
 }
 
-PageLooks::~PageLooks() = default;
+PageLooks::~PageLooks() {
+    own_view_set_looks(view_, {}); // the view can live on for a moment
+}
 
 void PageLooks::set_scheme(std::shared_ptr<const StyleScheme> scheme) {
     if (scheme == nullptr || scheme == scheme_) {

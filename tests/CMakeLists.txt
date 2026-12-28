@@ -544,7 +544,8 @@ add_executable(vermilion_save_look_tests save_controller_look_test.cpp
     save_controller_read_back_test.cpp save_controller_failure_test.cpp save_controller_elsewhere_test.cpp external_change_bar_test.cpp
     external_change_merge_test.cpp
     merge_choice_test.cpp merge_choice_random_test.cpp
-    external_change_merge_undo_test.cpp editor_page_undo_test.cpp save_format_test.cpp editor_page_reload_test.cpp)
+    external_change_merge_undo_test.cpp editor_page_undo_test.cpp save_format_test.cpp editor_page_reload_test.cpp
+    reload_undo_test.cpp)
 target_link_libraries(vermilion_save_look_tests PRIVATE
     GTest::gtest_main
     vermilion_editor

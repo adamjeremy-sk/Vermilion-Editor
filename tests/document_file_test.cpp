@@ -45,10 +45,12 @@ using Outcome = vermilion::DocumentSaver::Outcome;
 class PlainText : public DocumentText {
 public:
     vermilion::TextState state() const override { return vermilion::TextState(now); }
+    std::uint64_t epoch() const override { return reading; }
     bool modified() const override { return flag; }
     void set_modified(bool modified) override { flag = modified; }
 
     std::string now;
+    std::uint64_t reading = 1;
     bool flag = false;
 };
 
@@ -113,8 +115,7 @@ protected:
 
     // The file holds `bytes`, which another program wrote, and is read again; the text of before
     // stays behind an Undo.
-    void read_again(const std::string& bytes, std::uint64_t epoch,
-                    std::optional<std::uint64_t> replaced = std::nullopt, bool whole = true) {
+    void read_again(const std::string& bytes, std::uint64_t epoch, bool whole = true) {
         write(bytes);
         struct stat found {};
         ASSERT_EQ(stat(path_.c_str(), &found), 0);
@@ -126,7 +127,8 @@ protected:
         file_->begin_load(path_, scan, vermilion::TextEncoding::Utf8, true);
         file_->take_format(vermilion::text_for_editor(scan.bytes, vermilion::TextEncoding::Utf8));
         text_.now = bytes;
-        file_->loaded(whole, epoch, replaced);
+        text_.reading = epoch;
+        file_->loaded(whole);
         text_.flag = false;
     }
 
@@ -135,7 +137,8 @@ protected:
         text_.now = now;
         file_->text_changed();
         file_->undone();
-        file_->went_to(epoch);
+        text_.reading = epoch;
+        file_->moved_in_history();
         file_->settle_after_history();
     }
 
@@ -321,18 +324,18 @@ TEST_F(DocumentFileTest, AnUndoAfterAMergeKnowsTheFileAsBefore) {
 TEST_F(DocumentFileTest, BehindAReloadTheFileIsAnotherOne) {
     type("one\n");
     ASSERT_EQ(save(), Outcome::Saved);
-    read_again("theirs\n", 1);
-    go_to("one\n", 0);
+    read_again("theirs\n", 2);
+    go_to("one\n", 1);
     EXPECT_EQ(behind_merge_, 1); // the file is looked at, and the bar comes
     EXPECT_TRUE(text_.flag);
     EXPECT_EQ(save(), Outcome::ChangedOnDisk);
     EXPECT_EQ(read(), "theirs\n");
-    go_to("theirs\n", 1);
+    go_to("theirs\n", 2);
     EXPECT_FALSE(text_.flag);
     type("more\n");
     EXPECT_EQ(save(), Outcome::Saved);
     EXPECT_EQ(read(), "more\n");
-    go_to("one\n", 0); // the save has written the file: it is the document's
+    go_to("one\n", 1); // the save has written the file: it is the document's
     EXPECT_EQ(save(), Outcome::Saved);
     EXPECT_EQ(read(), "one\n");
 }
@@ -341,18 +344,18 @@ TEST_F(DocumentFileTest, BehindAReloadTheFileIsAnotherOne) {
 TEST_F(DocumentFileTest, EveryReloadIsRemembered) {
     type("one\n");
     ASSERT_EQ(save(), Outcome::Saved);
-    read_again("two\n", 1);
+    read_again("two\n", 2);
     type("two and more\n");
-    read_again("three\n", 2);
-    read_again("four\n", 3, 2); // one step with the last
+    read_again("three\n", 3);
+    read_again("four\n", 4); // one step with the last
     for (int round = 0; round < 2; ++round) {
-        go_to("two and more\n", 1);
+        go_to("two and more\n", 2);
         EXPECT_EQ(save(), Outcome::ChangedOnDisk);
-        go_to("one\n", 0);
+        go_to("one\n", 1);
         EXPECT_EQ(save(), Outcome::ChangedOnDisk);
-        go_to("two\n", 1);
+        go_to("two\n", 2);
         EXPECT_EQ(save(), Outcome::ChangedOnDisk);
-        go_to("four\n", 3);
+        go_to("four\n", 4);
         EXPECT_FALSE(text_.flag);
     }
     EXPECT_EQ(read(), "four\n");
@@ -362,12 +365,12 @@ TEST_F(DocumentFileTest, EveryReloadIsRemembered) {
 TEST_F(DocumentFileTest, AnUndoBehindAReloadDuringASaveThatFailsStillAsks) {
     type("one\n");
     ASSERT_EQ(save(), Outcome::Saved);
-    read_again("theirs\n", 1);
+    read_again("theirs\n", 2);
     type("theirs and mine\n");
     const std::size_t count = outcomes_.size();
     file_->save(root_ + "/no/such/folder.txt", TextFormat{}, false, true);
     ASSERT_TRUE(file_->saving());
-    go_to("one\n", 0);
+    go_to("one\n", 1);
     ASSERT_TRUE(pump_until([&] { return outcomes_.size() > count; }));
     ASSERT_EQ(outcomes_.back(), Outcome::Failed);
     EXPECT_EQ(behind_merge_, 1);
@@ -385,11 +388,87 @@ TEST_F(DocumentFileTest, BehindAReloadAMergeIsStillKnown) {
     stamp.mtime_us += 1000000;
     text_.now = *theirs;
     file_->merged(stamp, FileText{theirs, TextFormat{}});
-    read_again("new\n", 1);
-    go_to(*theirs, 0);
+    read_again("new\n", 2);
+    go_to(*theirs, 1);
     EXPECT_EQ(file_->baseline()->stamp.mtime_us, before + 1000000);
-    go_to("one\n", 0);
+    go_to("one\n", 1);
     EXPECT_EQ(file_->baseline()->stamp.mtime_us, before);
+}
+
+// Whatever way led there: a text whose version of the file nobody knows is not written over it.
+TEST_F(DocumentFileTest, WhereNobodyKnowsASaveAsks) {
+    type("one\n");
+    file_->set_saved_checker(
+        [](const std::string&, const std::string&, const TextFormat&) { return SavedCheck{}; },
+        5000);
+    ASSERT_EQ(save(), Outcome::NotReadBack);
+    file_->set_saved_checker(vermilion::check_saved_file, 5000);
+    read_again("theirs\n", 2);
+    go_to("one\n", 1);
+    EXPECT_EQ(save(), Outcome::ChangedOnDisk);
+    EXPECT_EQ(read(), "theirs\n");
+}
+
+// The file could not be read back, and another program writes it then: the next save knows what
+// this one wrote, and asks. Unless the file is still that.
+TEST_F(DocumentFileTest, ASaveThatWasNotReadBackKnowsWhatItWrote) {
+    for (const bool others : {false, true}) {
+        type("one\n");
+        file_->set_saved_checker(
+            [](const std::string&, const std::string&, const TextFormat&) { return SavedCheck{}; },
+            5000);
+        ASSERT_EQ(save(true), Outcome::NotReadBack);
+        file_->set_saved_checker(vermilion::check_saved_file, 5000);
+        if (others) {
+            write("two\n"); // as long as ours
+        }
+        type("one and more\n");
+        EXPECT_EQ(save(), others ? Outcome::ChangedOnDisk : Outcome::Saved);
+        EXPECT_EQ(read(), others ? "two\n" : "one and more\n");
+    }
+}
+
+// During a save that is not read back, Undo goes behind a reload and behind a merge before that.
+TEST_F(DocumentFileTest, UndosBehindAReloadAndAMergeDuringASaveAreBothSeen) {
+    type("one\n");
+    ASSERT_EQ(save(), Outcome::Saved);
+    write("theirs\n");
+    struct stat found {};
+    ASSERT_EQ(stat(path_.c_str(), &found), 0);
+    const auto theirs = std::make_shared<const std::string>("theirs\n");
+    FileStamp stamp;
+    stamp.size = theirs->size();
+    stamp.hash = vermilion::hash_bytes(theirs->data(), theirs->size());
+    stamp.mtime_us = found.st_mtim.tv_sec * G_USEC_PER_SEC + found.st_mtim.tv_nsec / 1000;
+    text_.now = "one\ntheirs\n";
+    file_->merged(stamp, FileText{theirs, TextFormat{}});
+    read_again("theirs\n", 2);
+    file_->set_saved_checker(
+        [](const std::string&, const std::string&, const TextFormat&) { return SavedCheck{}; },
+        5000);
+    const std::size_t count = outcomes_.size();
+    file_->save(path_, TextFormat{}, false, false);
+    go_to("one\ntheirs\n", 1);
+    go_to("one\n", 1);
+    ASSERT_TRUE(pump_until([&] { return outcomes_.size() > count; }));
+    ASSERT_EQ(outcomes_.back(), Outcome::NotReadBack);
+    file_->set_saved_checker(vermilion::check_saved_file, 5000);
+    EXPECT_EQ(save(), Outcome::ChangedOnDisk);
+    EXPECT_EQ(read(), "theirs\n");
+}
+
+// A good save counts for the texts from before it, and for no reading that came after.
+TEST_F(DocumentFileTest, ASaveBetweenTwoReloadsIsWhatTheOldTextKnows) {
+    type("one\n");
+    ASSERT_EQ(save(), Outcome::Saved);
+    read_again("two\n", 2);
+    ASSERT_EQ(save(true), Outcome::Saved);
+    go_to("one\n", 1);
+    go_to("two\n", 2);
+    read_again("three\n", 3); // one step with the last: no Undo comes to 2 any more
+    go_to("one\n", 1);
+    EXPECT_EQ(save(), Outcome::ChangedOnDisk);
+    EXPECT_EQ(read(), "three\n");
 }
 
 TEST_F(DocumentFileTest, ItMayGoInTheMiddleOfASave) {

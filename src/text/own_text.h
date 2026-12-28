@@ -53,6 +53,8 @@ public:
     bool read_again(TextState text);
     std::uint64_t epoch() const { return history_.epoch(); } // TextHistory::epoch()
 
+    std::uint64_t exchanged() const override { return exchanged_; }
+
     int characters() const override { return state_.characters(); }
     std::string all() const override { return state_.all(); }
     std::string piece(int from, int to) const override { return state_.piece(from, to); }
@@ -112,6 +114,7 @@ private:
     TextSelection selection_;
     TextHistory history_;
     std::uint64_t saved_ = 0;
+    std::uint64_t exchanged_ = 0;
     Cause cause_ = Cause::Edit;
     int depth_ = 0;                   // of begin_step()
     std::vector<TextChange> changes_; // of the step that is open
