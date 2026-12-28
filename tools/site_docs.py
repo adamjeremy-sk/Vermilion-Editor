@@ -320,12 +320,13 @@ def convert(text, source, root, page_of_path, here):
 
 
 def png_size(path):
-    """A PNG's width and height, from its header."""
+    """How large a PNG is on the page: its header's width and height, two pixels for each of the page's."""
     with open(path, "rb") as f:
         head = f.read(24)
     if head[:8] != b"\x89PNG\r\n\x1a\n":
         fail("%s is not a PNG" % path)
-    return struct.unpack(">II", head[16:24])
+    width, height = struct.unpack(">II", head[16:24])
+    return width // 2, height // 2
 
 
 def pictures_of(root):
@@ -348,23 +349,19 @@ def pictures_of(root):
             full = os.path.join(root, "website", "images", image)
             if not os.path.exists(full):
                 fail("manual-pictures.txt line %d names no picture %s" % (number, image))
-            small = image[:-4] + "-small.png" if image.endswith(".png") else image
-            if not os.path.exists(os.path.join(root, "website", "images", small)):
-                small = image
             text = html.escape(caption.strip(), quote=True)
             # A picture taken in every look has three twins beside it, NAME-dark.png, NAME-gtk.png and
-            # NAME-gtk-dark.png, and the -small.png of each when it has thumbnails; the page shows
-            # the one of its own look (style.css). A picture without all of them shows in each look.
+            # NAME-gtk-dark.png; the page shows the one of its own look (style.css). A picture without
+            # all of them shows in each look.
             twins = [("in-dark", "data-dark", "-dark"), ("in-gtk", "data-gtk", "-gtk"),
                      ("in-gtk-dark", "data-gtk-dark", "-gtk-dark")]
-            end = "" if small == image else "-small"
             every = all(os.path.exists(os.path.join(root, "website", "images",
-                                                    image[:-4] + look + part + ".png"))
-                        for _, _, look in twins for part in {"", end})
-            shown = [("in-light", small)]
+                                                    image[:-4] + look + ".png"))
+                        for _, _, look in twins)
+            shown = [("in-light", image)]
             data = ""
             if every:
-                shown += [(name, image[:-4] + look + end + ".png") for name, _, look in twins]
+                shown += [(name, image[:-4] + look + ".png") for name, _, look in twins]
                 data = "".join(' %s="../images/%s%s.png"' % (key, image[:-4], look)
                                for _, key, look in twins)
             picture = ""
