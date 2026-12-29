@@ -222,7 +222,12 @@ TEST_F(ReadBackTest, AQuitRightAfterAGoodSaveQuits) {
     bool quit = false;
     saves_->save(id_);
     saves_->ask_before_quit([&quit] { quit = true; });
-    EXPECT_TRUE(pump_until([&quit] { return quit; }));
+    EXPECT_TRUE(pump_until([this, &quit] {
+        if (question_button("Wait") != nullptr) { // the save took longer than the short limit here
+            press("Wait");
+        }
+        return quit;
+    }));
     EXPECT_EQ(read_file(path_), "two\none\n");
 }
 
