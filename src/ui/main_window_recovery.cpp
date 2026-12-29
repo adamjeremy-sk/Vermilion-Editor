@@ -3,6 +3,7 @@
 // The main window's part of the start-up question about recovery copies: the prompt's Host, and
 // its Compare shown in the diff window; the walk and its rules are in recovery_prompt.cpp.
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -14,6 +15,7 @@
 #include "core/diff_job.h"
 #include "core/editor_program.h"
 #include "core/recovery_store.h"
+#include "core/save_watch.h"
 #include "ui/close_dialog.h"
 #include "ui/main_window.h"
 
@@ -81,6 +83,12 @@ void MainWindow::compare_recovered(RecoveryPrompt::Comparison comparison) {
     };
     request.closed = std::move(comparison.closed);
     diff_.compare(std::move(request));
+}
+
+void MainWindow::write_last_copies() {
+    constexpr std::chrono::milliseconds kLongest(2000);
+    recovery_.write_now(kLongest);
+    end_saves(kLongest);
 }
 
 } // namespace vermilion::ui

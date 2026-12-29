@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <vector>
 
 #include "core/document_list.h"
 
@@ -82,6 +83,8 @@ public:
     // With no copy under way it returns false and changes nothing.
     bool end_copy(Millis now, Millis freeze_ms, bool written);
 
+    // All that are pending, whether due or not.
+    std::vector<DocumentId> all_pending() const;
     bool pending(DocumentId id) const { return pending_.count(id) != 0; }
     bool copy_in_flight() const { return in_flight_.has_value(); }
 

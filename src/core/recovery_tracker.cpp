@@ -175,6 +175,17 @@ std::optional<RecoveryJob> RecoveryTracker::copy_now(DocumentId id, std::uint64_
     return RecoveryJob{id, entry.recovery_id, header_of(*record, entry, copied_us)};
 }
 
+std::vector<DocumentId> RecoveryTracker::without_copy() const {
+    std::vector<DocumentId> waiting;
+    for (const DocumentId id : schedule_.all_pending()) {
+        const DocumentRecord* record = list_.find(id);
+        if (record != nullptr && record->needs_save()) {
+            waiting.push_back(id);
+        }
+    }
+    return waiting;
+}
+
 RecoveryEffects RecoveryTracker::end_copy(Millis now, Millis freeze_ms, bool written) {
     RecoveryEffects effects;
     if (!in_flight_.has_value()) {

@@ -117,4 +117,12 @@ bool RecoverySchedule::end_copy(Millis now, Millis freeze_ms, bool written) {
     return forgotten;
 }
 
+std::vector<DocumentId> RecoverySchedule::all_pending() const {
+    std::vector<DocumentId> all;
+    for (const auto& [id, times] : pending_) {
+        all.push_back(id);
+    }
+    return all;
+}
+
 } // namespace vermilion

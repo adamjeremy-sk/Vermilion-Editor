@@ -5,7 +5,9 @@
 #include "flow/recovery_controller.h"
 
 #include <algorithm>
+#include <condition_variable>
 #include <limits>
+#include <mutex>
 #include <utility>
 #include <vector>
 
@@ -22,27 +24,37 @@ constexpr const char* kTooLargeMessage = tr_later("Too large for recovery copies
 constexpr const char* kLastCopyMessage = tr_later(
     "Too large for recovery copies: the last one stays, without what is typed from now on");
 constexpr const char* kFailedMessage = tr_later("Could not write a recovery copy.");
+constexpr const char* kStaysMessage =
+    tr_later("Could not delete a recovery copy: it will be offered again at the next start.");
 constexpr const char* kWorkingAgainMessage = tr_later("Recovery copies are working again.");
 
 } // namespace
 
+// Where the worker tells a thread that waits for it that it has come so far.
+struct RecoveryController::Reached {
+    std::mutex mutex;
+    std::condition_variable told;
+    bool done = false;
+};
+
 // One job for the worker: write a copy, or delete one. It goes to the worker thread and comes
 // back to the main loop with the outcome filled in.
 struct RecoveryController::Task {
-    enum class Kind { Write, Remove };
+    enum class Kind { Write, Remove, Tell }; // Tell: that all before it are done
 
     Kind kind = Kind::Write;
-    std::string id;             // the recovery id
-    RecoveryHeader header;      // Write only
-    TextState text;             // Write only; let go by the worker as soon as it is written
-    DocumentId document = 0;    // Write only
-    Millis freeze_ms = 0;       // Write only: how long taking the text held the main loop
-    std::uint64_t bytes = 0;    // Write only
-    std::int64_t worker_us = 0; // the time the worker spent on the file
-    bool ok = false;            // the worker's result
-    std::string error;          // when not ok
-    std::function<void()> then; // a copy for document_at_risk(): called when it has ended
-    gpointer ticket = nullptr;  // from guard_; it says whether the controller still exists
+    std::string id;                   // the recovery id
+    RecoveryHeader header;            // Write only
+    TextState text;                   // Write only; let go by the worker as soon as it is written
+    DocumentId document = 0;          // Write only
+    Millis freeze_ms = 0;             // Write only: how long taking the text held the main loop
+    std::uint64_t bytes = 0;          // Write only
+    std::int64_t worker_us = 0;       // the time the worker spent on the file
+    bool ok = false;                  // the worker's result
+    std::string error;                // when not ok
+    std::function<void()> then;       // a copy for document_at_risk(): called when it has ended
+    std::shared_ptr<Reached> reached; // Tell only
+    gpointer ticket = nullptr;        // from guard_; it says whether the controller still exists
 };
 
 RecoveryController::RecoveryController(const DocumentList& list, const std::string& root,
@@ -125,17 +137,40 @@ void RecoveryController::document_saved(DocumentId id) {
     clean(id);
 }
 
-// Outside the schedule: the save waits for it. A copy that cannot be written does not stop the
-// save, which puts the old file back when it fails.
+// The save waits for it. A copy that cannot be written does not stop the save, which puts the old
+// file back when it fails.
 void RecoveryController::document_at_risk(DocumentId id, std::function<void()> go_on) {
+    if (!write_apart(id, go_on)) {
+        go_on();
+    }
+}
+
+bool RecoveryController::write_now(std::chrono::milliseconds limit) {
+    if (!active()) {
+        return true;
+    }
+    for (const DocumentId id : tracker_.without_copy()) {
+        write_apart(id, [] {});
+    }
+    // One worker does all in order, a copy that it was writing already too.
+    auto task = std::make_unique<Task>();
+    task->kind = Task::Kind::Tell;
+    const auto reached = std::make_shared<Reached>();
+    task->reached = reached;
+    push(std::move(task));
+    std::unique_lock<std::mutex> lock(reached->mutex);
+    return reached->told.wait_for(lock, limit, [&reached] { return reached->done; });
+}
+
+// A copy outside the schedule; `then` runs when it has ended. False when there is none to write.
+bool RecoveryController::write_apart(DocumentId id, std::function<void()> then) {
     std::optional<TextState> text;
     std::optional<RecoveryJob> job;
     if (active() && (text = callbacks_.take_text(id))) {
         job = tracker_.copy_now(id, static_cast<std::uint64_t>(text->bytes()), g_get_real_time());
     }
     if (!job) {
-        go_on();
-        return;
+        return false;
     }
     auto task = std::make_unique<Task>();
     task->id = job->recovery_id;
@@ -143,8 +178,9 @@ void RecoveryController::document_at_risk(DocumentId id, std::function<void()> g
     task->document = id;
     task->bytes = text->bytes();
     task->text = std::move(*text);
-    task->then = std::move(go_on);
+    task->then = std::move(then);
     push(std::move(task));
+    return true;
 }
 
 void RecoveryController::document_reloading(DocumentId id) {
@@ -317,9 +353,15 @@ void RecoveryController::run_task(gpointer data, gpointer controller) {
     if (task->kind == Task::Kind::Write) {
         self->run_->hold();
     }
+    if (task->kind == Task::Kind::Tell) {
+        const std::lock_guard<std::mutex> lock(task->reached->mutex);
+        task->reached->done = true;
+        task->reached->told.notify_all();
+    }
     Status status = task->kind == Task::Kind::Write
                         ? files->write(task->id, task->header, task->text.all())
-                        : files->remove(task->id);
+                    : task->kind == Task::Kind::Remove ? files->remove(task->id)
+                                                       : ok_status();
     task->worker_us = g_get_monotonic_time() - started;
     task->ok = status.is_ok();
     if (!task->ok) {
@@ -341,9 +383,13 @@ void RecoveryController::on_task_done(gpointer data) {
 // logged (its hold is how the size ceiling is settled), told to the tracker, and the timer is set
 // again; a failed delete is only logged.
 void RecoveryController::finish(const Task& task) {
+    if (task.kind == Task::Kind::Tell) {
+        return;
+    }
     if (task.kind == Task::Kind::Remove) {
         if (!task.ok) {
             logging::warning("recovery: could not delete a copy: " + task.error);
+            callbacks_.message(tr(kStaysMessage));
         }
         return;
     }

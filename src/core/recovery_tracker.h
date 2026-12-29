@@ -128,6 +128,9 @@ public:
     // way, and end_copy() has nothing to do with it.
     std::optional<RecoveryJob> copy_now(DocumentId id, std::uint64_t chars, std::int64_t copied_us);
 
+    // The documents whose newest text is in no copy, as begin_next() would come to them.
+    std::vector<DocumentId> without_copy() const;
+
     // The copy that began last is over at time now; freeze_ms is how long it held the main loop
     // and written says whether its file was written (RecoverySchedule::end_copy). delete_id is set
     // when the document was cleaned or closed meanwhile, so the file is stale. announce_failure is

@@ -33,6 +33,7 @@
 #include "core/settings_file.h"
 #include "core/start_timing.h"
 #include "core/user_folders.h"
+#include "flow/ending_signals.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/signal.h"
 #include "ui/ask_missing.h"
@@ -303,6 +304,11 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
             [&state](GApplication* launched, GApplicationCommandLine* cmdline) {
                 return on_command_line(launched, cmdline, state);
             });
+    const vermilion::EndingSignals signals([&state] {
+        if (state.window) {
+            state.window->write_last_copies();
+        }
+    });
     std::vector<char*> arguments;
     for (std::string& argument : launch.arguments) {
         arguments.push_back(argument.data());

@@ -168,6 +168,10 @@ public:
     // them is selected. The order is WindowSession's.
     void start(bool plain);
 
+    // The program is about to be ended from outside: writes the recovery copies that are due later,
+    // and waits for them and for the saves under way, for about two seconds each at most.
+    void write_last_copies();
+
     // Opens the files named on the command line and shows what was refused (the messages, joined
     // with "; ") on the status bar once the files are done. The files are opened one after the
     // other; the first that opens replaces the blank document of the start while it is still

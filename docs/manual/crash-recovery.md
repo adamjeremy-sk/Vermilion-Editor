@@ -14,6 +14,10 @@ failure or a terminated process you get your text back, except for what you type
   beyond that size keeps the last copy that it had, without what you type afterwards.
 - Vermilion deletes a copy immediately when you save, reload or close its document, or take back every modification, and
   the remaining ones when you quit normally. Copies that you kept with Decide Later stay.
+- When the system ends Vermilion, at a logout, at a shutdown or with `kill`, it first writes the copies that are not due
+  yet, for which it takes about two seconds at most. Against `kill -9` and a power failure nothing can be done, and
+  a display server that disappears ends it at once as well.
+- If a copy cannot be deleted, the status bar says so, because the next start will offer it again.
 - If a copy cannot be written (the disk is full, the folder is unusable), the status bar reports "Could not write a
   recovery copy." once, and "Recovery copies are working again." as soon as every modified document has its copy
   again; the message disappears by itself when no document needs one any longer.
@@ -61,4 +65,5 @@ failure or a terminated process you get your text back, except for what you type
 - A recovered document has no undo history; its recovery copy remains, and is renewed continually as you type, until
   you save the document or close it without saving.
 - The first Save of a recovered file document examines the file: if the file changed on disk after the copy's text was
-  based on it, Vermilion asks "Save Anyway" or "Cancel", as described in [Opening and saving files](open-and-save.md).
+  based on it, Vermilion asks "Save Anyway" or "Cancel", as described in [Opening and saving files](open-and-save.md). When
+  only its permissions or its name changed, nothing is asked, up to a size of 10 MB.

@@ -7,6 +7,7 @@
 
 #include <glib.h>
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -82,6 +83,10 @@ public:
     bool adopt(DocumentId id, const std::string& recovery_id,
                std::optional<FileVersion> file_version);
 
+    // The program is about to be ended from outside: writes every copy that is not written yet, now
+    // and not when it is due, and waits for that, at most `limit`. False when it took longer.
+    bool write_now(std::chrono::milliseconds limit);
+
     void document_edited(DocumentId id, std::uint64_t chars) override;
     void document_modified(DocumentId id, bool modified) override;
     void document_saved(DocumentId id) override;
@@ -93,6 +98,7 @@ public:
     void document_closing(DocumentId id) override;
 
 private:
+    struct Reached;
     struct Task;
 
     struct PoolDeleter {
@@ -109,6 +115,7 @@ private:
     void on_wake();
     void start_copy(RecoveryJob job);
     void push(std::unique_ptr<Task> task);
+    bool write_apart(DocumentId id, std::function<void()> then);
     void finish(const Task& task);
 
     static gboolean on_timer(gpointer ticket);

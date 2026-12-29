@@ -134,7 +134,7 @@ target_link_libraries(vermilion_search_gave_up_tests PRIVATE
     vermilion_warnings)
 gtest_discover_tests(vermilion_search_gave_up_tests)
 # The GLib debounce timer on a real main loop, no window and no display.
-add_executable(vermilion_glib_timer_tests glib_timer_test.cpp)
+add_executable(vermilion_glib_timer_tests glib_timer_test.cpp ending_signals_test.cpp)
 target_link_libraries(vermilion_glib_timer_tests PRIVATE
     GTest::gtest_main
     vermilion_flow

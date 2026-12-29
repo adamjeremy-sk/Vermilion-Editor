@@ -5,7 +5,10 @@
 #include <gtest/gtest.h>
 
 #include <glib.h>
+#include <glib/gstdio.h>
+#include <unistd.h>
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -198,6 +201,46 @@ TEST(RecoveryAdopt, TheNextCopyReplacesTheAdoptedFile) {
     EXPECT_EQ(file_count(folder), static_cast<std::size_t>(1)); // no second file for the document
     session.controller.reset();
     EXPECT_FALSE(copy_exists(folder, kCopy));
+}
+
+// The program is ended from outside, long before a copy is due.
+TEST(RecoveryAdopt, WhatIsNotDueYetIsWrittenBeforeTheEnd) {
+    Folder folder;
+    recovery_test::TestClock clock;
+    Session session(folder.root, &clock);
+    const DocumentId first = session.add_untitled("first");
+    const DocumentId second = session.add_untitled("second");
+    const DocumentId undone = session.add_untitled("undone");
+    for (const DocumentId id : {first, second, undone}) {
+        session.controller->document_edited(id, 6);
+    }
+    session.list.set_modified(undone, false);
+    EXPECT_EQ(file_count(folder), 0U);
+    EXPECT_TRUE(session.controller->write_now(std::chrono::seconds(10)));
+    EXPECT_EQ(file_count(folder), 2U) << "without a turn of the main loop";
+    EXPECT_TRUE(session.controller->write_now(std::chrono::seconds(10)));
+    session.controller->document_saved(first);
+    session.controller->document_saved(second);
+    EXPECT_TRUE(run_until([&] { return file_count(folder) == 0; }, 3000));
+}
+
+TEST(RecoveryAdopt, ACopyThatCannotBeDeletedIsTold) {
+    if (geteuid() == 0) {
+        GTEST_SKIP() << "root can delete everything";
+    }
+    Folder folder;
+    put_copy(folder, kCopy, "old text");
+    Session session(folder.root);
+    const DocumentId id = session.add_untitled("old text");
+    EXPECT_TRUE(session.controller->adopt(id, kCopy, kFileTimeUs));
+    const std::string copies = store_of(folder).folder();
+    ASSERT_EQ(g_chmod(copies.c_str(), 0500), 0);
+    session.controller->document_saved(id);
+    EXPECT_TRUE(run_until([&] { return !session.messages.empty(); }, 3000));
+    ASSERT_EQ(g_chmod(copies.c_str(), 0700), 0);
+    EXPECT_EQ(session.messages,
+              std::vector<std::string>{"Could not delete a recovery copy: it will be offered again "
+                                       "at the next start."});
 }
 
 } // namespace
