@@ -100,7 +100,8 @@ remove vermilion` removes it. The repository stays until you remove it too: with
 `sudo zypper removerepo home_adamjeremy-sk_vermilion` on openSUSE.
 
 On every system, `~/.local/share/vermilion/install.sh --uninstall` removes a `.tar.gz` installation after restoring
-your default programs exactly as `vermilion --revert-default` does. Your settings in `~/.config/vermilion` remain in
+your default programs exactly as `vermilion --revert-default` does, together with the folders that are empty then; it
+finds an installation that went to another `$XDG_DATA_HOME` by its own place. Your settings in `~/.config/vermilion` remain in
 every case.
 
 ## Checking a download
