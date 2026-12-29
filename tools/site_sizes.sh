@@ -56,9 +56,11 @@ esac
 work=$(mktemp -d) || die "no temporary folder"
 trap 'rm -rf "$work"' EXIT
 
-# The addresses of the release's files, in links and in commands (wget).
+# The addresses of the release's files, in links and in commands (wget). The manual writes VERSION
+# where the reader puts a number: such an address names no release.
 download_links() {
-  grep -hoE 'https://[^"<[:space:]]*/releases/download/[^"<[:space:]]*' "${pages[@]}" | sort -u
+  grep -hoE 'https://[^"<[:space:]]*/releases/download/[^"<[:space:]]*' "${pages[@]}" |
+    grep -vF '/releases/download/vVERSION/' | sort -u
 }
 
 # Every download link names this release.
