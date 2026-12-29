@@ -201,7 +201,7 @@ files() {
   done
   while IFS= read -r -d '' source; do
     printf '%s\0%s\0' "$source" "$data_dir/${source#"$here/share/"}"
-  done < <(find "$here/share" -type f -print0 | LC_ALL=C sort -z)
+  done < <(find -H "$here/share" -type f -print0 | LC_ALL=C sort -z)
   printf '%s\0%s\0' "$here/install.sh" "$keep_dir/install.sh"
 }
 
@@ -348,8 +348,10 @@ install() {
 # Removes the folders below data_dir that held a file of the list $1 and are empty now, and the MIME
 # cache when no menu entry is left for it.
 remove_empty_folders() {
-  local path menu="$data_dir/applications"
-  if [ -f "$menu/mimeinfo.cache" ] && [ -z "$(find "$menu" -name '*.desktop' -print -quit)" ]; then
+  local path entry menu="$data_dir/applications"
+  # -L: the folder, or one in it, can be a link, as dotfiles managers make them.
+  if [ -f "$menu/mimeinfo.cache" ] && entry=$(find -L "$menu" -name '*.desktop' -print -quit) &&
+    [ -z "$entry" ]; then
     rm -f "$menu/mimeinfo.cache"
   fi
   while IFS= read -r path; do

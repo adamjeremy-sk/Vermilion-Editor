@@ -375,7 +375,15 @@ printf 'older\n' >>"$bin/vermilion"
 XDG_DATA_HOME="$root/data2" PATH="$path" "$folder/install.sh" </dev/null >/dev/null 2>&1
 expect "an install with another XDG_DATA_HOME" \
   "$? $(cmp "$folder/bin/vermilion" "$bin/vermilion" && printf same)" "0 same"
+# Its folder for menu entries is a link, with another program's entry in it.
+mkdir "$root/dots" && mv "$root/data2/applications" "$root/dots/menu" || exit 2
+ln -s "$root/dots/menu" "$root/data2/applications" || exit 2
+printf '[Desktop Entry]\nType=Application\nName=x\nExec=x\n' >"$root/dots/menu/other.desktop"
+: >"$root/dots/menu/mimeinfo.cache"
 run "$root/data2/vermilion/install.sh" --uninstall
+expect "the MIME cache of others stays behind a link" \
+  "$(LC_ALL=C ls "$root/dots/menu" | tr '\n' ' ')" "mimeinfo.cache other.desktop "
+rm "$root/data2/applications"
 expect "its own copy removes it without that XDG_DATA_HOME" \
   "$status $(exists "$bin/vermilion") $(find "$root/data2" -mindepth 1)" "0 no "
 PATH="$path" "$folder/install.sh" </dev/null >/dev/null 2>&1
