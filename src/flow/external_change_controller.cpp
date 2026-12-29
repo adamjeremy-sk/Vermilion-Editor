@@ -71,10 +71,11 @@ void ExternalChangeController::check(DocumentId id) {
         wanted_.insert(id);
         return;
     }
-    wanted_.erase(id);
     if (!state->baseline || state->baseline->path != record->path) {
+        wanted_.insert(id); // it has yet to be loaded: what happens to its file until then counts
         return;
     }
+    wanted_.erase(id);
     running_.insert(id);
     std::string path = record->path;
     gpointer ticket = guard_.ticket();

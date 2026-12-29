@@ -654,4 +654,18 @@ TEST_F(ExternalChangeReloadTest, AFileThatComesBackAsNoTextIsNotTakenUnasked) {
     EXPECT_EQ(host_.questions.size(), 1u);
 }
 
+// The tab is there before its text: a look asked for then was forgotten, and with it what had been
+// written while the file was read.
+TEST_F(ExternalChangeReloadTest, ALookBeforeTheLoadHasEndedIsDoneAfterIt) {
+    DocumentId id = open("a.txt", "one\n");
+    const std::optional<Baseline> read = host_.pages[id].baseline;
+    host_.pages[id].baseline.reset();
+    controller_->follow_active(); // the switch to the new tab
+    write_file(path_of(id), "one\ntwo\n");
+    EXPECT_FALSE(controller_->busy());
+    host_.pages[id].baseline = read;
+    controller_->settled(id);
+    ASSERT_TRUE(pump_until([this] { return host_.reloads.size() == 1; }));
+}
+
 } // namespace
