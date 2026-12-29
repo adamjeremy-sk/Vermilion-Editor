@@ -329,6 +329,27 @@ TEST(PangoMeasureTest, LettersThatWereTurnedArePaintedTurned) {
     EXPECT_GT(line.x_of(2), line.x_of(4));
 }
 
+// The base direction is the program's language's. A blank at the end of a part would go to the end
+// of a layout of the other direction: the Hebrew word and the Latin one touched.
+TEST(PangoMeasureTest, BlanksAtTheEndOfAPartStayBehindItsLetters) {
+    const auto context = context_with("Monospace 11");
+    for (const PangoDirection base : {PANGO_DIRECTION_LTR, PANGO_DIRECTION_RTL}) {
+        pango_context_set_base_dir(context.get(), base);
+        const auto x_of = [&](const std::string& text, bool to_the_left, const char* letter) {
+            const auto layout =
+                vermilion::ui::piece_layout(context.get(), text, 0, to_the_left, nullptr, nullptr);
+            const std::string all = pango_layout_get_text(layout.get());
+            PangoRectangle at{};
+            pango_layout_index_to_pos(layout.get(), static_cast<int>(all.find(letter)), &at);
+            return at.x + at.width / 2;
+        };
+        EXPECT_LT(x_of("אב ", true, " "), x_of("אב ", true, "ב")) << base;
+        EXPECT_LT(x_of("אב\u0001", true, "\u0001"), x_of("אב\u0001", true, "ב")) << base;
+        EXPECT_GT(x_of("äb ", false, " "), x_of("äb ", false, "b")) << base;
+        EXPECT_GT(x_of("ab ", false, " "), x_of("ab ", false, "b")) << base;
+    }
+}
+
 // Nimbus Mono PS draws "fi" as one letter as wide as any other (DRAW-6).
 TEST(PangoMeasureTest, AFontThatJoinsLettersIsShaped) {
     const auto context = context_with("Nimbus Mono PS 14");
