@@ -108,6 +108,10 @@ TEST(LaunchElsewhere, WhatGLibSaysOfAnEditorThatEnded) {
 }
 
 TEST(LaunchElsewhere, ALaunchThatNobodyTakesBeginsAnew) {
+    g_autofree char* daemon = g_find_program_in_path("dbus-daemon");
+    if (daemon == nullptr) { // a package is built without one, and GTestDBus would end the program
+        GTEST_SKIP() << "no dbus-daemon";
+    }
     static GTestDBus* bus = g_test_dbus_new(G_TEST_DBUS_NONE);
     const std::string display = g_getenv("DISPLAY") != nullptr ? g_getenv("DISPLAY") : "";
     g_test_dbus_up(bus); // takes the display away
