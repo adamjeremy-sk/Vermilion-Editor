@@ -13,8 +13,14 @@
 #include <vector>
 
 #include "core/diff_arguments.h"
+#include "core/open_arguments.h"
 
 namespace vermilion::ui {
+
+// The names of a launch (split_launch_arguments(), core/launch_arguments.h), in their order, each
+// seen from the folder `from`. An address that is not one of a file here has no path.
+std::vector<ArgumentFile> argument_files(const std::vector<std::string>& names,
+                                         const std::string& from);
 
 // Handles the "command-line" signal for launches that name files (a launch without arguments is
 // the caller's business). The names of a launch are looked at on worker threads (ArgumentLooks,

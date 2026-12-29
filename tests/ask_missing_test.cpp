@@ -13,6 +13,7 @@
 #include <csignal>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -48,8 +49,10 @@ protected:
         fs::remove_all(folder_, error);
     }
 
-    // `vermilion NAMES...` typed in the folder, with `keys` typed at its questions.
-    Asked ask(const Names& names, const std::string& keys) const {
+    // `vermilion NAMES...` typed in the folder, with `keys` typed at its questions, once
+    // `meanwhile` has been done at the first one, when it is given.
+    Asked ask(const Names& names, const std::string& keys,
+              const std::function<void()>& meanwhile = nullptr) const {
         const std::string out = folder_ + "/.arguments";
         int terminal = -1;
         const pid_t child = forkpty(&terminal, nullptr, nullptr, nullptr);
@@ -71,10 +74,17 @@ protected:
             file.close();
             _exit((launch.ends ? 1 : 0) + (launch.failed ? 2 : 0));
         }
-        EXPECT_EQ(write(terminal, keys.data(), keys.size()), static_cast<ssize_t>(keys.size()));
         Asked asked;
         char buffer[4096];
         ssize_t got = 0;
+        while (meanwhile && asked.screen.find("(Y/n)") == std::string::npos &&
+               (got = read(terminal, buffer, sizeof buffer)) > 0) {
+            asked.screen.append(buffer, static_cast<std::size_t>(got));
+        }
+        if (meanwhile) {
+            meanwhile();
+        }
+        EXPECT_EQ(write(terminal, keys.data(), keys.size()), static_cast<ssize_t>(keys.size()));
         while ((got = read(terminal, buffer, sizeof buffer)) > 0) {
             asked.screen.append(buffer, static_cast<std::size_t>(got));
         }
@@ -198,6 +208,46 @@ TEST_F(AskMissingTest, ALinkAndItsFileAreOneQuestion) {
     EXPECT_EQ(asked.screen.find("'target.txt' does not exist"), std::string::npos) << asked.screen;
     EXPECT_FALSE(asked.failed);
     EXPECT_EQ(asked.arguments, (Names{"vermilion", "--", "link.txt", "target.txt"}));
+}
+
+// The question is about one file, and yes makes no other.
+TEST_F(AskMissingTest, ALinkThatComesWithTheQuestionOpenMakesNothing) {
+    const std::string far = folder_ + "/far";
+    ASSERT_EQ(mkdir(far.c_str(), 0755), 0);
+    const Asked appeared = ask({"new.txt"}, "y\n",
+                               [&] { fs::create_symlink(far + "/unnamed", folder_ + "/new.txt"); });
+    EXPECT_TRUE(appeared.failed);
+    EXPECT_TRUE(appeared.ends);
+    EXPECT_FALSE(there("far/unnamed"));
+    fs::create_symlink(far + "/agreed", folder_ + "/swap.txt");
+    const Asked changed = ask({"swap.txt"}, "y\n", [&] {
+        fs::remove(folder_ + "/swap.txt");
+        fs::create_symlink(far + "/other", folder_ + "/swap.txt");
+    });
+    EXPECT_TRUE(changed.failed);
+    EXPECT_NE(changed.screen.find("Could not create swap.txt"), std::string::npos)
+        << changed.screen;
+    EXPECT_FALSE(there("far/agreed"));
+    EXPECT_FALSE(there("far/other"));
+}
+
+TEST_F(AskMissingTest, AFileThatComesWithTheQuestionOpenIsTheOne) {
+    const Asked asked =
+        ask({"new.txt"}, "y\n", [&] { std::ofstream(folder_ + "/new.txt") << "a"; });
+    EXPECT_FALSE(asked.failed);
+    EXPECT_EQ(asked.arguments, (Names{"vermilion", "--", "new.txt"}));
+    EXPECT_EQ(fs::file_size(folder_ + "/new.txt"), 1u);
+}
+
+// A file "notes" was made for it, which then did not open.
+TEST_F(AskMissingTest, TheNameOfAFolderIsNotAskedAbout) {
+    const Asked asked = ask({"notes/"}, "");
+    EXPECT_EQ(asked.screen, "");
+    EXPECT_EQ(asked.arguments, (Names{"vermilion", "notes/"}));
+    EXPECT_FALSE(there("notes"));
+    EXPECT_EQ(ask({"notes/", "a.txt"}, "y\n").arguments,
+              (Names{"vermilion", "--", "notes/", "a.txt"}));
+    EXPECT_FALSE(there("notes"));
 }
 
 TEST_F(AskMissingTest, ANameOfAWholeTextIsShortened) {

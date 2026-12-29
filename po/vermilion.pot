@@ -1623,6 +1623,10 @@ msgstr ""
 msgid "Show Diff"
 msgstr ""
 
+#: src/ui/ask_missing.cpp
+msgid "the name leads to another file now"
+msgstr ""
+
 #: src/ui/ask_missing.cpp src/ui/print_job.cpp
 msgid "unknown error"
 msgstr ""

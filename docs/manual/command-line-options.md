@@ -18,7 +18,8 @@ Enter creates an empty file and opens it, n or no skips the name, and any other 
 command itself asks, before it passes anything to the editor, so an editor that is already running remains usable, and
 Ctrl+C ends only that command. When no name is left to open, the command ends without opening a window. Where the name
 is a link whose file has gone, the question names that file, and yes creates it. A file that somebody else creates while
-the question is open is simply opened.
+the question is open is simply opened, but when the name leads to another file by then, nothing is created and the
+terminal says so. A name with a slash at its end is that of a folder, for which nothing is asked or created.
 
 When there is no terminal to ask (the command was started from a launcher or in the background, or its input or output
 is redirected), nothing is created, and the status bar reports "name does not exist". Where no window can open, because

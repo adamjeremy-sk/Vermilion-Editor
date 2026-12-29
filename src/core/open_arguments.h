@@ -97,6 +97,7 @@ struct MissingFile {
     std::string name;
     std::string path;
     std::string leads_to = {}; // the file that would be made, when the name is a link; as shown
+    std::string made = {};     // the path of the file that would be made
 };
 
 struct OpenRequest {

@@ -1609,6 +1609,10 @@ msgstr "Tunggu"
 msgid "Show Diff"
 msgstr "Lihat Perbedaan"
 
+#: src/ui/ask_missing.cpp
+msgid "the name leads to another file now"
+msgstr "nama itu sekarang mengarah ke berkas lain"
+
 #: src/ui/ask_missing.cpp src/ui/print_job.cpp
 msgid "unknown error"
 msgstr "galat tidak dikenal"

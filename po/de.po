@@ -1640,6 +1640,10 @@ msgstr "Warten"
 msgid "Show Diff"
 msgstr "Unterschiede zeigen"
 
+#: src/ui/ask_missing.cpp
+msgid "the name leads to another file now"
+msgstr "der Name führt jetzt zu einer anderen Datei"
+
 #: src/ui/ask_missing.cpp src/ui/print_job.cpp
 msgid "unknown error"
 msgstr "unbekannter Fehler"
