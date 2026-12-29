@@ -22,13 +22,16 @@ void append(std::string& out, gunichar character) {
 std::string with_signs(const char* text) {
     constexpr gunichar kSigns = 0x2400; // the sign of U+0000; the others follow
     std::string out;
+    gunichar before = 0;
     for (const char* at = text; *at != '\0'; at = g_utf8_next_char(at)) {
         const gunichar character = g_utf8_get_char(at);
+        const bool hidden = never_shown_raw(character, before);
+        before = character;
         if (character < 0x20) {
             append(out, kSigns + character);
         } else if (character == 0x7F) {
             append(out, 0x2421);
-        } else if (never_shown_raw(character)) {
+        } else if (hidden) {
             append(out, 0xFFFD);
         } else {
             append(out, character);
@@ -39,11 +42,27 @@ std::string with_signs(const char* text) {
 
 } // namespace
 
-bool never_shown_raw(gunichar character) {
-    return g_unichar_iscntrl(character) || character == 0x2028 || character == 0x2029 ||
-           character == 0x061C || character == 0x200E || character == 0x200F ||
-           (character >= 0x202A && character <= 0x202E) ||
-           (character >= 0x2066 && character <= 0x2069);
+bool never_shown_raw(gunichar character, gunichar before) {
+    if (character < 0x7F) {
+        return character < 0x20;
+    }
+    const auto within = [character](gunichar first, gunichar last) {
+        return character >= first && character <= last;
+    };
+    const bool joins = within(0x200C, 0x200D) || within(0x180B, 0x180D) || character == 0x180F ||
+                       within(0xFE00, 0xFE0F) || within(0xE0100, 0xE01EF);
+    if (joins) {
+        // The digits, # and * become the signs of a telephone's keys with it.
+        const bool key =
+            character == 0xFE0F && (g_unichar_isdigit(before) || before == '#' || before == '*');
+        return before < 0x80 && !key;
+    }
+    return g_unichar_iscntrl(character) || within(0x2028, 0x202E) || within(0x200B, 0x200F) ||
+           within(0x2060, 0x206F) || within(0xFFF0, 0xFFFB) || within(0xE0000, 0xE0FFF) ||
+           within(0x1BCA0, 0x1BCA3) || within(0x1D173, 0x1D17A) || within(0x115F, 0x1160) ||
+           within(0x17B4, 0x17B5) || character == 0x00AD || character == 0x034F ||
+           character == 0x061C || character == 0x180E || character == 0x3164 ||
+           character == 0xFEFF || character == 0xFFA0;
 }
 
 std::string shortened(std::string text) {
@@ -104,11 +123,14 @@ std::string breakable_text(std::string_view text) {
     const std::string shown = short_words(text);
     text = shown;
     std::string out;
+    gunichar before = 0;
     int run = 0; // characters since the last place where a line can end
     const char* end = text.data() + text.size();
     for (const char* at = text.data(); at < end; at = g_utf8_next_char(at)) {
         gunichar character = g_utf8_get_char(at);
-        if (character != '\n' && character != '\t' && never_shown_raw(character)) {
+        const bool hidden = never_shown_raw(character, before);
+        before = character;
+        if (character != '\n' && character != '\t' && hidden) {
             character = 0xFFFD;
         }
         if (g_unichar_isspace(character)) {

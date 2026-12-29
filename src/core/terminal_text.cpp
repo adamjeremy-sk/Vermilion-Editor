@@ -17,10 +17,10 @@ namespace vermilion {
 
 namespace {
 
-// Appends a backslash, u and the four hex digits of c.
+// Appends a backslash, u and the four hex digits of c, or U and eight where four are too few.
 void append_code(std::string& out, gunichar c) {
     char code[16];
-    std::snprintf(code, sizeof code, "\\u%04x", static_cast<unsigned>(c));
+    std::snprintf(code, sizeof code, c > 0xFFFF ? "\\U%08x" : "\\u%04x", static_cast<unsigned>(c));
     out += code;
 }
 
@@ -37,14 +37,16 @@ std::string terminal_text(std::string_view text) {
     std::string out;
     out.reserve(text.size());
     std::size_t i = 0;
+    gunichar before = 0;
     while (i < text.size()) {
         const unsigned char byte = static_cast<unsigned char>(text[i]);
         if (byte < 0x80) {
-            if (never_shown_raw(byte)) {
+            if (never_shown_raw(byte, 0)) {
                 append_code(out, byte);
             } else {
                 out += static_cast<char>(byte);
             }
+            before = byte;
             ++i;
             continue;
         }
@@ -56,11 +58,12 @@ std::string terminal_text(std::string_view text) {
             continue;
         }
         const std::size_t length = static_cast<std::size_t>(g_utf8_next_char(start) - start);
-        if (never_shown_raw(c)) {
+        if (never_shown_raw(c, before)) {
             append_code(out, c);
         } else {
             out.append(start, length);
         }
+        before = c;
         i += length;
     }
     return out;

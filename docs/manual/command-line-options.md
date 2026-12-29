@@ -40,7 +40,9 @@ name of the file behind them, so that an editor that is already running opens yo
 and with nothing else to open the command ends with exit status 1.
 
 In the terminal, a control character within a name appears as a backslash code, such as `\u001b` for Escape, so that
-a file name cannot send commands to the terminal, and so does a character that reverses the direction of writing. A name
+a file name cannot send commands to the terminal, and so does a character that reverses the direction of writing or
+that shows nothing at all, such as a blank without a width, with which two names look the same; the window displays a
+"�" in its place. A name
 of more than 200 characters loses its middle.
 
 ## Comparing two files

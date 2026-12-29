@@ -86,4 +86,21 @@ TEST(BreakableText, AMarkStaysWithItsLetter) {
     EXPECT_EQ(breakable_text(text), std::string(40, 'x') + "\u0301" + kBreak + "y");
 }
 
+// Names that look the same are told apart. What scripts and emoji need stays.
+TEST(ShownName, WhatShowsNothingIsReplaced) {
+    for (const char* nothing :
+         {"\u200B", "\u2060", "\uFEFF", "\u00AD", "\u3164", "\u115F", "\U000E0041", "\u2063",
+          "\uFFA0", "\u034F", "\u180E", "\u200D", "\u200C", "\uFE0F", "\uFE00", "\U000E0100"}) {
+        EXPECT_EQ(shown_basename(std::string("/x/a") + nothing + ".txt"), "a\uFFFD.txt");
+        EXPECT_EQ(shown_basename(std::string("/x/") + nothing + "a"), "\uFFFDa");
+        EXPECT_EQ(breakable_text(std::string("a") + nothing + " b"), "a\uFFFD b");
+    }
+    for (const char* needed :
+         {"\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645", "\u0915\u094D\u200D\u0937",
+          "\U0001F468\u200D\U0001F469\u200D\U0001F467", "\u2764\uFE0F", "1\uFE0F\u20E3",
+          "\u8FBB\U000E0100", "\u00A0x", "e\u0301"}) {
+        EXPECT_EQ(shown_basename(std::string("/x/") + needed), needed);
+    }
+}
+
 } // namespace

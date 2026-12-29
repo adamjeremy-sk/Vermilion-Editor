@@ -70,4 +70,9 @@ TEST(TerminalText, TheReplacementCharacterOfADisplayNameIsKept) {
     EXPECT_EQ(terminal_text("caf\xef\xbf\xbd.txt"), std::string("caf\xef\xbf\xbd.txt"));
 }
 
+TEST(TerminalText, WhatShowsNothingIsShownByItsCode) {
+    EXPECT_EQ(terminal_text("a\u200Bb\uFEFFc\U000E0041"), "a\\u200bb\\ufeffc\\U000e0041");
+    EXPECT_EQ(terminal_text("\u2764\uFE0F a\uFE0F"), "\u2764\uFE0F a\\ufe0f");
+}
+
 } // namespace
