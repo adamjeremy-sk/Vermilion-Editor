@@ -145,6 +145,66 @@ TEST_F(MergePlacesMovesTest, TwoPlacesKeepTheirOrder) {
     EXPECT_GE(places_.undecided(text_.all()), 1U);
 }
 
+// Lines that land right above the next place are not of that one: a choice for it leaves them.
+TEST_F(MergePlacesMovesTest, LinesThatLandAboveAnotherPlaceStayOfTheirOwn) {
+    for (const bool pasted : {false, true}) {
+        text_.load("a\nmine\nb\nmine two\nc\n");
+        places_.set(std::make_shared<const std::string>("a\nb\nc\n"), text_.all(),
+                    {DiffPlace{1, 1, 1, 2}, DiffPlace{2, 2, 3, 4}});
+        after_ = text_.listen_after([this] { places_.state(); });
+        if (pasted) {
+            cut(1, 2);
+            text_.replace(at(2), at(2), "mine\n");
+        } else {
+            text_.select({at(1), at(1)});
+            vermilion::move_lines(text_, true);
+        }
+        ASSERT_EQ(text_.all(), "a\nb\nmine\nmine two\nc\n");
+        const std::vector<DiffPlace> now = places_.now(text_.all());
+        ASSERT_EQ(now.size(), 2U);
+        EXPECT_EQ(now[0].b_begin, 2U);
+        EXPECT_EQ(now[0].b_end, 3U);
+        EXPECT_EQ(now[1].b_begin, 3U);
+        EXPECT_EQ(now[1].b_end, 4U);
+        EXPECT_EQ(places_.undecided(text_.all()), 2U);
+        // Behind the other one it cannot be shown, and neither is decided; back again it can.
+        text_.select({at(2), at(2)});
+        vermilion::move_lines(text_, true);
+        EXPECT_EQ(places_.undecided(text_.all()), 2U);
+        std::size_t shown = 0;
+        for (const DiffPlace& place : places_.now(text_.all())) {
+            shown += place.b_end - place.b_begin;
+        }
+        EXPECT_EQ(shown, 1U) << "never the lines of both";
+        vermilion::move_lines(text_, false);
+        EXPECT_EQ(places_.now(text_.all())[0].b_begin, 2U);
+    }
+}
+
+// Two lines that the file deleted, one here and one there: each keeps the place open, also when
+// the other is deleted.
+TEST_F(MergePlacesMovesTest, APlaceInPartsIsOpenWhileALineOfItStands) {
+    text_.load("a\none\ntwo\nb\nc\n");
+    places_.set(std::make_shared<const std::string>("a\nb\nc\n"), text_.all(),
+                {DiffPlace{1, 1, 1, 3}});
+    after_ = text_.listen_after([this] { places_.state(); });
+    text_.select({at(2), at(2)});
+    vermilion::move_lines(text_, false);
+    vermilion::move_lines(text_, false); // two, a, one, b, c
+    ASSERT_EQ(text_.all(), "two\na\none\nb\nc\n");
+    for (const int line : {2, 0}) {
+        const std::string gone = text_.piece(at(line), at(line + 1));
+        cut(line, line + 1);
+        EXPECT_EQ(places_.undecided(text_.all()), 1U) << "without " << gone;
+        text_.replace(at(line), at(line), gone);
+    }
+    cut(2, 3);
+    text_.replace(at(1), at(1), "one\n"); // together again, the other way round
+    EXPECT_EQ(places_.now(text_.all())[0].b_end, 2U);
+    cut(0, 2);
+    EXPECT_EQ(places_.undecided(text_.all()), 0U) << "as the file has it";
+}
+
 // Whatever is moved about: while the document has the line, it is an undecided place.
 TEST_F(MergePlacesMovesTest, RandomMovesNeverDecideIt) {
     for (unsigned seed = 0; seed < 300; ++seed) {
