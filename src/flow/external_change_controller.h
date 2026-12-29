@@ -38,8 +38,9 @@ public:
     virtual ~ExternalChangeHost() = default;
 
     struct PageState {
-        // The page is not loading, saving, locked or recording its baseline: its text and its
-        // baseline can be trusted. A look at the file waits until this is true.
+        // The page is not loading, saving, locked or recording its baseline, and no question about
+        // it is open: its text and its baseline can be trusted, and nobody is answering for them. A
+        // look at the file waits until this is true.
         bool quiet = false;
         bool wrapped = false;    // Word Wrap is on
         std::uint64_t edits = 0; // the changes of the text so far, counted
@@ -179,10 +180,10 @@ public:
     // one than at the last call, it is checked at once (the tab switch).
     void follow_active();
 
-    // Looks at the file of document id now. Does nothing for an unknown document, an untitled one,
-    // or a page without a baseline. While the page is not quiet, or a check of this document is
-    // under way, the check is remembered and runs when settled() or follow_active() is next
-    // called for it, or when the running check ends.
+    // Looks at the file of document id now. Does nothing for an unknown document or an untitled
+    // one. While the page is not quiet or has no baseline yet, or a check of this document is under
+    // way, the check is remembered and runs when settled() or follow_active() is next called for
+    // it, or when the running check ends.
     void check(DocumentId id);
 
     // The answer of look(): what the document's file is, compared with the document's baseline.
@@ -210,7 +211,9 @@ public:
     // large file. Then reload_ask() decides whether to ask first (the host's ask_reload()); an
     // answer that comes after the controller is gone is ignored. The reload itself is the banner's
     // Reload: the file is scanned off the main loop, a NUL byte or a very long line asks the
-    // open-time question again, and the status line says reloaded_by_hand_message. A tick in the
+    // open-time question again, and with unsaved text and a file after whose reload no Undo leads
+    // back to it (ScanResult::not_all_text) a question says so, unless one has just told of the
+    // loss; and the status line says reloaded_by_hand_message. A tick in the
     // "do not ask again" box of the large-file question turns the setting off
     // (set_confirm_large_reload(false)) when the user goes on.
     void reload_from_disk(DocumentId id);

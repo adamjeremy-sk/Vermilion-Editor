@@ -22,6 +22,9 @@ struct TextPart {
 // The part that begins at `from`, which is before the end of `text`.
 TextPart text_part_at(std::string_view text, std::size_t from);
 
+// Whether a whole text is characters.
+bool all_characters(std::string_view text);
+
 // The bytes as the editor shows them, each as "\FF". A line break comes after every 80: such bytes
 // can go on for the whole of a file, and a line that long takes seconds to draw.
 inline constexpr std::size_t kEscapesInLine = 80;

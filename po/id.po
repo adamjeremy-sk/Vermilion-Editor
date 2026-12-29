@@ -542,6 +542,15 @@ msgid "It is large ({size}), so this may take a moment."
 msgstr "Berkas ini besar ({size}), jadi mungkin perlu waktu sebentar."
 
 #: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Your unsaved changes to “{title}” will be lost, and Undo cannot bring them back."
+msgstr "Perubahan “{title}” yang belum disimpan akan hilang, dan Tak Jadi tidak dapat mengembalikannya."
+
+#: src/core/external_messages.cpp
+msgid "Some of the file's bytes are not text."
+msgstr "Sebagian isi berkas bukan teks."
+
+#: src/core/external_messages.cpp
 msgid "Do not ask again"
 msgstr "Jangan tanya lagi"
 

@@ -144,6 +144,14 @@ TextPart text_part_at(std::string_view text, std::size_t from) {
     return TextPart{from, bad, false};
 }
 
+bool all_characters(std::string_view text) {
+    if (text.empty()) {
+        return true;
+    }
+    const TextPart first = text_part_at(text, 0);
+    return first.valid && first.end == text.size();
+}
+
 std::string escapes_of(std::string_view bytes) {
     constexpr char kDigits[] = "0123456789ABCDEF";
     std::string text;

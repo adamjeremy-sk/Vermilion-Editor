@@ -14,7 +14,7 @@ acts automatically, as described below.
   the reload waits for it. A file that another application writes without pause is reloaded every one to two seconds.
 - **A document with unsaved modifications** receives a bar above the text: "“name” changed on disk." **Merge** brings
   the file's changes into your text (see below), **Reload** replaces your text with the file's without a further
-  question (one Undo returns it), **Keep mine** retains your text and removes the bar until the file changes again, and **Show diff** displays your text beside the file in
+  question (one Undo returns it; see below for a file that is not text), **Keep mine** retains your text and removes the bar until the file changes again, and **Show diff** displays your text beside the file in
   the Compare window (see [Comparing texts](comparing-with-disk.md)) and leaves the bar visible.
 - **A file over 10 MB** is never reloaded without your knowledge, even when the document has no modifications: the bar
   indicates that it is large and was not reloaded, **Reload** reloads it, and **Ignore** keeps the text unaltered.
@@ -24,6 +24,7 @@ acts automatically, as described below.
   appears, and Reload first asks "Reload Anyway" or "Cancel", exactly as when opening a file. If the detected encoding differs from the document's previous
   one, the status bar indicates it, unless you selected the encoding yourself.
 - When the file contains bytes that are not valid text, before or after the reload, the undo history starts anew.
+  With unsaved modifications, Reload therefore asks first and says that Undo cannot bring them back.
 
 ## Merging the two
 Merge compares both your text and the file with the text you last loaded or saved, and takes every change of the file
@@ -100,7 +101,8 @@ deliver no notifications, so Vermilion also looks at the active tab's file every
 
 ## Saving over a changed file
 If a file changed on disk since you opened or last saved it, saving asks "Save Anyway" or "Cancel" (see [Opening and
-saving files](open-and-save.md)); after **Keep mine** or **Ignore**, this question does not reappear for that
+saving files](open-and-save.md)). While a question about a document is open, its text is not reloaded, so that Save
+Anyway writes the text that you were asked about. After **Keep mine** or **Ignore**, this question does not reappear for that
 particular version of the file.
 
 ## File → Reload from Disk (Ctrl+R)

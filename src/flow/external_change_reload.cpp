@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
 // File > Reload from Disk and the banner's Reload: the user's own reload of a document from its
-// file, with the size question first for a file over the large-file limit (F12).
+// file, with the size question first for a file over the large-file limit (F12); and the end of
+// every reload, once the file is read.
 
 #include <memory>
 #include <string>
 #include <utility>
 
 #include "core/external_messages.h"
+#include "core/file_place.h"
 #include "core/open_messages.h"
+#include "core/shown_name.h"
 #include "flow/external_change_controller.h"
 
 namespace vermilion {
@@ -166,6 +169,114 @@ void ExternalChangeController::reload_confirmed(DocumentId id, bool stop_asking)
     running_.insert(id);
     by_hand_.insert(id);
     start_scan(id, false);
+}
+
+void ExternalChangeController::on_scanned(DocumentId id, bool silent,
+                                          const FileProbe::Result& result) {
+    FileProbe::Result scanned = result;
+    probes_.erase(id);
+    const bool by_hand = by_hand_.erase(id) != 0;
+    const DocumentRecord* record = list_.find(id);
+    std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
+    if (record == nullptr || !state) {
+        look_ended(id);
+        wanted_.erase(id);
+        return;
+    }
+    if (!scanned.ok) {
+        look_ended(id);
+        host_.message(reload_failed_message(record->title));
+        return;
+    }
+    const OpenWarning warning =
+        reload_warning(scanned.scan, long_line_limit_, record->encoding_chosen, state->wrapped);
+    if (silent) {
+        if (!state->quiet) {
+            look_ended(id);
+            wanted_.insert(id);
+            return;
+        }
+        if (record->modified) {
+            look_ended(id);
+            check(id);
+            return;
+        }
+        // The text of a file that was gone is nowhere else.
+        const bool for_good = record->deleted_on_disk && scanned.scan.not_all_text;
+        if (warning != OpenWarning::None || for_good) {
+            show_banner(id, record->deleted_on_disk ? BannerKind::Returned : BannerKind::Changed,
+                        file_stamp(scanned.scan));
+            look_ended(id);
+            return;
+        }
+        do_reload(id, scanned.scan, by_hand);
+        return;
+    }
+    if (!agreed(id)) { // typed since, while the file was read
+        look_ended(id);
+        reload_from_disk(id);
+        return;
+    }
+    // An Undo returns the text, unless the history begins anew. File > Reload from Disk has asked.
+    const bool for_good = record->needs_save() && scanned.scan.not_all_text && !by_hand;
+    if (warning == OpenWarning::None && !for_good) {
+        do_reload(id, scanned.scan, by_hand);
+        return;
+    }
+    const std::string title = record->title;
+    look_ended(id);
+    // The answer is about the text that the question came for: agree() was for that one.
+    const auto go = [this, id, by_hand, scan = scanned.scan] {
+        when_looked(id, [this, id, by_hand, scan] {
+            if (!agreed(id)) {
+                reload_from_disk(id);
+                return;
+            }
+            running_.insert(id);
+            do_reload(id, scan, by_hand);
+        });
+    };
+    if (warning == OpenWarning::None) {
+        const ReloadQuestion question = not_text_question(title);
+        host_.ask_reload(question.message, question.detail, question.go, false,
+                         [go](bool /*dont_ask*/) { go(); });
+        return;
+    }
+    OpenQuestion question = open_question(title, warning, scanned.scan.longest_line);
+    if (for_good) {
+        question.detail += "\n" + changes_lost_for_good(title);
+    }
+    host_.ask_reload_anyway(question.message, question.detail, go);
+}
+
+void ExternalChangeController::do_reload(DocumentId id, const ScanResult& scan, bool by_hand) {
+    const DocumentRecord* record = list_.find(id);
+    if (record == nullptr) {
+        look_ended(id);
+        return;
+    }
+    std::string message =
+        by_hand ? reloaded_by_hand_message(record->title) : reloaded_message(record->title);
+    if (!record->encoding_chosen && encoding_label(scan.format) != encoding_label(record->format)) {
+        const std::string label = encoding_label(scan.format);
+        message = by_hand ? reloaded_by_hand_encoding_message(record->title, label)
+                          : reloaded_encoding_message(record->title, label);
+    }
+    const std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
+    if (state && leads_elsewhere(FilePlace{state->target, std::nullopt}, scan.target)) {
+        message = reloaded_elsewhere_message(record->title, shown_path(scan.target));
+    }
+    const bool reloaded = host_.reload(id, scan, message);
+    if (reloaded) {
+        shown_.erase(id);
+        host_.hide_banner(id);
+    } else {
+        wanted_.insert(id);
+    }
+    look_ended(id);
+    if (reloaded) {
+        settled(id); // the load has ended already, and could not look while this ran
+    }
 }
 
 // The banner's Reload: a file over the large-file limit asks the size question first; any other

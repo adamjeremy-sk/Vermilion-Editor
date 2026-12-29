@@ -41,6 +41,10 @@ struct ScanResult {
     // The hash (file_hash.h) of every byte fed, byte-order mark included: the file's content hash,
     // from the same pass that decided the format. It does not depend on where the blocks are split.
     std::uint64_t hash = 0;
+    // Only from a scan of a file (FileProbe): some of its bytes are no text in the encoding that it
+    // is to be read in. They are shown as escapes in a read-only document, and the undo history
+    // begins anew.
+    bool not_all_text = false;
     // Only from a scan of a file (FileProbe); TextScanner::finish() leaves both empty. Every byte
     // fed, shared so that copies of the result are cheap, and the file's modified time when it was
     // opened (RegularFile::mtime_us()): the editor shows exactly these bytes and takes their stamp

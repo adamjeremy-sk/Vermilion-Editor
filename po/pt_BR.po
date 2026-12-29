@@ -557,6 +557,15 @@ msgid "It is large ({size}), so this may take a moment."
 msgstr "Ele é grande ({size}), então isso pode demorar um pouco."
 
 #: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Your unsaved changes to “{title}” will be lost, and Undo cannot bring them back."
+msgstr "As mudanças não salvas de “{title}” serão perdidas, e Desfazer não poderá recuperá-las."
+
+#: src/core/external_messages.cpp
+msgid "Some of the file's bytes are not text."
+msgstr "Alguns bytes do arquivo não são texto."
+
+#: src/core/external_messages.cpp
 msgid "Do not ask again"
 msgstr "Não perguntar de novo"
 

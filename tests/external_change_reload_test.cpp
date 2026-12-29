@@ -44,6 +44,7 @@ using vermilion::GlibTimer;
 using vermilion::OpenWarning;
 using vermilion::ReloadAsk;
 using vermilion::ScanResult;
+using vermilion::TextEncoding;
 using vermilion::TextFormat;
 
 bool pump_until(const std::function<bool()>& done) {
@@ -135,6 +136,7 @@ struct Question {
 
 struct OpenAsk {
     std::string message;
+    std::string detail;
     std::function<void()> go;
 };
 
@@ -149,7 +151,10 @@ public:
         return found->second;
     }
     void set_baseline(DocumentId, const FileStamp&) override { ++other_calls; }
-    void show_banner(DocumentId, vermilion::BannerOffer) override { ++other_calls; }
+    void show_banner(DocumentId, vermilion::BannerOffer offer) override {
+        ++other_calls;
+        banner = std::move(offer);
+    }
     void hide_banner(DocumentId) override {}
     bool reload(DocumentId id, const ScanResult& scan, const std::string& text) override {
         reloads.push_back({id, text, scan});
@@ -159,9 +164,9 @@ public:
     void deleted_on_disk(DocumentId) override { ++other_calls; }
     void back_on_disk(DocumentId) override { ++other_calls; }
     void show_diff(DocumentId) override { ++other_calls; }
-    void ask_reload_anyway(const std::string& text, const std::string&,
+    void ask_reload_anyway(const std::string& text, const std::string& detail,
                            std::function<void()> go) override {
-        open_asks.push_back({text, std::move(go)});
+        open_asks.push_back({text, detail, std::move(go)});
     }
     void ask_reload(const std::string& text, const std::string& detail, const std::string& label,
                     bool offer, std::function<void(bool)> go) override {
@@ -179,6 +184,7 @@ public:
     std::vector<std::string> messages;
     bool confirm = true;
     int other_calls = 0;
+    std::optional<vermilion::BannerOffer> banner; // the last one shown
 };
 
 class ExternalChangeReloadTest : public ::testing::Test {
@@ -210,6 +216,17 @@ protected:
     void answer(bool dont_ask) {
         ASSERT_FALSE(host_.questions.empty());
         host_.questions.back().go(dont_ask);
+        ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+    }
+
+    // Unsaved text, then other bytes from another program, then the bar's Reload.
+    void reload_from_the_bar(DocumentId id, const std::string& bytes) {
+        list_.set_modified(id, true);
+        write_file(path_of(id), bytes);
+        controller_->check(id);
+        ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+        ASSERT_TRUE(host_.banner);
+        host_.banner->on_primary();
         ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
     }
 
@@ -409,7 +426,7 @@ TEST_F(ExternalChangeReloadTest, AnAnswerThatWaitedTooLongIsGivenUp) {
 
 TEST_F(ExternalChangeReloadTest, AFileWithANulAsksTheOpenQuestionAgainThenReloads) {
     DocumentId id = open("a.txt", "one\n");
-    write_file(path_of(id), std::string("a\0b\n", 4));
+    write_file(path_of(id), std::string("ab\0cd\n", 6));
     reload_by_hand(id);
     ASSERT_EQ(host_.open_asks.size(), 1u);
     EXPECT_EQ(host_.open_asks[0].message,
@@ -561,6 +578,80 @@ TEST_F(ExternalChangeReloadTest, TheLinesAreWeighedAsTheDocumentShowsThem) {
     reload_by_hand(wrapped);
     EXPECT_EQ(host_.reloads.size(), 1U);
     EXPECT_EQ(host_.open_asks.size(), 2U);
+}
+
+// The history begins anew with bytes that are no text, so one click took the unsaved text for good.
+TEST_F(ExternalChangeReloadTest, UnsavedTextThatNoUndoReturnsIsAskedAbout) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_encoding_chosen(id, true); // UTF-8
+    reload_from_the_bar(id, "th\xE9irs\n");
+    EXPECT_TRUE(host_.reloads.empty());
+    ASSERT_EQ(host_.questions.size(), 1u);
+    const vermilion::ReloadQuestion expected = vermilion::not_text_question("a.txt");
+    EXPECT_EQ(host_.questions[0].message, expected.message);
+    EXPECT_EQ(host_.questions[0].detail, expected.detail);
+    EXPECT_EQ(host_.questions[0].go_label, expected.go);
+    EXPECT_NE(expected.detail.find(vermilion::changes_lost_for_good("a.txt")), std::string::npos);
+    answer(false);
+    EXPECT_EQ(host_.reloads.size(), 1u);
+}
+
+TEST_F(ExternalChangeReloadTest, UnsavedTextThatAnUndoReturnsIsNot) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_encoding_chosen(id, true);
+    reload_from_the_bar(id, "th\xC3\xA9irs\n");
+    EXPECT_EQ(host_.reloads.size(), 1u);
+    DocumentId found = open("b.txt", "one\n"); // its encoding is found anew: every byte fits
+    reload_from_the_bar(found, "th\xE9irs\n");
+    EXPECT_EQ(host_.reloads.size(), 2u);
+    EXPECT_TRUE(host_.questions.empty());
+    EXPECT_TRUE(host_.open_asks.empty());
+}
+
+TEST_F(ExternalChangeReloadTest, TheQuestionAboutABinaryFileTellsOfTheUnsavedText) {
+    DocumentId id = open("a.txt", "one\n");
+    const std::string nul("ab\0cd\n", 6);
+    reload_from_the_bar(id, nul);
+    EXPECT_TRUE(host_.questions.empty());
+    ASSERT_EQ(host_.open_asks.size(), 1u);
+    EXPECT_NE(host_.open_asks[0].detail.find(vermilion::changes_lost_for_good("a.txt")),
+              std::string::npos);
+    // File > Reload from Disk has asked about the changes before it reads the file.
+    reload_by_hand(id);
+    answer(false);
+    ASSERT_EQ(host_.open_asks.size(), 2u);
+    EXPECT_EQ(host_.open_asks[1].detail,
+              vermilion::open_question("a.txt", OpenWarning::Binary, 0).detail);
+}
+
+// The answer is about the text that the question came for.
+TEST_F(ExternalChangeReloadTest, AnAnswerForAnotherTextBeginsAnew) {
+    DocumentId id = open("a.txt", "one\n");
+    reload_from_the_bar(id, std::string("ab\0cd\n", 6));
+    ASSERT_EQ(host_.open_asks.size(), 1u);
+    ++host_.pages[id].edits;
+    host_.open_asks[0].go();
+    ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+    EXPECT_TRUE(host_.reloads.empty());
+    EXPECT_EQ(host_.questions.size(), 1u); // "Discard your changes?"
+}
+
+// The text of a file that was gone is nowhere else, though nobody has changed it.
+TEST_F(ExternalChangeReloadTest, AFileThatComesBackAsNoTextIsNotTakenUnasked) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_encoding_chosen(id, true);
+    fs::remove(path_of(id));
+    controller_->check(id);
+    ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+    ASSERT_TRUE(list_.find(id)->deleted_on_disk);
+    write_file(path_of(id), "th\xE9irs\n");
+    controller_->check(id);
+    ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+    EXPECT_TRUE(host_.reloads.empty());
+    ASSERT_TRUE(host_.banner);
+    host_.banner->on_primary();
+    ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+    EXPECT_EQ(host_.questions.size(), 1u);
 }
 
 } // namespace
