@@ -19,8 +19,8 @@
 <text x="82" y="213" font-size="13" fill="#555555">less than half the time, a sixth of the memory</text>
 <rect x="66" y="234" width="686" height="50" rx="8" fill="#ffffff" stroke="#d0d0d0"/>
 <circle cx="34" cy="259" r="8" fill="#3d7a2a"/><path d="M30 259l3 3.2 5-6" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="82" y="255" font-size="15" font-weight="600" fill="#222222">Three rounds of trying to break it</text>
-<text x="82" y="273" font-size="13" fill="#555555">119 faults found, all but one fixed</text>
+<text x="82" y="255" font-size="15" font-weight="600" fill="#222222">Four rounds of trying to break it</text>
+<text x="82" y="273" font-size="13" fill="#555555">154 faults found, all but one fixed</text>
 <rect x="66" y="294" width="686" height="50" rx="8" fill="#ffffff" stroke="#d0d0d0"/>
 <circle cx="34" cy="319" r="8" fill="#3d7a2a"/><path d="M30 319l3 3.2 5-6" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="82" y="315" font-size="15" font-weight="600" fill="#222222">Our own text area</text>

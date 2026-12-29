@@ -11,7 +11,7 @@ The same in words: ☑ done, ◐ under way, ☐ to do.
 - ☑ **Our own highlighting**: a 20 MB C file coloured in 3 seconds instead of 13, a quarter of the memory
 - ☑ **Replace All in every open tab**: tick the tabs you want
 - ☑ **Quicker spell checking**: less than half the time, a sixth of the memory
-- ☑ **Three rounds of trying to break it**: 119 faults found, all but one fixed
+- ☑ **Four rounds of trying to break it**: 154 faults found, all but one fixed
 - ☑ **Our own text area**: quicker typing, large files, long lines
 - ☑ **Undo across a reload**: one step back to your text from before
 - ☑ **A smaller program**: compressed language files
