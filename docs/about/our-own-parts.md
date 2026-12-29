@@ -6,7 +6,8 @@ Lower is better, everywhere.
 ## Highlighting
 | | Before | Ours |
 |---|---|---|
-| Open a 20 MB C file | 12.0 s | **2.9 s** |
+| A 20 MB C file is on the screen | 0.95 s | **0.3 s** |
+| … and has all its colours | 12.9 s | **3.1 s** |
 | Memory for it | 433 MB | **105 MB** |
 
 - Same languages, same colours.
@@ -18,9 +19,10 @@ A plain text of 50 MB:
 
 | | Before | Ours |
 |---|---|---|
-| Open | 11.8 s | **0.5 s** |
-| Replace All, 252,000 matches | 29 s | **1.0 s** |
-| Undo of that | 33 s | **0.7 s** |
+| It is on the screen | 2.0 s | **0.5 s** |
+| … and nothing is left to do | 12.4 s | **0.5 s** |
+| Replace All, 252,000 matches | 21 s | **1.0 s** |
+| Undo of that | 28 s | **0.8 s** |
 
 ## Spell checking
 400,000 misspelt words:
@@ -86,4 +88,5 @@ Windows, menus, dialogs, input methods, and the text of the Help window. Pango s
 - Processor time. The 20 MB C file and the 50 MB text are time on the clock.
 - "Before": Vermilion with the part that was replaced.
 - "GTK": a plain GTK text view, or Pango's layout for the letters and tabs.
-- GTK goes on measuring a large text after it has opened. The table leaves that out.
+- GTK goes on measuring a large text after it has opened: that is the second line of the 50 MB text. The other tables leave it out.
+- "On the screen": counted from the start of the program, on a film of its window. Replace All and its Undo: until the last change on that film.

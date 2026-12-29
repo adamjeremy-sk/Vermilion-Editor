@@ -90,11 +90,12 @@
 <div class="scroll"><table>
 <thead><tr><th></th><th>0.9.2, with GTK’s text</th><th>0.10.0, with our own</th></tr></thead>
 <tbody>
-<tr><td>Open a text of 50 MB</td><td data-label="0.9.2, GTK’s text">12 seconds</td><td data-label="0.10.0, our own"><strong>half a second</strong></td></tr>
-<tr><td>Open a C file of 20 MB</td><td data-label="0.9.2, GTK’s text">12 seconds</td><td data-label="0.10.0, our own"><strong>3 seconds</strong></td></tr>
+<tr><td>A text of 50 MB is on the screen</td><td data-label="0.9.2, GTK’s text">2 seconds</td><td data-label="0.10.0, our own"><strong>half a second</strong></td></tr>
+<tr><td>… and the program has done with it</td><td data-label="0.9.2, GTK’s text">12 seconds</td><td data-label="0.10.0, our own"><strong>half a second</strong></td></tr>
+<tr><td>A C file of 20 MB has all its colours</td><td data-label="0.9.2, GTK’s text">13 seconds</td><td data-label="0.10.0, our own"><strong>3 seconds</strong></td></tr>
 <tr><td>Memory for that C file</td><td data-label="0.9.2, GTK’s text">433 MB</td><td data-label="0.10.0, our own"><strong>105 MB</strong></td></tr>
-<tr><td>Replace 252,000 words</td><td data-label="0.9.2, GTK’s text">29 seconds</td><td data-label="0.10.0, our own"><strong>1 second</strong></td></tr>
-<tr><td>Undo that</td><td data-label="0.9.2, GTK’s text">33 seconds</td><td data-label="0.10.0, our own"><strong>under a second</strong></td></tr>
+<tr><td>Replace 252,000 words</td><td data-label="0.9.2, GTK’s text">21 seconds</td><td data-label="0.10.0, our own"><strong>1 second</strong></td></tr>
+<tr><td>Undo that</td><td data-label="0.9.2, GTK’s text">28 seconds</td><td data-label="0.10.0, our own"><strong>under a second</strong></td></tr>
 </tbody>
 </table></div>
 <p>Regression tests hold the new part to the old one: both get the same keys, and we compare what comes out. The faults that our tests found in the version with GTK’s text are tried again on ours before a release, so that they don’t come back. <a href="https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/about/our-own-parts.md">What we replaced, and how it was measured</a>.</p>

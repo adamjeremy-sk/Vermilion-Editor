@@ -15,11 +15,12 @@ Up to 0.9.2, two libraries, GTK and GtkSourceView, held the text, drew it and co
 
 | | 0.9.2, with GTK's text | 0.10.0, with our own |
 |---|---|---|
-| Open a text of 50 MB | 12 seconds | **half a second** |
-| Open a C file of 20 MB | 12 seconds | **3 seconds** |
+| A text of 50 MB is on the screen | 2 seconds | **half a second** |
+| … and the program has done with it | 12 seconds | **half a second** |
+| A C file of 20 MB has all its colours | 13 seconds | **3 seconds** |
 | Memory for that C file | 433 MB | **105 MB** |
-| Replace 252,000 words | 29 seconds | **1 second** |
-| Undo that | 33 seconds | **under a second** |
+| Replace 252,000 words | 21 seconds | **1 second** |
+| Undo that | 28 seconds | **under a second** |
 
 Regression tests hold the new part to the old one: both get the same keys, and we compare what comes out. The faults that our tests found in the version with GTK's text are tried again on ours before a release, so that they don't come back.
 
