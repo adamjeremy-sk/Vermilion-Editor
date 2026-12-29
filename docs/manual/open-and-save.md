@@ -84,7 +84,7 @@
 - Vermilion writes exactly what you see: a file without a line break at its end does not acquire one, and a byte-order
   mark is kept. The text goes into a new file beside the original, which then replaces it, so an unsuccessful save
   leaves the previous file intact. A symbolic link stays a link, and the file it points to is the one replaced; when
-  the link has pointed to another file since you opened it, or another user placed it in a shared folder such as `/tmp`,
+  the link has pointed to another file since you opened it, or another user placed it in a folder such as `/tmp`, where everybody can write but delete only their own files,
   Vermilion refuses to save, names the file it leads to now, and leaves Save As… to you. The
   new file has the owner, the group, the permissions, the access list and the extended attributes of the old one. Two
   permission bits are not carried over, setuid and setgid, with which a program runs as its owner or its group: Linux

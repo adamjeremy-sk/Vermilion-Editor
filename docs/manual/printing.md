@@ -42,7 +42,7 @@ The page follows the three boxes above it immediately. The paper is the one of t
 paper of your country; the print dialog changes it.
 
 ## Page breaks
-Edit → Insert Page Break (Ctrl+Enter) inserts a form feed at the cursor, the character with which text files have
+Edit → Insert Page Break (Ctrl+Enter) inserts a form feed at the cursor or in the place of the selection, the character with which text files have
 marked the end of a page ever since line printers. The editor displays it as a small box containing 000C; when
 printed, the text behind it begins a new page and the box itself disappears. Backspace or Delete removes it like any
 other character.

@@ -18,7 +18,8 @@ An undo that returns the document to its last unmodified state, as originally op
 from its tab.
 
 ## Tabs and new lines
-The Tab key inserts either a tab character or spaces, exactly as many as the tab width in Settings specifies, and the
+The Tab key inserts either a tab character or spaces, as many as it takes to the next multiple of the tab width in
+Settings, which at the start of a line is the whole width, and the
 status bar displays which of the two the active document receives, for example "Spaces: 4" or "Tabs: 4":
 
 - A makefile always receives tab characters, because the language requires them.

@@ -44,8 +44,8 @@ The window reads the settings file again whenever it opens.
 ## Editor
 - **Indent with** is Spaces, the default, or Tabs: what the Tab key inserts in a document that is not indented yet;
   makefiles and documents that are indented already follow their own rule, see [Edit commands](edit-commands.md).
-- **Tab width** is 4 or 8: the width at which a tab character is displayed, and the number of spaces that the Tab key
-  inserts where it inserts spaces.
+- **Tab width** is 4 or 8: the width at which a tab character is displayed, and the distance between the columns
+  that the Tab key goes to where it inserts spaces.
 - **Auto-indent**, on by default, begins every new line that Enter creates with the identical spaces and tabs that
   begin the previous line, whereas Shift+Enter always starts at the left edge, without indentation; see [Edit
   commands](edit-commands.md).
