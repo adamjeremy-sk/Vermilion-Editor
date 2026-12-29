@@ -20,7 +20,7 @@ failure or a terminated process you get your text back, except for what you type
 
 ## Where the copies are kept
 - The copies reside in your state folder, under `~/.local/state/vermilion/recovery/light/` (or under `$XDG_STATE_HOME`
-  when that variable is set); every copy is a file with a random name, so that the name reveals nothing about what you
+  when that variable is set to an absolute path); every copy is a file with a random name, so that the name reveals nothing about what you
   were editing, and its permissions let only you read it.
 - The folders `recovery` and `light` must be real folders: when a link has taken the place of either, Vermilion refuses
   to use it, so that your unsaved text cannot be redirected elsewhere, and the status bar reports that it could not

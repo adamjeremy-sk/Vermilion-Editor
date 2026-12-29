@@ -98,7 +98,7 @@ struct Session {
                       }
                       return vermilion::TextState(found->second);
                   },
-                  [](const std::string&) {}},
+                  [this](const std::string& said) { messages.push_back(said); }},
               clock)) {}
 
     DocumentId add_untitled(const std::string& text) {
@@ -109,6 +109,7 @@ struct Session {
     }
 
     DocumentList list;
+    std::vector<std::string> messages;
     std::map<DocumentId, std::string> texts;
     std::unique_ptr<RecoveryController> controller; // last: it goes first
 };
@@ -168,6 +169,15 @@ TEST(RecoveryAdopt, AnInactiveControllerRefuses) {
     DocumentId id = session.add_untitled("text");
     EXPECT_FALSE(session.controller->active());
     EXPECT_FALSE(session.controller->adopt(id, kCopy, std::nullopt));
+}
+
+TEST(RecoveryAdopt, AnInactiveControllerSaysOnceThatThereIsNoCopy) {
+    Session session("state"); // a relative folder is no usable one
+    DocumentId id = session.add_untitled("text");
+    EXPECT_TRUE(session.messages.empty());
+    session.controller->document_edited(id, 4);
+    session.controller->document_edited(id, 4);
+    EXPECT_EQ(session.messages, std::vector<std::string>{"Could not write a recovery copy."});
 }
 
 // On the test's clock, since the schedule waits five seconds of quiet before it copies.

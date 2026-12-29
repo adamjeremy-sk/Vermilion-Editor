@@ -96,7 +96,10 @@ bool RecoveryController::adopt(DocumentId id, const std::string& recovery_id,
 }
 
 void RecoveryController::document_edited(DocumentId id, std::uint64_t chars) {
-    if (!active()) {
+    if (!active()) { // the text has no copy, as when one cannot be written
+        if (writing_said_ == nullptr) {
+            say(writing_said_, kFailedMessage);
+        }
         return;
     }
     apply(tracker_.note_edit(id, chars, now_ms()));

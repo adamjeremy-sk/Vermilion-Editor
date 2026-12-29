@@ -49,7 +49,8 @@ public:
     // per program (recovery_root of the state folder; tests pass a temporary one) and group the
     // program's (EditorProgram::group). Leftover
     // temporary files of an earlier run are deleted here. When there is no usable folder or no
-    // worker thread, active() is false and every call does nothing. clock is for the tests:
+    // worker thread, active() is false and every call does nothing, but that the first edit is told
+    // of as of a copy that cannot be written. clock is for the tests:
     // borrowed, it must outlive this object; without one the time and the timer are GLib's.
     RecoveryController(const DocumentList& list, const std::string& root, const std::string& group,
                        Callbacks callbacks, RecoveryClock* clock = nullptr);

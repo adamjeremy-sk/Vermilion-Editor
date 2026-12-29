@@ -32,6 +32,7 @@
 #include "core/save_watch.h"
 #include "core/settings_file.h"
 #include "core/start_timing.h"
+#include "core/user_folders.h"
 #include "gtkx/object_ptr.h"
 #include "gtkx/signal.h"
 #include "ui/ask_missing.h"
@@ -244,6 +245,7 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
     // A write past the limit on a file's size (ulimit -f) then fails like one on a full disk, and
     // is told, instead of ending the program.
     std::signal(SIGXFSZ, SIG_IGN);
+    vermilion::ignore_relative_folders(); // before anything asks for one
     // First of all: the settings, their language and every folder follow from it.
     set_program(info.program);
     start_language();
