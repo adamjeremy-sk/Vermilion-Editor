@@ -41,7 +41,8 @@ bool move_lines(EditedText& text, bool down); // false: there is no place to go
 // before.
 void move_word(TextWords& words, bool forward);
 
-// Adds `step` to the whole number that is selected or stands at the cursor.
+// Adds `step` to the whole number that is selected or stands at the cursor, however long it is. A
+// minus right before it is its sign, but not one behind a letter, a digit or a closing bracket.
 void change_number(TextWords& words, int step);
 
 } // namespace vermilion

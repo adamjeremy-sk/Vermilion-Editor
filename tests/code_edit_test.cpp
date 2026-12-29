@@ -173,6 +173,37 @@ TEST(CodeEditTest, ANumberCountsUpAndDown) {
     EXPECT_EQ(number("a = |0;", -1), "a = -1|;");
     EXPECT_EQ(number("a = ^41|;", 1), "a = 42|;");
     EXPECT_EQ(number("wo|rd", 1), "wo|rd");
+    EXPECT_EQ(number("|", 1), "|");
+    EXPECT_EQ(number("^ +5|", -1), " +4|");
+    EXPECT_EQ(number("^+0|", -1), "-1|");
+}
+
+TEST(CodeEditTest, ANumberMayHaveAnyLength) {
+    EXPECT_EQ(number("|99999999999999999999 x", -1), "99999999999999999998| x");
+    EXPECT_EQ(number("|99999999999999999999 x", 1), "100000000000000000000| x");
+    EXPECT_EQ(number("100000000000000000000|", -1), "99999999999999999999|");
+    EXPECT_EQ(number("-9223372036854775808|", -1), "-9223372036854775809|");
+    EXPECT_EQ(number("-100|", 1), "-99|");
+}
+
+TEST(CodeEditTest, TheSignIsSeenFromEverywhereInTheNumber) {
+    for (const char* text : {"x = |-15", "x = -|15", "x = -1|5", "x = -15|"}) {
+        EXPECT_EQ(number(text, -1), "x = -16|") << text;
+        EXPECT_EQ(number(text, 1), "x = -14|") << text;
+    }
+    EXPECT_EQ(number("(-1|)", 1), "(0|)");
+    // No sign: a date, and what is taken away.
+    EXPECT_EQ(number("2026-12-|28", -1), "2026-12-27|");
+    EXPECT_EQ(number("a[i]-1|", 1), "a[i]-2|");
+}
+
+TEST(CodeEditTest, ANumberFilledUpWithZerosKeepsItsWidth) {
+    EXPECT_EQ(number("|007", -1), "006|");
+    EXPECT_EQ(number("|099", 1), "100|");
+    EXPECT_EQ(number("|010", -1), "009|");
+    EXPECT_EQ(number("|999", 1), "1000|");
+    EXPECT_EQ(number("|000", -1), "-001|");
+    EXPECT_EQ(number("-001|", 1), "000|");
 }
 
 TEST(CodeEditTest, ColumnsAreAsWideAsTheTabs) {

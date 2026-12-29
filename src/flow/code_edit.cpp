@@ -7,7 +7,7 @@
 #include <glib.h>
 
 #include <algorithm>
-#include <cstdint>
+#include <cstdlib>
 #include <string>
 
 #include "flow/code_edit_step.h"
@@ -147,6 +147,54 @@ void for_selected_lines(EditedText& text, const Edit& edit) {
         (now.cursor < now.anchor ? now.cursor : now.anchor) = text.line_start(first);
         text.select(now);
     }
+}
+
+bool is_digit(char32_t c) {
+    return c >= U'0' && c <= U'9';
+}
+
+// Whether a minus behind the character at a place takes away or joins, as in `a-1` and in a date,
+// and is no sign.
+bool ends_value(TextWords& words, int at) {
+    const char32_t c = words.character(at);
+    return g_unichar_isalnum(c) != FALSE || c == U'_' || c == U')' || c == U']';
+}
+
+// A whole number plus `step`, however many digits it has; empty for anything else. One that is
+// filled up with zeros keeps its width.
+std::string number_plus(const std::string& number, int step) {
+    const std::size_t sign = std::min(number.find_first_not_of("\t "), number.size());
+    const bool minus = number[sign] == '-'; // the end is a 0
+    const std::size_t first = sign + (minus || number[sign] == '+' ? 1 : 0);
+    std::string digits = number.substr(first);
+    if (digits.empty() || digits.find_first_not_of("0123456789") != std::string::npos) {
+        return {};
+    }
+    const std::size_t width = digits[0] == '0' ? digits.size() : 1;
+    digits.erase(0, std::min(digits.find_first_not_of('0'), digits.size()));
+    // Away from 0 both are added; towards it, one is taken from the other.
+    const bool away = minus == (step < 0) || digits.empty();
+    bool below = digits.empty() ? step < 0 : minus;
+    int carry = std::abs(step);
+    if (!away && digits.size() < 10 && std::stoi(digits) < carry) {
+        digits = std::to_string(carry - std::stoi(digits));
+        below = !minus;
+        carry = 0;
+    }
+    for (std::size_t i = digits.size(); i > 0 && carry != 0; --i) {
+        const int sum = digits[i - 1] - '0' + (away ? carry : -carry);
+        const int digit = (sum % 10 + 10) % 10;
+        digits[i - 1] = static_cast<char>('0' + digit);
+        carry = away ? sum / 10 : (digit - sum) / 10;
+    }
+    if (carry != 0) {
+        digits.insert(0, std::to_string(carry));
+    }
+    digits.erase(0, std::min(digits.find_first_not_of('0'), digits.size()));
+    below = below && !digits.empty();
+    digits.insert(0, digits.size() < width ? width - digits.size() : 0, '0');
+    const std::string plus = !minus && !below && first > sign ? "+" : "";
+    return number.substr(0, sign) + (below ? "-" : plus) + digits;
 }
 
 } // namespace
@@ -309,27 +357,26 @@ void change_number(TextWords& words, int step) {
     int start = text.selection().start();
     int end = text.selection().end();
     if (start == end) {
+        if (words.character(start) == U'-' && is_digit(words.character(start + 1))) {
+            ++start; // in front of the sign
+        }
+        end = start;
         if (!words.starts_word(start)) {
             words.backward_word_start(&start);
-            if (start > 0 && words.character(start - 1) == U'-') {
-                --start;
-            }
+        }
+        if (is_digit(words.character(start)) && start > 0 && words.character(start - 1) == U'-' &&
+            !(start > 1 && ends_value(words, start - 2))) {
+            --start;
         }
         if (!words.ends_word(end)) {
             words.forward_word_end(&end);
         }
     }
-    const std::string number = text.piece(start, end);
-    char* after = nullptr;
-    const gint64 value = g_ascii_strtoll(number.c_str(), &after, 10);
-    if (number.empty() || after != number.c_str() + number.size()) {
-        return;
+    const std::string changed = number_plus(text.piece(start, end), step);
+    if (!changed.empty()) {
+        const OneStep one(text);
+        text.replace(start, end, changed);
     }
-    // Around the ends of what a number can hold.
-    const auto sum =
-        static_cast<gint64>(static_cast<std::uint64_t>(value) + static_cast<std::uint64_t>(step));
-    const OneStep one(text);
-    text.replace(start, end, std::to_string(sum));
 }
 
 } // namespace vermilion
