@@ -37,7 +37,7 @@ void SaveController::ask_undecided(DocumentId id, std::size_t places, bool anywh
         }
         return;
     }
-    host_.ask(question.message, question.detail, {tr("Save Anyway"), tr("Show Diff"), tr("Cancel")},
+    ask_about(id, question, {tr("Save Anyway"), tr("Show Diff"), tr("Cancel")},
               [this, id, anywhere, done = std::move(done)](int button) {
                   if (button == 0) {
                       save_decided(id, anywhere, done);

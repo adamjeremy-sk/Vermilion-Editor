@@ -20,10 +20,11 @@ TabsExternalHost::TabsExternalHost(GtkWindow* parent, DocumentTabs& tabs, Settin
                                    std::function<void(const std::string&)> message,
                                    std::function<void(DocumentId)> show_diff,
                                    std::function<void(DocumentId)> save_again,
-                                   std::function<void(DocumentId)> save_as)
+                                   std::function<void(DocumentId)> save_as,
+                                   std::function<bool(DocumentId)> asking)
     : parent_(parent), tabs_(tabs), settings_(settings), message_(std::move(message)),
       show_diff_(std::move(show_diff)), save_again_(std::move(save_again)),
-      save_as_(std::move(save_as)) {}
+      save_as_(std::move(save_as)), asking_(std::move(asking)) {}
 
 std::optional<ExternalChangeHost::PageState> TabsExternalHost::page_state(DocumentId id) const {
     EditorPage* page = tabs_.editor(id); // borrowed
@@ -33,8 +34,9 @@ std::optional<ExternalChangeHost::PageState> TabsExternalHost::page_state(Docume
     ExternalChangeHost::PageState state;
     state.wrapped = page->wraps();
     state.edits = page->edits();
-    // While somebody writes a word the file waits: a reload would take the letters with it.
-    state.quiet = page->quiet() && !page->has_unfinished();
+    // While somebody writes a word the file waits: a reload would take the letters with it. And
+    // while a question is open, or "Save Anyway" would write what the reload brought.
+    state.quiet = page->quiet() && !page->has_unfinished() && !(asking_ && asking_(id));
     state.baseline = page->baseline();
     state.not_as_saved = page->read_back() == EditorPage::ReadBack::Differs;
     state.half_saved = page->read_back() == EditorPage::ReadBack::Half;

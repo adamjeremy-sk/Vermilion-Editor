@@ -28,12 +28,14 @@ public:
     // this object. message shows a line on the status bar. show_diff (may be empty) shows a
     // document against its file in the diff window: the banner's Show diff. save_again (may be
     // empty) saves a document over its file: the banner's Save Again; save_as (may be empty) asks
-    // for another name: its Save As.
+    // for another name: its Save As. asking (may be empty) says whether a question about a document
+    // is open (SaveController::asking()).
     TabsExternalHost(GtkWindow* parent, DocumentTabs& tabs, SettingsFile& settings,
                      std::function<void(const std::string&)> message,
                      std::function<void(DocumentId)> show_diff,
                      std::function<void(DocumentId)> save_again = {},
-                     std::function<void(DocumentId)> save_as = {});
+                     std::function<void(DocumentId)> save_as = {},
+                     std::function<bool(DocumentId)> asking = {});
 
     TabsExternalHost(const TabsExternalHost&) = delete;
     TabsExternalHost& operator=(const TabsExternalHost&) = delete;
@@ -75,6 +77,7 @@ private:
     std::function<void(DocumentId)> show_diff_;
     std::function<void(DocumentId)> save_again_;
     std::function<void(DocumentId)> save_as_;
+    std::function<bool(DocumentId)> asking_;
 };
 
 } // namespace vermilion::ui

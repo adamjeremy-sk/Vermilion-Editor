@@ -16,6 +16,7 @@
 #include "core/document_list.h"
 #include "core/external_change.h"
 #include "core/open_arguments.h"
+#include "core/open_messages.h"
 #include "flow/background_task.h"
 #include "flow/document_saver.h"
 #include "flow/glib_timer.h"
@@ -45,6 +46,8 @@ public:
         // Show Diff on the question about undecided places: the document against its file. May be
         // empty.
         std::function<void(DocumentId)> show_diff = {};
+        // asking() has ended for the document. May be empty.
+        std::function<void(DocumentId)> settled = {};
     };
 
     // host and list are borrowed and must outlive this object. look_limit_ms: how long a
@@ -99,6 +102,11 @@ public:
     // Called by DocumentTabs when the file of a save is read back late (wired in MainWindow).
     void on_read_back_late(DocumentId id);
 
+    // Whether a question about the document, or the dialog for its new name, is open, or its answer
+    // is being carried out. It is about the text of this moment, so nothing may put another one in
+    // its place until then.
+    bool asking(DocumentId id) const { return asked_.count(id) != 0; }
+
 private:
     struct Pending {
         std::string path;
@@ -125,6 +133,10 @@ private:
     void ask_undecided(DocumentId id, std::size_t places, bool anywhere,
                        std::function<void(bool)> done);
     std::size_t undecided(DocumentId id) const;
+    // SaveHost::ask() about a document, which asking() tells of until the answer.
+    void ask_about(DocumentId id, const OpenQuestion& question,
+                   const std::vector<std::string>& buttons, std::function<void(int)> on_answer);
+    void answered(DocumentId id);
     void wait_for_saves();
     void look_at(DocumentId id, std::function<void(FileLook)> done);
     static bool must_ask(const DocumentRecord& record, FileLook look);
@@ -141,6 +153,7 @@ private:
     DocumentList& list_;
     Callbacks callbacks_;
     std::map<DocumentId, Pending> pending_; // saves in progress
+    std::multiset<DocumentId> asked_;       // asking()
     DocumentId choosing_ = 0;               // the document the Save As dialog is for
     std::function<void(bool)> choosing_done_;
     bool quitting_ = false;

@@ -185,7 +185,12 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                          external_->check(id);
                      }
                  },
-                 [this](DocumentId id) { compare_document(id); }}),
+                 [this](DocumentId id) { compare_document(id); },
+                 [this](DocumentId id) {
+                     if (external_) {
+                         external_->settled(id);
+                     }
+                 }}),
       formats_(window_, list_, tabs_,
                FormatCommands::Callbacks{
                    [this] { refresh(); },
@@ -228,7 +233,8 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
         window_, tabs_, settings_,
         [this](const std::string& message) { status_.show_message(message); },
         [this](DocumentId id) { compare_document(id); }, [this](DocumentId id) { saves_.save(id); },
-        [this](DocumentId id) { saves_.save_as(id); });
+        [this](DocumentId id) { saves_.save_as(id); },
+        [this](DocumentId id) { return saves_.asking(id); });
     external_ = std::make_unique<ExternalChangeController>(list_, *external_host_,
                                                            std::make_unique<GlibTimer>());
     start_appearance(style, font_style);

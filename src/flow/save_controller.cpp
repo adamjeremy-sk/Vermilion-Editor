@@ -69,6 +69,7 @@ void SaveController::save_as(DocumentId id, std::function<void(bool)> done) {
         return;
     }
     choosing_ = id;
+    asked_.insert(id);
     choosing_done_ = std::move(done);
     host_.choose_name(*record, [this, here = std::weak_ptr<char>(here_)](const std::string& path) {
         if (!here.expired()) {
@@ -84,11 +85,41 @@ void SaveController::on_chosen(const std::string& path) {
     std::function<void(bool)> done = std::move(choosing_done_);
     choosing_ = 0;
     choosing_done_ = nullptr;
+    answered(id);
     if (path.empty()) {
-        report(done, false);
+        report(done, false); // may be the end of this object
         return;
     }
     save_to(id, path, std::move(done));
+}
+
+// The questions about a document: until each has its answer, asking() holds its text. What waited
+// for that comes from the main loop, when the answer has done its work.
+
+void SaveController::ask_about(DocumentId id, const OpenQuestion& question,
+                               const std::vector<std::string>& buttons,
+                               std::function<void(int)> on_answer) {
+    asked_.insert(id);
+    host_.ask(question.message, question.detail, buttons,
+              [this, id, on_answer = std::move(on_answer)](int button) {
+                  answered(id);
+                  on_answer(button);
+              });
+}
+
+void SaveController::answered(DocumentId id) {
+    const auto one = asked_.find(id);
+    if (one == asked_.end()) {
+        return;
+    }
+    asked_.erase(one);
+    if (callbacks_.settled) {
+        defer([this, id] {
+            if (!asking(id)) {
+                callbacks_.settled(id);
+            }
+        });
+    }
 }
 
 void SaveController::request_close(DocumentId id) {
@@ -142,8 +173,8 @@ void SaveController::continue_close(DocumentId id, FileLook look) {
     }
     OpenQuestion question = close_question_for(
         record->title, close_case(record->modified, record->deleted_on_disk, look), undecided(id));
-    host_.ask(question.message, question.detail,
-              {tr("Save"), tr("Close Without Saving"), tr("Cancel")}, [this, id](int button) {
+    ask_about(id, question, {tr("Save"), tr("Close Without Saving"), tr("Cancel")},
+              [this, id](int button) {
                   if (button == kSave) {
                       save_decided(id, false, [this, id](bool saved) {
                           if (saved) {
@@ -233,8 +264,7 @@ void SaveController::tell_failed(DocumentId id, DocumentSaver::Outcome outcome,
         callbacks_.not_as_saved(id);
     }
     if (harmed && !quit_asking_) {
-        host_.ask(problem.message, problem.detail, {tr("Save As")},
-                  [this, id](int /*button*/) { save_as(id); });
+        ask_about(id, problem, {tr("Save As")}, [this, id](int /*button*/) { save_as(id); });
     } else {
         callbacks_.error(problem.message, problem.detail);
     }
@@ -255,21 +285,20 @@ void SaveController::ask_save_anyway(DocumentId id, const Pending& pending) {
     }
     ++save_anyway_open_;
     save_wait_.stop();
-    host_.ask(question.message, question.detail, {tr("Save Anyway"), tr("Cancel")},
-              [this, id, pending](int button) {
-                  --save_anyway_open_;
-                  if (button == 0) {
-                      start(id, pending.path, true, pending.anywhere, pending.done);
-                  } else {
-                      callbacks_.message(std::string()); // "Saving..." is over
-                      report(pending.done, false);
-                  }
-                  if (pending_.count(id) == 0) {
-                      go_on_after_save(id, false); // nothing is being saved
-                  } else if (quit_after_saves_) {
-                      wait_for_saves();
-                  }
-              });
+    ask_about(id, question, {tr("Save Anyway"), tr("Cancel")}, [this, id, pending](int button) {
+        --save_anyway_open_;
+        if (button == 0) {
+            start(id, pending.path, true, pending.anywhere, pending.done);
+        } else {
+            callbacks_.message(std::string()); // "Saving..." is over
+            report(pending.done, false);
+        }
+        if (pending_.count(id) == 0) {
+            go_on_after_save(id, false); // nothing is being saved
+        } else if (quit_after_saves_) {
+            wait_for_saves();
+        }
+    });
 }
 
 // The file is written. The document is the file's from now on also when that holds something else:

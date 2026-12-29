@@ -101,6 +101,10 @@ protected:
             done(look_);
         };
         callbacks.named = [this](const std::string& path) { named_.push_back(path); };
+        callbacks.settled = [this](DocumentId id) {
+            EXPECT_FALSE(saves_->asking(id));
+            settled_.push_back(id);
+        };
         saves_ = std::make_unique<SaveController>(window_, list_, std::move(callbacks), 200);
         saves_->set_looker([](const std::string&) {
             PathLook look;
@@ -157,6 +161,7 @@ protected:
     FakeWindow window_{list_};
     FileLook look_ = FileLook::Same;
     std::vector<std::string> errors_;
+    std::vector<DocumentId> settled_;
     std::vector<std::string> named_;
     std::unique_ptr<SaveController> saves_; // after its host
 };
@@ -333,6 +338,56 @@ TEST_F(SaveFlowTest, ANameChosenAfterTheControllerIsGoneDoesNothing) {
     settle();
     EXPECT_FALSE(told);
     EXPECT_EQ(window_.did, Did{"choose a"});
+}
+
+// Under an open "Save Anyway?" the automatic reload put the other program's text into the window,
+// and the answer wrote that.
+TEST_F(SaveFlowTest, NothingTouchesTheTextWhileAQuestionAboutItIsOpen) {
+    const DocumentId id = file("a", false);
+    const DocumentId other = file("b", false);
+    saves_->save(id);
+    end_save(id, Outcome::ChangedOnDisk);
+    ASSERT_EQ(window_.questions.size(), 1u);
+    EXPECT_TRUE(saves_->asking(id));
+    EXPECT_FALSE(saves_->asking(other));
+    window_.questions[0].answer(0);
+    EXPECT_TRUE(window_.pages[id].busy); // the save has the text before anything else can come
+    settle();
+    EXPECT_FALSE(saves_->asking(id));
+    EXPECT_EQ(settled_, std::vector<DocumentId>{id});
+}
+
+TEST_F(SaveFlowTest, WhatWaitedForAQuestionComesAfterACancel) {
+    const DocumentId id = file("a", true);
+    window_.places = 1;
+    saves_->save(id);
+    ASSERT_EQ(window_.questions.size(), 1u);
+    EXPECT_TRUE(saves_->asking(id));
+    settle();
+    EXPECT_TRUE(settled_.empty());
+    window_.questions[0].answer(2);
+    settle();
+    EXPECT_FALSE(saves_->asking(id));
+    EXPECT_EQ(settled_, std::vector<DocumentId>{id});
+}
+
+// From the dialog for the name until the save has begun, also while the name is looked at.
+TEST_F(SaveFlowTest, ANewNameIsForTheTextThatItWasAskedFor) {
+    const DocumentId id = file("a", false);
+    saves_->save_as(id);
+    EXPECT_TRUE(saves_->asking(id));
+    window_.chosen("/d/new");
+    EXPECT_TRUE(saves_->asking(id));
+    ASSERT_TRUE(wait_for([&] { return window_.pages[id].busy; }));
+    settle();
+    EXPECT_FALSE(saves_->asking(id));
+
+    const DocumentId second = file("b", false);
+    saves_->save_as(second);
+    EXPECT_TRUE(saves_->asking(second));
+    window_.chosen("");
+    settle();
+    EXPECT_FALSE(saves_->asking(second));
 }
 
 } // namespace

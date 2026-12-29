@@ -132,7 +132,7 @@ void SaveController::next_quit_question() {
         undecided(id));
     quit_asking_ = true;
     quit_looks_fresh_ = false;
-    host_.ask(question.message, question.detail,
+    ask_about(id, question,
               {still_saving ? tr("Wait") : tr("Save"), tr("Close Without Saving"), tr("Cancel")},
               [this, id, still_saving](int button) {
                   quit_asking_ = false;

@@ -27,6 +27,7 @@ void SaveController::save_to(DocumentId id, const std::string& path,
             others.push_back(record.path);
         }
     }
+    asked_.insert(id); // the text that the name is for stays until it is written there
     looks_.run<Place>(
         [path, others = std::move(others), looker = looker_](const CancelCheck&) {
             Place place;
@@ -37,6 +38,7 @@ void SaveController::save_to(DocumentId id, const std::string& path,
             return place;
         },
         [this, id, path, done](Place place) {
+            answered(id);
             save_looked(id, path, place.look, place.open_as.value_or(path), done);
         },
         BackgroundPriority::Normal);
