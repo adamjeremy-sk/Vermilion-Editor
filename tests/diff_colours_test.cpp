@@ -11,6 +11,7 @@
 #include <gtk/gtk.h>
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <map>
@@ -158,9 +159,9 @@ TEST_F(DiffColoursTest, TheBuiltInColoursAreTheChosenOnes) {
     EXPECT_EQ(hex(diff_shade_fallback(RowShade::Changed, false)), "#FFEC9EFF");
     EXPECT_EQ(hex(diff_shade_fallback(RowShade::Filler, false)), "#E2E2E2FF");
     EXPECT_EQ(hex(diff_shade_fallback(RowShade::Marker, false)), "#CFCFCFFF");
-    EXPECT_EQ(hex(diff_shade_fallback(RowShade::Removed, true)), "#662B2BFF");
-    EXPECT_EQ(hex(diff_shade_fallback(RowShade::Added, true)), "#245A2EFF");
-    EXPECT_EQ(hex(diff_shade_fallback(RowShade::Changed, true)), "#5A4F1AFF");
+    EXPECT_EQ(hex(diff_shade_fallback(RowShade::Removed, true)), "#401A1AFF");
+    EXPECT_EQ(hex(diff_shade_fallback(RowShade::Added, true)), "#12331AFF");
+    EXPECT_EQ(hex(diff_shade_fallback(RowShade::Changed, true)), "#302A0AFF");
     EXPECT_EQ(hex(diff_shade_fallback(RowShade::Filler, true)), "#2C2C2CFF");
     EXPECT_EQ(hex(diff_shade_fallback(RowShade::Marker, true)), "#3C3C3CFF");
 }
@@ -254,9 +255,9 @@ TEST_F(DiffColoursTest, TheColoursOfAPaintAreIndexedByTheShade) {
     const std::array<GdkRGBA, kRowShadeCount> dark =
         diff_shade_colours(editor_scheme(true).get(), true);
     EXPECT_EQ(hex(dark[static_cast<std::size_t>(RowShade::None)]), "#00000000");
-    EXPECT_EQ(hex(dark[static_cast<std::size_t>(RowShade::Removed)]), "#662B2BFF");
-    EXPECT_EQ(hex(dark[static_cast<std::size_t>(RowShade::Added)]), "#245A2EFF");
-    EXPECT_EQ(hex(dark[static_cast<std::size_t>(RowShade::Changed)]), "#5A4F1AFF");
+    EXPECT_EQ(hex(dark[static_cast<std::size_t>(RowShade::Removed)]), "#401A1AFF");
+    EXPECT_EQ(hex(dark[static_cast<std::size_t>(RowShade::Added)]), "#12331AFF");
+    EXPECT_EQ(hex(dark[static_cast<std::size_t>(RowShade::Changed)]), "#302A0AFF");
     EXPECT_EQ(hex(dark[static_cast<std::size_t>(RowShade::Filler)]), "#2C2C2CFF");
     EXPECT_EQ(hex(dark[static_cast<std::size_t>(RowShade::Marker)]), "#3C3C3CFF");
 }
@@ -275,9 +276,9 @@ TEST_F(DiffColoursTest, TheBuiltInBandColoursAreTheChosenOnes) {
     EXPECT_EQ(hex(diff_band_fallback(RowShade::Added, false)), "#8CDC8CFF");
     EXPECT_EQ(hex(diff_band_fallback(RowShade::Changed, false)), "#FFD84DFF");
     EXPECT_EQ(hex(diff_band_fallback(RowShade::Filler, false)), "#CACACAFF");
-    EXPECT_EQ(hex(diff_band_fallback(RowShade::Removed, true)), "#993939FF");
-    EXPECT_EQ(hex(diff_band_fallback(RowShade::Added, true)), "#318040FF");
-    EXPECT_EQ(hex(diff_band_fallback(RowShade::Changed, true)), "#85731FFF");
+    EXPECT_EQ(hex(diff_band_fallback(RowShade::Removed, true)), "#602626FF");
+    EXPECT_EQ(hex(diff_band_fallback(RowShade::Added, true)), "#194222FF");
+    EXPECT_EQ(hex(diff_band_fallback(RowShade::Changed, true)), "#42390EFF");
     EXPECT_EQ(hex(diff_band_fallback(RowShade::Filler, true)), "#3C3C3CFF");
     for (const bool dark : {false, true}) {
         EXPECT_EQ(hex(diff_band_fallback(RowShade::None, dark)), "#00000000");
@@ -375,6 +376,33 @@ TEST_F(DiffColoursTest, WithoutAMarkerTextColourTheTextIsBuiltIn) {
         EXPECT_EQ(hex(diff_marker_text_colour(scheme(dark ? "classic-dark" : "classic"), dark)),
                   built_in);
         EXPECT_EQ(hex(diff_marker_text_colour(nullptr, dark)), built_in);
+    }
+}
+
+// The letters of the dark scheme can be read on every row, the current change's too: a comment at
+// the 4.5 to 1 that WCAG asks for, and none of the others below 3.
+TEST_F(DiffColoursTest, DarkRowsLeaveTheCodeReadable) {
+    const auto light = [](const GdkRGBA& colour) {
+        const auto part = [](double value) {
+            return value <= 0.03928 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * part(colour.red) + 0.7152 * part(colour.green) + 0.0722 * part(colour.blue);
+    };
+    const auto shades = diff_shade_colours(editor_scheme(true).get(), true);
+    const auto bands = diff_band_colours(editor_scheme(true).get(), true);
+    for (const RowShade shade : {RowShade::Removed, RowShade::Added, RowShade::Changed}) {
+        for (const auto& colours : {shades, bands}) {
+            const double row = light(colours[static_cast<std::size_t>(shade)]);
+            for (const char* style : {"def:comment", "def:constant", "def:special-char",
+                                      "def:identifier", "def:statement", "def:preprocessor"}) {
+                const TextStyle* letters = editor_scheme(true)->find(style);
+                ASSERT_NE(letters, nullptr) << style;
+                GdkRGBA colour{};
+                ASSERT_TRUE(gdk_rgba_parse(&colour, letters->foreground.value_or("").c_str()));
+                const double contrast = (light(colour) + 0.05) / (row + 0.05);
+                EXPECT_GE(contrast, std::string(style) == "def:comment" ? 4.5 : 3.0) << style;
+            }
+        }
     }
 }
 

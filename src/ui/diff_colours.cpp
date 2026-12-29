@@ -16,13 +16,13 @@ namespace {
 // file; None is never read.
 constexpr std::array<const char*, kRowShadeCount> kLight = {"",        "#FFC8C8", "#C8F0C8",
                                                             "#FFEC9E", "#E2E2E2", "#CFCFCF"};
-constexpr std::array<const char*, kRowShadeCount> kDark = {"",        "#662B2B", "#245A2E",
-                                                           "#5A4F1A", "#2C2C2C", "#3C3C3C"};
+constexpr std::array<const char*, kRowShadeCount> kDark = {"",        "#401A1A", "#12331A",
+                                                           "#302A0A", "#2C2C2C", "#3C3C3C"};
 // The band colour of each RowShade as text, indexed by its value; None and Marker are never read.
 constexpr std::array<const char*, kRowShadeCount> kBandLight = {"",        "#FF9494", "#8CDC8C",
                                                                 "#FFD84D", "#CACACA", ""};
-constexpr std::array<const char*, kRowShadeCount> kBandDark = {"",        "#993939", "#318040",
-                                                               "#85731F", "#3C3C3C", ""};
+constexpr std::array<const char*, kRowShadeCount> kBandDark = {"",        "#602626", "#194222",
+                                                               "#42390E", "#3C3C3C", ""};
 // The colour of the text of a marker row as text, in the light and the dark scheme file.
 constexpr char kMarkerTextLight[] = "#505050";
 constexpr char kMarkerTextDark[] = "#B4B4B4";
