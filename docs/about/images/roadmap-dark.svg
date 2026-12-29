@@ -8,7 +8,7 @@
 <rect x="66" y="54" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
 <circle cx="34" cy="79" r="8" fill="#6fae5a"/><path d="M30 79l3 3.2 5-6" fill="none" stroke="#242424" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="82" y="75" font-size="15" font-weight="600" fill="#e6e6e6">Our own highlighting</text>
-<text x="82" y="93" font-size="13" fill="#a8a8a8">a 20 MB C file opens in 3 seconds instead of 12, with a quarter of the memory</text>
+<text x="82" y="93" font-size="13" fill="#a8a8a8">a 20 MB C file coloured in 3 seconds instead of 13, a quarter of the memory</text>
 <rect x="66" y="114" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
 <circle cx="34" cy="139" r="8" fill="#6fae5a"/><path d="M30 139l3 3.2 5-6" fill="none" stroke="#242424" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="82" y="135" font-size="15" font-weight="600" fill="#e6e6e6">Replace All in every open tab</text>
@@ -41,26 +41,26 @@
 <text x="66" y="575" font-size="21" font-weight="700" fill="#a8a8a8">Next</text>
 <rect x="66" y="592" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
 <circle cx="34" cy="617" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
-<text x="82" y="613" font-size="15" font-weight="600" fill="#e6e6e6">Arch Linux and Gentoo</text>
-<text x="82" y="631" font-size="13" fill="#a8a8a8">packages with updates</text>
+<text x="82" y="613" font-size="15" font-weight="600" fill="#e6e6e6">Keys for the line numbers</text>
+<text x="82" y="631" font-size="13" fill="#a8a8a8">select, copy and cut whole lines from there</text>
 <rect x="66" y="652" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
 <circle cx="34" cy="677" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
-<text x="82" y="673" font-size="15" font-weight="600" fill="#e6e6e6">Keys for the line numbers</text>
-<text x="82" y="691" font-size="13" fill="#a8a8a8">select, copy and cut whole lines from there</text>
+<text x="82" y="673" font-size="15" font-weight="600" fill="#e6e6e6">List of functions</text>
+<text x="82" y="691" font-size="13" fill="#a8a8a8">jump to one by its name</text>
 <rect x="66" y="712" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
 <circle cx="34" cy="737" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
-<text x="82" y="733" font-size="15" font-weight="600" fill="#e6e6e6">Memory checks on every change</text>
-<text x="82" y="751" font-size="13" fill="#a8a8a8">run by GitHub</text>
-<circle cx="34" cy="806" r="5" fill="#a8a8a8"/>
-<text x="66" y="813" font-size="21" font-weight="700" fill="#a8a8a8">Later</text>
-<rect x="66" y="830" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
-<circle cx="34" cy="855" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
-<text x="82" y="851" font-size="15" font-weight="600" fill="#e6e6e6">Guide line and line limit</text>
-<text x="82" y="869" font-size="13" fill="#a8a8a8">both off by default</text>
-<rect x="66" y="890" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
-<circle cx="34" cy="915" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
-<text x="82" y="911" font-size="15" font-weight="600" fill="#e6e6e6">List of functions</text>
-<text x="82" y="929" font-size="13" fill="#a8a8a8">jump to one by its name</text>
+<text x="82" y="733" font-size="15" font-weight="600" fill="#e6e6e6">Guide line and line limit</text>
+<text x="82" y="751" font-size="13" fill="#a8a8a8">both off by default</text>
+<rect x="66" y="772" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="797" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
+<text x="82" y="793" font-size="15" font-weight="600" fill="#e6e6e6">Arch Linux and Gentoo</text>
+<text x="82" y="811" font-size="13" fill="#a8a8a8">packages with updates</text>
+<rect x="66" y="832" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
+<circle cx="34" cy="857" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
+<text x="82" y="853" font-size="15" font-weight="600" fill="#e6e6e6">Memory checks on every change</text>
+<text x="82" y="871" font-size="13" fill="#a8a8a8">run by GitHub</text>
+<circle cx="34" cy="926" r="5" fill="#a8a8a8"/>
+<text x="66" y="933" font-size="21" font-weight="700" fill="#a8a8a8">Later</text>
 <rect x="66" y="950" width="686" height="50" rx="8" fill="#242424" stroke="#454545"/>
 <circle cx="34" cy="975" r="7" fill="#242424" stroke="#a8a8a8" stroke-width="2"/>
 <text x="82" y="971" font-size="15" font-weight="600" fill="#e6e6e6">Named pieces</text>

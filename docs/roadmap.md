@@ -8,7 +8,7 @@ Versions and dates stand only at what is done. The rest comes out when it is rea
 The same in words: ☑ done, ◐ under way, ☐ to do.
 
 ## Now
-- ☑ **Our own highlighting**: a 20 MB C file opens in 3 seconds instead of 12, with a quarter of the memory
+- ☑ **Our own highlighting**: a 20 MB C file coloured in 3 seconds instead of 13, a quarter of the memory
 - ☑ **Replace All in every open tab**: tick the tabs you want
 - ☑ **Quicker spell checking**: less than half the time, a sixth of the memory
 - ☑ **Three rounds of trying to break it**: 119 faults found, all but one fixed
@@ -18,13 +18,13 @@ The same in words: ☑ done, ◐ under way, ☐ to do.
 - ☑ **Scope lens**: dims what is outside the block you are in; off by default
 
 ## Next
-- ☐ **Arch Linux and Gentoo**: packages with updates
 - ☐ **Keys for the line numbers**: select, copy and cut whole lines from there
+- ☐ **List of functions**: jump to one by its name
+- ☐ **Guide line and line limit**: both off by default
+- ☐ **Arch Linux and Gentoo**: packages with updates
 - ☐ **Memory checks on every change**: run by GitHub
 
 ## Later
-- ☐ **Guide line and line limit**: both off by default
-- ☐ **List of functions**: jump to one by its name
 - ☐ **Named pieces**: give some lines a name, and find them again
 - ☐ **Translations read by native speakers**: [help is welcome](CONTRIBUTING.md)
 - ☐ **Encrypted files**: single files with a password
