@@ -21,6 +21,14 @@ std::string system_start() {
     return id;
 }
 
+// "pid:[4026531836]": the space that process numbers count in.
+std::string number_space() {
+    std::string name(64, '\0');
+    const ssize_t got = ::readlink("/proc/self/ns/pid", name.data(), name.size());
+    name.resize(got > 0 ? static_cast<std::size_t>(got) : 0);
+    return name;
+}
+
 // The 22nd field, in clock ticks since the start of the system. The second one is the name in
 // brackets, which may hold blanks and brackets itself.
 std::string process_start(const std::string& number) {
@@ -47,19 +55,25 @@ std::string own_process_mark() {
     const std::string system = system_start();
     const std::string number = std::to_string(::getpid());
     const std::string start = process_start(number);
-    return system.empty() || start.empty() ? std::string() : system + " " + number + " " + start;
+    if (system.empty() || start.empty()) {
+        return {};
+    }
+    return system + " " + number + " " + start + " " + number_space();
 }
 
-bool process_runs(std::string_view mark) {
+bool process_may_run(std::string_view mark) {
     std::istringstream words{std::string(mark)};
     std::string system;
     std::string number;
     std::string start;
+    std::string space;
     if (!(words >> system >> number >> start) ||
-        !std::all_of(number.begin(), number.end(), [](char c) { return c >= '0' && c <= '9'; })) {
+        !std::all_of(number.begin(), number.end(), [](char c) { return c >= '0' && c <= '9'; }) ||
+        system != system_start()) {
         return false;
     }
-    return system == system_start() && start == process_start(number);
+    words >> space;
+    return space != number_space() || start == process_start(number);
 }
 
 } // namespace vermilion

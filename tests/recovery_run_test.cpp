@@ -100,12 +100,19 @@ protected:
 TEST(ProcessMark, OnlyThisProcessHasThisOne) {
     const std::string mark = vermilion::own_process_mark();
     ASSERT_FALSE(mark.empty());
-    EXPECT_TRUE(vermilion::process_runs(mark));
-    EXPECT_FALSE(vermilion::process_runs(mark + "1")); // a later process with its number
-    EXPECT_FALSE(vermilion::process_runs("x" + mark)); // another start of the system
-    EXPECT_FALSE(vermilion::process_runs(mark.substr(0, mark.find(' ')) + " ../1 1"));
-    EXPECT_FALSE(vermilion::process_runs(""));
-    EXPECT_FALSE(vermilion::process_runs("no mark at all"));
+    EXPECT_TRUE(vermilion::process_may_run(mark));
+    std::string later = mark;
+    later.insert(later.rfind(' '), "1");
+    EXPECT_FALSE(vermilion::process_may_run(later));      // a later process with its number
+    EXPECT_FALSE(vermilion::process_may_run("x" + mark)); // another start of the system
+    EXPECT_FALSE(vermilion::process_may_run(mark.substr(0, mark.find(' ')) + " ../1 1"));
+    // A sandbox has numbers of its own: nobody here can tell, so it counts as running, until the
+    // system is started anew.
+    const std::string other = mark.substr(0, mark.rfind(' ')) + "1 pid:[1]";
+    EXPECT_TRUE(vermilion::process_may_run(other));
+    EXPECT_FALSE(vermilion::process_may_run("x" + other));
+    EXPECT_FALSE(vermilion::process_may_run(""));
+    EXPECT_FALSE(vermilion::process_may_run("no mark at all"));
 }
 
 TEST_F(RecoveryRunTest, AnIdNamesItsProgram) {

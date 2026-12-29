@@ -96,8 +96,8 @@ public:
     int make_locked(const std::string& name) const;
 
     // Whether a file `name` is there that a program holds. Where the disk cannot tell of a lock, it
-    // is held while the process that it names runs on this computer: one on another computer cannot
-    // be asked, and its copies would never be offered after a crash there.
+    // is held while the process that it names may run on this computer (process_may_run()): one on
+    // another computer cannot be asked, and its copies would never be offered after a crash there.
     bool is_locked(const std::string& name) const;
 
     // Deletes the file `name` unless a program holds it (is_locked()). True when it did.

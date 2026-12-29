@@ -9,13 +9,16 @@
 
 namespace vermilion {
 
-// This process: the start of the system that it runs in, its number and the time of its own start,
-// which together no other process ever has. One line without a line break; empty when the system
-// does not tell.
+// This process: the start of the system that it runs in, its number, the time of its own start and
+// the space that the number counts in (a sandbox has one of its own), which together no other
+// process ever has. One line without a line break; empty when the system does not tell.
 std::string own_process_mark();
 
-// Whether the process of a mark still runs, in this system. False for one of another computer (a
-// home folder on a share) or of another start of this one, and for a text that is no mark.
-bool process_runs(std::string_view mark);
+// Whether the process of a mark may still run. False when it is known to have ended: nothing has
+// its number and start, or the system has been started anew since; and for one of another computer
+// (a home folder on a share), which cannot be asked, and for a text that is no mark. True for one
+// whose number counts in another space than ours, since the system was started: it cannot be seen
+// from here, and what it holds must not be taken from it while it may live.
+bool process_may_run(std::string_view mark);
 
 } // namespace vermilion

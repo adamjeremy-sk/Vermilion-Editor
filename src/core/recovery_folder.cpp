@@ -283,7 +283,7 @@ bool RecoveryFolder::held_by_mark(int file) {
     std::string mark(256, '\0');
     const ssize_t got = ::pread(file, mark.data(), mark.size(), 0);
     mark.resize(got > 0 ? static_cast<std::size_t>(got) : 0);
-    return process_runs(mark);
+    return process_may_run(mark);
 }
 
 // Another program that looks whether the file is a leftover holds its lock for a moment, and can
