@@ -109,8 +109,23 @@ TEST(CodeEditTest, ANewLineBeginsAsTheOneBefore) {
     };
     EXPECT_EQ(enter("\t  one|"), "\t  one\n\t  |");
     EXPECT_EQ(enter("  one|two"), "  one\n  |two");
-    EXPECT_EQ(enter(" |  one"), " \n |one");
     EXPECT_EQ(enter("|"), "\n|");
+    EXPECT_EQ(enter("    foo ^bar|"), "    foo \n    |");
+    EXPECT_EQ(enter("  a\n\tb|\nc^"), "  a\n\tb\n\t|");
+}
+
+// A Python line keeps its block, a table its columns, and only spaces and tabs are an indentation.
+TEST(CodeEditTest, ANewLineTakesNothingAway) {
+    const auto enter = [](const std::string& marked) {
+        return after(marked, [](EditedText& text) { break_line_with_indent(text); });
+    };
+    EXPECT_EQ(enter("if a:\n|    body()"), "if a:\n\n|    body()");
+    EXPECT_EQ(enter("  |  one"), "  \n  |  one");
+    EXPECT_EQ(enter("a|\t\t\tb"), "a\n|\t\t\tb");
+    EXPECT_EQ(enter("\fChapter|"), "\fChapter\n|");
+    EXPECT_EQ(enter(" \f x|"), " \f x\n |");
+    EXPECT_EQ(enter("a|\fb"), "a\n|\fb");
+    EXPECT_EQ(enter("\u3000a|"), "\u3000a\n|");
 }
 
 TEST(CodeEditTest, ControlBackspaceTakesTheBlanksOrTheLineBreak) {

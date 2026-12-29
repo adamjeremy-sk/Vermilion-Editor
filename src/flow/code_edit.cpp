@@ -207,20 +207,24 @@ void insert_indent(EditedText& text, const IndentUnit& unit) {
     text.replace(selected.start(), selected.end(), indent);
 }
 
-// Two steps, as they always were: Undo first takes the blanks back, then the line break.
+// Two steps, as they always were: Undo first takes the blanks back, then the line break. Only what
+// is selected goes: blanks behind the cursor are text, the levels of a Python block among them. So
+// a line that is broken within its first blanks begins with those before the cursor, and the ones
+// behind it make them as many as they were.
 void break_line_with_indent(EditedText& text) {
+    const TextSelection selected = text.selection();
+    const int at = selected.start();
+    const int line = text.line_start(text.line_of(at));
+    const Run before = run_of(text, line, [](gunichar c) { return c == '\t' || c == ' '; });
+    const std::string indent = before.text.substr(0, static_cast<std::size_t>(at - line));
     {
         const OneStep step(text);
-        const int at = text.selection().cursor;
-        text.replace(at, at, "\n");
+        text.replace(at, selected.end(), "\n");
     }
-    const OneStep step(text);
-    const int start = text.selection().cursor;
-    // The blanks behind the cursor go: the new ones take their place.
-    const int end = start + length(blanks_at(text, start));
-    const std::string indent = blanks_at(text, text.line_start(text.line_of(start) - 1));
-    if (end > start || !indent.empty()) {
-        text.replace(start, end, indent);
+    if (!indent.empty()) {
+        const OneStep step(text);
+        const int start = text.selection().cursor;
+        text.replace(start, start, indent);
     }
 }
 

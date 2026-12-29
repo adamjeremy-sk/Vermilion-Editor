@@ -23,7 +23,7 @@ bool only_modifies(guint key) {
 } // namespace
 
 void ViewTyping::break_line(bool plain) {
-    if (plain || !auto_indent_ || !text_.selection().empty()) {
+    if (plain || !auto_indent_) {
         text_.type("\n");
     } else {
         break_line_with_indent(text_);

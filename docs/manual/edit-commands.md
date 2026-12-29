@@ -30,8 +30,9 @@ With whole lines selected, Tab indents all of them and Shift+Tab takes one level
 you can press the key again.
 
 With **Auto-indent** on (Settings → Editor; on by default), Enter automatically begins the new line with the identical
-spaces and tabs that begin the previous line, whereas Shift+Enter always starts the new line at the left edge, without
-indentation. Ctrl+Z immediately after Enter takes back the indentation first and the line break second, and text that
+spaces and tabs that begin the previous line, as far as they stand before the cursor, whereas Shift+Enter always starts
+the new line at the left edge, without indentation. Whatever follows the cursor, blanks included, moves down unaltered.
+Ctrl+Z immediately after Enter takes back the indentation first and the line break second, and text that
 you paste, or that a file already contains when it opens, is never indented; see [Settings](settings.md).
 
 ## Completing a word
