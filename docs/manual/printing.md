@@ -15,7 +15,7 @@ that was selected.
 
 ## What a page looks like
 - The text appears in the editor's font at 9 points, with margins of 20 mm (wider where the printer itself requires
-  that), and a line too long for the paper continues on the following row.
+  that), and a line too long for the paper continues on the following row, without a hyphen where a word is divided.
 - The colours are always those of the light theme, because the pale colours of a dark theme are barely legible on
   white paper.
 - Three boxes, which Vermilion remembers, determine what is printed: **Colours** and **Header with the name and the

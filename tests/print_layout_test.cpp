@@ -128,6 +128,31 @@ TEST_F(PrintLayoutTest, TheTicksChangeWhatIsDrawn) {
     EXPECT_GT(numbered.ink(), plain.ink());
 }
 
+// Where a word is broken stands nothing that is not in the text: no "-", which would take the place
+// of a letter in each row.
+TEST_F(PrintLayoutTest, AWordThatIsLongerThanARowGetsNoHyphens) {
+    look_.options.header = false;
+    const auto lowest = [&](const std::string& text) {
+        lay_out(text);
+        const Sheet sheet(*layout_, 0, paper_);
+        int y = sheet.height();
+        while (y > 0 && sheet.ink(0, y - 1, sheet.width(), y) == 0) {
+            --y;
+        }
+        return y;
+    };
+    for (const bool colours : {false, true}) {
+        look_.options.colours = colours;
+        const int one_row = lowest("x");
+        std::size_t most = 1; // letters in a row
+        while (lowest(std::string(most + 1, 'x')) == one_row) {
+            ++most;
+        }
+        ASSERT_GT(most, 20U);
+        EXPECT_EQ(lowest(std::string(5 * most, 'x')), lowest("x\nx\nx\nx\nx"));
+    }
+}
+
 // The numbers are the document's own, also for a selection further down.
 TEST_F(PrintLayoutTest, ASelectionKeepsItsLineNumbers) {
     look_.options.line_numbers = true;
