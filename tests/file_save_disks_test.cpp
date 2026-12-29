@@ -38,6 +38,7 @@ struct Played {
     bool no_space = false; // fallocate()
     bool copies = false;   // the disk writes changed bytes to a new place, and is nearly full
     int truncated = 0;
+    int rename_error = 0;
 };
 Played played;
 
@@ -57,6 +58,10 @@ extern "C" {
 int renameat(int from, const char* old_name, int to, const char* new_name) noexcept {
     played.open_at_rename =
         played.open_at_rename || (!played.watched.empty() && has_open(played.watched));
+    if (played.rename_error != 0) {
+        errno = played.rename_error;
+        return -1;
+    }
     return static_cast<int>(::syscall(SYS_renameat2, from, old_name, to, new_name, 0));
 }
 int fchmod(int fd, mode_t mode) noexcept {
@@ -134,6 +139,32 @@ protected:
     std::string folder_;
     std::string path_;
 };
+
+// "Not supported" (EOPNOTSUPP), "not implemented" (ENOSYS, a file system in user space without the
+// call) and "exists" say as little about the file itself as "not permitted" does: it can be
+// written.
+TEST_F(FileSaveDisksTest, WhatCannotReplaceAFileWritesIntoIt) {
+    for (const int error :
+         {EPERM, EACCES, EXDEV, EBUSY, EOPNOTSUPP, ENOTSUP, ENOSYS, EEXIST, EINVAL}) {
+        write("old\n");
+        played.rename_error = error;
+        EXPECT_EQ(save_file(save(), "new\n").end, FileSaveEnd::NeedsInPlace) << g_strerror(error);
+        EXPECT_EQ(read(), "old\n");
+        EXPECT_EQ(save_file(save(true), "new\n").end, FileSaveEnd::Written) << g_strerror(error);
+        EXPECT_EQ(read(), "new\n");
+        EXPECT_EQ(std::distance(fs::directory_iterator(folder_), fs::directory_iterator()), 1);
+    }
+}
+
+TEST_F(FileSaveDisksTest, ADiskThatIsFullOrGoneIsNotWrittenInPlace) {
+    for (const int error : {ENOSPC, EDQUOT, EIO, EROFS, ENOENT, ESTALE, ENOTCONN, ENOMEM}) {
+        played.rename_error = error;
+        const FileSaveResult result = save_file(save(), "new\n");
+        EXPECT_EQ(result.end, FileSaveEnd::Failed) << g_strerror(error);
+        EXPECT_FALSE(result.harmed);
+        EXPECT_EQ(read(), "old\n");
+    }
+}
 
 // sshfs and NFS give a file that is open another name before a new one takes its place, and with a
 // connection that breaks then there is none (FILES-2 of 0.9.1).
