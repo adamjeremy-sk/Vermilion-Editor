@@ -150,7 +150,8 @@ void RecoveryController::document_reloading(DocumentId id) {
 
 void RecoveryController::document_synced(DocumentId id, std::optional<FileVersion> file_version) {
     if (active()) {
-        tracker_.set_file_version(id, file_version);
+        tracker_.set_file_version(id, file_version, now_ms());
+        arm();
     }
 }
 

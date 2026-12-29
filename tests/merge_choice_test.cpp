@@ -366,6 +366,17 @@ TEST_F(MergePlacesTest, TheCopiesAreToldOfAMerge) {
     ASSERT_EQ(page()->undecided(), 0U);
     ASSERT_TRUE(told.last);
     EXPECT_EQ(told.last->size, read_file(path_).size());
+    ASSERT_TRUE(save_and_wait());
+    // With a place open the text does not hold all that the file has, until Keep mine on the bar.
+    const std::size_t before = read_file(path_).size();
+    type_over(1, "mine");
+    others_write("1\ntheirs, and longer\n3\n4\n5\n6\n7\neight\n9\n");
+    merge();
+    ASSERT_EQ(page()->undecided(), 1U);
+    ASSERT_TRUE(told.last);
+    EXPECT_EQ(told.last->size, before);
+    host_->decide_all(id_);
+    EXPECT_EQ(told.last->size, read_file(path_).size());
     tabs_->set_observer(nullptr);
 }
 

@@ -92,7 +92,10 @@ public:
     // The modified time of the document's file as of its last load or save, in microseconds since
     // the Unix epoch, or nothing when unknown. Copies of a document with a path carry it. Ignored
     // for a document that is not in the list.
-    void set_file_version(DocumentId id, std::optional<FileVersion> version);
+    // With a time, a copy that names another version is written anew: the text may be the same, but
+    // the question about it after a crash would say the wrong thing of the file.
+    void set_file_version(DocumentId id, std::optional<FileVersion> version,
+                          std::optional<Millis> now = std::nullopt);
 
     // Where the document's file is and its mode, for its next copies, like the time.
     void set_file_place(DocumentId id, const FilePlace& place);

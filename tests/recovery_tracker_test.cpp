@@ -181,4 +181,29 @@ TEST_F(RecoveryTrackerTest, EveryHeaderTheTrackerMakesCanBeWrittenAndReadBack) {
     }
 }
 
+// The person kept their lines, which is no edit: the copy is to say all the same that the text
+// knows the file as it is now.
+TEST_F(RecoveryTrackerTest, ACopyThatNamesAnotherVersionIsWrittenAnew) {
+    DocumentId id = edited_file("/home/adam/a.txt");
+    tracker_.set_file_version(id, 100, 0);
+    ASSERT_TRUE(begin(5000).has_value());
+    tracker_.end_copy(5000, 0, true);
+    tracker_.set_file_version(id, 100, 6000);
+    EXPECT_FALSE(tracker_.wake_at().has_value()) << "the same version";
+    tracker_.set_file_version(id, 200, 7000);
+    std::optional<RecoveryJob> job = begin(12000);
+    ASSERT_TRUE(job.has_value());
+    EXPECT_EQ(job->header.file_version, std::optional<std::int64_t>(200));
+    tracker_.set_file_version(id, 300, 12001); // while that one is written
+    tracker_.end_copy(12002, 0, true);
+    job = begin(17001);
+    ASSERT_TRUE(job.has_value());
+    EXPECT_EQ(job->header.file_version, std::optional<std::int64_t>(300));
+    tracker_.end_copy(17001, 0, true);
+    list_.set_modified(id, false);
+    tracker_.note_clean(id);
+    tracker_.set_file_version(id, 400, 18000);
+    EXPECT_FALSE(tracker_.wake_at().has_value()) << "a saved text has no copy";
+}
+
 } // namespace

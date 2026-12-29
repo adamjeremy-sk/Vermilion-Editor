@@ -107,6 +107,7 @@ void TabsExternalHost::decide_all(DocumentId id) {
     EditorPage* page = tabs_.editor(id); // borrowed
     if (page != nullptr) {
         page->decide_all();
+        tabs_.baseline_moved(id); // as after end_merge()
     }
 }
 
