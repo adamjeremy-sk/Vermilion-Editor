@@ -8,15 +8,15 @@
   <style name="current-line" background="#2C3A4F"/>
   <style name="current-line-number" foreground="#B0B0B0" background="#2C3A4F"/>
   <!-- The rows of the diff panes, painted below the text (amendment A11; Adam, 2026-11-29). -->
-  <style name="vermilion:diff-removed" line-background="#401A1A"/>
-  <style name="vermilion:diff-added" line-background="#12331A"/>
-  <style name="vermilion:diff-changed" line-background="#302A0A"/>
-  <style name="vermilion:diff-filler" line-background="#2C2C2C"/>
+  <style name="vermilion:diff-removed" line-background="#461529"/>
+  <style name="vermilion:diff-added" line-background="#0F2D1B"/>
+  <style name="vermilion:diff-changed" line-background="#2D2706"/>
+  <style name="vermilion:diff-filler" line-background="#262626"/>
   <!-- A marker row and its text (amendment A13; Adam, 2026-11-30). -->
   <style name="vermilion:diff-marker" line-background="#3C3C3C" foreground="#B4B4B4"/>
   <!-- The band of the current change: its rows, stronger (M2.6 step 7; Adam, 2026-11-29). -->
-  <style name="vermilion:diff-current-removed" line-background="#602626"/>
-  <style name="vermilion:diff-current-added" line-background="#194222"/>
-  <style name="vermilion:diff-current-changed" line-background="#42390E"/>
-  <style name="vermilion:diff-current-filler" line-background="#3C3C3C"/>
+  <style name="vermilion:diff-current-removed" line-background="#651C3A"/>
+  <style name="vermilion:diff-current-added" line-background="#0F4025"/>
+  <style name="vermilion:diff-current-changed" line-background="#413808"/>
+  <style name="vermilion:diff-current-filler" line-background="#343434"/>
 </style-scheme>

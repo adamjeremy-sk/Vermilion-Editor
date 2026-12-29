@@ -12,17 +12,21 @@ namespace vermilion::ui {
 
 namespace {
 
+// They were chosen with the colours of the code in mind: one that can be read on the page (4.5 to
+// 1, as WCAG asks) keeps that on a row and 3.5 on the current change, where a comment keeps it
+// whole. And removed and added rows differ in blue, too, for who sees no red or no green.
+//
 // The colour of each RowShade as text, indexed by its value, in the light and the dark scheme
 // file; None is never read.
-constexpr std::array<const char*, kRowShadeCount> kLight = {"",        "#FFC8C8", "#C8F0C8",
-                                                            "#FFEC9E", "#E2E2E2", "#CFCFCF"};
-constexpr std::array<const char*, kRowShadeCount> kDark = {"",        "#401A1A", "#12331A",
-                                                           "#302A0A", "#2C2C2C", "#3C3C3C"};
+constexpr std::array<const char*, kRowShadeCount> kLight = {"",        "#FFE7EA", "#D3F6D8",
+                                                            "#FFEE9E", "#E2E2E2", "#CFCFCF"};
+constexpr std::array<const char*, kRowShadeCount> kDark = {"",        "#461529", "#0F2D1B",
+                                                           "#2D2706", "#262626", "#3C3C3C"};
 // The band colour of each RowShade as text, indexed by its value; None and Marker are never read.
-constexpr std::array<const char*, kRowShadeCount> kBandLight = {"",        "#FF9494", "#8CDC8C",
+constexpr std::array<const char*, kRowShadeCount> kBandLight = {"",        "#FFC4C9", "#9AE6A6",
                                                                 "#FFD84D", "#CACACA", ""};
-constexpr std::array<const char*, kRowShadeCount> kBandDark = {"",        "#602626", "#194222",
-                                                               "#42390E", "#3C3C3C", ""};
+constexpr std::array<const char*, kRowShadeCount> kBandDark = {"",        "#651C3A", "#0F4025",
+                                                               "#413808", "#343434", ""};
 // The colour of the text of a marker row as text, in the light and the dark scheme file.
 constexpr char kMarkerTextLight[] = "#505050";
 constexpr char kMarkerTextDark[] = "#B4B4B4";
@@ -120,7 +124,7 @@ std::array<GdkRGBA, kRowShadeCount> diff_band_colours(const StyleScheme* scheme,
 }
 
 GdkRGBA diff_word_colour(bool dark) {
-    return dark ? GdkRGBA{0.0f, 0.0f, 0.0f, 0.40f} : GdkRGBA{0.90f, 0.55f, 0.0f, 0.35f};
+    return dark ? GdkRGBA{0.0f, 0.0f, 0.0f, 0.75f} : GdkRGBA{0.90f, 0.55f, 0.0f, 0.26f};
 }
 
 } // namespace vermilion::ui

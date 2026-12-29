@@ -123,7 +123,7 @@ TEST_F(DiffPaneBandTest, ANewPaneHasNoBandAndTheLightBuiltInBandColours) {
     ASSERT_NE(paint, nullptr);
     EXPECT_TRUE(no_band(paint));
     EXPECT_EQ(colours_of(paint->band), colours_of(diff_band_colours(nullptr, false)));
-    EXPECT_EQ(hex(paint->band[static_cast<std::size_t>(RowShade::Removed)]), "#FF9494FF");
+    EXPECT_EQ(hex(paint->band[static_cast<std::size_t>(RowShade::Removed)]), "#FFC4C9FF");
 }
 
 TEST_F(DiffPaneBandTest, TheLookGivesTheBandColoursOfItsScheme) {
@@ -133,11 +133,11 @@ TEST_F(DiffPaneBandTest, TheLookGivesTheBandColoursOfItsScheme) {
     pane.apply_look(look_of(true));
     EXPECT_EQ(colours_of(paint->band),
               colours_of(diff_band_colours(editor_scheme(true).get(), true)));
-    EXPECT_EQ(hex(paint->band[static_cast<std::size_t>(RowShade::Added)]), "#194222FF");
+    EXPECT_EQ(hex(paint->band[static_cast<std::size_t>(RowShade::Added)]), "#0F4025FF");
     pane.apply_look(look_of(false));
     EXPECT_EQ(colours_of(paint->band),
               colours_of(diff_band_colours(editor_scheme(false).get(), false)));
-    EXPECT_EQ(hex(paint->band[static_cast<std::size_t>(RowShade::Added)]), "#8CDC8CFF");
+    EXPECT_EQ(hex(paint->band[static_cast<std::size_t>(RowShade::Added)]), "#9AE6A6FF");
 }
 
 TEST_F(DiffPaneBandTest, TheRowsOfTheBandArePaintedInTheLightBandColours) {
@@ -145,18 +145,18 @@ TEST_F(DiffPaneBandTest, TheRowsOfTheBandArePaintedInTheLightBandColours) {
     const DiffPaint* paint = &left.pane().paint();
     ASSERT_NE(paint, nullptr);
     EXPECT_TRUE(no_band(paint));
-    EXPECT_EQ(left.row(14), "#FFEC9E");
+    EXPECT_EQ(left.row(14), "#FFEE9E");
     left.pane().set_band(14, 16);
     EXPECT_EQ(paint->band_begin, 14U);
     EXPECT_EQ(paint->band_end, 16U);
     EXPECT_EQ(left.row(14), "#FFD84D");
-    EXPECT_EQ(left.row(15), "#FF9494");
+    EXPECT_EQ(left.row(15), "#FFC4C9");
     EXPECT_EQ(left.row(16), left.row(12));
     EXPECT_EQ(left.row(17), "#E2E2E2");
     // The band moves to the next change.
     left.pane().set_band(17, 18);
-    EXPECT_EQ(left.row(14), "#FFEC9E");
-    EXPECT_EQ(left.row(15), "#FFC8C8");
+    EXPECT_EQ(left.row(14), "#FFEE9E");
+    EXPECT_EQ(left.row(15), "#FFE7EA");
     EXPECT_EQ(left.row(17), "#CACACA");
     // And goes away.
     left.pane().set_band(0, 0);
@@ -167,13 +167,13 @@ TEST_F(DiffPaneBandTest, TheRowsOfTheBandArePaintedInTheLightBandColours) {
 TEST_F(DiffPaneBandTest, TheRowsOfTheBandArePaintedInTheDarkBandColours) {
     Filled right(PaneSide::Right, true);
     right.pane().set_band(14, 16);
-    EXPECT_EQ(right.row(14), "#42390E");
-    EXPECT_EQ(right.row(15), "#3C3C3C");
-    EXPECT_EQ(right.row(17), "#12331A");
+    EXPECT_EQ(right.row(14), "#413808");
+    EXPECT_EQ(right.row(15), "#343434");
+    EXPECT_EQ(right.row(17), "#0F2D1B");
     right.pane().set_band(17, 18);
-    EXPECT_EQ(right.row(14), "#302A0A");
-    EXPECT_EQ(right.row(15), "#2C2C2C");
-    EXPECT_EQ(right.row(17), "#194222");
+    EXPECT_EQ(right.row(14), "#2D2706");
+    EXPECT_EQ(right.row(15), "#262626");
+    EXPECT_EQ(right.row(17), "#0F4025");
 }
 
 TEST_F(DiffPaneBandTest, ShowAndClearTakeTheBandAway) {
@@ -188,7 +188,7 @@ TEST_F(DiffPaneBandTest, ShowAndClearTakeTheBandAway) {
     run_until(done);
     ASSERT_TRUE(done);
     EXPECT_TRUE(no_band(paint));
-    EXPECT_EQ(left.row(14), "#FFEC9E");
+    EXPECT_EQ(left.row(14), "#FFEE9E");
     left.pane().set_band(14, 16);
     ASSERT_FALSE(no_band(paint));
     left.pane().clear();
@@ -202,7 +202,7 @@ void count_frame(GdkFrameClock*, gpointer data) {
 
 TEST_F(DiffPaneBandTest, SettingTheBandAsksForARedraw) {
     Filled left(PaneSide::Left, false);
-    ASSERT_EQ(left.row(14), "#FFEC9E");
+    ASSERT_EQ(left.row(14), "#FFEE9E");
     GdkFrameClock* clock = gtk_widget_get_frame_clock(left.pane().view());
     ASSERT_NE(clock, nullptr);
     int frames = 0;
