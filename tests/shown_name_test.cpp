@@ -5,6 +5,8 @@
 #include <gtest/gtest.h>
 
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "core/shown_name.h"
 
@@ -41,8 +43,8 @@ TEST(ShownName, AMarkOfTheDirectionOfWritingIsReplaced) {
         EXPECT_EQ(vermilion::shown_name(name), "a\uFFFDb");
         EXPECT_EQ(breakable_text(name + "\n\tc"), "a\uFFFDb\n\tc");
     }
-    EXPECT_EQ(shown_basename("/x/\u05D0\u200Db"),
-              "\u05D0\u200Db"); // a joiner is a part of its word
+    EXPECT_EQ(shown_basename("/x/\u0628\u200Db"),
+              "\u0628\u200Db"); // a joiner is a part of its word
 }
 
 TEST(ShownName, OfAVeryLongNameTheMiddleIsLeftOut) {
@@ -95,11 +97,62 @@ TEST(ShownName, WhatShowsNothingIsReplaced) {
         EXPECT_EQ(shown_basename(std::string("/x/") + nothing + "a"), "\uFFFDa");
         EXPECT_EQ(breakable_text(std::string("a") + nothing + " b"), "a\uFFFD b");
     }
+}
+
+// The names in the scripts that need them are honest ones. Each comes alone, before a suffix and
+// behind another word; and the same character does nothing at the start or the end of a name.
+TEST(ShownName, WhatShowsNothingStaysWhereItIsNeeded) {
     for (const char* needed :
-         {"\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645", "\u0915\u094D\u200D\u0937",
-          "\U0001F468\u200D\U0001F469\u200D\U0001F467", "\u2764\uFE0F", "1\uFE0F\u20E3",
-          "\u8FBB\U000E0100", "\u00A0x", "e\u0301"}) {
+         {"\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645", // Persian
+          "PDF\u200C\u0647\u0627",
+          "\u0647\u0627\u200CPDF",    // with a Latin word
+          "\u06F1\u200C\u0627\u0645", // and a number
+          "\u0915\u094D\u200D\u0937", // Hindi
+          "\u1820\u180E\u1820",
+          "\u1820\u180B",                                     // Mongolian
+          "\u0E20\u0E32\u0E29\u0E32\u200B\u0E44\u0E17\u0E22", // Thai
+          "\u0EA5\u200B\u0EB2",
+          "\u1780\u200B\u1781",
+          "\u1000\u200B\u1001",
+          "\U0001F468\u200D\U0001F469\u200D\U0001F467", // a family
+          "\U0001F44D\U0001F3FD\u200D\u2642\uFE0F",     // a tone, a sign
+          "\U0001F3F3\uFE0F\u200D\U0001F308",           // a rainbow flag
+          "\u2764\uFE0F",
+          "1\uFE0F\u20E3",
+          "#\uFE0F\u20E3",
+          "\u25FE\uFE0F",
+          "\U0001F3F4\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F",
+          "\u8FBB\U000E0100",
+          "\u00A0x",
+          "e\u0301"}) {
         EXPECT_EQ(shown_basename(std::string("/x/") + needed), needed);
+        EXPECT_EQ(shown_basename(std::string("/x/") + needed + ".txt"),
+                  std::string(needed) + ".txt");
+        EXPECT_EQ(breakable_text(std::string("a ") + needed), std::string("a ") + needed);
+    }
+}
+
+TEST(ShownName, AndNowhereElse) {
+    const std::string shown = "\uFFFD";
+    const std::vector<std::pair<std::string, std::string>> cases = {
+        {"\u200C\u0647\u0627", shown + "\u0647\u0627"}, // at the start
+        {"\u0647\u0627\u200C", "\u0647\u0627" + shown}, // at the end
+        {"\u0647\u0627\u200C.txt", "\u0647\u0627" + shown + ".txt"},
+        {"\u0647\u200C\u200C\u0627", "\u0647" + shown + shown + "\u0627"}, // twice
+        {"\u00E9\u200Ce", "\u00E9" + shown + "e"},
+        {"\u0E32\u200B.txt", "\u0E32" + shown + ".txt"},
+        {"\u0E32\u200Ba", "\u0E32" + shown + "a"},
+        {"\u1820\u180E", "\u1820" + shown},
+        {"\u2764\uFE0F\uFE0F", "\u2764\uFE0F" + shown},
+        {"\u2764\u200D", "\u2764" + shown},
+        {"1\uFE0F", "1" + shown},
+        {"\U0001F3F4\U000E0067\U000E0062", "\U0001F3F4" + shown + shown}, // no end
+        {"\U0001F3F4\U000E007F", "\U0001F3F4" + shown},
+        {"a\U000E0067\U000E007F", "a" + shown + shown}, // no flag
+        {"\U0001F3F4\U000E0067\U000E007F\U000E007F", "\U0001F3F4\U000E0067\U000E007F" + shown},
+    };
+    for (const auto& [name, expected] : cases) {
+        EXPECT_EQ(shown_basename("/x/" + name), expected);
     }
 }
 

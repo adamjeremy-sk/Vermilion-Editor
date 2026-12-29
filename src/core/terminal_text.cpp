@@ -10,8 +10,9 @@
 #include <cstdio>
 #include <string>
 #include <string_view>
+#include <vector>
 
-#include "core/shown_name.h"
+#include "core/hidden_characters.h"
 
 namespace vermilion {
 
@@ -34,37 +35,33 @@ void append_byte(std::string& out, unsigned char byte) {
 } // namespace
 
 std::string terminal_text(std::string_view text) {
+    // The characters, and where each begins; a byte that belongs to none stands for itself.
+    std::vector<gunichar> all;
+    std::vector<std::size_t> starts;
+    std::vector<bool> valid;
+    for (std::size_t i = 0; i < text.size();) {
+        const char* start = text.data() + i;
+        // A NUL is a character here, which the check takes for the end of the text.
+        const gunichar c =
+            *start == '\0' ? 0
+                           : g_utf8_get_char_validated(start, static_cast<gssize>(text.size() - i));
+        const bool good = c != static_cast<gunichar>(-1) && c != static_cast<gunichar>(-2);
+        all.push_back(good ? c : 0);
+        starts.push_back(i);
+        valid.push_back(good);
+        i += good ? static_cast<std::size_t>(g_utf8_next_char(start) - start) : 1;
+    }
+    starts.push_back(text.size());
     std::string out;
     out.reserve(text.size());
-    std::size_t i = 0;
-    gunichar before = 0;
-    while (i < text.size()) {
-        const unsigned char byte = static_cast<unsigned char>(text[i]);
-        if (byte < 0x80) {
-            if (never_shown_raw(byte, 0)) {
-                append_code(out, byte);
-            } else {
-                out += static_cast<char>(byte);
-            }
-            before = byte;
-            ++i;
-            continue;
-        }
-        const char* start = text.data() + i;
-        const gunichar c = g_utf8_get_char_validated(start, static_cast<gssize>(text.size() - i));
-        if (c == static_cast<gunichar>(-1) || c == static_cast<gunichar>(-2)) {
-            append_byte(out, byte);
-            ++i;
-            continue;
-        }
-        const std::size_t length = static_cast<std::size_t>(g_utf8_next_char(start) - start);
-        if (never_shown_raw(c, before)) {
-            append_code(out, c);
+    for (std::size_t i = 0; i < all.size(); ++i) {
+        if (!valid[i]) {
+            append_byte(out, static_cast<unsigned char>(text[starts[i]]));
+        } else if (never_shown_raw(all, i)) {
+            append_code(out, all[i]);
         } else {
-            out.append(start, length);
+            out += text.substr(starts[i], starts[i + 1] - starts[i]);
         }
-        before = c;
-        i += length;
     }
     return out;
 }
