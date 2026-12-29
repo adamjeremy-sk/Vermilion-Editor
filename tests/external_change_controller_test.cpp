@@ -604,8 +604,11 @@ TEST_F(ExternalChangeControllerTest, AnOtherEncodingIsAnnounced) {
 
 TEST_F(ExternalChangeControllerTest, AChosenEncodingIsNotAnnounced) {
     DocumentId id = open("a.txt", "one\n");
+    TextFormat chosen;
+    chosen.encoding = TextEncoding::Windows1252;
+    list_.set_format(id, chosen, false);
     list_.set_encoding_chosen(id, true);
-    write_file(path_of(id), "caf\xE9\n");
+    write_file(path_of(id), "caf\xC3\xA9\n"); // by itself it would be UTF-8
     check(id);
     ASSERT_EQ(host_.reloads.size(), 1u);
     EXPECT_EQ(host_.reloads[0].message, vermilion::reloaded_message("a.txt"));

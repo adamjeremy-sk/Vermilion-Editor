@@ -194,4 +194,14 @@ TEST(MergeMessages, OnlyTheChangedBannerHasTheButton) {
     EXPECT_EQ(vermilion::banner_buttons(BannerKind::NotAsSaved).save, "Save Again");
 }
 
+TEST(ExternalMessages, WhatNoUndoReturnsIsSaid) {
+    const vermilion::ReloadQuestion question = vermilion::not_text_question("a.txt");
+    EXPECT_EQ(question.message, "Discard your changes and reload from disk?");
+    EXPECT_EQ(
+        question.detail,
+        "Some of the file's bytes are not text. Your unsaved changes to “a.txt” will be lost, "
+        "and Undo cannot bring them back.");
+    EXPECT_EQ(question.go, "Discard and Reload");
+}
+
 } // namespace

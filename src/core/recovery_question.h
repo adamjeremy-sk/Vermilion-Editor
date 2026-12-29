@@ -63,7 +63,7 @@ struct RecoveryQuestion {
 //   Untitled: line 2 `The document was never saved to a file.`
 //   otherwise line 2 `File: <path>` (the display name of recovery_path(), or the uri itself when
 //   there is no local path) and line 3 by state:
-//     Unchanged: `The file has not changed since the copy's text was based on it.`
+//     Unchanged: `The file has not changed since the copy was made.`
 //     Changed:   `The file was last changed <current time>, after the copy's text was based on it.
 //                 Saving will ask before it overwrites the file.`
 //     Unsure:    `Something was done to the file <current time>, perhaps only to its permissions or

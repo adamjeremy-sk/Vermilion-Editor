@@ -120,10 +120,12 @@ TEST_F(EditorPageEditTest, APageBreakGoesInAtTheCursor) {
     EXPECT_EQ(page_->text(), "one\ntwo\n");
 }
 
-TEST_F(EditorPageEditTest, APageBreakTakesNothingOfTheSelection) {
+TEST_F(EditorPageEditTest, APageBreakComesInThePlaceOfTheSelection) {
     put("one\n^two\nth|ree\n");
     page_->insert("\f");
-    EXPECT_EQ(got(), "one\n\f|two\nthree\n");
+    EXPECT_EQ(got(), "one\n\f|ree\n");
+    document().undo();
+    EXPECT_EQ(page_->text(), "one\ntwo\nthree\n");
 }
 
 TEST_F(EditorPageEditTest, ATextThatCannotBeEditedStays) {

@@ -121,6 +121,7 @@ TEST_F(ViewTypingTest, ReturnAndTabIndent) {
     typing().set_auto_indent(true);
     typing().set_types_spaces(true);
     begin("  a  b", 3);
+    text.select({3, 5});
     key(GDK_KEY_Return);
     EXPECT_EQ(shown(), "  a\n  |b");
     key(GDK_KEY_Return, kShift); // a plain one

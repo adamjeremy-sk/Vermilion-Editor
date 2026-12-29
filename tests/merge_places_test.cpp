@@ -30,11 +30,12 @@ struct Case {
 // The place is "two\nthree\n", the characters 4 to 14.
 TEST(MergePlacesTextTest, APlaceStaysWithItsLines) {
     const Case cases[] = {
-        {0, 0, "zero\n", 2, 4},  // a line before it
-        {4, 4, "new\n", 1, 4},   // one typed at its start is in it
-        {14, 14, "new\n", 1, 3}, // one typed right below is not
-        {8, 8, "new\n", 1, 4},   {8, 14, "", 1, 2},
-        {0, 4, "", 0, 2},        {3, 4, "", 0, 2}, // its first line joins the one before
+        {0, 0, "zero\n", 2, 4},                          // a line before it
+        {4, 4, "new\n", 2, 4},                           // so is one pasted at its start
+        {4, 4, "n", 1, 3},                               // what is typed there is in it
+        {4, 4, "\n", 1, 4},     {14, 14, "new\n", 1, 3}, // one typed right below is not
+        {8, 8, "new\n", 1, 4},  {8, 14, "", 1, 2},
+        {0, 4, "", 0, 2},       {3, 4, "", 0, 2}, // its first line joins the one before
         {0, 19, "", 0, 0},
     };
     for (const Case& one : cases) {

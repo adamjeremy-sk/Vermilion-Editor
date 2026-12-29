@@ -95,20 +95,7 @@ Result<std::string> read_list_file(const std::string& path) {
     if (file.size() > kWordListLimit) {
         return Result<std::string>::err(read_error(path, tr(kWordListTooLarge)));
     }
-    std::string text(static_cast<std::size_t>(file.size()), '\0');
-    std::size_t done = 0;
-    while (done < text.size()) {
-        const Result<std::size_t> got = file.read(&text[done], text.size() - done);
-        if (!got.is_ok()) {
-            return Result<std::string>::err(got.error());
-        }
-        if (got.value() == 0) {
-            break;
-        }
-        done += got.value();
-    }
-    text.resize(done);
-    return Result<std::string>::ok(std::move(text));
+    return file.read_all();
 }
 
 // `text` with a line for `word` at its end, broken as its first line is.

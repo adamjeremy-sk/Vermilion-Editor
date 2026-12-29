@@ -58,6 +58,7 @@ struct Fake {
     std::vector<Question> asked;
     std::optional<Question> pending;
     bool adopt_ok = true;
+    Strings open_files;    // may_be_same
     bool path_kept = true; // add_document reports the path when the copy has one
     DocumentId last_id = 0;
 
@@ -74,9 +75,10 @@ struct Fake {
             docs.push_back(document);
             RecoveryPrompt::Added added;
             added.id = ++last_id;
-            added.has_path = document.path.has_value() && path_kept;
+            added.has_path = document.path.has_value() && path_kept && !document.open_already;
             return added;
         };
+        host.may_be_same = [this](const vermilion::PathLook&) { return open_files; };
         host.adopt = [this](DocumentId id, const std::string& copy,
                             std::optional<vermilion::FileVersion> mtime) {
             events.push_back("adopt " + std::to_string(id) + " " + copy + " " +
@@ -376,6 +378,32 @@ TEST_F(PromptTest, AFileThatIsAlreadyOpenBecomesAnUntitledDocumentAndSaysSo) {
     EXPECT_TRUE(has(fake.events[3], "message Recovered the text of "));
     EXPECT_TRUE(has(fake.events[3], "notes.txt"));
     EXPECT_TRUE(has(fake.events[3], "as an untitled document, because that file is already open."));
+}
+
+// The same for a file that is open under another name, by both ways to recover.
+TEST_F(PromptTest, AFileThatIsOpenUnderAnotherNameBecomesAnUntitledDocumentToo) {
+    const std::string path = make_file("notes.txt");
+    const std::string other = make_file("other.txt");
+    fs::create_symlink(path, root + "/link.txt");
+    put(kA, of_file(root + "/link.txt", 100, time_of(path)), "link");
+    put(kB, of_file(other, 200, time_of(other)), "other");
+    put(kC, of_file(root + "/link.txt", 300, time_of(path)), "again");
+    fake.open_files = {path};
+    start();
+    ASSERT_TRUE(wait_question());
+    fake.answer("Recover");
+    ASSERT_TRUE(wait_question());
+    fake.answer("Recover All");
+    ASSERT_TRUE(wait_finished());
+    ASSERT_EQ(3u, fake.docs.size());
+    EXPECT_TRUE(fake.docs[0].open_already);
+    EXPECT_FALSE(fake.docs[1].open_already);
+    EXPECT_TRUE(fake.docs[2].open_already);
+    EXPECT_EQ("again", fake.docs[2].text);
+    EXPECT_EQ(2,
+              std::count_if(fake.events.begin(), fake.events.end(), [](const std::string& event) {
+                  return has(event, "message Recovered the text of ");
+              }));
 }
 
 TEST_F(PromptTest, ACopyThatIsNotTakenOverIsKept) {

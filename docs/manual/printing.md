@@ -15,7 +15,7 @@ that was selected.
 
 ## What a page looks like
 - The text appears in the editor's font at 9 points, with margins of 20 mm (wider where the printer itself requires
-  that), and a line too long for the paper continues on the following row.
+  that), and a line too long for the paper continues on the following row, without a hyphen where a word is divided.
 - The colours are always those of the light theme, because the pale colours of a dark theme are barely legible on
   white paper.
 - Three boxes, which Vermilion remembers, determine what is printed: **Colours** and **Header with the name and the
@@ -42,7 +42,7 @@ The page follows the three boxes above it immediately. The paper is the one of t
 paper of your country; the print dialog changes it.
 
 ## Page breaks
-Edit → Insert Page Break (Ctrl+Enter) inserts a form feed at the cursor, the character with which text files have
+Edit → Insert Page Break (Ctrl+Enter) inserts a form feed at the cursor or in the place of the selection, the character with which text files have
 marked the end of a page ever since line printers. The editor displays it as a small box containing 000C; when
 printed, the text behind it begins a new page and the box itself disappears. Backspace or Delete removes it like any
 other character.

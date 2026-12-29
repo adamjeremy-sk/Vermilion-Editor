@@ -60,6 +60,9 @@ protected:
         for (GtkWidget* child : {bar_, button_, text_, other_}) {
             gtk_box_append(GTK_BOX(box), child);
         }
+        // The mouse may lie anywhere, on the menu bar too, where it would take the focus along: an
+        // open menu that has not grabbed it (open_menu()) does not keep it away.
+        gtk_widget_set_can_target(box, FALSE);
         gtk_window_set_child(window_, box);
         menus_ = std::make_unique<MenuFocus>(window_, [this] { return other_; });
         gtk_widget_grab_focus(text_);
@@ -83,6 +86,7 @@ protected:
     void open_menu() {
         GtkWidget* menu = GTK_WIDGET(gtk_menu_button_get_popover(GTK_MENU_BUTTON(button_)));
         gtk_popover_set_autohide(GTK_POPOVER(menu), FALSE);
+        gtk_widget_set_can_target(menu, FALSE);
         gtk_menu_button_popup(GTK_MENU_BUTTON(button_));
         gtk_widget_child_focus(menu, GTK_DIR_TAB_FORWARD);
         ASSERT_TRUE(spin_until(

@@ -2,7 +2,8 @@
 
 ## Opening
 - File → Open… (Ctrl+O) displays the file dialog, which starts in your home folder, and opens the selected file in a
-  new tab; a file that is already open merely becomes the active tab.
+  new tab; a file that is already open merely becomes the active tab, also when you ask for it by another name of it,
+  such as a link, a path through a linked folder or a second hard link.
 - Files that you drag from a file manager and drop anywhere on Vermilion's window open in the same way, each in its own
   tab and in the order in which they arrive. A dragged piece of text, or a link from a web browser, is inserted into
   the document instead.
@@ -83,9 +84,11 @@
 - Vermilion writes exactly what you see: a file without a line break at its end does not acquire one, and a byte-order
   mark is kept. The text goes into a new file beside the original, which then replaces it, so an unsuccessful save
   leaves the previous file intact. A symbolic link stays a link, and the file it points to is the one replaced; when
-  the link has pointed to another file since you opened it, or another user placed it in a shared folder such as `/tmp`,
+  the link has pointed to another file since you opened it, or another user placed it in a folder such as `/tmp`, where everybody can write but delete only their own files,
   Vermilion refuses to save, names the file it leads to now, and leaves Save As… to you. The
-  new file has the owner, the group, the permissions, the access list and the extended attributes of the old one.
+  new file has the owner, the group, the permissions, the access list and the extended attributes of the old one. Two
+  permission bits are not carried over, setuid and setgid, with which a program runs as its owner or its group: Linux
+  removes them from a changed file as well, and you can set them again with `chmod`.
 - Where that is impossible, Vermilion writes into the existing file: a file with several names (hard links), so that
   all of them keep the same contents, a file whose owner, group or attributes you cannot give to a new one, a file in
   a folder that takes no new files, and one that the system does not let another file replace, as in some containers and

@@ -9,7 +9,6 @@
 #include <utility>
 
 #include "core/launch_arguments.h"
-#include "core/open_arguments.h"
 #include "core/open_messages.h"
 #include "core/terminal_text.h"
 #include "flow/argument_looks.h"
@@ -33,29 +32,31 @@ void print_line(GApplicationCommandLine* cmdline, bool error, const std::string&
     }
 }
 
-// The file names of the launch (split_launch_arguments(), core/launch_arguments.h), in argument
-// order, each resolved against the launch's own working folder. A location that is not a local
-// file has no path.
-std::vector<ArgumentFile> argument_files(GApplicationCommandLine* cmdline) {
-    std::vector<ArgumentFile> arguments;
+// The files of the launch, seen from its own working folder.
+std::vector<ArgumentFile> files_of(GApplicationCommandLine* cmdline) {
     int argc = 0;
     std::unique_ptr<gchar*, decltype(&g_strfreev)> argv(
         g_application_command_line_get_arguments(cmdline, &argc), &g_strfreev);
-    const LaunchArguments launch = split_launch_arguments(argc, argv.get());
-    for (const std::string& name : launch.files) {
-        if (!is_address(name)) {
-            const char* from = g_application_command_line_get_cwd(cmdline); // borrowed
-            arguments.push_back(
-                argument_file(name, path_of_argument(name, from != nullptr ? from : "")));
-            continue;
-        }
-        auto file = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_uri(name.c_str()));
-        arguments.push_back(argument_file(name, gtkx::take_string(g_file_get_path(file.get()))));
-    }
-    return arguments;
+    const char* from = g_application_command_line_get_cwd(cmdline); // borrowed
+    return argument_files(split_launch_arguments(argc, argv.get()).files,
+                          from != nullptr ? from : "");
 }
 
 } // namespace
+
+std::vector<ArgumentFile> argument_files(const std::vector<std::string>& names,
+                                         const std::string& from) {
+    std::vector<ArgumentFile> files;
+    for (const std::string& name : names) {
+        if (!is_address(name)) {
+            files.push_back(argument_file(name, path_of_argument(name, from)));
+            continue;
+        }
+        auto file = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_uri(name.c_str()));
+        files.push_back(argument_file(name, gtkx::take_string(g_file_get_path(file.get()))));
+    }
+    return files;
+}
 
 class CommandLineHandler::Launch {
 public:
@@ -89,7 +90,7 @@ private:
 
 void CommandLineHandler::Launch::start() {
     looks_ = std::make_unique<ArgumentLooks>(
-        argument_files(cmdline_.get()), kSilentLaunchMs,
+        files_of(cmdline_.get()), kSilentLaunchMs,
         ArgumentLooks::Callbacks{[this] { on_looked(); }, [this] { on_looked(); }});
     looks_->start();
 }
@@ -140,7 +141,7 @@ class CommandLineHandler::Comparison {
 public:
     Comparison(CommandLineHandler& owner, GApplicationCommandLine* cmdline)
         : owner_(owner), cmdline_(gtkx::ObjectPtr<GApplicationCommandLine>::ref(cmdline)),
-          looks_(argument_files(cmdline), kSilentCompareMs,
+          looks_(files_of(cmdline), kSilentCompareMs,
                  ArgumentLooks::Callbacks{[this] { on_looked(); }, [this] { on_silent(); }}) {
         g_application_hold(owner_.app_);
         looks_.start();

@@ -5,8 +5,11 @@
 
 #include "flow/document_events.h"
 
+#include <limits>
 #include <utility>
 
+#include "core/diff_source.h"
+#include "core/file_hash.h"
 #include "core/open_messages.h"
 #include "core/reload_format.h"
 #include "core/save_messages.h"
@@ -38,6 +41,8 @@ void DocumentEvents::closing(DocumentId id) {
     first_loads_.erase(id);
     reloads_.erase(id);
     reopens_.erase(id);
+    waiting_.erase(id);
+    reading_.erase(id);
 }
 
 void DocumentEvents::on_modified(DocumentId id, bool modified) {
@@ -155,6 +160,7 @@ void DocumentEvents::report_baseline(DocumentId id) {
     if (observer_ != nullptr) {
         observer_->document_place(id, pages_.place(id));
     }
+    reopen_waiting(id);
     if (callbacks_.settled) {
         callbacks_.settled(id);
     }
@@ -165,8 +171,11 @@ void DocumentEvents::baseline_moved(DocumentId id) {
         return;
     }
     const std::optional<Baseline> baseline = pages_.baseline(id);
-    observer_->document_synced(
-        id, baseline ? std::optional<FileVersion>(version_of(baseline->stamp)) : std::nullopt);
+    std::optional<CopyVersion> version;
+    if (baseline) {
+        version = CopyVersion(version_of(baseline->stamp), baseline->made_from);
+    }
+    observer_->document_synced(id, version);
 }
 
 void DocumentEvents::on_other_version(DocumentId id) {
@@ -217,7 +226,7 @@ void DocumentEvents::on_read_back_late(DocumentId id) {
 bool DocumentEvents::reload(DocumentId id, const ScanResult& scan, const std::string& message) {
     const std::optional<DocumentPages::Page> page = pages_.page(id);
     const DocumentRecord* record = list_.find(id);
-    if (!page || record == nullptr || record->path.empty() || page->busy) {
+    if (!page || record == nullptr || record->path.empty() || page->busy || list_.held(id)) {
         return false;
     }
     const std::string path = record->path;
@@ -228,6 +237,7 @@ bool DocumentEvents::reload(DocumentId id, const ScanResult& scan, const std::st
     // With a chosen encoding on_loaded() decides, by whether every byte can be shown.
     list_.set_read_only(id, scan.binary && !record->encoding_chosen);
     list_.set_deleted_on_disk(id, false);
+    list_.set_target(id, scan.target);
     reloads_[id] = message;
     pages_.keep_view(id);
     if (observer_ != nullptr) {
@@ -267,6 +277,62 @@ void DocumentEvents::note_back_on_disk(DocumentId id) {
     callbacks_.changed();
 }
 
+void DocumentEvents::read_base(DocumentId id, std::optional<KeptHash> content) {
+    const DocumentRecord* record = list_.find(id);
+    if (!pages_.page(id) || record == nullptr || record->path.empty()) {
+        return;
+    }
+    reopens_[id] = std::make_unique<FileProbe>(
+        record->path,
+        FileProbe::Callbacks{[](int) {},
+                             [this, id, content](const FileProbe::Result& result) {
+                                 on_base_probed(id, content, result);
+                             }},
+        FileProbe::kProgressMs, std::function<void()>(), kDiffMaxBytes);
+}
+
+// A text in another encoding than the file has now is one that nobody else's version compares to.
+void DocumentEvents::on_base_probed(DocumentId id, std::optional<KeptHash> content,
+                                    const FileProbe::Result& result) {
+    struct Read {
+        DiffSide side;
+        bool same = false;
+    };
+    const FileProbe::Result probed = result; // the probe goes
+    reopens_.erase(id);
+    if (!probed.ok || probed.changed || probed.scan.bytes == nullptr) {
+        return;
+    }
+    bases_.run<Read>(
+        [bytes = probed.scan.bytes, content](const CancelCheck&) {
+            Read read{side_from_file(*bytes, std::numeric_limits<std::uint64_t>::max())};
+            if (content) {
+                StreamHasher hasher(content->key);
+                hasher.update(bytes->data(), bytes->size());
+                read.same = hasher.digest() == content->hash;
+            }
+            return read;
+        },
+        [this, id, stamp = file_stamp(probed.scan)](Read read) {
+            const DocumentRecord* record = list_.find(id);
+            if (record == nullptr) {
+                return;
+            }
+            FileText file;
+            if (read.side.problem == SideProblem::None &&
+                read.side.format.encoding == record->format.encoding) {
+                file.format = read.side.format;
+                file.text = std::make_shared<const std::string>(std::move(read.side.text));
+            }
+            pages_.know_base(id, stamp, std::move(file), read.same);
+            baseline_moved(id);
+            if (callbacks_.look_again) {
+                callbacks_.look_again(id); // a bar may tell of a change that is none
+            }
+        },
+        BackgroundPriority::Normal);
+}
+
 // The page is locked while the probe reads, so the text the reopen replaces cannot be edited in
 // the meantime.
 void DocumentEvents::reopen(DocumentId id, TextEncoding encoding) {
@@ -275,12 +341,14 @@ void DocumentEvents::reopen(DocumentId id, TextEncoding encoding) {
     if (!page || record == nullptr || record->path.empty() || page->busy) {
         return;
     }
+    const Reopen wish{encoding, page->edits, record->save_wishes, record->needs_save()};
     pages_.set_locked(id, true);
+    reading_.insert(id);
     reopens_[id] = std::make_unique<FileProbe>(
         record->path,
         FileProbe::Callbacks{[](int) {},
-                             [this, id, encoding](const FileProbe::Result& result) {
-                                 on_reopen_probed(id, encoding, result);
+                             [this, id, wish](const FileProbe::Result& result) {
+                                 on_reopen_probed(id, wish, result);
                              }},
         FileProbe::kProgressMs, std::function<void()>(), FileProbe::kAnySize, 0, encoding);
     callbacks_.changed();
@@ -288,10 +356,12 @@ void DocumentEvents::reopen(DocumentId id, TextEncoding encoding) {
 
 // Runs from the probe's own callback, which allows destroying the probe here: the result is copied
 // first. A probe that failed changes nothing but the lock and says why.
-void DocumentEvents::on_reopen_probed(DocumentId id, TextEncoding encoding,
+void DocumentEvents::on_reopen_probed(DocumentId id, const Reopen& asked,
                                       const FileProbe::Result& result) {
     const FileProbe::Result probed = result;
+    const Reopen wish = asked;
     reopens_.erase(id);
+    reading_.erase(id);
     const DocumentRecord* record = list_.find(id);
     if (!pages_.page(id) || record == nullptr) {
         return;
@@ -305,28 +375,39 @@ void DocumentEvents::on_reopen_probed(DocumentId id, TextEncoding encoding,
         callbacks_.changed();
         return;
     }
-    const auto go_on = [this, id, encoding, scan = probed.scan](bool yes) {
+    const auto go_on = [this, id, wish, scan = probed.scan](bool yes) {
         if (!pages_.page(id)) {
             return; // closed meanwhile
         }
         pages_.set_locked(id, false);
         if (yes) {
-            reopen_with(id, encoding, scan);
+            reopen_with(id, wish, scan);
         } else {
             callbacks_.changed();
         }
     };
-    if (callbacks_.may_reopen) {
+    if (list_.held(id)) {
+        go_on(true); // to wait: no second question over the first
+    } else if (callbacks_.may_reopen) {
         callbacks_.may_reopen(id, probed.scan, go_on);
     } else {
         go_on(true);
     }
 }
 
-void DocumentEvents::reopen_with(DocumentId id, TextEncoding encoding, const ScanResult& scan) {
+// The page is unlocked: the answer of a question may be a save.
+void DocumentEvents::reopen_with(DocumentId id, const Reopen& wish, const ScanResult& scan) {
+    if (list_.held(id)) {
+        waiting_[id] = wish;
+        callbacks_.changed();
+        return;
+    }
+    if (!still_wanted(id, wish)) {
+        return;
+    }
     const DocumentRecord* record = list_.find(id);
     TextFormat format = record->format;
-    format.encoding = encoding;
+    format.encoding = wish.encoding;
     list_.set_format(id, format, record->mixed_line_endings);
     // Read-only again only if this encoding also leaves bytes that cannot be shown (on_loaded).
     list_.set_read_only(id, false);
@@ -334,8 +415,44 @@ void DocumentEvents::reopen_with(DocumentId id, TextEncoding encoding, const Sca
     if (observer_ != nullptr) {
         observer_->document_reloading(id);
     }
-    pages_.load(id, record->path, encoding, scan, false);
+    pages_.load(id, record->path, wish.encoding, scan, false);
     callbacks_.changed();
+}
+
+void DocumentEvents::give_up_reopen(DocumentId id) {
+    waiting_.erase(id);
+    if (reading_.erase(id) != 0) {
+        reopens_.erase(id);
+        pages_.set_locked(id, false);
+    }
+}
+
+void DocumentEvents::reopen_waiting(DocumentId id) {
+    const auto found = waiting_.find(id);
+    const std::optional<DocumentPages::Page> page = pages_.page(id);
+    const DocumentRecord* record = list_.find(id);
+    if (found == waiting_.end() || !page || record == nullptr || page->busy || list_.held(id)) {
+        return;
+    }
+    const Reopen wish = found->second;
+    waiting_.erase(found);
+    if (still_wanted(id, wish)) {
+        reopen(id, wish.encoding);
+    }
+}
+
+// Right before the text goes: a text that is in no file by now (Keep mine, a file that was deleted)
+// is another matter than the one that the person has asked for, and so is a later save.
+bool DocumentEvents::still_wanted(DocumentId id, const Reopen& wish) {
+    const DocumentPages::Page page = *pages_.page(id);
+    const DocumentRecord* record = list_.find(id);
+    if (page.edits == wish.edits && record->save_wishes == wish.saves &&
+        (wish.only_here || !record->needs_save())) {
+        return true;
+    }
+    callbacks_.message(fill(tr("Could not reopen “{title}”."), {{"title", record->title}}));
+    callbacks_.changed();
+    return false;
 }
 
 } // namespace vermilion

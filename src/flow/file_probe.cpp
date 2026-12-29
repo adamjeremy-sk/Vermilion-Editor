@@ -11,9 +11,11 @@
 #include <vector>
 
 #include "core/file_place.h"
+#include "core/invalid_text.h"
 #include "core/line_weight.h"
 #include "core/regular_file.h"
 #include "core/result.h"
+#include "core/text_codec.h"
 
 namespace vermilion {
 
@@ -26,6 +28,16 @@ FileProbe::Result failure(const std::string& error) {
     FileProbe::Result result;
     result.error = error;
     return result;
+}
+
+// An encoding that the scan found fits every byte, but for a NUL and half a pair of UTF-16.
+bool is_all_text(const ScanResult& scan, std::optional<TextEncoding> as) {
+    const TextEncoding encoding = as.value_or(scan.format.encoding);
+    const bool wide = encoding == TextEncoding::Utf16Le || encoding == TextEncoding::Utf16Be;
+    if (encoding == scan.format.encoding && !wide) {
+        return !scan.binary;
+    }
+    return all_characters(*text_for_editor(scan.bytes, encoding).text);
 }
 
 } // namespace
@@ -89,10 +101,12 @@ FileProbe::Result FileProbe::read_file(const std::string& path, std::uint64_t li
             } else {
                 weigh_lines(result.scan);
             }
+            result.scan.not_all_text = !is_all_text(result.scan, as);
             result.scan.mtime_us = file.mtime_us();
             result.scan.changed_us = file.version().changed_us;
             result.scan.read_us = opened_us;
             result.scan.mode = file.mode();
+            result.scan.several_names = file.several_names();
             result.scan.target = target ? target.value() : std::string();
             g_usleep(settle_ms * 1000UL);
             result.changed = file.changed_since_open();

@@ -14,7 +14,9 @@
 
 #include "diff_pixels.h"
 #include "flow/glib_timer.h"
+#include "gtkx/object_ptr.h"
 #include "own_text_util.h"
+#include "ui/reader_name.h"
 #include "ui/replace_window.h"
 
 namespace {
@@ -207,6 +209,62 @@ TEST_F(ReplaceWindowTabsTest, AWrongPatternIsNoWork) {
     click(window_->window(), "Replace _All");
     EXPECT_FALSE(window_->running());
     EXPECT_TRUE(replace_.status_is_problem());
+}
+
+TEST_F(ReplaceWindowTabsTest, TabLeadsThroughTheTextsThenTheChoicesThenTheButtons) {
+    open(1, "one");
+    search_.search_in(vermilion::test::searched_text(buffers_[1]));
+    window_->open("one");
+    GtkWindow* window = window_->window();
+    const auto where = [window] { return gtk_window_get_focus(window); };
+    const auto tab = [window](GtkDirectionType way) {
+        EXPECT_TRUE(gtk_widget_child_focus(GTK_WIDGET(window), way));
+    };
+    GtkWidget* find = where();
+    ASSERT_NE(find, nullptr);
+    tab(GTK_DIR_TAB_FORWARD);
+    gtk_editable_set_text(GTK_EDITABLE(gtk_widget_get_parent(where())), "two");
+    EXPECT_EQ(replace_.replacement(), "two");
+    tab(GTK_DIR_TAB_BACKWARD);
+    EXPECT_EQ(where(), find);
+    tab(GTK_DIR_TAB_FORWARD);
+    tab(GTK_DIR_TAB_FORWARD);
+    EXPECT_EQ(where(), button(window, "Match _case"));
+    while (GTK_IS_CHECK_BUTTON(where())) {
+        tab(GTK_DIR_TAB_FORWARD);
+    }
+    EXPECT_EQ(where(), button(window, "Find _Next"));
+}
+
+// GTK's own button takes one press in a quarter of a second.
+TEST_F(ReplaceWindowTabsTest, EveryPressCountsHoweverQuicklyTheyCome) {
+    open(1, "one one one one one one one one");
+    search_.search_in(vermilion::test::searched_text(buffers_[1]));
+    window_->open("one");
+    const auto at = [this] { return buffers_[1]->selection().start() / 4; };
+    GtkWidget* next = button(window_->window(), "Find _Next");
+    GtkWidget* entry = gtk_widget_get_parent(gtk_window_get_focus(window_->window()));
+    ASSERT_TRUE(GTK_IS_ENTRY(entry));
+    g_signal_emit_by_name(entry, "activate");
+    const int first = at();
+    for (int i = 0; i < 3; ++i) {
+        g_signal_emit_by_name(entry, "activate");
+    }
+    EXPECT_EQ(at(), first + 3);
+    for (int i = 0; i < 3; ++i) {
+        gtk_widget_mnemonic_activate(next, FALSE);
+    }
+    EXPECT_EQ(at(), first + 6);
+}
+
+// GTK 4.14 gave it the text with the underscore of the access letter.
+TEST_F(ReplaceWindowTabsTest, AScreenReaderHearsTheTextOfACheckBox) {
+    const auto box = vermilion::gtkx::ObjectPtr<GtkWidget>::adopt_floating(
+        vermilion::ui::check_box("Match _case"));
+    g_autofree char* wrong = gtk_test_accessible_check_property(
+        GTK_ACCESSIBLE(box.get()), GTK_ACCESSIBLE_PROPERTY_LABEL, "Match case");
+    EXPECT_EQ(wrong, nullptr) << wrong;
+    EXPECT_STREQ(gtk_check_button_get_label(GTK_CHECK_BUTTON(box.get())), "Match _case");
 }
 
 } // namespace

@@ -12,7 +12,8 @@ std::optional<DocumentPages::Page> DocumentTabs::Pages::page(DocumentId id) cons
     if (editor == nullptr) {
         return std::nullopt;
     }
-    return DocumentPages::Page{editor->busy(), editor->char_count(), editor->read_back()};
+    return DocumentPages::Page{editor->busy(), editor->char_count(), editor->read_back(),
+                               editor->edits()};
 }
 
 std::optional<Baseline> DocumentTabs::Pages::baseline(DocumentId id) const {
@@ -75,6 +76,14 @@ void DocumentTabs::Pages::keep_view(DocumentId id) {
     const EditorPage* editor = tabs_.editor(id); // borrowed
     if (editor != nullptr) {
         views_[id] = editor->view_position();
+    }
+}
+
+void DocumentTabs::Pages::know_base(DocumentId id, const FileStamp& stamp, FileText file,
+                                    bool same) {
+    EditorPage* editor = tabs_.editor(id); // borrowed
+    if (editor != nullptr) {
+        editor->know_base(stamp, std::move(file), same);
     }
 }
 

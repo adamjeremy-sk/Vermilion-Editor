@@ -25,7 +25,7 @@ DocumentTabs::DocumentTabs(DocumentList& list, Callbacks callbacks)
               DocumentEvents::Callbacks{
                   callbacks_.changed, callbacks_.message, callbacks_.load_failed, callbacks_.saved,
                   callbacks_.settled, callbacks_.opened, callbacks_.read_back_late,
-                  callbacks_.may_reopen, callbacks_.edited}),
+                  callbacks_.may_reopen, callbacks_.edited, callbacks_.undone_after_merge}),
       box_(gtkx::ObjectPtr<GtkWidget>::adopt_floating(gtk_box_new(GTK_ORIENTATION_VERTICAL, 0))),
       notebook_(gtkx::ObjectPtr<GtkWidget>::adopt_floating(gtk_notebook_new())) {
     gtk_notebook_set_scrollable(notebook(), TRUE);
@@ -73,6 +73,7 @@ std::optional<DocumentId> DocumentTabs::add_file(const std::string& path, const 
     }
     const std::optional<DocumentId> active = list_.active();
     DocumentId id = list_.add_file(path, title, scan.format, scan.mixed_line_endings);
+    list_.set_target(id, scan.target);
     if (scan.binary) {
         list_.set_read_only(id, true);
     }
@@ -95,7 +96,8 @@ std::optional<DocumentId> DocumentTabs::add_file(const std::string& path, const 
 DocumentId DocumentTabs::add_recovered(Recovered recovered) {
     static_assert(kRecoveryMaxFileBytes < (std::uint64_t{1} << 31),
                   "the buffer takes the text in one call, with an int length");
-    bool as_file = recovered.path && list_.find_by_path(*recovered.path) == nullptr;
+    bool as_file =
+        recovered.path && !recovered.open_already && list_.find_by_path(*recovered.path) == nullptr;
     DocumentId id = 0;
     if (as_file) {
         std::string title = shown_basename(*recovered.path);
@@ -117,6 +119,9 @@ DocumentId DocumentTabs::add_recovered(Recovered recovered) {
         }
         page.editor.expect_file_place(recovered.place);
         events_.placed(id, recovered.place);
+        if (recovered.file_version) {
+            events_.read_base(id, recovered.file_version->content);
+        }
     }
     callbacks_.changed();
     return id;

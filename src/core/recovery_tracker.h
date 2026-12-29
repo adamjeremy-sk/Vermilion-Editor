@@ -92,7 +92,10 @@ public:
     // The modified time of the document's file as of its last load or save, in microseconds since
     // the Unix epoch, or nothing when unknown. Copies of a document with a path carry it. Ignored
     // for a document that is not in the list.
-    void set_file_version(DocumentId id, std::optional<FileVersion> version);
+    // With a time, a copy that names another version is written anew: the text may be the same, but
+    // the question about it after a crash would say the wrong thing of the file.
+    void set_file_version(DocumentId id, std::optional<CopyVersion> version,
+                          std::optional<Millis> now = std::nullopt);
 
     // Where the document's file is and its mode, for its next copies, like the time.
     void set_file_place(DocumentId id, const FilePlace& place);
@@ -104,7 +107,7 @@ public:
     // nothing changes, for an unknown document, an id that is not valid_recovery_id(), a document
     // that already has an id, and an id that another document uses.
     bool adopt_copy(DocumentId id, const std::string& recovery_id,
-                    std::optional<FileVersion> file_version);
+                    std::optional<CopyVersion> file_version);
 
     // When begin_next() can next name a document (RecoverySchedule::wake_at), or nothing.
     std::optional<Millis> wake_at() const;
@@ -124,6 +127,9 @@ public:
     // read-only document and one over the size ceiling. It is written beside a copy that is under
     // way, and end_copy() has nothing to do with it.
     std::optional<RecoveryJob> copy_now(DocumentId id, std::uint64_t chars, std::int64_t copied_us);
+
+    // The documents whose newest text is in no copy, as begin_next() would come to them.
+    std::vector<DocumentId> without_copy() const;
 
     // The copy that began last is over at time now; freeze_ms is how long it held the main loop
     // and written says whether its file was written (RecoverySchedule::end_copy). delete_id is set
@@ -145,7 +151,7 @@ public:
 private:
     struct Entry {
         std::string recovery_id; // empty until the first copy is needed
-        std::optional<FileVersion> file_version;
+        std::optional<CopyVersion> file_version;
         FilePlace place;
         bool copy_exists = false; // a copy was written and has not been deleted
         bool too_large_announced = false;

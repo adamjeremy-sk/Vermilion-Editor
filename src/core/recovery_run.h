@@ -12,8 +12,9 @@
 
 namespace vermilion {
 
-// The marks of the programs that run: "<prefix><owner>", an empty file beside the copies, locked
-// (flock) for as long as its program lives. The system takes the lock away however it ends.
+// The marks of the programs that run: "<prefix><owner>", a file beside the copies, locked (flock)
+// for as long as its program lives. The system takes the lock away however it ends. The file names
+// the process, for a disk that knows no locks.
 inline constexpr std::string_view kRecoveryRunPrefix = ".run-";
 
 // The owner in an id made by RecoveryRun::new_id(): "r" and twelve hexadecimal digits before the
@@ -38,7 +39,7 @@ public:
     std::string new_id() const;
 
     // Makes the mark and locks it; called before every copy that is written, and does nothing once
-    // that is done. Best effort: on a disk that knows no locks the copies are as they were before.
+    // that is done. Best effort.
     void hold();
 
     // Takes over a copy whose program has ended: it gets an id of this one. Empty when the copy is

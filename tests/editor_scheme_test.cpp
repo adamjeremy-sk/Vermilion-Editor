@@ -60,10 +60,10 @@ TEST(EditorSchemeTest, TheRowsOfTheCompareWindowHaveTheirColours) {
     EXPECT_EQ(row(false, "vermilion:diff-changed"), "#FFEC9E");
     EXPECT_EQ(row(false, "vermilion:diff-filler"), "#E2E2E2");
     EXPECT_EQ(row(false, "vermilion:diff-marker"), "#CFCFCF");
-    EXPECT_EQ(row(true, "vermilion:diff-removed"), "#662B2B");
-    EXPECT_EQ(row(true, "vermilion:diff-added"), "#245A2E");
-    EXPECT_EQ(row(true, "vermilion:diff-changed"), "#5A4F1A");
-    EXPECT_EQ(row(true, "vermilion:diff-filler"), "#2C2C2C");
+    EXPECT_EQ(row(true, "vermilion:diff-removed"), "#461529");
+    EXPECT_EQ(row(true, "vermilion:diff-added"), "#0F2D1B");
+    EXPECT_EQ(row(true, "vermilion:diff-changed"), "#2D2706");
+    EXPECT_EQ(row(true, "vermilion:diff-filler"), "#262626");
     EXPECT_EQ(row(true, "vermilion:diff-marker"), "#3C3C3C");
     // Only the row is coloured: the text keeps its own background and colours.
     EXPECT_EQ(colour_of(false, "vermilion:diff-changed", &TextStyle::background), "");
@@ -75,10 +75,10 @@ TEST(EditorSchemeTest, TheBandOfTheCurrentChangeHasItsStrongerColours) {
     EXPECT_EQ(row(false, "vermilion:diff-current-added"), "#8CDC8C");
     EXPECT_EQ(row(false, "vermilion:diff-current-changed"), "#FFD84D");
     EXPECT_EQ(row(false, "vermilion:diff-current-filler"), "#CACACA");
-    EXPECT_EQ(row(true, "vermilion:diff-current-removed"), "#993939");
-    EXPECT_EQ(row(true, "vermilion:diff-current-added"), "#318040");
-    EXPECT_EQ(row(true, "vermilion:diff-current-changed"), "#85731F");
-    EXPECT_EQ(row(true, "vermilion:diff-current-filler"), "#3C3C3C");
+    EXPECT_EQ(row(true, "vermilion:diff-current-removed"), "#651C3A");
+    EXPECT_EQ(row(true, "vermilion:diff-current-added"), "#0F4025");
+    EXPECT_EQ(row(true, "vermilion:diff-current-changed"), "#413808");
+    EXPECT_EQ(row(true, "vermilion:diff-current-filler"), "#343434");
 }
 
 TEST(EditorSchemeTest, TheTextOfAMarkerIsGrey) {

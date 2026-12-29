@@ -6,12 +6,23 @@ Lower is better, everywhere.
 ## Highlighting
 | | Before | Ours |
 |---|---|---|
-| Open a 20 MB C file | 12.0 s | **2.9 s** |
+| A 20 MB C file is on the screen | 0.95 s | **0.3 s** |
+| … and has all its colours | 12.9 s | **3.1 s** |
 | Memory for it | 433 MB | **105 MB** |
 
 - Same languages, same colours.
 - One costly line no longer switches the whole file's colours off.
 - GtkSourceView is no longer needed.
+
+## Large texts
+A plain text of 50 MB:
+
+| | Before | Ours |
+|---|---|---|
+| It is on the screen | 2.0 s | **0.5 s** |
+| … and nothing is left to do | 12.4 s | **0.5 s** |
+| Replace All, 252,000 matches | 21 s | **1.0 s** |
+| Undo of that | 28 s | **0.8 s** |
 
 ## Spell checking
 400,000 misspelt words:
@@ -62,12 +73,20 @@ What differs:
 
 What it costs: more code of our own to look after.
 
+## Regression tests against the old one
+- The version with GTK's text and ours get the same keys, and we compare what comes out: the text, the file, the cursor.
+- The colours of sample files were recorded from GtkSourceView. Every test run compares ours with them.
+- Random typing, saving, reloading and Undo, thousands of times, against a simple model of what should happen.
+- 188 cases from the faults that rounds of tests have found since 0.9.0. All are run again before a release.
+- What differs on purpose is on a list; the main points are above. Anything else that differs counts as a fault.
+
 ## Still GTK's
 Windows, menus, dialogs, input methods, and the text of the Help window. Pango shapes the letters.
 
 ## How it was measured
 - 27 and 28 December 2026, Ubuntu 24.04, GTK 4.14, one virtual machine.
-- Processor time. Only the 20 MB C file is time on the clock.
+- Processor time. The 20 MB C file and the 50 MB text are time on the clock.
 - "Before": Vermilion with the part that was replaced.
 - "GTK": a plain GTK text view, or Pango's layout for the letters and tabs.
-- GTK goes on measuring a large text after it has opened. The table leaves that out.
+- GTK goes on measuring a large text after it has opened: that is the second line of the 50 MB text. The other tables leave it out.
+- "On the screen": counted from the start of the program, on a film of its window. Replace All and its Undo: until the last change on that film.

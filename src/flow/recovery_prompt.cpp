@@ -173,9 +173,36 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
             show_unreadable(std::move(item), std::move(read.problem));
             return;
         }
-        const std::string id = item.id;
-        bool adopted =
-            !leave_for_ide(read, host.message) && open(std::move(item), std::move(*read.copy));
+        if (leave_for_ide(read, host.message)) {
+            recovered(item.id, false);
+            return;
+        }
+        look_for_tab(std::move(read), [this, item](RecoveryCopy copy, bool open_already) {
+            recovered(item.id, open(item, std::move(copy), open_already));
+        });
+    }
+
+    // Tells whether a tab has the file of a whole copy already, under whatever name. `go_on` does
+    // not run once this object is gone, which has what asks.
+    void look_for_tab(CopyRead read,
+                      const std::function<void(RecoveryCopy copy, bool open_already)>& go_on) {
+        const auto copy = std::make_shared<RecoveryCopy>(std::move(*read.copy));
+        const std::string path = recovery_path(copy->header).value_or(std::string());
+        const auto done = [weak = weak_from_this(), go_on,
+                           copy](const std::optional<std::string>& same) {
+            const std::shared_ptr<Core> self = weak.lock(); // it stays until this has ended
+            if (!self) {
+                return;
+            }
+            go_on(std::move(*copy), same.has_value());
+        };
+        if (!same_file.ask(path, read.file, host.may_be_same, SameFile::kLimitMs, done)) {
+            done(std::nullopt);
+        }
+    }
+
+    // What Recover made of the copy with this id: a document that has it now, or it is kept.
+    void recovered(const std::string& id, bool adopted) {
         if (adopted) {
             offer.answered();
         } else if (gone(id)) {
@@ -290,9 +317,19 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
             if (!read.copy.has_value()) {
                 logging::warning("recovery: cannot read the copy " + item.id + ": " + read.problem);
                 self->kept.push_back(item.id);
-            } else if (leave_for_ide(read, self->host.message) ||
-                       !self->open(item, std::move(*read.copy))) {
+            } else if (leave_for_ide(read, self->host.message)) {
                 self->kept.push_back(item.id);
+            } else {
+                Core* core = self.get(); // borrowed: look_for_tab() is its own
+                core->look_for_tab(std::move(read),
+                                   [core, item](RecoveryCopy copy, bool open_already) {
+                                       if (!core->open(item, std::move(copy), open_already)) {
+                                           core->kept.push_back(item.id);
+                                       }
+                                       ++core->queue_next;
+                                       core->recover_next();
+                                   });
+                return;
             }
             ++self->queue_next;
             self->recover_next();
@@ -301,7 +338,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
 
     // Makes a document from a whole copy and gives it the copy's id. True when the copy was taken
     // over, so it is dealt with; false when it was not, so it stays on disk and counts as kept.
-    bool open(RecoveryItem item, RecoveryCopy copy) {
+    bool open(const RecoveryItem& item, RecoveryCopy copy, bool open_already) {
         const std::string id = host.claim ? host.claim(item.id) : item.id;
         if (id.empty()) {
             return false; // another editor has it since
@@ -318,6 +355,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
         document.mixed_line_endings = copy.header.mixed_line_endings;
         document.file_version = copy.header.file_version;
         document.place = recovery_place(copy.header);
+        document.open_already = open_already;
         document.text = std::move(copy.text);
         Added added = host.add_document(std::move(document));
         bool adopted = host.adopt(added.id, id, copy.header.file_version);
@@ -360,6 +398,7 @@ struct RecoveryPrompt::Core : std::enable_shared_from_this<Core> {
     std::vector<RecoveryItem> queue;
     std::size_t queue_next = 0;
     PlaceLook look = place_of_file;
+    SameFile same_file; // last member: no answer after this object
 };
 
 RecoveryPrompt::RecoveryPrompt(RecoveryStore store, Host host)

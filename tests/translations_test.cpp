@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <fstream>
 #include <map>
 #include <set>
 #include <string>
@@ -139,21 +140,27 @@ const std::vector<std::vector<const char*>>& neighbours() {
         {"_Find…", "_Replace…", "_Go to Line…"},
         {"_Word Wrap", "Zoom _In", "Zoom _Out", "Normal _Size", "_Next Tab", "_Previous Tab"},
         {"Compare with _Disk", "Compare with Clip_board", "_Rearview Diff", "_Check Spelling",
-         "_Next Misspelt Word", "_Previous Misspelt Word", "_Settings…"},
+         "_Next Misspelt Word", "_Previous Misspelt Word", "S_tatistics", "_Settings…"},
         {"_Index", "_About"},
+        {"Cu_t", "_Copy", "_Paste", "_Delete", "_Undo", "_Redo", "Select _All", "Insert _Emoji"},
+        {"_Copy", "Select _All"},
+        {"_Clear Recent"},
+        {"_Close"},
+        {"_Replace", "C_ancel"},
         {"_Find what:", "Find _Next", "Find _Previous", "Cl_ose", "Match _case",
          "Match _whole word only", "Regular e_xpression"},
         {"_Find what:", "Re_place with:", "Find _Next", "Find Pre_vious", "_Replace",
          "Replace _All", "Cl_ose", "Match _case", "Match _whole word only", "Regular e_xpression",
-         "Whole _document", "_Selection only"},
+         "Whole _document", "_Selection only", "All open _tabs"},
         {"_Find what:", "Re_place with:", "Find _Next", "Find Pre_vious", "_Replace", "C_ancel",
          "Cl_ose", "Match _case", "Match _whole word only", "Regular e_xpression",
-         "Whole _document", "_Selection only"},
+         "Whole _document", "_Selection only", "All open _tabs"},
         {"_Line or line:column:", "_Go", "_Cancel"},
         {"_Colours", "_Line numbers", "_Header with the name and the page", "_Previous", "_Next",
          "Zoom _Out", "Zoom _In", "_Whole Page", "P_rint…", "Clo_se"},
         {"_OK", "_Cancel", "_Apply", "_Theme:", "_Language:", "_Highlight current line",
-         "Use _system font", "Start ma_ximized", "Use c_urrent size"},
+         "Use _system font", "Start ma_ximized", "Use c_urrent size",
+         "_Word count in the status bar"},
         {"_OK", "_Cancel", "_Apply", "_Tab width:", "Indent _with:", "Auto-_indent",
          "_Matching brackets", "Scope le_ns", "Personal language _files"},
         {"_OK", "_Cancel", "_Apply", "T_ypewriter mode", "Centre on a clic_k",
@@ -207,6 +214,28 @@ TEST_F(TranslationsTest, NoTwoLabelsOfAMenuOrAWindowShareTheirAccessLetter) {
             }
         }
     }
+}
+
+// The list above is kept by hand: what it leaves out is not looked at.
+TEST_F(TranslationsTest, EveryLabelWithAnAccessLetterIsInTheListOfNeighbours) {
+    std::set<std::string> listed;
+    for (const std::vector<const char*>& group : neighbours()) {
+        listed.insert(group.begin(), group.end());
+    }
+    std::ifstream file(VERMILION_TEST_TRANSLATION_SOURCES "/de.po");
+    const std::string start = "msgid \"";
+    int found = 0;
+    for (std::string line; std::getline(file, line);) {
+        const std::size_t mark = line.find('_');
+        if (line.rfind(start, 0) != 0 || mark == std::string::npos ||
+            line.find("{left_place}") != std::string::npos) {
+            continue;
+        }
+        const std::string label = line.substr(start.size(), line.size() - start.size() - 1);
+        EXPECT_EQ(listed.count(label), 1U) << label;
+        ++found;
+    }
+    EXPECT_GT(found, 80);
 }
 
 } // namespace

@@ -17,9 +17,11 @@
 
 namespace vermilion {
 
-// The largest file read, in bytes (LB-28): settings.ini and state.ini hold a few kilobytes, so a
-// larger file is treated as damaged instead of being read whole.
-inline constexpr std::uint64_t kSettingsFileLimit = 256 * 1024;
+// The largest file read and written, in bytes (LB-28): settings.ini and state.ini hold a few
+// kilobytes, so a larger file is treated as damaged instead of being read whole. The tabs
+// (kStateTabsLimit in core/last_tabs.h) and the recent files with the longest names there are fit
+// in, and there is room for the rest.
+inline constexpr std::uint64_t kSettingsFileLimit = 1024 * 1024;
 
 // What load() found. The file is read only when it is a regular file (core/regular_file.h), so
 // that a FIFO, a device or a folder at the path never hangs a start.
@@ -97,8 +99,9 @@ public:
     // replaced) and a new file holds only the remembered changes. If it is Unreadable, nothing is
     // written and the error says so. An error is also returned when the folder cannot be created or
     // the file cannot be written; the remembered changes are kept so that save() can be tried
-    // again. When another program writes the file between the reading and the rename, it is read
-    // again (rewrite_file_as_seen), so neither one's keys are lost.
+    // again. So it is for a text over kSettingsFileLimit, and the file stays as it was. When
+    // another program writes the file between the reading and the rename, it is read again
+    // (rewrite_file_as_seen), so neither one's keys are lost.
     Status save();
 
 private:

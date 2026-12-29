@@ -304,7 +304,7 @@ void EditorPage::note_file_mode(unsigned mode) {
     file_->note_mode(mode);
 }
 
-void EditorPage::expect_file_version(const std::string& path, const FileVersion& version) {
+void EditorPage::expect_file_version(const std::string& path, const CopyVersion& version) {
     file_->expect_version(path, version);
 }
 

@@ -25,7 +25,8 @@ void unindent_lines(EditedText& text, const IndentUnit& unit);
 // Puts a tab, or spaces up to the next place of one, in the place of the selection.
 void insert_indent(EditedText& text, const IndentUnit& unit);
 
-// Starts a new line at the cursor with the blanks that the line before begins with.
+// Starts a new line, in the place of what is selected, with the spaces and tabs that the line
+// begins with, as far as they stand before the cursor. Nothing behind the cursor is taken away.
 void break_line_with_indent(EditedText& text);
 
 // Ctrl+Backspace at the start of a line, or with only blanks before the cursor in it: takes away
@@ -40,7 +41,8 @@ bool move_lines(EditedText& text, bool down); // false: there is no place to go
 // before.
 void move_word(TextWords& words, bool forward);
 
-// Adds `step` to the whole number that is selected or stands at the cursor.
+// Adds `step` to the whole number that is selected or stands at the cursor, however long it is. A
+// minus right before it is its sign, but not one behind a letter, a digit or a closing bracket.
 void change_number(TextWords& words, int step);
 
 } // namespace vermilion

@@ -11,6 +11,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -25,8 +26,9 @@ namespace vermilion::ui {
 
 // The text is read line by line as core/highlight_text.h does it: what is in view when it is laid
 // out, the rest while the program has nothing else to do. A line that cannot be read in a few
-// milliseconds is plain at first, and `again` is told when it, or a line that an edit further up
-// has coloured otherwise, is to be asked for once more. Main loop only.
+// milliseconds is plain at first, and so is one whose looks would have a drawing wait after those
+// of other lines have; `again` is told when it, or a line that an edit further up has coloured
+// otherwise, is to be asked for once more. Main loop only.
 class OwnColours {
 public:
     // `text` must outlive this object. `again` gets the lines from the first up to the second.
@@ -71,7 +73,9 @@ public:
         reread_told_ = std::move(reread);
     }
 
-    // Reads the whole text, however long it takes: for the tests and for printing.
+    // From now on no line is plain because its looks take long: for printing.
+    void wait_for_looks() { waits_ = true; }
+    // The same, and reads the whole text: for the tests.
     void finish();
 
 private:
@@ -94,10 +98,15 @@ private:
     void take_edits();
     bool read_to(int line, std::int64_t limit_us);
     const Ready* ready(int line);
+    const Ready& made(int line);
     Ready made_ready(int line);
     const Style& style_of(LookId look);
     void schedule();
     void work();
+    void make_some();
+    // For the drawing: what a line took since then, and whether the others are not waited for.
+    void spent(std::int64_t since);
+    bool waited_enough() const;
 
     OwnText& text_;
     std::function<void(int, int)> again_;
@@ -110,6 +119,13 @@ private:
     // Lines that were shown plain since they were not read yet: from the first up to the second.
     int plain_from_ = 0;
     int plain_to_ = 0;
+    // Lines that were shown plain since the looks of others had taken long in the same drawing;
+    // made first is what stands from `unmade_from_` on, which the last drawing asked for.
+    std::set<int> unmade_;
+    int unmade_from_ = 0;
+    bool new_drawing_ = true;
+    std::int64_t spent_us_ = 0; // on slow lines since the last turn of work()
+    bool waits_ = false;
     guint source_ = 0;
     bool told_stopped_ = false; // tell_stopped_language(), once for each language
     std::function<void()> language_told_;

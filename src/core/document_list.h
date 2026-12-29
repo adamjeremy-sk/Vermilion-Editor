@@ -6,9 +6,13 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "core/text_format.h"
@@ -31,6 +35,12 @@ struct DocumentRecord {
     // The user picked the encoding with Encoding > Reopen as; a reload from disk keeps it instead
     // of detecting the encoding again.
     bool encoding_chosen = false;
+
+    // Where the path led when the file was read last (ScanResult::target); empty when that is not
+    // known. Only may_be_same() asks for it.
+    std::string target;
+
+    std::uint64_t save_wishes = 0; // DocumentList::want_save(), counted
 
     // True when closing must ask: the text has unsaved changes, or its file is gone.
     bool needs_save() const { return modified || deleted_on_disk; }
@@ -84,6 +94,38 @@ public:
     // The open document with this path, or nullptr; an empty path finds nothing.
     const DocumentRecord* find_by_path(const std::string& path) const;
 
+    bool set_target(DocumentId id, const std::string& target);
+
+    // The paths of the open documents that may be the file at `target` (file_place()), by another
+    // name: only the disk can tell for certain (same_file_among() in core/open_arguments.h).
+    // `several_names`: the file has more than one, so it may be any of them.
+    std::vector<std::string> may_be_same(const std::string& target, bool several_names) const;
+
+    // A question about the document's text is open (Question), or what the person has asked for
+    // that text is being done: a name for it is looked at, it is written (Work). Until the hold
+    // goes (with its last copy), nothing may put another text in the place of this one, or the
+    // answer is about a text that the person has not seen. Everything that replaces a text looks
+    // at held() right before it does (DocumentEvents, a merge), and begins again after
+    // set_released()'s function has run: that is told each time when the last hold of a document
+    // has gone, at once, so it only makes a note. It may outlive this object.
+    //
+    // Another wish for the document, such as a close, is dropped while somebody is asked: the
+    // question is in front of the person, and the wish can only be one from before it. While work
+    // is under way the wish waits for its end.
+    using Hold = std::shared_ptr<void>;
+    enum class HoldFor { Question, Work };
+    [[nodiscard]] Hold hold(DocumentId id, HoldFor what) const;
+    bool held(DocumentId id) const { return asked(id) || worked_on(id); }
+    bool asked(DocumentId id) const { return holds_->count(id, HoldFor::Question) != 0; }
+    bool worked_on(DocumentId id) const { return holds_->count(id, HoldFor::Work) != 0; }
+    // The person wants this text saved. The last word counts: a wish for another text in its place,
+    // from before that, is over (save_wishes() is another number then).
+    void want_save(DocumentId id);
+    std::uint64_t save_wishes(DocumentId id) const;
+    void set_released(std::function<void(DocumentId)> released) {
+        holds_->released = std::move(released);
+    }
+
     std::optional<std::size_t> index_of(DocumentId id) const;
 
     // How many documents have been closed so far: what is kept beside the list by id needs to be
@@ -105,6 +147,12 @@ private:
     // Notes the places of the records from `from` on.
     void place_from(std::size_t from);
 
+    struct Holds {
+        std::multiset<std::pair<DocumentId, HoldFor>> all;
+        std::size_t count(DocumentId id, HoldFor what) const { return all.count({id, what}); }
+        std::function<void(DocumentId)> released;
+    };
+    std::shared_ptr<Holds> holds_ = std::make_shared<Holds>();
     std::vector<DocumentRecord> records_;
     // Where each record is: with thousands of tabs, a search for each question about one of them
     // took most of the time of opening them.

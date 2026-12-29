@@ -557,6 +557,15 @@ msgid "It is large ({size}), so this may take a moment."
 msgstr "Ele é grande ({size}), então isso pode demorar um pouco."
 
 #: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Your unsaved changes to “{title}” will be lost, and Undo cannot bring them back."
+msgstr "As mudanças não salvas de “{title}” serão perdidas, e Desfazer não poderá recuperá-las."
+
+#: src/core/external_messages.cpp
+msgid "Some of the file's bytes are not text."
+msgstr "Alguns bytes do arquivo não são texto."
+
+#: src/core/external_messages.cpp
 msgid "Do not ask again"
 msgstr "Não perguntar de novo"
 
@@ -1168,8 +1177,8 @@ msgid "File: {path}"
 msgstr "Arquivo: {path}"
 
 #: src/core/recovery_question.cpp
-msgid "The file has not changed since the copy's text was based on it."
-msgstr "O arquivo não mudou desde a versão em que o texto da cópia se baseia."
+msgid "The file has not changed since the copy was made."
+msgstr "O arquivo não mudou desde que a cópia foi feita."
 
 #: src/core/recovery_question.cpp
 #, python-brace-format
@@ -1178,8 +1187,8 @@ msgstr "O arquivo foi modificado depois da versão em que o texto da cópia se b
 
 #: src/core/recovery_question.cpp
 #, python-brace-format
-msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask before it overwrites the file."
-msgstr "Algo mudou no arquivo em {time}, talvez apenas as permissões ou o nome. Ao salvar, será perguntado antes de sobrescrever o arquivo."
+msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask first if its content may have changed."
+msgstr "Algo mudou no arquivo em {time}, talvez apenas as permissões ou o nome. Ao salvar, será pedida uma confirmação caso o conteúdo possa ter mudado."
 
 #: src/core/recovery_question.cpp
 msgid "The file no longer exists or cannot be read. Saving will write it again."
@@ -1587,6 +1596,10 @@ msgid "Could not write a recovery copy."
 msgstr "Não foi possível gravar uma cópia de recuperação."
 
 #: src/flow/recovery_controller.cpp
+msgid "Could not delete a recovery copy: it will be offered again at the next start."
+msgstr "Não foi possível excluir uma cópia de recuperação: ela será oferecida de novo na próxima inicialização."
+
+#: src/flow/recovery_controller.cpp
 msgid "Recovery copies are working again."
 msgstr "As cópias de recuperação voltaram a funcionar."
 
@@ -1639,6 +1652,10 @@ msgstr "Esperar"
 #: src/flow/save_controller_undecided.cpp
 msgid "Show Diff"
 msgstr "Ver diferenças"
+
+#: src/ui/ask_missing.cpp
+msgid "the name leads to another file now"
+msgstr "o nome agora leva a outro arquivo"
 
 #: src/ui/ask_missing.cpp src/ui/print_job.cpp
 msgid "unknown error"
@@ -2045,7 +2062,7 @@ msgstr "_Refazer"
 
 #: src/ui/own_view_input.cpp
 msgid "Insert _Emoji"
-msgstr "Inserir _emoji"
+msgstr "Inserir e_moji"
 
 #: src/ui/print_job.cpp
 msgid "Text"

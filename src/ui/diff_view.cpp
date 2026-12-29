@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -71,6 +72,7 @@ DiffView::DiffView()
     right_title_ = make_title();
     gtk_widget_add_css_class(left_.widget(), "vm-editor-well");
     gtk_widget_add_css_class(right_.widget(), "vm-editor-well");
+    RowScroll::join_across(own_view_scroll(left_.view()), own_view_scroll(right_.view()));
     GtkWidget* left_column = make_column(left_title_, left_.widget());
     GtkWidget* right_column = make_column(right_title_, right_.widget());
     GtkWidget* row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kColumnGap);
@@ -251,10 +253,15 @@ void DiffView::offer_choices(bool offered, bool on) {
     }
 }
 
-bool DiffView::has_open_place() const {
-    const std::vector<DiffChange>& changes = changes_.layout.changes;
-    return ready_ && std::any_of(changes.begin(), changes.end(),
-                                 [](const DiffChange& c) { return c.place != kNoPlace; });
+// A place that shows as several changes is one.
+std::size_t DiffView::open_place_count() const {
+    std::set<std::size_t> places;
+    for (const DiffChange& change : changes_.layout.changes) {
+        if (ready_ && change.place != kNoPlace) {
+            places.insert(change.place);
+        }
+    }
+    return places.size();
 }
 
 bool DiffView::can_choose(DiffChoice choice) const {

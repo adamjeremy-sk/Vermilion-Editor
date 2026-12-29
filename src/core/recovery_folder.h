@@ -90,14 +90,17 @@ public:
     // Gives the file `name` the name `to`, where nothing may be. False with errno set.
     bool rename(const std::string& name, const std::string& to) const;
 
-    // Makes the empty file `name` and locks it (flock). The open file, whose lock lasts until it
-    // is closed or the program ends, or -1 when either cannot be done.
+    // Makes the file `name`, locks it (flock) and writes into it which process this is
+    // (core/process_mark.h). The open file, whose lock lasts until it is closed or the program
+    // ends, or -1 when it cannot be made. On a disk that knows no locks what is written has to do.
     int make_locked(const std::string& name) const;
 
-    // Whether a file `name` is there that a program holds locked. False when nothing can tell.
+    // Whether a file `name` is there that a program holds. Where the disk cannot tell of a lock, it
+    // is held while the process that it names may run on this computer (process_may_run()): one on
+    // another computer cannot be asked, and its copies would never be offered after a crash there.
     bool is_locked(const std::string& name) const;
 
-    // Deletes the file `name` unless a program holds it locked. True when it did.
+    // Deletes the file `name` unless a program holds it (is_locked()). True when it did.
     bool remove_unlocked(const std::string& name) const;
 
     // Whether `name` is the open file `file`.
@@ -105,6 +108,7 @@ public:
 
 private:
     explicit RecoveryFolder(int fd) : fd_(fd) {}
+    static bool held_by_mark(int file);
 
     int fd_ = -1; // the open folder, or -1 once moved from
 };

@@ -8,6 +8,7 @@
 
 #include "core/settings_keys.h"
 #include "core/translate.h"
+#include "ui/reader_name.h"
 #include "ui/settings_page_layout.h"
 
 namespace vermilion::ui {
@@ -61,8 +62,7 @@ FilesSettingsPage::FilesSettingsPage(bool start_row) {
     gtk_box_append(GTK_BOX(large_box), gtk_label_new(tr("MB"))); // the box takes it over
     add_row(GTK_GRID(grid_), settings_label(tr("Large _file limit:"), large_), large_box);
 
-    confirm_ = gtk_check_button_new_with_mnemonic(
-        tr("Ask before _reloading files over 10 MB")); // floating
+    confirm_ = check_box(tr("Ask before _reloading files over 10 MB")); // floating
     settings_grid_wide_row(GTK_GRID(grid_), confirm_);
 
     signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(

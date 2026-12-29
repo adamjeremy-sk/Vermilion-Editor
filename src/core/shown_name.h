@@ -4,19 +4,11 @@
 
 #pragma once
 
-#include <glib.h>
-
 #include <cstddef>
 #include <string>
 #include <string_view>
 
 namespace vermilion {
-
-// Whether `character` never leaves the program as it is where a name is shown, in a window or on a
-// terminal: a control character, a separator of lines or paragraphs, and what sets the direction of
-// writing. One of these last in a file name turned the name and the sentence after it round, so
-// that "report<U+202E>txt.sh" read as a text file.
-bool never_shown_raw(gunichar character);
 
 // The most characters of a name in a message; the middle of a longer one is left out, with an
 // ellipsis in its place. A whole file given as a name stopped the window for minutes.

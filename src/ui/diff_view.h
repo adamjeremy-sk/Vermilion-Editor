@@ -98,7 +98,8 @@ public:
     void offer_choices(bool offered, bool on);
     bool choices_offered() const { return choices_offered_; }
     // Whether the report shown has an open place, so that Keep Mine means something.
-    bool has_open_place() const;
+    bool has_open_place() const { return open_place_count() != 0; }
+    std::size_t open_place_count() const;
     // Whether `choice` can be made for the current change; and making it (the listener is told).
     bool can_choose(DiffChoice choice) const;
     void choose(DiffChoice choice);

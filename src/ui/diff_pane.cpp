@@ -13,6 +13,7 @@
 #include "ui/font_css.h"
 #include "ui/languages.h"
 #include "ui/row_scroll.h"
+#include "ui/view_clipboard.h"
 
 namespace vermilion::ui {
 
@@ -107,6 +108,8 @@ DiffPane::DiffPane(PaneSide side)
     };
     looks.ground = [this](int row) { return ground_of(row); };
     own_view_set_looks(view_, std::move(looks));
+    own_view_clipboard(view_).set_given(
+        [this](int row) { return gutter_->number_at(static_cast<std::size_t>(row)) != 0; });
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scrolled_.get()), GTK_POLICY_AUTOMATIC,
                                    GTK_POLICY_AUTOMATIC);
     gtk_widget_set_hexpand(scrolled_.get(), TRUE);
@@ -133,6 +136,7 @@ DiffPane::~DiffPane() {
     drop_next();
     stop_scroll();
     search_->pane_goes();
+    own_view_clipboard(view_).set_given(nullptr);
     gutter_.reset();
     own_view_set_looks(view_, {});
     colours_.reset();

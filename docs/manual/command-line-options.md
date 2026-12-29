@@ -3,8 +3,8 @@
 ## Opening files from a terminal
 `vermilion file1 file2 ...` starts the editor and opens every file in a separate tab, in the order given. A relative
 name is resolved from the directory in which the command was typed, `..` behind a link leads to the folder above the
-one that the link points to, as for every other command, and a file that is already open under
-that name merely becomes the active tab. Without a name, `vermilion` starts as On start in Settings specifies, with a blank page or with the tabs
+one that the link points to, as for every other command, and a file that is already open, also under another name such
+as a link, merely becomes the active tab. Without a name, `vermilion` starts as On start in Settings specifies, with a blank page or with the tabs
 of the previous quit (see [The window and tabs](window-and-tabs.md)), and files named on the command line open instead
 of those tabs. Every file that opens moves to the top of File → Open Recent (see [Opening and saving
 files](open-and-save.md)).
@@ -18,7 +18,8 @@ Enter creates an empty file and opens it, n or no skips the name, and any other 
 command itself asks, before it passes anything to the editor, so an editor that is already running remains usable, and
 Ctrl+C ends only that command. When no name is left to open, the command ends without opening a window. Where the name
 is a link whose file has gone, the question names that file, and yes creates it. A file that somebody else creates while
-the question is open is simply opened.
+the question is open is simply opened, but when the name leads to another file by then, nothing is created and the
+terminal says so. A name with a slash at its end is that of a folder, for which nothing is asked or created.
 
 When there is no terminal to ask (the command was started from a launcher or in the background, or its input or output
 is redirected), nothing is created, and the status bar reports "name does not exist". Where no window can open, because
@@ -32,8 +33,16 @@ either: the other files open, and that one follows when the share answers, or is
 A folder ("name is a directory, not a file"), a device or any other entry that is not a regular file, and a location
 that is not on this computer, are not opened; the reason appears in the terminal and, once every other file is
 finished, in the status bar.
+
+`/dev/stdin`, `/dev/fd/3` and similar names mean something else in every process. The command replaces them with the
+name of the file behind them, so that an editor that is already running opens yours. When it is a pipe, as in
+`command | vermilion /dev/stdin` or `vermilion --diff <(one) <(two)`, the terminal says that it is not a regular file,
+and with nothing else to open the command ends with exit status 1.
+
 In the terminal, a control character within a name appears as a backslash code, such as `\u001b` for Escape, so that
-a file name cannot send commands to the terminal, and so does a character that reverses the direction of writing. A name
+a file name cannot send commands to the terminal, and so does a character that reverses the direction of writing or
+that shows nothing at all, such as a blank without a width, with which two names look the same; the window displays a
+"�" in its place. A name
 of more than 200 characters loses its middle.
 
 ## Comparing two files

@@ -102,9 +102,11 @@ public:
         TextFormat format;
         bool mixed_line_endings = false;
         // The file's time the copy's text was based on (the header's file-mtime), when recorded.
-        std::optional<FileVersion> file_version;
+        std::optional<CopyVersion> file_version;
         // Where that file was and its mode, when recorded (the header's leads-to and mode).
         FilePlace place;
+        // Another tab has the file, maybe under another name.
+        bool open_already = false;
         // UTF-8 without NUL, at most kRecoveryMaxFileBytes; the caller has checked it.
         std::string text;
     };
@@ -113,7 +115,7 @@ public:
     // undo history and no recovery copy of its own yet (the controller adopts the old one); the
     // observer is told nothing. With a path that is not open it is that file's document, with the
     // copy's format; its first save to that file checks the file's time against file_version.
-    // With no path, or a path that another tab has open, it is an untitled document (the next
+    // With no path, or a file that another tab has open, it is an untitled document (the next
     // free "Untitled N"). The insert of the text is timed in the log.
     DocumentId add_recovered(Recovered recovered);
 
@@ -130,6 +132,11 @@ public:
     void note_deleted_on_disk(DocumentId id) { events_.note_deleted_on_disk(id); }
 
     void note_lock() { events_.note_lock(); }
+
+    // DocumentList::held(), and what waited for the end of it here.
+    bool held(DocumentId id) const { return list_.held(id); }
+    void released(DocumentId id) { events_.released(id); }
+    void give_up_reopen(DocumentId id) { events_.give_up_reopen(id); }
 
     void note_back_on_disk(DocumentId id) { events_.note_back_on_disk(id); }
 
@@ -222,6 +229,7 @@ private:
         void mark_modified(DocumentId id) override;
         void note_file_mode(DocumentId id, unsigned mode) override;
         void keep_view(DocumentId id) override;
+        void know_base(DocumentId id, const FileStamp& stamp, FileText file, bool same) override;
         void keep_format(DocumentId id) override;
         void restore_view(DocumentId id) override;
         void refresh_tab(DocumentId id) override;

@@ -17,6 +17,7 @@
 #include <memory>
 #include <utility>
 
+#include "core/process_mark.h"
 #include "core/translate.h"
 
 namespace vermilion {
@@ -276,6 +277,15 @@ bool RecoveryFolder::rename(const std::string& name, const std::string& to) cons
             ::renameat(fd_, name.c_str(), fd_, to.c_str()) == 0);
 }
 
+// What flock() answers when another program holds the file; any other error says that this disk
+// knows no locks, or none now, and nothing of who holds what.
+bool RecoveryFolder::held_by_mark(int file) {
+    std::string mark(256, '\0');
+    const ssize_t got = ::pread(file, mark.data(), mark.size(), 0);
+    mark.resize(got > 0 ? static_cast<std::size_t>(got) : 0);
+    return process_may_run(mark);
+}
+
 // Another program that looks whether the file is a leftover holds its lock for a moment, and can
 // delete it before it is locked here: then a new one is made.
 int RecoveryFolder::make_locked(const std::string& name) const {
@@ -285,12 +295,11 @@ int RecoveryFolder::make_locked(const std::string& name) const {
         if (file.value() < 0) {
             return -1;
         }
-        if (::flock(file.value(), LOCK_EX | LOCK_NB) != 0) {
-            if (errno != EWOULDBLOCK) {
-                return -1;
-            }
+        if (::flock(file.value(), LOCK_EX | LOCK_NB) != 0 && errno == EWOULDBLOCK) {
             g_usleep(kLockPauseUs);
         } else if (leads_to(name, file.value())) {
+            // Best effort: where there are locks, they are enough.
+            static_cast<void>(write_all(file.value(), own_process_mark()).is_ok());
             return file.release();
         }
     }
@@ -312,8 +321,11 @@ bool RecoveryFolder::is_locked(const std::string& name) const {
         return false;
     }
     for (int i = 0; i < kLockTries; ++i) {
-        if (::flock(file.value(), LOCK_SH | LOCK_NB) == 0 || errno != EWOULDBLOCK) {
+        if (::flock(file.value(), LOCK_SH | LOCK_NB) == 0) {
             return false;
+        }
+        if (errno != EWOULDBLOCK) {
+            return held_by_mark(file.value());
         }
         g_usleep(kLockPauseUs);
     }
@@ -325,8 +337,12 @@ bool RecoveryFolder::is_locked(const std::string& name) const {
 bool RecoveryFolder::remove_unlocked(const std::string& name) const {
     // For writing: NFS makes such a lock only on a file that is open for it.
     const Fd file(::openat(fd_, name.c_str(), O_RDWR | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK));
-    return file.value() >= 0 && ::flock(file.value(), LOCK_EX | LOCK_NB) == 0 &&
-           leads_to(name, file.value()) && ::unlinkat(fd_, name.c_str(), 0) == 0;
+    if (file.value() < 0) {
+        return false;
+    }
+    const bool locked = ::flock(file.value(), LOCK_EX | LOCK_NB) == 0;
+    const bool free = locked || (errno != EWOULDBLOCK && !held_by_mark(file.value()));
+    return free && leads_to(name, file.value()) && ::unlinkat(fd_, name.c_str(), 0) == 0;
 }
 
 Status RecoveryFolder::remove(const std::string& name) const {

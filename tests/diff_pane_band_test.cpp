@@ -133,7 +133,7 @@ TEST_F(DiffPaneBandTest, TheLookGivesTheBandColoursOfItsScheme) {
     pane.apply_look(look_of(true));
     EXPECT_EQ(colours_of(paint->band),
               colours_of(diff_band_colours(editor_scheme(true).get(), true)));
-    EXPECT_EQ(hex(paint->band[static_cast<std::size_t>(RowShade::Added)]), "#318040FF");
+    EXPECT_EQ(hex(paint->band[static_cast<std::size_t>(RowShade::Added)]), "#0F4025FF");
     pane.apply_look(look_of(false));
     EXPECT_EQ(colours_of(paint->band),
               colours_of(diff_band_colours(editor_scheme(false).get(), false)));
@@ -167,13 +167,13 @@ TEST_F(DiffPaneBandTest, TheRowsOfTheBandArePaintedInTheLightBandColours) {
 TEST_F(DiffPaneBandTest, TheRowsOfTheBandArePaintedInTheDarkBandColours) {
     Filled right(PaneSide::Right, true);
     right.pane().set_band(14, 16);
-    EXPECT_EQ(right.row(14), "#85731F");
-    EXPECT_EQ(right.row(15), "#3C3C3C");
-    EXPECT_EQ(right.row(17), "#245A2E");
+    EXPECT_EQ(right.row(14), "#413808");
+    EXPECT_EQ(right.row(15), "#343434");
+    EXPECT_EQ(right.row(17), "#0F2D1B");
     right.pane().set_band(17, 18);
-    EXPECT_EQ(right.row(14), "#5A4F1A");
-    EXPECT_EQ(right.row(15), "#2C2C2C");
-    EXPECT_EQ(right.row(17), "#318040");
+    EXPECT_EQ(right.row(14), "#2D2706");
+    EXPECT_EQ(right.row(15), "#262626");
+    EXPECT_EQ(right.row(17), "#0F4025");
 }
 
 TEST_F(DiffPaneBandTest, ShowAndClearTakeTheBandAway) {

@@ -159,6 +159,26 @@ TEST(TextScan, Utf16LittleEndian) {
     EXPECT_EQ(result.size, 10u);
 }
 
+// A character beyond U+FFFF is two units and one character, as in UTF-8.
+TEST(TextScan, Utf16PairsAreOneCharacter) {
+    const std::string pair("\x3D\xD8\x00\xDE", 4); // U+1F600
+    const std::string half("\x3D\xD8", 2);
+    const std::string mark("\xFF\xFE", 2);
+    const std::string end("\n\0", 2);
+    for (const std::size_t block : {1u, 2u, 3u, 64u}) {
+        const auto longest = [block](const std::string& bytes) {
+            TextScanner scanner;
+            for (std::size_t at = 0; at < bytes.size(); at += block) {
+                scanner.feed(bytes.data() + at, std::min(block, bytes.size() - at));
+            }
+            return scanner.finish().longest_line;
+        };
+        EXPECT_EQ(longest(mark + pair + pair + pair + end), 3u);
+        EXPECT_EQ(longest(mark + half + half + pair), 3u);
+        EXPECT_EQ(longest(mark + half + end + pair + pair), 2u);
+    }
+}
+
 TEST(TextScan, Utf16BigEndianCrLf) {
     ScanResult result = scan(std::string("\xfe\xff\0a\0\r\0\n\0b", 10));
     EXPECT_EQ(result.format.encoding, TextEncoding::Utf16Be);

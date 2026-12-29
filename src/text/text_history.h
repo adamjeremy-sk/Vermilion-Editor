@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// All the states that a text has been in, and the way from one to another.
+// The states of a text that Undo and Redo lead to, and the way from one to another.
 
 #pragma once
 
@@ -17,9 +17,8 @@ namespace vermilion {
 // what it changed, which serves those who follow the text and not to bring it back. Adam, 27
 // December 2026: speed goes before memory here, so Undo holding much after long work is by design.
 //
-// The states are a tree: who undoes and then writes something else begins a branch, and what was
-// undone stays in its own. Undo goes to the state before; Redo to the one after it that was left
-// last.
+// They stand in a row. Who undoes and then writes something else has nothing to redo: what was
+// undone goes, since nothing leads there any more.
 class TextHistory {
 public:
     // Nothing but this state, with a number that none had before.
@@ -43,8 +42,8 @@ public:
     // The last step went on: it leads to `state` now. Only right after an add().
     void extend(TextState state, TextChange change, TextSelection after);
 
-    bool can_undo() const { return steps_[current_].before != kNone; }
-    bool can_redo() const { return steps_[current_].next != kNone; }
+    bool can_undo() const { return current_ > 0; }
+    bool can_redo() const { return current_ + 1 < steps_.size(); }
 
     // What to tell, in order, and what there is then.
     struct Way {
@@ -61,13 +60,10 @@ public:
     std::size_t states() const { return steps_.size(); }
 
 private:
-    static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
     // A state, and the step that led to it.
     struct Step {
         TextState state;
         std::uint64_t number = 0;
-        std::size_t before = kNone; // the state it was made from
-        std::size_t next = kNone;   // where Redo goes
         std::vector<TextChange> changes;
         TextSelection selected_before;
         TextSelection selected_after;

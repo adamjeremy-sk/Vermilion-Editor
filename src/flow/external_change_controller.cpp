@@ -7,9 +7,6 @@
 #include <utility>
 
 #include "core/external_messages.h"
-#include "core/file_place.h"
-#include "core/open_messages.h"
-#include "core/shown_name.h"
 #include "core/text_format.h"
 
 namespace vermilion {
@@ -45,7 +42,7 @@ void ExternalChangeController::follow_active() {
     bool switched = watched_ != *active;
     watcher_.watch(record->path);
     watched_ = *active;
-    if (switched || wanted_.count(*active) != 0) {
+    if (switched || wanted_.count(*active) != 0 || may_go_on(*active)) {
         check(*active);
     }
 }
@@ -57,9 +54,18 @@ void ExternalChangeController::on_look() {
 }
 
 void ExternalChangeController::settled(DocumentId id) {
-    if (wanted_.count(id) != 0) {
+    if (wanted_.count(id) != 0 || may_go_on(id)) {
         check(id);
     }
+}
+
+bool ExternalChangeController::may_go_on(DocumentId id) const {
+    return postponed_.count(id) != 0 && !list_.held(id);
+}
+
+bool ExternalChangeController::must_wait(DocumentId id) const {
+    const std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
+    return state && (!state->quiet || list_.held(id));
 }
 
 void ExternalChangeController::check(DocumentId id) {
@@ -67,6 +73,7 @@ void ExternalChangeController::check(DocumentId id) {
     std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
     if (record == nullptr || record->path.empty() || !state) {
         wanted_.erase(id);
+        postponed_.erase(id);
         merged_places_.erase(id);
         return;
     }
@@ -74,10 +81,18 @@ void ExternalChangeController::check(DocumentId id) {
         wanted_.insert(id);
         return;
     }
-    wanted_.erase(id);
     if (!state->baseline || state->baseline->path != record->path) {
+        wanted_.insert(id); // it has yet to be loaded: what happens to its file until then counts
         return;
     }
+    if (may_go_on(id)) {
+        const auto late = postponed_.find(id);
+        const std::function<void()> work = std::move(late->second);
+        postponed_.erase(late);
+        work(); // it ends with a look at the file, or a reload
+        return;
+    }
+    wanted_.erase(id);
     running_.insert(id);
     std::string path = record->path;
     gpointer ticket = guard_.ticket();
@@ -201,9 +216,7 @@ void ExternalChangeController::conclude(DocumentId id, const FileStamp& stamp,
 
 void ExternalChangeController::finish(DocumentId id) {
     look_ended(id);
-    if (wanted_.count(id) != 0) {
-        check(id);
-    }
+    settled(id);
 }
 
 // The file has nothing to say; the places that a merge of it left open may have.
@@ -320,108 +333,13 @@ void ExternalChangeController::start_scan(DocumentId id, bool silent) {
                                 : std::nullopt);
 }
 
-void ExternalChangeController::on_scanned(DocumentId id, bool silent,
-                                          const FileProbe::Result& result) {
-    FileProbe::Result scanned = result;
-    probes_.erase(id);
-    const bool by_hand = by_hand_.erase(id) != 0;
-    const DocumentRecord* record = list_.find(id);
-    std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
-    if (record == nullptr || !state) {
-        look_ended(id);
-        wanted_.erase(id);
-        return;
-    }
-    if (!scanned.ok) {
-        look_ended(id);
-        host_.message(reload_failed_message(record->title));
-        return;
-    }
-    const OpenWarning warning =
-        reload_warning(scanned.scan, long_line_limit_, record->encoding_chosen, state->wrapped);
-    if (silent) {
-        if (!state->quiet) {
-            look_ended(id);
-            wanted_.insert(id);
-            return;
-        }
-        if (record->modified) {
-            look_ended(id);
-            check(id);
-            return;
-        }
-        if (warning != OpenWarning::None) {
-            show_banner(id, record->deleted_on_disk ? BannerKind::Returned : BannerKind::Changed,
-                        file_stamp(scanned.scan));
-            look_ended(id);
-            return;
-        }
-        do_reload(id, scanned.scan, by_hand);
-        return;
-    }
-    if (!agreed(id)) { // typed since, while the file was read
-        look_ended(id);
-        reload_from_disk(id);
-        return;
-    }
-    if (warning != OpenWarning::None) {
-        const OpenQuestion question =
-            open_question(record->title, warning, scanned.scan.longest_line);
-        look_ended(id);
-        ScanResult scan = scanned.scan;
-        host_.ask_reload_anyway(question.message, question.detail,
-                                [this, id, by_hand, scan = std::move(scan)] {
-                                    agree(id);
-                                    when_looked(id, [this, id, by_hand, scan] {
-                                        if (!agreed(id)) { // typed since the answer
-                                            reload_from_disk(id);
-                                            return;
-                                        }
-                                        running_.insert(id);
-                                        do_reload(id, scan, by_hand);
-                                    });
-                                });
-        return;
-    }
-    do_reload(id, scanned.scan, by_hand);
-}
-
-void ExternalChangeController::do_reload(DocumentId id, const ScanResult& scan, bool by_hand) {
-    const DocumentRecord* record = list_.find(id);
-    if (record == nullptr) {
-        look_ended(id);
-        return;
-    }
-    std::string message =
-        by_hand ? reloaded_by_hand_message(record->title) : reloaded_message(record->title);
-    if (!record->encoding_chosen && encoding_label(scan.format) != encoding_label(record->format)) {
-        const std::string label = encoding_label(scan.format);
-        message = by_hand ? reloaded_by_hand_encoding_message(record->title, label)
-                          : reloaded_encoding_message(record->title, label);
-    }
-    const std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
-    if (state && leads_elsewhere(FilePlace{state->target, std::nullopt}, scan.target)) {
-        message = reloaded_elsewhere_message(record->title, shown_path(scan.target));
-    }
-    const bool reloaded = host_.reload(id, scan, message);
-    if (reloaded) {
-        shown_.erase(id);
-        host_.hide_banner(id);
-    } else {
-        wanted_.insert(id);
-    }
-    look_ended(id);
-    if (reloaded) {
-        settled(id); // the load has ended already, and could not look while this ran
-    }
-}
-
 void ExternalChangeController::on_banner_reload(DocumentId id) {
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr || running_.count(id) != 0) {
         return;
     }
-    agree(id);
+    postponed_.erase(id);
+    agree(id, false);
     running_.insert(id);
     // The size is looked at first (off the main loop): a file over the large-file limit asks first
     // (F12, on_banner_inspected in external_change_reload.cpp).
@@ -440,6 +358,7 @@ void ExternalChangeController::on_banner_secondary(DocumentId id, BannerKind kin
     if (record == nullptr || running_.count(id) != 0) {
         return;
     }
+    postponed_.erase(id); // Keep mine
     running_.insert(id);
     std::string path = record->path;
     gpointer ticket = guard_.ticket();

@@ -21,12 +21,12 @@ namespace {
 
 // What the recovery copies are told of the file.
 struct Watch : vermilion::DocumentObserver {
-    std::optional<vermilion::FileVersion> last;
+    std::optional<vermilion::CopyVersion> last;
     void document_edited(DocumentId, std::uint64_t) override {}
     void document_modified(DocumentId, bool) override {}
     void document_saved(DocumentId) override {}
     void document_reloading(DocumentId) override {}
-    void document_synced(DocumentId, std::optional<vermilion::FileVersion> v) override { last = v; }
+    void document_synced(DocumentId, std::optional<vermilion::CopyVersion> v) override { last = v; }
     void document_deleted_on_disk(DocumentId, std::uint64_t) override {}
     void document_closing(DocumentId) override {}
 };
@@ -98,7 +98,7 @@ TEST_F(ReloadUndoTest, RecoveredThenReloaded) {
     DocumentTabs::Recovered r;
     r.text = "recovered\n";
     r.path = path_;
-    r.file_version = vermilion::FileVersion(1);
+    r.file_version = vermilion::CopyVersion(1);
     id_ = tabs_->add_recovered(r);
     reload("B of another program\n");
     document().undo();

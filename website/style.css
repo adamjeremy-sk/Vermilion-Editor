@@ -853,9 +853,14 @@ html.gtk .frame {
   border: none;
 }
 
-.frame > img {
+.frame > img,
+.frame > a > img {
   width: 100%;
   height: auto;
+}
+
+.frame > a {
+  display: block;
 }
 
 .shotcap {

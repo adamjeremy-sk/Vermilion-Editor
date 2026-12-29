@@ -1,4 +1,4 @@
-add_executable(vermilion_tests core_version_test.cpp file_save_disks_test.cpp file_place_test.cpp translate_test.cpp path_error_test.cpp zoom_test.cpp indent_style_test.cpp print_pages_test.cpp print_options_test.cpp result_test.cpp redact_test.cpp log_test.cpp document_list_test.cpp text_format_test.cpp text_scan_test.cpp line_weight_test.cpp document_list_files_test.cpp open_messages_test.cpp text_format_ids_test.cpp document_list_save_test.cpp save_messages_test.cpp manual_spans_test.cpp manual_page_test.cpp page_history_test.cpp manual_files_test.cpp recovery_file_test.cpp recovery_file_reject_test.cpp recovery_schedule_test.cpp recovery_store_test.cpp recovery_run_test.cpp recovery_store_files_test.cpp recovery_tracker_test.cpp recovery_tracker_rules_test.cpp recovery_tracker_events_test.cpp recovery_tracker_adopt_test.cpp recovery_offer_test.cpp recovery_question_test.cpp baseline_test.cpp file_stamp_test.cpp document_list_deleted_test.cpp recovery_answers_test.cpp recovery_blank_test.cpp search_options_test.cpp pattern_walk_test.cpp text_matches_test.cpp text_words_test.cpp search_replacement_test.cpp count_text_test.cpp goto_line_test.cpp goto_column_test.cpp search_messages_test.cpp held_events_test.cpp file_hash_test.cpp text_scan_hash_test.cpp settings_file_test.cpp external_change_test.cpp external_messages_test.cpp document_list_encoding_test.cpp recovery_tracker_deleted_test.cpp reload_format_test.cpp external_look_test.cpp external_reload_test.cpp open_arguments_test.cpp open_request_test.cpp open_queue_test.cpp create_questions_test.cpp settings_values_test.cpp colour_mode_test.cpp editor_settings_test.cpp editor_look_test.cpp settings_io_test.cpp manual_table_test.cpp manual_text_test.cpp manual_text_files_test.cpp page_history_forward_test.cpp manual_outline_test.cpp manual_outline_files_test.cpp manual_search_test.cpp manual_search_files_test.cpp manual_results_test.cpp manual_results_files_test.cpp diff_myers_test.cpp diff_engine_test.cpp text_merge_test.cpp text_merge_places_test.cpp changed_words_test.cpp diff_rows_test.cpp diff_source_test.cpp diff_messages_test.cpp diff_job_test.cpp diff_fill_test.cpp diff_disk_test.cpp tab_history_test.cpp batch_place_test.cpp quick_compare_test.cpp diff_recovered_test.cpp diff_arguments_test.cpp start_choice_test.cpp window_size_test.cpp start_settings_test.cpp last_tabs_test.cpp reopen_plan_test.cpp recent_files_test.cpp editing_settings_test.cpp start_timing_test.cpp open_timing_test.cpp early_option_test.cpp launch_arguments_test.cpp default_choices_test.cpp make_default_test.cpp make_default_mime_test.cpp make_default_apply_test.cpp default_messages_test.cpp file_rewrite_test.cpp hash_key_test.cpp file_hash_siphash_test.cpp regular_file_test.cpp large_file_limit_test.cpp saved_check_test.cpp text_codec_test.cpp file_save_test.cpp save_watch_test.cpp editor_program_test.cpp terminal_text_test.cpp file_time_test.cpp invalid_text_test.cpp recovery_folder_test.cpp encrypted_place_test.cpp encrypted_messages_test.cpp mount_table_test.cpp spell_words_test.cpp spell_word_list_test.cpp spelling_settings_test.cpp spell_language_test.cpp spell_piece_test.cpp shown_name_test.cpp)
+add_executable(vermilion_tests core_version_test.cpp file_save_disks_test.cpp file_place_test.cpp translate_test.cpp path_error_test.cpp zoom_test.cpp indent_style_test.cpp print_pages_test.cpp print_options_test.cpp result_test.cpp redact_test.cpp log_test.cpp document_list_test.cpp text_format_test.cpp text_scan_test.cpp line_weight_test.cpp document_list_files_test.cpp open_messages_test.cpp text_format_ids_test.cpp document_list_save_test.cpp save_messages_test.cpp manual_spans_test.cpp manual_page_test.cpp page_history_test.cpp manual_files_test.cpp recovery_file_test.cpp recovery_file_reject_test.cpp recovery_schedule_test.cpp recovery_store_test.cpp recovery_run_test.cpp recovery_store_files_test.cpp recovery_tracker_test.cpp recovery_tracker_rules_test.cpp recovery_tracker_events_test.cpp recovery_tracker_adopt_test.cpp recovery_offer_test.cpp recovery_question_test.cpp baseline_test.cpp file_stamp_test.cpp document_list_deleted_test.cpp recovery_answers_test.cpp recovery_blank_test.cpp search_options_test.cpp pattern_walk_test.cpp text_matches_test.cpp text_words_test.cpp search_replacement_test.cpp count_text_test.cpp goto_line_test.cpp goto_column_test.cpp search_messages_test.cpp held_events_test.cpp file_hash_test.cpp text_scan_hash_test.cpp settings_file_test.cpp external_change_test.cpp external_messages_test.cpp document_list_encoding_test.cpp recovery_tracker_deleted_test.cpp reload_format_test.cpp external_look_test.cpp external_reload_test.cpp open_arguments_test.cpp own_name_test.cpp open_request_test.cpp open_queue_test.cpp create_questions_test.cpp settings_values_test.cpp colour_mode_test.cpp editor_settings_test.cpp editor_look_test.cpp settings_io_test.cpp manual_table_test.cpp manual_text_test.cpp manual_text_files_test.cpp page_history_forward_test.cpp manual_outline_test.cpp manual_outline_files_test.cpp manual_search_test.cpp manual_search_files_test.cpp manual_results_test.cpp manual_results_files_test.cpp diff_myers_test.cpp diff_engine_test.cpp text_merge_test.cpp text_merge_places_test.cpp changed_words_test.cpp diff_rows_test.cpp diff_source_test.cpp diff_messages_test.cpp diff_job_test.cpp diff_fill_test.cpp diff_disk_test.cpp tab_history_test.cpp batch_place_test.cpp quick_compare_test.cpp diff_recovered_test.cpp diff_arguments_test.cpp start_choice_test.cpp window_size_test.cpp start_settings_test.cpp last_tabs_test.cpp reopen_plan_test.cpp recent_files_test.cpp editing_settings_test.cpp start_timing_test.cpp open_timing_test.cpp early_option_test.cpp launch_arguments_test.cpp default_choices_test.cpp make_default_test.cpp make_default_mime_test.cpp make_default_apply_test.cpp default_messages_test.cpp file_rewrite_test.cpp hash_key_test.cpp file_hash_siphash_test.cpp regular_file_test.cpp large_file_limit_test.cpp saved_check_test.cpp text_codec_test.cpp file_save_test.cpp save_watch_test.cpp editor_program_test.cpp terminal_text_test.cpp file_time_test.cpp invalid_text_test.cpp recovery_folder_test.cpp encrypted_place_test.cpp encrypted_messages_test.cpp mount_table_test.cpp spell_words_test.cpp spell_word_list_test.cpp spelling_settings_test.cpp spell_language_test.cpp spell_piece_test.cpp shown_name_test.cpp user_folders_test.cpp)
 target_link_libraries(vermilion_tests PRIVATE
     GTest::gtest_main
     vermilion_core
@@ -87,7 +87,7 @@ gtest_discover_tests(vermilion_recovery_prompt_tests)
 
 # The search session on a text that is not GTK's: it needs no more than text/edited_text.h asks.
 add_executable(vermilion_search_plain_tests search_plain_text_test.cpp followed_range_test.cpp
-    merge_places_test.cpp replace_in_tabs_test.cpp replace_plain_text_test.cpp text_ranges_test.cpp)
+    merge_places_test.cpp merge_places_moves_test.cpp replace_in_tabs_test.cpp replace_plain_text_test.cpp text_ranges_test.cpp)
 target_link_libraries(vermilion_search_plain_tests PRIVATE
     GTest::gtest_main
     vermilion_flow
@@ -134,13 +134,22 @@ target_link_libraries(vermilion_search_gave_up_tests PRIVATE
     vermilion_warnings)
 gtest_discover_tests(vermilion_search_gave_up_tests)
 # The GLib debounce timer on a real main loop, no window and no display.
-add_executable(vermilion_glib_timer_tests glib_timer_test.cpp)
+add_executable(vermilion_glib_timer_tests glib_timer_test.cpp ending_signals_test.cpp)
 target_link_libraries(vermilion_glib_timer_tests PRIVATE
     GTest::gtest_main
     vermilion_flow
     vermilion_core
     vermilion_warnings)
 gtest_discover_tests(vermilion_glib_timer_tests)
+
+# The memory of closed texts.
+add_executable(vermilion_spare_memory_tests spare_memory_test.cpp)
+target_link_libraries(vermilion_spare_memory_tests PRIVATE
+    GTest::gtest_main
+    vermilion_flow
+    vermilion_core
+    vermilion_warnings)
+gtest_discover_tests(vermilion_spare_memory_tests)
 
 # inspect_file on a real GIO thread pool and main loop, no window and no display.
 add_executable(vermilion_file_inspector_tests file_inspector_test.cpp)
@@ -457,7 +466,7 @@ target_link_libraries(vermilion_start_report_tests PRIVATE
 gtest_discover_tests(vermilion_start_report_tests)
 
 # FileOpener on a real main loop and real files, no window and no display.
-add_executable(vermilion_file_opener_tests file_opener_test.cpp file_opener_large_test.cpp)
+add_executable(vermilion_file_opener_tests file_opener_test.cpp file_opener_same_test.cpp file_opener_large_test.cpp)
 target_link_libraries(vermilion_file_opener_tests PRIVATE
     GTest::gtest_main
     vermilion_flow
@@ -497,7 +506,7 @@ gtest_discover_tests(vermilion_look_limit_tests)
 # knows of its file, with a text that is only a string, and the order of a start and a quit; no
 # display.
 add_executable(vermilion_save_controller_tests save_controller_test.cpp document_file_test.cpp
-    window_session_test.cpp document_events_test.cpp text_wishes_test.cpp late_paste_test.cpp block_lines_test.cpp bracket_pair_test.cpp)
+    kept_text_random_test.cpp window_session_test.cpp document_events_test.cpp text_wishes_test.cpp late_paste_test.cpp block_lines_test.cpp bracket_pair_test.cpp)
 target_link_libraries(vermilion_save_controller_tests PRIVATE
     GTest::gtest_main
     vermilion_flow
@@ -662,6 +671,7 @@ target_link_libraries(vermilion_translations_tests PRIVATE
     vermilion_warnings)
 target_compile_definitions(vermilion_translations_tests PRIVATE
     VERMILION_TEST_LOCALES="${test_locales}"
+    VERMILION_TEST_TRANSLATION_SOURCES="${PROJECT_SOURCE_DIR}/po"
     VERMILION_TEST_TRANSLATIONS="${PROJECT_BINARY_DIR}/po")
 gtest_discover_tests(vermilion_translations_tests)
 
@@ -873,6 +883,16 @@ target_link_libraries(vermilion_ask_missing_tests PRIVATE
     PkgConfig::GTK4
     util)
 gtest_discover_tests(vermilion_ask_missing_tests)
+
+# A launch that meets an editor just ending (a session bus of its own).
+add_executable(vermilion_launch_elsewhere_tests launch_elsewhere_test.cpp)
+target_link_libraries(vermilion_launch_elsewhere_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_warnings
+    PkgConfig::GTK4)
+gtest_discover_tests(vermilion_launch_elsewhere_tests)
 
 # The passage of a text that Compare with Clipboard keeps (no display needed).
 add_executable(vermilion_text_passage_tests text_passage_test.cpp)

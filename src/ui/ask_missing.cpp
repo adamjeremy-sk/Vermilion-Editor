@@ -62,17 +62,7 @@ bool runs_already(const std::string& application_id) {
 }
 
 std::vector<ArgumentFile> resolved(const std::vector<std::string>& names) {
-    const std::string from = gtkx::take_string(g_get_current_dir());
-    std::vector<ArgumentFile> files;
-    for (const std::string& name : names) {
-        if (!is_address(name)) {
-            files.push_back(argument_file(name, path_of_argument(name, from)));
-            continue;
-        }
-        auto file = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_uri(name.c_str()));
-        files.push_back(argument_file(name, gtkx::take_string(g_file_get_path(file.get()))));
-    }
-    return files;
+    return argument_files(names, gtkx::take_string(g_get_current_dir()));
 }
 
 void say_failed(const std::string& name, const std::string& reason) {
@@ -91,9 +81,15 @@ std::vector<MissingFile> missing_of(const std::vector<ArgumentFile>& files) {
     looks.start();
     g_main_loop_run(loop.get());
     std::vector<MissingFile> missing = make_open_request(looks.arguments(), looks.looks()).missing;
+    // "notes/" is the name of a folder: no file is made for it, and the editor says that it is not
+    // there.
+    missing.erase(std::remove_if(missing.begin(), missing.end(),
+                                 [](const MissingFile& file) { return file.path.back() == '/'; }),
+                  missing.end());
     // Yes makes the file that a link leads to, which its name does not tell.
     for (MissingFile& file : missing) {
         const Result<std::string> end = link_target(file.path);
+        file.made = end ? end.value() : file.path;
         if (end && g_file_test(file.path.c_str(), G_FILE_TEST_IS_SYMLINK) != FALSE) {
             file.leads_to = shown_path(end.value());
         }
@@ -118,15 +114,22 @@ bool is_there(const std::string& path) {
     return g_file_test(path.c_str(), G_FILE_TEST_EXISTS) != FALSE;
 }
 
-// A name can be a link whose file is gone: then that file is made. One that somebody else has made
-// since the question is as good: it opens.
+// Makes the file that the question was about: a link that has come since, or leads elsewhere now,
+// makes no other one. One that somebody else has made in the meantime is as good: it opens.
 bool create(const MissingFile& missing) {
     const Result<std::string> end = link_target(missing.path);
     if (!end) {
         say_failed(missing.name, end.error().message);
         return false;
     }
-    auto file = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(end.value().c_str()));
+    if (is_there(missing.path)) {
+        return true;
+    }
+    if (end.value() != missing.made) {
+        say_failed(missing.name, tr("the name leads to another file now"));
+        return false;
+    }
+    auto file = gtkx::ObjectPtr<GFile>::adopt(g_file_new_for_path(missing.made.c_str()));
     GError* raw = nullptr;
     auto stream = gtkx::ObjectPtr<GFileOutputStream>::adopt(
         g_file_create(file.get(), G_FILE_CREATE_NONE, nullptr, &raw));

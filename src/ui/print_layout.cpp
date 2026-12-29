@@ -141,10 +141,13 @@ void PrintLayout::set_piece(const Line& line, std::size_t piece) {
     const PrintPiece& bytes = line.pieces[piece];
     pango_layout_set_text(layout_.get(), line.text.c_str() + bytes.begin,
                           static_cast<int>(bytes.end - bytes.begin));
-    if (look_.options.colours) {
-        const AttrListPtr list = text_.attributes(part_, line.index, bytes.begin, bytes.end);
-        pango_layout_set_attributes(layout_.get(), list.get()); // takes a reference
-    }
+    const AttrListPtr list = look_.options.colours
+                                 ? text_.attributes(part_, line.index, bytes.begin, bytes.end)
+                                 : AttrListPtr(pango_attr_list_new(), &pango_attr_list_unref);
+    // Pango ends a row that is broken inside a word with a "-", which nobody could tell from one of
+    // the text.
+    pango_attr_list_insert(list.get(), pango_attr_insert_hyphens_new(FALSE)); // takes it over
+    pango_layout_set_attributes(layout_.get(), list.get());                   // takes a reference
 }
 
 // Gives the rows of layout_, a piece's, from `first` on to `each`; whether it took them all.

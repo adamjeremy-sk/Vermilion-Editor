@@ -127,16 +127,26 @@ void sync_folder(int folder) {
     }
 }
 
+// Whether the file system does not know what it was asked for: a file system in user space without
+// the call answers ENOSYS, others say that they do not support it.
+bool not_offered(int error) {
+    return error == ENOSYS || error == EOPNOTSUPP || error == ENOTSUP;
+}
+
 // Whether the folder refuses new files, rather than the disk being full or broken.
 bool folder_refuses(int error) {
-    return error == EACCES || error == EPERM || error == EROFS || error == ENAMETOOLONG;
+    return error == EACCES || error == EPERM || error == EROFS || error == ENAMETOOLONG ||
+           not_offered(error);
 }
 
 // Whether a new file cannot take the old one's place, though that can be written: the file is the
 // place where something is mounted (one file given to a container), or belongs to a share that
-// renames nothing.
+// renames nothing, or nothing to a name that is taken (EEXIST; some call that an invalid argument).
+// No other error says so: a full or a broken disk (ENOSPC, EDQUOT, EIO), a share that is gone
+// (ESTALE, ENOTCONN) or a file that is (ENOENT) would take the old text with it.
 bool rename_refused(int error) {
-    return error == EBUSY || error == EXDEV || error == EPERM || error == EACCES;
+    return error == EBUSY || error == EXDEV || error == EPERM || error == EACCES ||
+           error == EEXIST || error == EINVAL || not_offered(error);
 }
 
 // The space is asked for before a byte is changed, and the old bytes are kept until the new ones

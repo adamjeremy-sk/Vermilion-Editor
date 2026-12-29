@@ -42,6 +42,18 @@ usual_list="$HOME/.local/share/vermilion/installed-files"
 settings_dir=$(folder_of "${XDG_CONFIG_HOME:-}" "$HOME/.config")/vermilion
 here=$(cd "$(dirname "$0")" && pwd -P) || exit 1
 
+# The copy of this script that an install leaves behind removes that install, wherever it is: the
+# XDG_DATA_HOME of then may not be set now.
+stand_beside_the_list() {
+  local beside
+  beside=$(plain "$(dirname "$0")")
+  if [ -f "$beside/installed-files" ] && [ "${beside##*/}" = vermilion ]; then
+    data_dir=${beside%/vermilion}
+    keep_dir=$beside
+    list="$keep_dir/installed-files"
+  fi
+}
+
 # Prints the usage text; its first line is fixed.
 usage() {
   printf '%s\n' \
@@ -189,7 +201,7 @@ files() {
   done
   while IFS= read -r -d '' source; do
     printf '%s\0%s\0' "$source" "$data_dir/${source#"$here/share/"}"
-  done < <(find "$here/share" -type f -print0 | LC_ALL=C sort -z)
+  done < <(find -H "$here/share" -type f -print0 | LC_ALL=C sort -z)
   printf '%s\0%s\0' "$here/install.sh" "$keep_dir/install.sh"
 }
 
@@ -333,9 +345,27 @@ install() {
   printf 'To remove it: %s/install.sh --uninstall\n' "$keep_dir"
 }
 
+# Removes the folders below data_dir that held a file of the list $1 and are empty now, and the MIME
+# cache when no menu entry is left for it.
+remove_empty_folders() {
+  local path entry menu="$data_dir/applications"
+  # -L: the folder, or one in it, can be a link, as dotfiles managers make them.
+  if [ -f "$menu/mimeinfo.cache" ] && entry=$(find -L "$menu" -name '*.desktop' -print -quit) &&
+    [ -z "$entry" ]; then
+    rm -f "$menu/mimeinfo.cache"
+  fi
+  while IFS= read -r path; do
+    path=${path%/*}
+    while case $path in "$data_dir"/*) ;; *) false ;; esac && rmdir "$path" 2>/dev/null; do
+      path=${path%/*}
+    done
+  done <<<"$1"
+}
+
 # Removes the install: the defaults reverted, the list's files, the list and its folder.
 uninstall() {
-  local path removed=0 outside=0 left='' self=no
+  local path removed=0 outside=0 left='' self=no all
+  stand_beside_the_list
   if [ ! -f "$list" ]; then
     printf 'Vermilion is not installed here: %s is missing.\n' "$list" >&2
     exit 1
@@ -350,6 +380,11 @@ uninstall() {
     if ! ours "$path"; then
       printf 'warning: %s lies outside of %s and %s; it stays.\n' \
         "$path" "$bin_dir" "$data_dir" >&2
+      outside=$((outside + 1))
+      continue
+    fi
+    if [ -d "$path" ] && [ ! -L "$path" ]; then # an install writes none, so it is the person's
+      printf 'warning: %s is a folder; it stays.\n' "$path" >&2
       outside=$((outside + 1))
       continue
     fi
@@ -382,9 +417,11 @@ uninstall() {
     printf 'Nothing was removed; %s names the files.\n' "$list" >&2
     exit 1
   fi
+  all=$(cat "$list")
   rm -f "$list"
-  rmdir "$keep_dir" 2>/dev/null
   refresh
+  remove_empty_folders "$all
+$keep_dir/install.sh"
   printf 'Vermilion was removed. Your settings stay in %s.\n' "$settings_dir"
 }
 

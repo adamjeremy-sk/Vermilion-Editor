@@ -73,6 +73,25 @@ line "teaser" is what the front page says about it. -->
 <p class="lead">What’s new in each version. The <a href="changelog.html">changelog</a> has every change of every release, in full.</p>
 </div>
 <div class="news-full">
+<article id="v0.10.0">
+<!-- teaser: The text area is our own now. Large files open in half a second, and 153 bugs are fixed. -->
+<h2>Vermilion Editor 0.10.0</h2>
+<p class="date">2026-12-28</p>
+<p>The text area is our own now. Up to 0.9.2, GtkSourceView 5, with GTK’s own text view and buffer underneath, held the characters and drew them.</p>
+<p>Repeated rounds of attacks showed us its weak spots, in speed and in safety. So we decided to build our own text area, with blackjack and hookers.</p>
+<p>We kept track of every fault that was found while GTK was our engine, and made sure that ours stands up to the same hostile attacks. It also has to pass our behaviour tests, on every change and before every release. With that, a little creativity and a lot of time, we struck gold. Well, digital gold. Claude has sped up loading, drawing, typing, and pretty well every other part of the editor. As it should!</p>
+<p>We took measurements of the editor under the old engine and made a handful of rules:</p>
+<ol>
+<li>Performance must be equal or better than baseline</li>
+<li>Must pass all tests, both everyday and hostile</li>
+<li>Security, performance, efficiency&mdash;in that order</li>
+<li>No debt. Always solve the root cause</li>
+</ol>
+<p>We attacked it four separate times with frontier models. They found 154 bugs, most of them rare. All but one are fixed, and that one is inside GTK itself. A few could cost you text. And if you log out with unsaved text, Vermilion now makes a last recovery copy first.</p>
+<p>New in Settings is the scope lens. It focuses on the block of code you’re working on, and moves with you from line to line. Replace All works in all your open tabs now. It shows you how many hits each one has, and you tick the ones you want.</p>
+<p>There’s a <a href="https://www.youtube.com/watch?v=5N0KLjOuhuk">film of 45 seconds</a> too, and <a href="blog/twelve-seconds-that-were-two.html">the story of its best number</a>.</p>
+<p><a href="https://github.com/adamjeremy-sk/Vermilion-Editor/releases/tag/v0.10.0">All the changes, and the files, on GitHub</a></p>
+</article>
 <article id="v0.9.2">
 <!-- teaser: 47 bugs fixed. It counts and completes words, and your place stays put when a file reloads. -->
 <h2>Vermilion Editor 0.9.2</h2>
@@ -177,7 +196,7 @@ line "teaser" is what the front page says about it. -->
 <section class="box get">
 <h2>Download</h2>
 <div class="body">
-<p><a class="big" href="download.html">Vermilion Editor 0.9.2</a></p>
+<p><a class="big" href="download.html">Vermilion Editor 0.10.0</a></p>
 <p>Free software, from a repository, as a package, or as a <code>.tar.gz</code>.</p>
 </div>
 </section>

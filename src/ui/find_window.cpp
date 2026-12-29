@@ -13,6 +13,8 @@
 #include "core/translate.h"
 #include "gtkx/string.h"
 #include "ui/own_view.h"
+#include "ui/quick_press.h"
+#include "ui/reader_name.h"
 
 namespace vermilion::ui {
 namespace {
@@ -23,10 +25,6 @@ constexpr int kMargin = 10;
 constexpr int kRowSpacing = 6;
 constexpr int kColumnSpacing = 10;
 constexpr int kStatusWidthChars = 40;
-
-bool is_enter(guint keyval) {
-    return keyval == GDK_KEY_Return || keyval == GDK_KEY_KP_Enter || keyval == GDK_KEY_ISO_Enter;
-}
 
 } // namespace
 
@@ -81,7 +79,6 @@ void FindWindow::build(GtkWindow* parent) {
     entry_ = gtk_entry_new(); // floating; the grid takes it over
     gtk_editable_set_width_chars(GTK_EDITABLE(entry_), kEntryWidthChars);
     gtk_widget_set_hexpand(entry_, TRUE);
-    gtk_entry_set_activates_default(GTK_ENTRY(entry_), TRUE);
     gtk_label_set_mnemonic_widget(GTK_LABEL(label), entry_);
     gtk_grid_attach(GTK_GRID(grid), label, 0, 0, 1, 1);
     gtk_grid_attach(GTK_GRID(grid), entry_, 1, 0, 1, 1);
@@ -93,18 +90,20 @@ void FindWindow::build(GtkWindow* parent) {
     close_ = gtk_button_new_with_mnemonic(tr("Cl_ose"));
     gtk_grid_attach(GTK_GRID(grid), close_, 2, 2, 1, 1);
 
+    take_every_press(find_next_);
+    take_every_press(find_previous_);
+
     gtk_window_set_default_widget(window_, find_next_);
     build_options(grid);
     gtk_window_set_child(window_, grid);
 }
 
 void FindWindow::build_options(GtkWidget* grid) {
-    match_case_ =
-        gtk_check_button_new_with_mnemonic(tr("Match _case")); // floating; the grid takes it over
+    match_case_ = check_box(tr("Match _case")); // floating; the grid takes it over
     gtk_grid_attach(GTK_GRID(grid), match_case_, 0, 1, 2, 1);
-    whole_word_ = gtk_check_button_new_with_mnemonic(tr("Match _whole word only"));
+    whole_word_ = check_box(tr("Match _whole word only"));
     gtk_grid_attach(GTK_GRID(grid), whole_word_, 0, 2, 2, 1);
-    regex_ = gtk_check_button_new_with_mnemonic(tr("Regular e_xpression"));
+    regex_ = check_box(tr("Regular e_xpression"));
     gtk_grid_attach(GTK_GRID(grid), regex_, 0, 3, 2, 1);
 
     status_ = gtk_label_new(""); // floating; the grid takes it over
@@ -118,6 +117,10 @@ void FindWindow::build_options(GtkWidget* grid) {
 void FindWindow::connect_signals() {
     signals_.push_back(gtkx::connect<void(GtkEditable*)>(
         entry_, "changed", [this](GtkEditable*) { on_text_changed(); }));
+    // Not by way of the default button: GTK holds one that a key has pressed for a quarter of a
+    // second, and it takes no other press then.
+    signals_.push_back(
+        gtkx::connect<void(GtkEntry*)>(entry_, "activate", [this](GtkEntry*) { find_next(); }));
     signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
         match_case_, "toggled", [this](GtkCheckButton* button) {
             if (!syncing_) {

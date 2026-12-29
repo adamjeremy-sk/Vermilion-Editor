@@ -17,6 +17,7 @@
 #include "core/translate.h"
 #include "gtkx/signal.h"
 #include "gtkx/string.h"
+#include "ui/reader_name.h"
 #include "ui/window_title.h"
 
 namespace vermilion::ui {
@@ -123,7 +124,7 @@ GtkWidget* PrintJob::build_options() {
     gtk_widget_set_margin_top(box, 12);
     gtk_widget_set_margin_bottom(box, 12);
     const auto tick = [box](const char* label, bool on) {
-        GtkWidget* check = gtk_check_button_new_with_mnemonic(label); // floating: the box has it
+        GtkWidget* check = check_box(label); // floating: the box has it
         gtk_check_button_set_active(GTK_CHECK_BUTTON(check), on ? TRUE : FALSE);
         gtk_box_append(GTK_BOX(box), check);
         return check;

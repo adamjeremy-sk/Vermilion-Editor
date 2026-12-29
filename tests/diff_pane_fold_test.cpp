@@ -23,6 +23,7 @@
 #include "diff_pane_harness.h"
 #include "diff_pixels.h"
 #include "test_resource.h"
+#include "ui/view_clipboard.h"
 
 namespace {
 
@@ -380,6 +381,39 @@ TEST_F(DiffPaneFoldTest, TheMarkerColoursFollowTheLook) {
     ASSERT_TRUE(done);
     EXPECT_EQ(marker_colours(pane, 46),
               std::make_pair(std::string("rgb(80,80,80)"), std::string("rgb(207,207,207)")));
+}
+
+// What is copied has the lines of the text alone, those behind a caption too.
+TEST_F(DiffPaneFoldTest, CaptionsAndFillersAreNotCopied) {
+    std::string left;
+    std::string right;
+    for (int i = 0; i < 40; ++i) {
+        const std::string line = "line " + std::to_string(i) + "\n";
+        left += i == 20 ? "" : line;
+        right += line;
+    }
+    vermilion::DiffRequest request;
+    request.left.text = left;
+    request.right.text = right;
+    const DiffReport report = vermilion::compare_sides(vermilion::read_sides(request, {}), {});
+    ASSERT_FALSE(report.layout.folds.empty());
+    DiffPane pane(PaneSide::Left);
+    Shown shown(pane.widget());
+    fill(pane, report);
+    for (const bool all : {false, true}) {
+        pane.show_all_folds(all);
+        pane.text().select({0, pane.text().characters()});
+        const auto given = vermilion::ui::own_view_clipboard(pane.view()).selected();
+        GValue value = G_VALUE_INIT;
+        g_value_init(&value, G_TYPE_STRING);
+        ASSERT_TRUE(gdk_content_provider_get_value(given.get(), &value, nullptr));
+        std::string got = g_value_get_string(&value);
+        g_value_unset(&value);
+        if (!got.empty() && got.back() != '\n') {
+            got += '\n';
+        }
+        EXPECT_EQ(got, left) << all;
+    }
 }
 
 } // namespace

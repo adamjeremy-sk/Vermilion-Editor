@@ -7,6 +7,7 @@
 
 #include <glib.h>
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -49,7 +50,8 @@ public:
     // per program (recovery_root of the state folder; tests pass a temporary one) and group the
     // program's (EditorProgram::group). Leftover
     // temporary files of an earlier run are deleted here. When there is no usable folder or no
-    // worker thread, active() is false and every call does nothing. clock is for the tests:
+    // worker thread, active() is false and every call does nothing, but that the first edit is told
+    // of as of a copy that cannot be written. clock is for the tests:
     // borrowed, it must outlive this object; without one the time and the timer are GLib's.
     RecoveryController(const DocumentList& list, const std::string& root, const std::string& group,
                        Callbacks callbacks, RecoveryClock* clock = nullptr);
@@ -79,19 +81,24 @@ public:
     // refuses (an unknown document, an invalid id, a document that already has an id, an id that
     // another document uses): the copy then stays on disk and is offered again at the next start.
     bool adopt(DocumentId id, const std::string& recovery_id,
-               std::optional<FileVersion> file_version);
+               std::optional<CopyVersion> file_version);
+
+    // The program is about to be ended from outside: writes every copy that is not written yet, now
+    // and not when it is due, and waits for that, at most `limit`. False when it took longer.
+    bool write_now(std::chrono::milliseconds limit);
 
     void document_edited(DocumentId id, std::uint64_t chars) override;
     void document_modified(DocumentId id, bool modified) override;
     void document_saved(DocumentId id) override;
     void document_at_risk(DocumentId id, std::function<void()> go_on) override;
     void document_reloading(DocumentId id) override;
-    void document_synced(DocumentId id, std::optional<FileVersion> file_version) override;
+    void document_synced(DocumentId id, std::optional<CopyVersion> file_version) override;
     void document_place(DocumentId id, const FilePlace& place) override;
     void document_deleted_on_disk(DocumentId id, std::uint64_t chars) override;
     void document_closing(DocumentId id) override;
 
 private:
+    struct Reached;
     struct Task;
 
     struct PoolDeleter {
@@ -108,6 +115,7 @@ private:
     void on_wake();
     void start_copy(RecoveryJob job);
     void push(std::unique_ptr<Task> task);
+    bool write_apart(DocumentId id, std::function<void()> then);
     void finish(const Task& task);
 
     static gboolean on_timer(gpointer ticket);

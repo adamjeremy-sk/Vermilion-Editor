@@ -19,10 +19,10 @@ void EditorPage::insert(const std::string& text) {
         return;
     }
     const int start = text_->selection().start(); // the cursor without one
-    const int before = text_->characters();
+    const int before = text_->characters() - (text_->selection().end() - start);
     {
         const OneStep step(*text_);
-        text_->replace(start, start, text);
+        text_->replace(start, text_->selection().end(), text);
     }
     const int end = start + text_->characters() - before;
     text_->select({end, end});

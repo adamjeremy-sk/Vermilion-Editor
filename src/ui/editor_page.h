@@ -193,6 +193,8 @@ public:
     unsigned loads() const { return loads_; }
 
     // True while the page loads, saves or is locked: the commands that write it are off.
+    // Locked from begin_merge() until its end.
+    bool merging() const { return merging_; }
     bool busy() const { return loading() || saving() || locked(); }
 
     // Sets the language (syntax colouring) of guess_source_language(path) (ui/source_language.h);
@@ -215,7 +217,7 @@ public:
     // The text is based on the file at path (absolute) as a recovery copy knows it (its times
     // and size, but no hash): a time-only baseline, which a recovered document has until its first
     // save. See save(). Replaced after a successful save, and dropped by load().
-    void expect_file_version(const std::string& path, const FileVersion& version);
+    void expect_file_version(const std::string& path, const CopyVersion& version);
 
     // Where the page's file was and its mode when it was last seen: from a load, a save, a look
     // (note_file_mode) or a recovery copy (expect_file_place).
@@ -242,6 +244,9 @@ public:
     std::optional<Baseline> baseline() const { return file_->baseline(); }
     std::optional<Baseline> baseline_for_copy() const {
         return file_->baseline_for_copy(places_hold());
+    }
+    void know_base(const FileStamp& stamp, FileText file, bool same) {
+        file_->know_base(stamp, std::move(file), same);
     }
     void keep_format() { file_->keep_format(); }
 
@@ -329,8 +334,8 @@ public:
     // in editor_page_look.cpp.
     void apply_look(const EditorLook& look);
 
-    // Puts `text` in at the cursor, or where the selection begins, which stays in the text, and the
-    // cursor after it.
+    // Puts `text` in at the cursor, or in the place of the selection as typing does, and the cursor
+    // after it.
     void insert(const std::string& text);
     // The cursor's line, or the lines that the selection touches, change places with the line below
     // or above. The cursor and the selection go with them; at the edge of the text nothing happens.
@@ -396,6 +401,7 @@ private:
     std::optional<IndentStyle> indented_with_;
     IndentStyle indent_with_ = IndentStyle::Spaces;
     std::uint64_t edits_ = 0;          // changes of the text, counted
+    bool merging_ = false;             // merging()
     std::uint64_t edits_at_merge_ = 0; // as many when begin_merge() gave it
     // The places that a merge left open. They count only while merge_base() is the text they name.
     std::unique_ptr<MergePlaces> places_;

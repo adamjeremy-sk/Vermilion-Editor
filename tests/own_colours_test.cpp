@@ -17,6 +17,7 @@
 #include <iterator>
 #include <map>
 #include <random>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -282,6 +283,82 @@ TEST(OwnColoursTest, ALineFarDownIsPlainUntilItIsRead) {
     PangoAttrList* list = colours.letters(last);
     EXPECT_NE(list, nullptr);
     g_clear_pointer(&list, pango_attr_list_unref);
+}
+
+// Each of these takes long by itself: a drawing waits for one of them, not for all.
+TEST(OwnColoursTest, ADrawingDoesNotWaitForManySlowLines) {
+    static constexpr int kLines = 12;
+    std::string slow = "=>";
+    for (int i = 0; i < 10000; ++i) {
+        slow += "!>";
+    }
+    std::string code;
+    for (int i = 0; i < kLines; ++i) {
+        code += slow + "\n";
+    }
+    OwnText text;
+    text.load(code);
+    std::set<int> asked; // for the lines that are to be asked for once more
+    OwnColours colours(text, [&asked](int first, int last) {
+        for (int line = first; line < std::min(last, +kLines); ++line) {
+            asked.insert(line);
+        }
+    });
+    colours.set_scheme(editor_scheme(false));
+    colours.set_language(languages().find("js"));
+    ASSERT_TRUE(colours.reads());
+    const auto draw = [&](int first, int last) {
+        std::vector<int> plain;
+        for (int line = first; line < last; ++line) {
+            PangoAttrList* list = colours.letters(line);
+            if (list == nullptr) {
+                plain.push_back(line);
+            }
+            g_clear_pointer(&list, pango_attr_list_unref);
+        }
+        return plain;
+    };
+    asked.clear();
+    std::vector<int> plain = draw(0, kLines);
+    EXPECT_GE(plain.size(), static_cast<std::size_t>(kLines - 2));
+    // Known, but its looks are not made.
+    ASSERT_TRUE(colours.know(kLines - 1, 60 * G_USEC_PER_SEC));
+    const gint64 end = g_get_monotonic_time() + 60 * G_USEC_PER_SEC;
+    std::set<int> left(plain.begin(), plain.end());
+    while (!left.empty() && g_get_monotonic_time() < end) {
+        g_main_context_iteration(nullptr, FALSE);
+        for (const int line : std::exchange(asked, {})) {
+            if (draw(line, line + 1).empty()) {
+                left.erase(line);
+            }
+        }
+    }
+    EXPECT_TRUE(left.empty());
+    EXPECT_TRUE(draw(0, kLines).empty());
+
+    // One slow line in each drawing: none pays for those of the drawings before.
+    OwnColours calm(text, [](int, int) {});
+    calm.set_scheme(editor_scheme(false));
+    calm.set_language(languages().find("js"));
+    ASSERT_TRUE(calm.know(kLines - 1, 60 * G_USEC_PER_SEC));
+    for (int line = 0; line < kLines; ++line) {
+        while (g_main_context_iteration(nullptr, FALSE) != FALSE) {
+        }
+        PangoAttrList* list = calm.letters(line);
+        EXPECT_NE(list, nullptr) << line;
+        g_clear_pointer(&list, pango_attr_list_unref);
+    }
+
+    OwnColours paper(text, [](int, int) {});
+    paper.wait_for_looks();
+    paper.set_scheme(editor_scheme(false));
+    paper.set_language(languages().find("js"));
+    ASSERT_TRUE(paper.know(kLines - 1, 60 * G_USEC_PER_SEC));
+    for (int line = 0; line < kLines; ++line) {
+        PangoAttrList* list = paper.letters(line);
+        EXPECT_NE(list, nullptr) << line;
+        g_clear_pointer(&list, pango_attr_list_unref);
+    }
 }
 
 TEST(OwnColoursTest, WithoutALanguageOrASchemeAllIsPlain) {

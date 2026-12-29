@@ -14,13 +14,17 @@ failure or a terminated process you get your text back, except for what you type
   beyond that size keeps the last copy that it had, without what you type afterwards.
 - Vermilion deletes a copy immediately when you save, reload or close its document, or take back every modification, and
   the remaining ones when you quit normally. Copies that you kept with Decide Later stay.
+- When the system ends Vermilion, at a logout, at a shutdown or with `kill`, it first writes the copies that are not due
+  yet, for which it takes about two seconds at most. Against `kill -9` and a power failure nothing can be done, and
+  a display server that disappears ends it at once as well.
+- If a copy cannot be deleted, the status bar says so, because the next start will offer it again.
 - If a copy cannot be written (the disk is full, the folder is unusable), the status bar reports "Could not write a
   recovery copy." once, and "Recovery copies are working again." as soon as every modified document has its copy
   again; the message disappears by itself when no document needs one any longer.
 
 ## Where the copies are kept
 - The copies reside in your state folder, under `~/.local/state/vermilion/recovery/light/` (or under `$XDG_STATE_HOME`
-  when that variable is set); every copy is a file with a random name, so that the name reveals nothing about what you
+  when that variable is set to an absolute path); every copy is a file with a random name, so that the name reveals nothing about what you
   were editing, and its permissions let only you read it.
 - The folders `recovery` and `light` must be real folders: when a link has taken the place of either, Vermilion refuses
   to use it, so that your unsaved text cannot be redirected elsewhere, and the status bar reports that it could not
@@ -54,11 +58,12 @@ failure or a terminated process you get your text back, except for what you type
   window and tabs](window-and-tabs.md)), and a file that you have just recovered is not opened a second time.
 
 ## A recovered document
-- It opens under its own name when it had one; if that file is already open in another tab, the text opens as an
-  untitled document instead, and the status bar indicates it.
+- It opens under its own name when it had one; if that file is already open in another tab, also under another name such as
+  a link, the text opens as an untitled document instead, and the status bar indicates it.
 - The blank "Untitled 1" with which Vermilion starts closes automatically when the first copy is recovered, provided
   that you have not typed in it.
 - A recovered document has no undo history; its recovery copy remains, and is renewed continually as you type, until
   you save the document or close it without saving.
 - The first Save of a recovered file document examines the file: if the file changed on disk after the copy's text was
-  based on it, Vermilion asks "Save Anyway" or "Cancel", as described in [Opening and saving files](open-and-save.md).
+  based on it, Vermilion asks "Save Anyway" or "Cancel", as described in [Opening and saving files](open-and-save.md). When
+  only its permissions or its name changed, nothing is asked, up to a size of 10 MB.

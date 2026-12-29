@@ -12,6 +12,7 @@
 #include "core/search_replacement.h"
 #include "core/translate.h"
 #include "flow/glib_timer.h"
+#include "ui/reader_name.h"
 #include "ui/replace_window.h"
 #include "ui/tabs_question.h"
 
@@ -62,7 +63,7 @@ void ReplaceWindow::update_scope() {
 }
 
 void ReplaceWindow::build_tabs(GtkWidget* grid, int row) {
-    open_tabs_ = gtk_check_button_new_with_mnemonic(tr("All open _tabs"));
+    open_tabs_ = check_box(tr("All open _tabs"));
     gtk_grid_attach(GTK_GRID(grid), open_tabs_, 0, row, 2, 1);
     gtk_check_button_set_group(GTK_CHECK_BUTTON(open_tabs_), GTK_CHECK_BUTTON(whole_document_));
     signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(

@@ -152,6 +152,24 @@ expect_start "unreadable mimeapps.list: revert-default error" "$err" "Could not 
 rmdir "$list"
 mv "$root/list-saved" "$list"
 
+# A pipe in its place, or in that of the desktop's own list: refused at once, without a wait.
+mv "$list" "$root/list-saved"
+mkfifo "$list"
+for option in --make-default --revert-default; do
+  out=$(timeout 10 "$program" "$option" 2>"$root/err")
+  expect "a pipe as mimeapps.list: $option" "$? $(cat "$root/err")" \
+    "1 Could not read $list: Not a regular file"
+done
+rm "$list"
+mv "$root/list-saved" "$list"
+mv "$XDG_CONFIG_HOME/test-mimeapps.list" "$root/test-saved"
+mkfifo "$XDG_CONFIG_HOME/test-mimeapps.list"
+timeout 10 "$program" --make-default 2>"$root/err"
+expect "a pipe as the desktop's list" "$? $(cat "$root/err")" \
+  "1 Could not read $XDG_CONFIG_HOME/test-mimeapps.list: Not a regular file"
+rm "$XDG_CONFIG_HOME/test-mimeapps.list"
+mv "$root/test-saved" "$XDG_CONFIG_HOME/test-mimeapps.list"
+
 # A mimeapps.list that is not a key file: --make-default changes nothing (GIO replaced it).
 cp "$list" "$root/list-saved"
 cp "$state" "$root/state-saved"

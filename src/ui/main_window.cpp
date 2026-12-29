@@ -133,7 +133,10 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                       show_error(problem.message, problem.detail);
                   },
                   [this](const std::string& path) { return list_.find_by_path(path) != nullptr; },
-                  [this] { session_.before_next_file(); }},
+                  [this] { session_.before_next_file(); },
+                  [this](const PathLook& look) {
+                      return list_.may_be_same(look.target, look.several_names);
+                  }},
               [this](const std::string& message, const std::string& detail,
                      const std::vector<std::string>& buttons, std::function<void(int)> on_answer) {
                   ask(window_, message, detail, buttons, std::move(on_answer));
@@ -220,6 +223,10 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
         window_, "close-request",
         [this](GtkWindow*) -> gboolean { return on_close_request() ? TRUE : FALSE; });
     tabs_.set_observer(&recovery_);
+    list_.set_released([this](DocumentId id) {
+        released_.insert(id);
+        after_release_.start([this] { go_on_after_release(); });
+    });
     const SettingsLoad settings_state = settings_.load();
     // The size of Settings, made to fit the screens, or maximized; set before the window is shown.
     apply_start_size(window_, load_settings(settings_),
@@ -279,6 +286,8 @@ MainWindow::~MainWindow() {
     file_drop_.reset();
     clipboard_changed_.disconnect();
     tabs_.set_observer(nullptr);
+    list_.set_released({});
+    after_release_.stop();
     listen_for_stopped_language({});
     listen_for_missed_pastes({});
     // The Settings window first: its functions reach the look and the file.
@@ -290,6 +299,17 @@ MainWindow::~MainWindow() {
     // The controller first (it cancels its looks and drops its answers), then its host.
     external_.reset();
     external_host_.reset();
+}
+
+// The answers about these documents have done their work: what waited to replace a text looks
+// again.
+void MainWindow::go_on_after_release() {
+    for (const DocumentId id : std::exchange(released_, {})) {
+        tabs_.released(id);
+        if (external_) {
+            external_->settled(id);
+        }
+    }
 }
 
 void MainWindow::present() {

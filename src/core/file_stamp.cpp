@@ -38,7 +38,11 @@ FileVersion version_of(const FileStamp& stamp) {
     if (stamp.time_only && stamp.changed_us == 0) {
         return FileVersion(stamp.mtime_us);
     }
-    return FileVersion(stamp.mtime_us, stamp.changed_us, stamp.size);
+    FileVersion version(stamp.mtime_us, stamp.changed_us, stamp.size);
+    if (stamp.hash) {
+        version.content = KeptHash{process_hash_key().key, *stamp.hash};
+    }
+    return version;
 }
 
 FileVersion version_of(const DiskState& disk) {

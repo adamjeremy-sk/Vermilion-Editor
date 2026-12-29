@@ -195,10 +195,33 @@ bool FileOpener::start() {
         return true;
     }
     if (turn_->look) {
-        return on_looked(path, *turn_->look);
+        const bool asked = same_file_.ask(
+            path, *turn_->look, callbacks_.may_be_same, check_wait_ms_,
+            [this, path](const std::optional<std::string>& same) { after_same(path, same); });
+        return asked || on_looked(path, *turn_->look);
     }
     queue_.look_again(); // its tab was closed since
     return false;
+}
+
+// False when its tab has been closed since.
+bool FileOpener::show_open(const std::string& path) {
+    if (!(turn_->late || long_row_ ? is_open(path) : callbacks_.select_if_open(path))) {
+        return false;
+    }
+    came(path);
+    file_done();
+    return true;
+}
+
+void FileOpener::after_same(const std::string& path, const std::optional<std::string>& same) {
+    if (same && show_open(*same)) {
+        return;
+    }
+    const PathLook look = *turn_->look;
+    if (!on_looked(path, look)) {
+        file_done();
+    }
 }
 
 void FileOpener::came(const std::string& path) {
@@ -338,23 +361,40 @@ void FileOpener::on_checked(const FileProbe::Result& checked) {
     }
     OpenWarning warning = open_warning(checked.scan, long_line_limit_);
     if (warning == OpenWarning::None) {
-        ++row_opened_;
-        came(file_path);
-        callbacks_.open(file_path, file_title, checked.scan, turn_->batch->remember);
-        file_done();
+        open_checked(file_path, file_title, checked.scan);
         return;
     }
     OpenQuestion question = open_question(file_title, warning, checked.scan.longest_line);
     callbacks_.message(question.message);
-    put_question(question, [this, file_path, file_title, scan = checked.scan,
-                            remember = turn_->batch->remember](int answer) {
+    put_question(question, [this, file_path, file_title, scan = checked.scan](int answer) {
         if (answer == 0) {
-            ++row_opened_;
-            came(file_path);
-            callbacks_.open(file_path, file_title, scan, remember);
+            open_checked(file_path, file_title, scan);
+        } else {
+            file_done();
         }
-        file_done();
     });
+}
+
+// Once more, now that the file is read: others have opened while a slow disk gave it, one of them
+// perhaps this file under another name.
+void FileOpener::open_checked(const std::string& path, const std::string& title,
+                              const ScanResult& scan) {
+    PathLook look;
+    look.kind = PathKind::File;
+    look.target = scan.target;
+    look.several_names = scan.several_names;
+    const auto open = [this, path, title, scan](const std::optional<std::string>& same) {
+        if (same && show_open(*same)) {
+            return;
+        }
+        ++row_opened_;
+        came(path);
+        callbacks_.open(path, title, scan, turn_->batch->remember);
+        file_done();
+    };
+    if (!same_file_.ask(path, look, callbacks_.may_be_same, check_wait_ms_, open)) {
+        open(std::nullopt);
+    }
 }
 
 } // namespace vermilion

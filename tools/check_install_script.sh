@@ -231,7 +231,8 @@ expect "kept copy: the list stays" "$(LC_ALL=C sort "$list" 2>/dev/null)" "$inst
 # 5. --uninstall from the kept copy: the defaults reverted, every file and the list gone, the
 # settings and the files outside kept.
 mkdir -p "$XDG_CONFIG_HOME/vermilion" && : >"$XDG_CONFIG_HOME/vermilion/settings.ini" || exit 2
-printf '%s\n' "$root/outside" "$data/../../outside" >>"$list"
+mkdir -p "$data/mine" || exit 2
+printf '%s\n' "$root/outside" "$data/../../outside" "$data/mine" >>"$list"
 if [ -n "$icon_tool" ]; then
   "$icon_tool" -q -t -f "$data/icons/hicolor" || exit 2
   grep -qa "$id" "$icon_cache" || exit 2
@@ -242,6 +243,9 @@ has "uninstall: the lines of --revert-default show" "$out" "use the system's def
 left=$(while IFS= read -r file; do [ -e "$file" ] && printf '%s\n' "$file"; done <<<"$installed")
 expect "uninstall: no file left" "$left" ""
 expect "uninstall: the list and its folder are gone" "$(exists "$list") $(exists "$keep")" "no no"
+has "uninstall: a folder in the list is told" "$out" "warning: $data/mine is a folder; it stays."
+expect "uninstall: that folder stays, and no other of the install's is left" \
+  "$(find "$data" -mindepth 1 -type d ! -path "$data/mine" -empty)$(exists "$data/mine")" yes
 expect "uninstall: the defaults are reverted" "$(grep -cF "$id.desktop" "$mimeapps")" 0
 expect "uninstall: the settings stay" "$(exists "$XDG_CONFIG_HOME/vermilion/settings.ini")" yes
 expect "uninstall: files outside stay" "$(exists "$root/outside") $(exists "$HOME/outside")" \
@@ -249,8 +253,8 @@ expect "uninstall: files outside stay" "$(exists "$root/outside") $(exists "$HOM
 line "uninstall: says the settings stay" "$out" \
   "Vermilion was removed. Your settings stay in $XDG_CONFIG_HOME/vermilion."
 if [ "$updates_mime" = yes ]; then
-  expect "uninstall: the MIME cache no longer lists the entry" \
-    "$(grep -c "$id" "$data/applications/mimeinfo.cache" 2>/dev/null)" 0
+  expect "uninstall: no MIME cache is left without an entry" \
+    "$(exists "$data/applications/mimeinfo.cache")" no
 fi
 if [ -n "$icon_tool" ]; then
   # With no icon left the tool keeps no cache at all; either way the icons are no longer in one.
@@ -371,7 +375,17 @@ printf 'older\n' >>"$bin/vermilion"
 XDG_DATA_HOME="$root/data2" PATH="$path" "$folder/install.sh" </dev/null >/dev/null 2>&1
 expect "an install with another XDG_DATA_HOME" \
   "$? $(cmp "$folder/bin/vermilion" "$bin/vermilion" && printf same)" "0 same"
-XDG_DATA_HOME="$root/data2" PATH="$path" "$folder/install.sh" --uninstall </dev/null >/dev/null 2>&1
+# Its folder for menu entries is a link, with another program's entry in it.
+mkdir "$root/dots" && mv "$root/data2/applications" "$root/dots/menu" || exit 2
+ln -s "$root/dots/menu" "$root/data2/applications" || exit 2
+printf '[Desktop Entry]\nType=Application\nName=x\nExec=x\n' >"$root/dots/menu/other.desktop"
+: >"$root/dots/menu/mimeinfo.cache"
+run "$root/data2/vermilion/install.sh" --uninstall
+expect "the MIME cache of others stays behind a link" \
+  "$(LC_ALL=C ls "$root/dots/menu" | tr '\n' ' ')" "mimeinfo.cache other.desktop "
+rm "$root/data2/applications"
+expect "its own copy removes it without that XDG_DATA_HOME" \
+  "$status $(exists "$bin/vermilion") $(find "$root/data2" -mindepth 1)" "0 no "
 PATH="$path" "$folder/install.sh" </dev/null >/dev/null 2>&1
 # One that fails half-way leaves the program there.
 mkdir -p "$root/data3" && : >"$root/data3/icons" || exit 2

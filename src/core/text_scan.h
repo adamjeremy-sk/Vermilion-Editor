@@ -31,8 +31,8 @@ struct ScanResult {
     TextFormat format; // encoding, byte-order mark and the majority line ending
     LineEndingCounts endings;
     bool mixed_line_endings = false;
-    // Characters on the longest line, without its line ending and without the byte-order mark:
-    // code points for UTF-8, bytes for Windows-1252 and Latin-1, 16-bit units for UTF-16.
+    // Characters on the longest line, without its line ending and without the byte-order mark. One
+    // is a code point in every encoding; half a surrogate pair on its own counts as one, too.
     std::uint64_t longest_line = 0;
     LineWeight weight; // only from a scan of a file (FileProbe), as `bytes`
     // A NUL character, or a UTF-16 file with an odd number of bytes: the file looks binary.
@@ -41,6 +41,10 @@ struct ScanResult {
     // The hash (file_hash.h) of every byte fed, byte-order mark included: the file's content hash,
     // from the same pass that decided the format. It does not depend on where the blocks are split.
     std::uint64_t hash = 0;
+    // Only from a scan of a file (FileProbe): some of its bytes are no text in the encoding that it
+    // is to be read in. They are shown as escapes in a read-only document, and the undo history
+    // begins anew.
+    bool not_all_text = false;
     // Only from a scan of a file (FileProbe); TextScanner::finish() leaves both empty. Every byte
     // fed, shared so that copies of the result are cheap, and the file's modified time when it was
     // opened (RegularFile::mtime_us()): the editor shows exactly these bytes and takes their stamp
@@ -51,6 +55,7 @@ struct ScanResult {
     std::int64_t read_us = 0;    // when that was
     unsigned mode = 0;           // the file's type and permission bits then (st_mode)
     std::string target;          // where the name led (file_place() in core/file_place.h)
+    bool several_names = false;  // the file had more than one (hard links)
 };
 
 // The stamp of the bytes a scan read (core/file_stamp.h): the file's time at the open, the number
@@ -91,7 +96,8 @@ private:
     LineEndingCounts endings_;
     bool pending_cr_ = false;
     std::uint64_t line_units_ = 0;  // bytes or UTF-16 units on the current line
-    std::uint64_t line_points_ = 0; // UTF-8 code points on the current line
+    std::uint64_t line_points_ = 0; // code points of UTF-8 or UTF-16 on the current line
+    bool after_high_ = false;       // UTF-16: the first half of a surrogate pair came last
     std::uint64_t longest_units_ = 0;
     std::uint64_t longest_points_ = 0;
     bool binary_ = false;

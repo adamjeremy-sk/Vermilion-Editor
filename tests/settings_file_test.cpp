@@ -300,7 +300,6 @@ std::string text_of_size(std::size_t size) {
 }
 
 TEST_F(SettingsFileTest, AFileAtTheLimitIsRead) {
-    ASSERT_EQ(kSettingsFileLimit, 256u * 1024u);
     make_folder();
     put(path_, text_of_size(kSettingsFileLimit));
     SettingsFile settings(path_);
@@ -322,6 +321,19 @@ TEST_F(SettingsFileTest, AFileOverTheLimitCountsAsDamaged) {
     EXPECT_EQ(reader.load(), SettingsLoad::Loaded);
     EXPECT_FALSE(reader.get_bool("files", "confirm_large_reload", true));
     EXPECT_EQ(reader.get_string("files", "fill", "none"), std::string("none"));
+}
+
+// Written, it would be damaged for the next start, and all that it held before would be gone.
+TEST_F(SettingsFileTest, NothingOverTheLimitIsWritten) {
+    make_folder();
+    put(path_, "[files]\nother=kept\n");
+    SettingsFile settings(path_);
+    settings.set_string("files", "fill", std::string(kSettingsFileLimit, 'x'));
+    EXPECT_FALSE(settings.save().is_ok());
+    EXPECT_EQ(slurp(path_), "[files]\nother=kept\n");
+    settings.set_string("files", "fill", "less");
+    EXPECT_TRUE(settings.save().is_ok());
+    EXPECT_TRUE(contains(slurp(path_), "other=kept"));
 }
 
 // A FIFO with no writer would make an ordinary read wait for ever: it is refused at once.

@@ -68,7 +68,13 @@ void SaveController::save_as(DocumentId id, std::function<void(bool)> done) {
         report(done, false);
         return;
     }
+    if (const std::optional<SaveHost::Page> page = host_.page(id); page && page->loading) {
+        callbacks_.message(busy_message(record->title)); // another text is about to come
+        report(done, false);
+        return;
+    }
     choosing_ = id;
+    choosing_hold_ = list_.hold(id, DocumentList::HoldFor::Question);
     choosing_done_ = std::move(done);
     host_.choose_name(*record, [this, here = std::weak_ptr<char>(here_)](const std::string& path) {
         if (!here.expired()) {
@@ -84,11 +90,76 @@ void SaveController::on_chosen(const std::string& path) {
     std::function<void(bool)> done = std::move(choosing_done_);
     choosing_ = 0;
     choosing_done_ = nullptr;
+    const DocumentList::Hold hold = std::move(choosing_hold_); // until save_to() has its own
     if (path.empty()) {
-        report(done, false);
+        report(done, false); // may be the end of this object
         return;
     }
     save_to(id, path, std::move(done));
+}
+
+// The hold ends when the answer has come; a save that the answer starts has one of its own by the
+// time anything else runs. A copy of the function that the host keeps holds nothing.
+void SaveController::ask_about(DocumentId id, const OpenQuestion& question,
+                               const std::vector<std::string>& buttons,
+                               std::function<void(int)> on_answer) {
+    const auto hold =
+        std::make_shared<DocumentList::Hold>(list_.hold(id, DocumentList::HoldFor::Question));
+    host_.ask(question.message, question.detail, buttons,
+              [hold, on_answer = std::move(on_answer)](int button) {
+                  hold->reset();
+                  on_answer(button);
+              });
+}
+
+// Looked at again and again, since a load, a merge and a name's look end in different places; a
+// save under way tells of its end itself (go_on_after_save()).
+bool SaveController::wait_until_free(DocumentId id, bool quit) {
+    const std::optional<SaveHost::Page> page = host_.page(id);
+    const bool working = list_.worked_on(id) && pending_.count(id) == 0;
+    if (!page || (!page->loading && !working)) {
+        return false;
+    }
+    if (quit) {
+        quit_when_free_ = id;
+    } else {
+        close_when_free_.insert(id);
+    }
+    callbacks_.message(busy_message(list_.find(id)->title));
+    look_whether_free();
+    return true;
+}
+
+void SaveController::look_whether_free() {
+    constexpr unsigned kAgainMs = 50;
+    free_wait_.start(kAgainMs, [this] {
+        const auto busy = [this](DocumentId id) {
+            const std::optional<SaveHost::Page> page = host_.page(id);
+            return page && (page->loading || (list_.worked_on(id) && pending_.count(id) == 0));
+        };
+        std::vector<DocumentId> closing;
+        for (auto one = close_when_free_.begin(); one != close_when_free_.end();) {
+            if (busy(*one)) {
+                ++one;
+                continue;
+            }
+            closing.push_back(*one);
+            one = close_when_free_.erase(one);
+        }
+        const bool quit = quit_when_free_ && !busy(*quit_when_free_);
+        if (quit) {
+            quit_when_free_.reset();
+        }
+        if (quit_when_free_ || !close_when_free_.empty()) {
+            look_whether_free();
+        }
+        for (const DocumentId id : closing) {
+            request_close(id);
+        }
+        if (quit) {
+            defer([this] { next_quit_question(); });
+        }
+    });
 }
 
 void SaveController::request_close(DocumentId id) {
@@ -136,14 +207,21 @@ void SaveController::continue_close(DocumentId id, FileLook look) {
         callbacks_.message(busy_message(record->title));
         return;
     }
+    if (list_.asked(id)) {
+        return; // a quit has asked about it, or the close was asked for twice
+    }
+    // A file that nobody has changed goes at once, also while it still loads.
+    if ((list_.worked_on(id) || must_ask(*record, look)) && wait_until_free(id, false)) {
+        return;
+    }
     if (!must_ask(*record, look)) {
         host_.close(id);
         return;
     }
     OpenQuestion question = close_question_for(
         record->title, close_case(record->modified, record->deleted_on_disk, look), undecided(id));
-    host_.ask(question.message, question.detail,
-              {tr("Save"), tr("Close Without Saving"), tr("Cancel")}, [this, id](int button) {
+    ask_about(id, question, {tr("Save"), tr("Close Without Saving"), tr("Cancel")},
+              [this, id](int button) {
                   if (button == kSave) {
                       save_decided(id, false, [this, id](bool saved) {
                           if (saved) {
@@ -168,21 +246,31 @@ void SaveController::on_saved(DocumentId id, DocumentSaver::Outcome outcome,
     defer([this, id, outcome, error] { finish(id, outcome, error); });
 }
 
+// Whoever saves the text does not want another one in its place any more, whatever was asked for
+// before.
+void SaveController::want_save(DocumentId id) {
+    list_.want_save(id);
+    host_.give_up_reopen(id);
+}
+
 void SaveController::start(DocumentId id, const std::string& path, bool overwrite_changes,
                            bool anywhere, std::function<void(bool)> done) {
     const DocumentRecord* record = list_.find(id);
-    const std::optional<SaveHost::Page> page = host_.page(id);
+    std::optional<SaveHost::Page> page = host_.page(id);
     if (record == nullptr || !page) {
         report(done, false);
         return;
     }
+    want_save(id);
+    page = host_.page(id);
     // A save that has ended in the page still has its ending here to come (finish()).
     if (page->busy || pending_.count(id) != 0) {
         callbacks_.message(busy_message(record->title));
         report(done, false);
         return;
     }
-    pending_[id] = Pending{path, record->format, std::move(done), anywhere};
+    pending_[id] = Pending{path, record->format, std::move(done), anywhere,
+                           list_.hold(id, DocumentList::HoldFor::Work)};
     host_.save(id, path, record->format, overwrite_changes, anywhere);
     callbacks_.changed();
 }
@@ -195,6 +283,7 @@ void SaveController::finish(DocumentId id, DocumentSaver::Outcome outcome,
     }
     Pending pending = std::move(it->second);
     pending_.erase(it);
+    const DocumentList::Hold hold = std::move(pending.hold); // a question has its own by the end
     const DocumentRecord* record = list_.find(id);
     callbacks_.changed();
     if (record == nullptr) {
@@ -233,8 +322,7 @@ void SaveController::tell_failed(DocumentId id, DocumentSaver::Outcome outcome,
         callbacks_.not_as_saved(id);
     }
     if (harmed && !quit_asking_) {
-        host_.ask(problem.message, problem.detail, {tr("Save As")},
-                  [this, id](int /*button*/) { save_as(id); });
+        ask_about(id, problem, {tr("Save As")}, [this, id](int /*button*/) { save_as(id); });
     } else {
         callbacks_.error(problem.message, problem.detail);
     }
@@ -255,21 +343,20 @@ void SaveController::ask_save_anyway(DocumentId id, const Pending& pending) {
     }
     ++save_anyway_open_;
     save_wait_.stop();
-    host_.ask(question.message, question.detail, {tr("Save Anyway"), tr("Cancel")},
-              [this, id, pending](int button) {
-                  --save_anyway_open_;
-                  if (button == 0) {
-                      start(id, pending.path, true, pending.anywhere, pending.done);
-                  } else {
-                      callbacks_.message(std::string()); // "Saving..." is over
-                      report(pending.done, false);
-                  }
-                  if (pending_.count(id) == 0) {
-                      go_on_after_save(id, false); // nothing is being saved
-                  } else if (quit_after_saves_) {
-                      wait_for_saves();
-                  }
-              });
+    ask_about(id, question, {tr("Save Anyway"), tr("Cancel")}, [this, id, pending](int button) {
+        --save_anyway_open_;
+        if (button == 0) {
+            start(id, pending.path, true, pending.anywhere, pending.done);
+        } else {
+            callbacks_.message(std::string()); // "Saving..." is over
+            report(pending.done, false);
+        }
+        if (pending_.count(id) == 0) {
+            go_on_after_save(id, false); // nothing is being saved
+        } else if (quit_after_saves_) {
+            wait_for_saves();
+        }
+    });
 }
 
 // The file is written. The document is the file's from now on also when that holds something else:
@@ -307,7 +394,10 @@ void SaveController::finish_written(DocumentId id, DocumentSaver::Outcome outcom
     if (!saved) {
         tell_read_back(id);
     }
-    report(pending.done, saved && !modified);
+    // Typed since, or the file has been deleted in this very moment: neither a tab nor the window
+    // goes.
+    const DocumentRecord* now = list_.find(id);
+    report(pending.done, saved && now != nullptr && !now->needs_save());
     // Asked for during the save, so what was typed since is meant too.
     if (again_.erase(id) != 0 && saved && modified && list_.find(id) != nullptr) {
         save(id);

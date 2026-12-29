@@ -16,7 +16,9 @@
 #include "core/document_list.h"
 #include "core/file_place.h"
 #include "core/text_format.h"
+#include "core/text_merge.h"
 #include "core/text_scan.h"
+#include "flow/background_task.h"
 #include "flow/document_observer.h"
 #include "flow/document_saver.h"
 #include "flow/file_probe.h"
@@ -34,6 +36,7 @@ public:
         bool busy = false; // it loads, saves or is locked
         std::uint64_t characters = 0;
         ReadBack read_back = ReadBack::None;
+        std::uint64_t edits = 0; // another number whenever the text is another one
     };
     // The format that the bytes of the latest load had.
     struct Loaded {
@@ -55,6 +58,9 @@ public:
     virtual void set_locked(DocumentId id, bool locked) = 0;
     virtual void mark_modified(DocumentId id) = 0;
     virtual void note_file_mode(DocumentId id, unsigned mode) = 0;
+    // The file as it is on the disk, which may be the version that a recovered text is made from.
+    virtual void know_base(DocumentId /*id*/, const FileStamp& /*stamp*/, FileText /*file*/,
+                           bool /*same*/) {}
     // Where the person is looking: kept before a reload, and put back after it.
     virtual void keep_view(DocumentId id) = 0;
     // The list is about to take the format of a reload; the old one stays with the old text.
@@ -82,6 +88,9 @@ public:
         std::function<void(DocumentId, const ScanResult&, std::function<void(bool)>)> may_reopen =
             {};
         std::function<void()> edited = {}; // a text changes, by whomever; may be empty
+        // The file is known better than when it was looked at last: it is to be looked at again.
+        // May be empty.
+        std::function<void(DocumentId)> look_again = {};
     };
 
     // list and pages are borrowed and must outlive this object.
@@ -98,6 +107,10 @@ public:
     void expect_first_load(DocumentId id, bool quiet = false) { first_loads_[id] = quiet; }
     // A recovered document knows where its file was.
     void placed(DocumentId id, const FilePlace& place);
+    // And so that the text can be merged when the file changes, the file is read, while it is still
+    // the version that the copy names: by its times, or else by its `content`, when only its
+    // permissions or its name have changed. Then a save has nothing to ask either.
+    void read_base(DocumentId id, std::optional<KeptHash> content);
     // The tab closes; its page still exists. A Reopen as that is under way ends.
     void closing(DocumentId id);
 
@@ -128,6 +141,16 @@ public:
     // untitled one or a busy page; closing the tab stops the reopen.
     void reopen(DocumentId id, TextEncoding encoding);
 
+    // While a question about the document is open (DocumentList::held()) its text stays, here as in
+    // reload(). A reopen that has read its file by then lets go of the page and begins anew when
+    // the question is answered, if the text is still the one that it was asked for and no save of
+    // it has been asked for since.
+    void released(DocumentId id) { reopen_waiting(id); }
+
+    // A save of the text is wanted while a Reopen as still reads the file, or waits: that one is
+    // over, and the page is free with its text.
+    void give_up_reopen(DocumentId id);
+
     // Reloads the document from its file because the file changed on disk. scan is the scan of the
     // new content (by FileProbe, with its bytes): the text becomes exactly those bytes and their
     // stamp the baseline, as in DocumentTabs::add_file(). The text is replaced (the undo history is
@@ -135,7 +158,7 @@ public:
     // usual "loaded" line on the status bar when the load has ended. The encoding stays as it is
     // when the user chose it with Reopen as (core/reload_format.h). The document stops counting as
     // deleted on disk. False, and nothing changes, for an unknown document, an untitled one or a
-    // page that loads, saves or is locked.
+    // page that loads, saves, is locked or is held.
     bool reload(DocumentId id, const ScanResult& scan, const std::string& message);
 
     // The document's text now counts as edited: its modified flag turns on (the tab shows the
@@ -160,8 +183,19 @@ public:
 
 private:
     void report_baseline(DocumentId id);
-    void reopen_with(DocumentId id, TextEncoding encoding, const ScanResult& scan);
-    void on_reopen_probed(DocumentId id, TextEncoding encoding, const FileProbe::Result& result);
+    // What the person has asked for, and the text that it was about.
+    struct Reopen {
+        TextEncoding encoding = TextEncoding::Utf8;
+        std::uint64_t edits = 0;
+        std::uint64_t saves = 0; // DocumentList::save_wishes() then
+        bool only_here = false;  // the text was in no file, which has been asked about
+    };
+    void reopen_with(DocumentId id, const Reopen& wish, const ScanResult& scan);
+    bool still_wanted(DocumentId id, const Reopen& wish);
+    void on_base_probed(DocumentId id, std::optional<KeptHash> content,
+                        const FileProbe::Result& result);
+    void reopen_waiting(DocumentId id);
+    void on_reopen_probed(DocumentId id, const Reopen& asked, const FileProbe::Result& result);
 
     DocumentList& list_;
     DocumentPages& pages_;
@@ -171,7 +205,10 @@ private:
     // The status line of a reload from disk, until its load has ended.
     std::map<DocumentId, std::string> reloads_;
     // The probes of Reopen as, while they read the file.
-    std::map<DocumentId, std::unique_ptr<FileProbe>> reopens_;
+    std::map<DocumentId, std::unique_ptr<FileProbe>> reopens_; // and those of read_base()
+    std::map<DocumentId, Reopen> waiting_;
+    std::set<DocumentId> reading_; // reopens_ has a Reopen as for them, whose page is locked
+    BackgroundScope bases_;        // last member: it goes first
 };
 
 } // namespace vermilion

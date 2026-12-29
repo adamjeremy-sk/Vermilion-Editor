@@ -25,18 +25,18 @@ bool ticked(GtkWidget* check) {
 WritingSettingsPage::WritingSettingsPage(std::vector<std::string> languages)
     : languages_(std::move(languages)) {
     grid_ = settings_grid(); // the window's notebook takes it over
-    typewriter_ = gtk_check_button_new_with_mnemonic(tr("T_ypewriter mode"));
-    typewriter_click_ = gtk_check_button_new_with_mnemonic(tr("Centre on a clic_k"));
+    typewriter_ = check_box(tr("T_ypewriter mode"));
+    typewriter_click_ = check_box(tr("Centre on a clic_k"));
     add_row(GTK_GRID(grid_), typewriter_, typewriter_click_);
     g_object_bind_property(typewriter_, "active", typewriter_click_, "sensitive",
                            G_BINDING_SYNC_CREATE);
-    suggest_ = gtk_check_button_new_with_mnemonic(tr("S_uggest words while typing"));
+    suggest_ = check_box(tr("S_uggest words while typing"));
     settings_grid_wide_row(GTK_GRID(grid_), suggest_);
-    spelling_ = gtk_check_button_new_with_mnemonic(tr("Check _spelling"));
+    spelling_ = check_box(tr("Check _spelling"));
     add_row(GTK_GRID(grid_), spelling_, build_language());
-    vermilion_words_ = gtk_check_button_new_with_mnemonic(
-        fill(tr("_{program}'s word list"), {{"program", program().short_name}}).c_str());
-    personal_words_ = gtk_check_button_new_with_mnemonic(tr("_Personal word list"));
+    vermilion_words_ =
+        check_box(fill(tr("_{program}'s word list"), {{"program", program().short_name}}).c_str());
+    personal_words_ = check_box(tr("_Personal word list"));
     add_row(GTK_GRID(grid_), vermilion_words_, personal_words_);
 
     for (GtkWidget* check :

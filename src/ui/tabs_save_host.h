@@ -33,6 +33,7 @@ public:
     std::size_t undecided(DocumentId id) const override;
     void save(DocumentId id, const std::string& path, const TextFormat& format,
               bool overwrite_changes, bool anywhere) override;
+    void give_up_reopen(DocumentId id) override;
     void guess_language(DocumentId id, const std::string& path) override;
     void hide_banner(DocumentId id) override;
     void refresh_tab(DocumentId id) override;

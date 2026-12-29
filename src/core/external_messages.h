@@ -126,6 +126,12 @@ struct ReloadQuestion {
 };
 ReloadQuestion reload_question(const std::string& title, ReloadAsk kind, std::uint64_t disk_size);
 
+// For a reload after which no Undo leads back, since the file has bytes that are no text
+// (ScanResult::not_all_text): the sentence for a question that comes anyway, and a question of its
+// own.
+std::string changes_lost_for_good(const std::string& title);
+ReloadQuestion not_text_question(const std::string& title);
+
 // The label of the check box of the LargeFile question: "Do not ask again".
 std::string dont_ask_again_label();
 

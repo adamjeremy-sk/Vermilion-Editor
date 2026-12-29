@@ -34,6 +34,10 @@ struct PathLook {
     PathKind kind = PathKind::Missing;
     std::optional<std::uint64_t> size;
     std::optional<EncryptedPlace> place;
+    // Of a regular file: where its name leads (file_place(), core/file_place.h), empty when that
+    // cannot be told; and whether it has several names (hard links).
+    std::string target = {};
+    bool several_names = false;
 };
 
 PathLook look_at_path(const std::string& path);
@@ -97,6 +101,7 @@ struct MissingFile {
     std::string name;
     std::string path;
     std::string leads_to = {}; // the file that would be made, when the name is a link; as shown
+    std::string made = {};     // the path of the file that would be made
 };
 
 struct OpenRequest {

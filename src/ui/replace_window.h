@@ -109,11 +109,12 @@ public:
     void find_previous();
 
 private:
-    // The window, the two entries and the five buttons; then build_options() and build_scope().
+    // The window, the two entries and the five buttons; the choices and the status line.
     void build(GtkWindow* parent);
+    void build_buttons(GtkWidget* grid);
     // The three checkboxes.
     void build_options(GtkWidget* grid);
-    // The scope radio buttons and the status line.
+    // The scope radio buttons.
     void build_scope(GtkWidget* grid);
     void connect_text_signals();
     void connect_option_signals();

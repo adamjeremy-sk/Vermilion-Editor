@@ -124,9 +124,58 @@ bool DocumentList::set_path(DocumentId id, const std::string& path, const std::s
     }
     DocumentRecord& record = records_[*index];
     record.path = path;
+    record.target.clear();
     record.title = title;
     record.untitled_number = 0;
     return true;
+}
+
+void DocumentList::want_save(DocumentId id) {
+    if (const std::optional<std::size_t> index = index_of(id)) {
+        ++records_[*index].save_wishes;
+    }
+}
+
+std::uint64_t DocumentList::save_wishes(DocumentId id) const {
+    const DocumentRecord* record = find(id);
+    return record != nullptr ? record->save_wishes : 0;
+}
+
+DocumentList::Hold DocumentList::hold(DocumentId id, HoldFor what) const {
+    holds_->all.insert({id, what});
+    return Hold(holds_.get(), [id, what, kept = std::weak_ptr<Holds>(holds_)](void*) {
+        const std::shared_ptr<Holds> holds = kept.lock();
+        if (!holds) {
+            return;
+        }
+        holds->all.erase(holds->all.find({id, what}));
+        const bool held =
+            holds->count(id, HoldFor::Question) + holds->count(id, HoldFor::Work) != 0;
+        if (!held && holds->released) {
+            holds->released(id);
+        }
+    });
+}
+
+bool DocumentList::set_target(DocumentId id, const std::string& target) {
+    const std::optional<std::size_t> index = index_of(id);
+    if (!index) {
+        return false;
+    }
+    records_[*index].target = target;
+    return true;
+}
+
+std::vector<std::string> DocumentList::may_be_same(const std::string& target,
+                                                   bool several_names) const {
+    std::vector<std::string> paths;
+    for (const DocumentRecord& record : records_) {
+        const bool known = !record.target.empty() && !target.empty();
+        if (!record.path.empty() && (several_names || !known || record.target == target)) {
+            paths.push_back(record.path);
+        }
+    }
+    return paths;
 }
 
 bool DocumentList::set_format(DocumentId id, const TextFormat& format, bool mixed_line_endings) {

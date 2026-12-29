@@ -90,7 +90,7 @@ TEST(RecoveryFileState, IsDecidedInTheDocumentedOrder) {
     EXPECT_EQ(vermilion::file_state(file(), Time(kBased + 1)), FileState::Changed);
     EXPECT_EQ(vermilion::file_state(file(), Time(kBased - 1)), FileState::Changed);
     RecoveryHeader whole = file();
-    whole.file_version = vermilion::FileVersion(kBased, kBased, 7);
+    whole.file_version = vermilion::CopyVersion(kBased, kBased, 7);
     EXPECT_EQ(vermilion::file_state(whole, vermilion::FileVersion(kBased, kBased, 7)),
               FileState::Unchanged);
     EXPECT_EQ(vermilion::file_state(whole, vermilion::FileVersion(kBased, kBased, 8)),
@@ -153,7 +153,7 @@ TEST(RecoveryQuestionText, AFileThatHasNotChanged) {
     EXPECT_EQ(question.message, recover_text("todo.txt"));
     EXPECT_EQ(question.detail, "The copy was made 2026-11-12 03:05:33.\n"
                                "File: /home/adam/notes/todo.txt\n"
-                               "The file has not changed since the copy's text was based on it.");
+                               "The file has not changed since the copy was made.");
 }
 
 TEST(RecoveryQuestionText, AFileThatHasChanged) {

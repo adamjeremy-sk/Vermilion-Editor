@@ -134,7 +134,7 @@ TEST_F(DiffPaneLookTest, ThePaintHasTheColoursOfTheLook) {
     pane.apply_look(look_of(true));
     EXPECT_EQ(colours_of(paint->colours),
               colours_of(diff_shade_colours(editor_scheme(true).get(), true)));
-    EXPECT_EQ(hex(paint->colours[static_cast<std::size_t>(RowShade::Removed)]), "#662B2BFF");
+    EXPECT_EQ(hex(paint->colours[static_cast<std::size_t>(RowShade::Removed)]), "#461529FF");
     pane.apply_look(look_of(false));
     EXPECT_EQ(colours_of(paint->colours),
               colours_of(diff_shade_colours(editor_scheme(false).get(), false)));
@@ -182,17 +182,17 @@ TEST_F(DiffPaneLookTest, TheRowsArePaintedInTheDarkColours) {
     const std::vector<std::string> left = painted_rows(PaneSide::Left, true);
     ASSERT_EQ(left.size(), 18U);
     EXPECT_EQ(left[0], "#3C3C3C");
-    EXPECT_EQ(left[14], "#5A4F1A");
-    EXPECT_EQ(left[15], "#662B2B");
-    EXPECT_EQ(left[17], "#2C2C2C");
+    EXPECT_EQ(left[14], "#2D2706");
+    EXPECT_EQ(left[15], "#461529");
+    EXPECT_EQ(left[17], "#262626");
     EXPECT_EQ(left[16], left[12]);
     EXPECT_NE(left[16], left[15]);
     const std::vector<std::string> right = painted_rows(PaneSide::Right, true);
     ASSERT_EQ(right.size(), 18U);
     EXPECT_EQ(right[0], "#3C3C3C");
-    EXPECT_EQ(right[14], "#5A4F1A");
-    EXPECT_EQ(right[15], "#2C2C2C");
-    EXPECT_EQ(right[17], "#245A2E");
+    EXPECT_EQ(right[14], "#2D2706");
+    EXPECT_EQ(right[15], "#262626");
+    EXPECT_EQ(right[17], "#0F2D1B");
     EXPECT_EQ(right[16], left[12]);
 }
 

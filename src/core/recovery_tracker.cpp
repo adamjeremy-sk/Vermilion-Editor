@@ -98,9 +98,18 @@ RecoveryEffects RecoveryTracker::note_closed(DocumentId id) {
     return effects;
 }
 
-void RecoveryTracker::set_file_version(DocumentId id, std::optional<FileVersion> version) {
-    if (list_.find(id) != nullptr) {
-        entries_[id].file_version = version;
+void RecoveryTracker::set_file_version(DocumentId id, std::optional<CopyVersion> version,
+                                       std::optional<Millis> now) {
+    const DocumentRecord* record = list_.find(id);
+    if (record == nullptr) {
+        return;
+    }
+    Entry& entry = entries_[id];
+    const bool other = !(entry.file_version == version);
+    entry.file_version = version;
+    const bool copied = entry.copy_exists || (in_flight_ && in_flight_->document == id);
+    if (now && other && copied && record->needs_save() && !entry.too_large_announced) {
+        schedule_.note_change(id, *now);
     }
 }
 
@@ -111,7 +120,7 @@ void RecoveryTracker::set_file_place(DocumentId id, const FilePlace& place) {
 }
 
 bool RecoveryTracker::adopt_copy(DocumentId id, const std::string& recovery_id,
-                                 std::optional<FileVersion> file_version) {
+                                 std::optional<CopyVersion> file_version) {
     if (list_.find(id) == nullptr || !valid_recovery_id(recovery_id)) {
         return false;
     }
@@ -164,6 +173,17 @@ std::optional<RecoveryJob> RecoveryTracker::copy_now(DocumentId id, std::uint64_
     }
     entry.copy_exists = true;
     return RecoveryJob{id, entry.recovery_id, header_of(*record, entry, copied_us)};
+}
+
+std::vector<DocumentId> RecoveryTracker::without_copy() const {
+    std::vector<DocumentId> waiting;
+    for (const DocumentId id : schedule_.all_pending()) {
+        const DocumentRecord* record = list_.find(id);
+        if (record != nullptr && record->needs_save()) {
+            waiting.push_back(id);
+        }
+    }
+    return waiting;
 }
 
 RecoveryEffects RecoveryTracker::end_copy(Millis now, Millis freeze_ms, bool written) {

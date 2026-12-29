@@ -8,6 +8,7 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <functional>
 #include <map>
 #include <memory>
@@ -102,12 +103,16 @@ protected:
         };
         callbacks.named = [this](const std::string& path) { named_.push_back(path); };
         saves_ = std::make_unique<SaveController>(window_, list_, std::move(callbacks), 200);
+        list_.set_released([this](DocumentId id) { released_.push_back(id); });
         saves_->set_looker([](const std::string&) {
             PathLook look;
             look.kind = PathKind::Missing;
             return look;
         });
     }
+
+    // As the main window does: a question that is open to the end lets go after what is told of it.
+    void TearDown() override { list_.set_released({}); }
 
     DocumentId file(const std::string& name, bool modified) {
         const DocumentId id = list_.add_file("/d/" + name, name, TextFormat{}, false);
@@ -157,6 +162,7 @@ protected:
     FakeWindow window_{list_};
     FileLook look_ = FileLook::Same;
     std::vector<std::string> errors_;
+    std::vector<DocumentId> released_;
     std::vector<std::string> named_;
     std::unique_ptr<SaveController> saves_; // after its host
 };
@@ -178,6 +184,20 @@ TEST_F(SaveFlowTest, ACloseSavesFirstAndClosesAfterAGoodSave) {
     EXPECT_EQ(window_.did, Did{"save /d/a"});
     end_save(id, Outcome::Saved);
     EXPECT_EQ(window_.did, (Did{"save /d/a", "close a"}));
+}
+
+TEST_F(SaveFlowTest, ACloseAskedForAgainAsksOneQuestion) {
+    const DocumentId id = file("a", true);
+    saves_->request_close(id);
+    saves_->request_close(id); // before the look at its file has ended
+    settle();
+    saves_->request_close(id);
+    settle();
+    EXPECT_EQ(window_.questions.size(), 1U);
+    answer(2);
+    saves_->request_close(id);
+    settle();
+    EXPECT_EQ(window_.questions.size(), 1U) << "after the answer it may be asked again";
 }
 
 TEST_F(SaveFlowTest, ACloseStopsAtAFailedSaveAndAtCancel) {
@@ -333,6 +353,169 @@ TEST_F(SaveFlowTest, ANameChosenAfterTheControllerIsGoneDoesNothing) {
     settle();
     EXPECT_FALSE(told);
     EXPECT_EQ(window_.did, Did{"choose a"});
+}
+
+// Under an open "Save Anyway?" the automatic reload put the other program's text into the window,
+// and the answer wrote that.
+TEST_F(SaveFlowTest, NothingTouchesTheTextWhileAQuestionAboutItIsOpen) {
+    const DocumentId id = file("a", false);
+    const DocumentId other = file("b", false);
+    saves_->save(id);
+    end_save(id, Outcome::ChangedOnDisk);
+    ASSERT_EQ(window_.questions.size(), 1u);
+    EXPECT_TRUE(list_.held(id));
+    EXPECT_FALSE(list_.held(other));
+    window_.questions[0].answer(0);
+    EXPECT_TRUE(window_.pages[id].busy); // the save has the text before anything else can come
+    settle();
+    EXPECT_TRUE(list_.held(id));
+    end_save(id, Outcome::Saved);
+    EXPECT_FALSE(list_.held(id));
+    EXPECT_FALSE(released_.empty());
+}
+
+TEST_F(SaveFlowTest, WhatWaitedForAQuestionComesAfterACancel) {
+    const DocumentId id = file("a", true);
+    window_.places = 1;
+    saves_->save(id);
+    ASSERT_EQ(window_.questions.size(), 1u);
+    EXPECT_TRUE(list_.held(id));
+    settle();
+    EXPECT_TRUE(released_.empty());
+    window_.questions[0].answer(2);
+    settle();
+    EXPECT_FALSE(list_.held(id));
+    EXPECT_EQ(released_, std::vector<DocumentId>{id});
+}
+
+// From the dialog for the name until the save has begun, also while the name is looked at.
+TEST_F(SaveFlowTest, ANewNameIsForTheTextThatItWasAskedFor) {
+    const DocumentId id = file("a", false);
+    saves_->save_as(id);
+    EXPECT_TRUE(list_.held(id));
+    window_.chosen("/d/new");
+    EXPECT_TRUE(list_.held(id));
+    ASSERT_TRUE(wait_for([&] { return window_.pages[id].busy; }));
+    end_save(id, Outcome::Saved);
+    EXPECT_FALSE(list_.held(id));
+
+    const DocumentId second = file("b", false);
+    saves_->save_as(second);
+    EXPECT_TRUE(list_.held(second));
+    window_.chosen("");
+    settle();
+    EXPECT_FALSE(list_.held(second));
+}
+
+// A share that never answers held the document for good.
+TEST_F(SaveFlowTest, ASilentNameHoldsTheTextForALimitedTime) {
+    const auto answer = std::make_shared<std::atomic<bool>>(false);
+    saves_->set_looker([answer](const std::string&) {
+        while (!*answer) {
+            g_usleep(1000);
+        }
+        PathLook look;
+        look.kind = PathKind::Missing;
+        return look;
+    });
+    const DocumentId id = file("a", false);
+    saves_->save_as(id);
+    window_.chosen("/share/new");
+    EXPECT_TRUE(list_.held(id));
+    ASSERT_TRUE(wait_for([&] { return !list_.held(id); }));
+    window_.pages[id].edits = 7; // another text has come
+    window_.did.clear();
+    *answer = true;
+    settle();
+    EXPECT_TRUE(window_.did.empty()) << "that one was not meant";
+}
+
+TEST_F(SaveFlowTest, ALateNameStillGetsTheTextThatItWasFor) {
+    const auto answer = std::make_shared<std::atomic<bool>>(false);
+    saves_->set_looker([answer](const std::string&) {
+        while (!*answer) {
+            g_usleep(1000);
+        }
+        PathLook look;
+        look.kind = PathKind::Missing;
+        return look;
+    });
+    const DocumentId id = file("a", false);
+    saves_->save_as(id);
+    window_.chosen("/share/new");
+    ASSERT_TRUE(wait_for([&] { return !list_.held(id); }));
+    window_.did.clear();
+    *answer = true;
+    settle();
+    EXPECT_EQ(window_.did, Did{"save /share/new anywhere"});
+}
+
+// Nobody is asked about a text that another one is about to replace.
+TEST_F(SaveFlowTest, ACloseAndAQuitWaitForALoad) {
+    const DocumentId id = file("a", true);
+    window_.pages[id].loading = window_.pages[id].busy = true;
+    saves_->request_close(id);
+    settle();
+    EXPECT_TRUE(window_.questions.empty());
+    window_.pages[id].loading = window_.pages[id].busy = false;
+    ASSERT_TRUE(wait_for([&] { return window_.questions.size() == 1; }));
+    window_.questions[0].answer(2);
+    window_.pages[id].loading = window_.pages[id].busy = true;
+    saves_->ask_before_quit([] {});
+    settle();
+    EXPECT_EQ(window_.questions.size(), 1u);
+    window_.pages[id].loading = window_.pages[id].busy = false;
+    ASSERT_TRUE(wait_for([&] { return window_.questions.size() == 2; }));
+}
+
+// The name for Save As was still being looked at: a close and a quit went by without a word.
+TEST_F(SaveFlowTest, ACloseAndAQuitWaitForANameThatIsLookedAt) {
+    for (const bool quit : {false, true}) {
+        const auto answer = std::make_shared<std::atomic<bool>>(false);
+        saves_->set_looker([answer](const std::string&) {
+            while (!*answer) {
+                g_usleep(1000);
+            }
+            PathLook look;
+            look.kind = PathKind::Missing;
+            return look;
+        });
+        const DocumentId id = file(quit ? "b" : "a", quit); // changed or not
+        window_.did.clear();
+        saves_->save_as(id);
+        window_.chosen(quit ? "/share/b" : "/share/a");
+        bool gone = false;
+        if (quit) {
+            saves_->ask_before_quit([&gone] { gone = true; });
+        } else {
+            saves_->request_close(id);
+        }
+        settle();
+        EXPECT_TRUE(window_.questions.empty());
+        EXPECT_NE(list_.find(id), nullptr);
+        EXPECT_FALSE(gone);
+        *answer = true;
+        ASSERT_TRUE(wait_for([&] { return window_.pages[id].busy; }));
+        settle();
+        end_save(id, Outcome::Saved);
+        ASSERT_TRUE(wait_for([&] { return quit ? gone : list_.find(id) == nullptr; }));
+        EXPECT_TRUE(window_.questions.empty());
+    }
+}
+
+// A quit that comes while the person is asked is one from before the question.
+TEST_F(SaveFlowTest, ACloseWhileAQuestionIsOpenAsksNoSecondOne) {
+    const DocumentId id = file("a", true);
+    saves_->request_close(id);
+    settle();
+    ASSERT_EQ(window_.questions.size(), 1u);
+    saves_->request_close(id);
+    settle();
+    EXPECT_EQ(window_.questions.size(), 1u);
+    window_.questions[0].answer(2);
+    settle();
+    EXPECT_EQ(window_.questions.size(), 1u);
+    EXPECT_NE(list_.find(id), nullptr);
 }
 
 } // namespace

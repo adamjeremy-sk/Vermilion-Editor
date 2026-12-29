@@ -58,6 +58,7 @@ std::string MainWindow::title_of(DocumentId id) const {
 }
 
 void MainWindow::places_changed(DocumentId id) {
+    tabs_.baseline_moved(id); // after the last choice the text holds the file's changes
     if (external_) {
         external_->places_changed(id);
     }

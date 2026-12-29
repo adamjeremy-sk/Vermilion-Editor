@@ -18,6 +18,9 @@ namespace vermilion {
 struct Baseline {
     std::string path; // the file's local path
     FileStamp stamp;
+    // The text is made from this version: it was read, merged or written. Or else it is only the
+    // one that the person chose to write over, whose changes the text does not have.
+    bool made_from = true;
 };
 
 // True when a save to save_path must first look at the file: there is a baseline, the save goes to

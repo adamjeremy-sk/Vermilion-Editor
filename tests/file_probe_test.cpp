@@ -279,4 +279,38 @@ TEST_F(FileProbeTest, FinishedMayDestroyTheProbe) {
     EXPECT_EQ(percents_.size(), seen);
 }
 
+// What the page will show as escapes is known before it is loaded.
+TEST_F(FileProbeTest, SaysWhetherAllOfItIsText) {
+    using vermilion::TextEncoding;
+    const auto not_all = [this](const std::string& bytes, std::optional<TextEncoding> as) {
+        const std::string path = write_file("some.txt", bytes);
+        finished_ = 0;
+        probe_ = std::make_unique<FileProbe>(
+            path,
+            FileProbe::Callbacks{[](int) {},
+                                 [this](const FileProbe::Result& result) {
+                                     ++finished_;
+                                     result_ = result;
+                                 }},
+            200, std::function<void()>(), FileProbe::kAnySize, 0, as);
+        EXPECT_TRUE(wait());
+        return result_->scan.not_all_text;
+    };
+    EXPECT_FALSE(not_all("", std::nullopt));
+    EXPECT_FALSE(not_all("text \xC3\xA9\n", std::nullopt));
+    EXPECT_FALSE(not_all("text \xE9\n", std::nullopt)); // read as Windows-1252
+    EXPECT_FALSE(not_all("text \x81\n", std::nullopt)); // and as Latin-1
+    EXPECT_TRUE(not_all(std::string("a\0b\n", 4), std::nullopt));
+    EXPECT_TRUE(not_all("text \xE9\n", TextEncoding::Utf8));
+    EXPECT_TRUE(not_all("text \x81\n", TextEncoding::Windows1252));
+    EXPECT_FALSE(not_all("text \x81\n", TextEncoding::Latin1));
+    EXPECT_FALSE(not_all(std::string("a\0b\0", 4), TextEncoding::Utf16Le));
+    EXPECT_TRUE(not_all(std::string("a\0b", 3), TextEncoding::Utf16Le));
+    EXPECT_FALSE(not_all(std::string("\xFF\xFE"
+                                     "a\0",
+                                     4),
+                         std::nullopt));
+    EXPECT_TRUE(not_all(std::string("\xFF\xFE\x3D\xD8", 4), std::nullopt)); // half a pair
+}
+
 } // namespace

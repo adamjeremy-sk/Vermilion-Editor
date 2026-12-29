@@ -542,6 +542,15 @@ msgid "It is large ({size}), so this may take a moment."
 msgstr ""
 
 #: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Your unsaved changes to “{title}” will be lost, and Undo cannot bring them back."
+msgstr ""
+
+#: src/core/external_messages.cpp
+msgid "Some of the file's bytes are not text."
+msgstr ""
+
+#: src/core/external_messages.cpp
 msgid "Do not ask again"
 msgstr ""
 
@@ -1153,7 +1162,7 @@ msgid "File: {path}"
 msgstr ""
 
 #: src/core/recovery_question.cpp
-msgid "The file has not changed since the copy's text was based on it."
+msgid "The file has not changed since the copy was made."
 msgstr ""
 
 #: src/core/recovery_question.cpp
@@ -1163,7 +1172,7 @@ msgstr ""
 
 #: src/core/recovery_question.cpp
 #, python-brace-format
-msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask before it overwrites the file."
+msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask first if its content may have changed."
 msgstr ""
 
 #: src/core/recovery_question.cpp
@@ -1570,6 +1579,10 @@ msgid "Could not write a recovery copy."
 msgstr ""
 
 #: src/flow/recovery_controller.cpp
+msgid "Could not delete a recovery copy: it will be offered again at the next start."
+msgstr ""
+
+#: src/flow/recovery_controller.cpp
 msgid "Recovery copies are working again."
 msgstr ""
 
@@ -1621,6 +1634,10 @@ msgstr ""
 
 #: src/flow/save_controller_undecided.cpp
 msgid "Show Diff"
+msgstr ""
+
+#: src/ui/ask_missing.cpp
+msgid "the name leads to another file now"
 msgstr ""
 
 #: src/ui/ask_missing.cpp src/ui/print_job.cpp

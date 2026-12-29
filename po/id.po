@@ -542,6 +542,15 @@ msgid "It is large ({size}), so this may take a moment."
 msgstr "Berkas ini besar ({size}), jadi mungkin perlu waktu sebentar."
 
 #: src/core/external_messages.cpp
+#, python-brace-format
+msgid "Your unsaved changes to “{title}” will be lost, and Undo cannot bring them back."
+msgstr "Perubahan “{title}” yang belum disimpan akan hilang, dan Tak Jadi tidak dapat mengembalikannya."
+
+#: src/core/external_messages.cpp
+msgid "Some of the file's bytes are not text."
+msgstr "Sebagian isi berkas bukan teks."
+
+#: src/core/external_messages.cpp
 msgid "Do not ask again"
 msgstr "Jangan tanya lagi"
 
@@ -1148,8 +1157,8 @@ msgid "File: {path}"
 msgstr "Berkas: {path}"
 
 #: src/core/recovery_question.cpp
-msgid "The file has not changed since the copy's text was based on it."
-msgstr "Berkas tidak berubah sejak versi yang menjadi dasar teks salinan ini."
+msgid "The file has not changed since the copy was made."
+msgstr "Berkas tidak berubah sejak salinan ini dibuat."
 
 #: src/core/recovery_question.cpp
 #, python-brace-format
@@ -1158,8 +1167,8 @@ msgstr "Berkas terakhir diubah {time}, setelah versi yang menjadi dasar teks sal
 
 #: src/core/recovery_question.cpp
 #, python-brace-format
-msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask before it overwrites the file."
-msgstr "Ada yang berubah pada berkas ini pada {time}, mungkin hanya izin atau namanya. Saat menyimpan, Anda akan ditanya sebelum berkas ditimpa."
+msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask first if its content may have changed."
+msgstr "Ada yang berubah pada berkas ini pada {time}, mungkin hanya izin atau namanya. Saat menyimpan, Anda akan ditanya dulu jika isinya mungkin telah berubah."
 
 #: src/core/recovery_question.cpp
 msgid "The file no longer exists or cannot be read. Saving will write it again."
@@ -1557,6 +1566,10 @@ msgid "Could not write a recovery copy."
 msgstr "Tidak dapat menulis salinan pemulihan."
 
 #: src/flow/recovery_controller.cpp
+msgid "Could not delete a recovery copy: it will be offered again at the next start."
+msgstr "Salinan pemulihan tidak dapat dihapus: salinan itu akan ditawarkan lagi saat program dibuka berikutnya."
+
+#: src/flow/recovery_controller.cpp
 msgid "Recovery copies are working again."
 msgstr "Salinan pemulihan berfungsi lagi."
 
@@ -1608,6 +1621,10 @@ msgstr "Tunggu"
 #: src/flow/save_controller_undecided.cpp
 msgid "Show Diff"
 msgstr "Lihat Perbedaan"
+
+#: src/ui/ask_missing.cpp
+msgid "the name leads to another file now"
+msgstr "nama itu sekarang mengarah ke berkas lain"
 
 #: src/ui/ask_missing.cpp src/ui/print_job.cpp
 msgid "unknown error"
@@ -2011,7 +2028,7 @@ msgstr "_Jadi Lagi"
 
 #: src/ui/own_view_input.cpp
 msgid "Insert _Emoji"
-msgstr "Sisipkan _Emoji"
+msgstr "Sisipkan E_moji"
 
 #: src/ui/print_job.cpp
 msgid "Text"

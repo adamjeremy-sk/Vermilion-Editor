@@ -83,6 +83,9 @@ void read_thread(GTask* task, gpointer /*source_object*/, gpointer task_data,
         } else {
             const std::optional<std::string> path = recovery_path(copy.header);
             job->result.place = path ? job->look(*path) : std::nullopt;
+            if (path && !job->result.place) {
+                job->result.file = look_at_path(*path);
+            }
             job->result.copy = std::move(copy);
         }
     }

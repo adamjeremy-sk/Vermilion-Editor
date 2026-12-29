@@ -17,6 +17,7 @@
 #include <string>
 #include <string_view>
 
+#include "core/file_place.h"
 #include "core/shown_name.h"
 #include "core/translate.h"
 
@@ -72,6 +73,9 @@ PathLook look_at_path_in(const std::string& path, const KernelView& kernel) {
     }
     if (look.kind == PathKind::File) {
         look.size = static_cast<std::uint64_t>(st.st_size);
+        const Result<std::string> target = file_place(path);
+        look.target = target ? target.value() : std::string();
+        look.several_names = st.st_nlink > 1;
     }
     return look;
 }

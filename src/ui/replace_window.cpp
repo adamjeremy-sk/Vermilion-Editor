@@ -3,7 +3,6 @@
 // Builds the Replace window and connects its widgets to the shared search and the replace logic.
 
 #include "ui/replace_window.h"
-#include "ui/own_view.h"
 
 #include <gtk/gtk.h>
 
@@ -13,6 +12,10 @@
 
 #include "core/search_messages.h"
 #include "core/translate.h"
+#include "gtkx/object_ptr.h"
+#include "ui/own_view.h"
+#include "ui/quick_press.h"
+#include "ui/reader_name.h"
 
 namespace vermilion::ui {
 namespace {
@@ -24,8 +27,11 @@ constexpr int kRowSpacing = 6;
 constexpr int kColumnSpacing = 10;
 constexpr int kStatusWidthChars = 44;
 
-bool is_enter(guint keyval) {
-    return keyval == GDK_KEY_Return || keyval == GDK_KEY_KP_Enter || keyval == GDK_KEY_ISO_Enter;
+GtkWidget* spaced_grid() {
+    GtkWidget* grid = gtk_grid_new(); // floating
+    gtk_grid_set_row_spacing(GTK_GRID(grid), kRowSpacing);
+    gtk_grid_set_column_spacing(GTK_GRID(grid), kColumnSpacing);
+    return grid;
 }
 
 void build_entry_rows(GtkWidget* grid, GtkWidget** find_entry, GtkWidget** replace_entry) {
@@ -34,7 +40,6 @@ void build_entry_rows(GtkWidget* grid, GtkWidget** find_entry, GtkWidget** repla
     *find_entry = gtk_entry_new(); // floating; the grid takes it over
     gtk_editable_set_width_chars(GTK_EDITABLE(*find_entry), kEntryWidthChars);
     gtk_widget_set_hexpand(*find_entry, TRUE);
-    gtk_entry_set_activates_default(GTK_ENTRY(*find_entry), TRUE);
     gtk_label_set_mnemonic_widget(GTK_LABEL(find_label), *find_entry);
     gtk_grid_attach(GTK_GRID(grid), find_label, 0, 0, 1, 1);
     gtk_grid_attach(GTK_GRID(grid), *find_entry, 1, 0, 1, 1);
@@ -89,41 +94,70 @@ void ReplaceWindow::build(GtkWindow* parent) {
     gtk_widget_add_css_class(GTK_WIDGET(window_), "vm-main");
     gtk_widget_add_css_class(GTK_WIDGET(window_), "vm-replace");
 
-    GtkWidget* grid = gtk_grid_new(); // floating; the window takes it over
-    gtk_grid_set_row_spacing(GTK_GRID(grid), kRowSpacing);
-    gtk_grid_set_column_spacing(GTK_GRID(grid), kColumnSpacing);
-    gtk_widget_set_margin_top(grid, kMargin);
-    gtk_widget_set_margin_bottom(grid, kMargin);
-    gtk_widget_set_margin_start(grid, kMargin);
-    gtk_widget_set_margin_end(grid, kMargin);
-
+    // Tab goes through a grid row by row. The buttons are in one of their own, so that it leads
+    // from "Find what" to "Replace with" and through the choices before it comes to them.
+    GtkWidget* all = spaced_grid(); // floating; the window takes it over
+    gtk_widget_set_margin_top(all, kMargin);
+    gtk_widget_set_margin_bottom(all, kMargin);
+    gtk_widget_set_margin_start(all, kMargin);
+    gtk_widget_set_margin_end(all, kMargin);
+    GtkWidget* grid = spaced_grid();
+    gtk_grid_attach(GTK_GRID(all), grid, 0, 0, 1, 1);
     build_entry_rows(grid, &find_entry_, &replace_entry_);
-
-    find_next_button_ =
-        gtk_button_new_with_mnemonic(tr("Find _Next")); // floating; the grid takes it over
-    gtk_grid_attach(GTK_GRID(grid), find_next_button_, 2, 0, 1, 1);
-    find_previous_button_ = gtk_button_new_with_mnemonic(tr("Find Pre_vious"));
-    gtk_grid_attach(GTK_GRID(grid), find_previous_button_, 2, 1, 1, 1);
-    replace_button_ = gtk_button_new_with_mnemonic(tr("_Replace"));
-    gtk_grid_attach(GTK_GRID(grid), replace_button_, 2, 2, 1, 1);
-    replace_all_button_ = gtk_button_new_with_mnemonic(tr("Replace _All"));
-    gtk_grid_attach(GTK_GRID(grid), replace_all_button_, 2, 3, 1, 1);
-    close_button_ = gtk_button_new_with_mnemonic(tr("Cl_ose"));
-    gtk_grid_attach(GTK_GRID(grid), close_button_, 2, 4, 1, 1);
-
-    gtk_window_set_default_widget(window_, find_next_button_);
     build_options(grid);
     build_scope(grid);
-    gtk_window_set_child(window_, grid);
+    GtkWidget* buttons = spaced_grid();
+    gtk_widget_set_valign(buttons, GTK_ALIGN_START);
+    gtk_grid_attach(GTK_GRID(all), buttons, 1, 0, 1, 1);
+    build_buttons(buttons);
+    const std::initializer_list<std::pair<GtkWidget*, GtkWidget*>> rows = {
+        {find_entry_, find_next_button_},
+        {replace_entry_, find_previous_button_},
+        {match_case_, replace_button_},
+        {whole_word_, replace_all_button_},
+        {regex_, close_button_}};
+    for (const auto& [left, right] : rows) {
+        const auto row =
+            gtkx::ObjectPtr<GtkSizeGroup>::adopt(gtk_size_group_new(GTK_SIZE_GROUP_VERTICAL));
+        gtk_size_group_add_widget(row.get(), left); // the widgets keep the group
+        gtk_size_group_add_widget(row.get(), right);
+    }
+
+    status_ = gtk_label_new(""); // floating; the grid takes it over
+    gtk_label_set_xalign(GTK_LABEL(status_), 0.0f);
+    gtk_label_set_wrap(GTK_LABEL(status_), TRUE);
+    gtk_label_set_wrap_mode(GTK_LABEL(status_), PANGO_WRAP_WORD_CHAR); // a long file name too
+    gtk_label_set_max_width_chars(GTK_LABEL(status_), kStatusWidthChars);
+    gtk_widget_add_css_class(status_, "vm-find-status");
+    gtk_grid_attach(GTK_GRID(all), status_, 0, 1, 2, 1);
+
+    gtk_window_set_default_widget(window_, find_next_button_);
+    gtk_window_set_child(window_, all);
+}
+
+void ReplaceWindow::build_buttons(GtkWidget* grid) {
+    find_next_button_ =
+        gtk_button_new_with_mnemonic(tr("Find _Next")); // floating; the grid takes it over
+    gtk_grid_attach(GTK_GRID(grid), find_next_button_, 0, 0, 1, 1);
+    find_previous_button_ = gtk_button_new_with_mnemonic(tr("Find Pre_vious"));
+    gtk_grid_attach(GTK_GRID(grid), find_previous_button_, 0, 1, 1, 1);
+    replace_button_ = gtk_button_new_with_mnemonic(tr("_Replace"));
+    gtk_grid_attach(GTK_GRID(grid), replace_button_, 0, 2, 1, 1);
+    replace_all_button_ = gtk_button_new_with_mnemonic(tr("Replace _All"));
+    gtk_grid_attach(GTK_GRID(grid), replace_all_button_, 0, 3, 1, 1);
+    close_button_ = gtk_button_new_with_mnemonic(tr("Cl_ose"));
+    gtk_grid_attach(GTK_GRID(grid), close_button_, 0, 4, 1, 1);
+    for (GtkWidget* button : {find_next_button_, find_previous_button_, replace_button_}) {
+        take_every_press(button);
+    }
 }
 
 void ReplaceWindow::build_options(GtkWidget* grid) {
-    match_case_ =
-        gtk_check_button_new_with_mnemonic(tr("Match _case")); // floating; the grid takes it over
+    match_case_ = check_box(tr("Match _case")); // floating; the grid takes it over
     gtk_grid_attach(GTK_GRID(grid), match_case_, 0, 2, 2, 1);
-    whole_word_ = gtk_check_button_new_with_mnemonic(tr("Match _whole word only"));
+    whole_word_ = check_box(tr("Match _whole word only"));
     gtk_grid_attach(GTK_GRID(grid), whole_word_, 0, 3, 2, 1);
-    regex_ = gtk_check_button_new_with_mnemonic(tr("Regular e_xpression"));
+    regex_ = check_box(tr("Regular e_xpression"));
     gtk_grid_attach(GTK_GRID(grid), regex_, 0, 4, 2, 1);
 }
 
@@ -133,9 +167,9 @@ void ReplaceWindow::build_scope(GtkWidget* grid) {
     gtk_label_set_xalign(GTK_LABEL(scope_label), 0.0f);
     gtk_grid_attach(GTK_GRID(grid), scope_label, 0, 5, 2, 1);
 
-    whole_document_ = gtk_check_button_new_with_mnemonic(tr("Whole _document"));
+    whole_document_ = check_box(tr("Whole _document"));
     gtk_grid_attach(GTK_GRID(grid), whole_document_, 0, 6, 2, 1);
-    selection_only_ = gtk_check_button_new_with_mnemonic(tr("_Selection only"));
+    selection_only_ = check_box(tr("_Selection only"));
     gtk_grid_attach(GTK_GRID(grid), selection_only_, 0, 7, 2, 1);
     gtk_check_button_set_group(GTK_CHECK_BUTTON(selection_only_),
                                GTK_CHECK_BUTTON(whole_document_));
@@ -143,14 +177,6 @@ void ReplaceWindow::build_scope(GtkWidget* grid) {
     if (host_.open_tabs) {
         build_tabs(grid, 8);
     }
-
-    status_ = gtk_label_new(""); // floating; the grid takes it over
-    gtk_label_set_xalign(GTK_LABEL(status_), 0.0f);
-    gtk_label_set_wrap(GTK_LABEL(status_), TRUE);
-    gtk_label_set_wrap_mode(GTK_LABEL(status_), PANGO_WRAP_WORD_CHAR); // a long file name too
-    gtk_label_set_max_width_chars(GTK_LABEL(status_), kStatusWidthChars);
-    gtk_widget_add_css_class(status_, "vm-find-status");
-    gtk_grid_attach(GTK_GRID(grid), status_, 0, 9, 3, 1);
 }
 
 void ReplaceWindow::connect_text_signals() {
@@ -158,6 +184,10 @@ void ReplaceWindow::connect_text_signals() {
         find_entry_, "changed", [this](GtkEditable*) { on_find_text_changed(); }));
     signals_.push_back(gtkx::connect<void(GtkEditable*)>(
         replace_entry_, "changed", [this](GtkEditable*) { on_replacement_changed(); }));
+    // Not by way of the default button: GTK holds one that a key has pressed for a quarter of a
+    // second, and it takes no other press then.
+    signals_.push_back(gtkx::connect<void(GtkEntry*)>(find_entry_, "activate",
+                                                      [this](GtkEntry*) { find_next(); }));
     signals_.push_back(gtkx::connect<void(GtkEntry*)>(replace_entry_, "activate",
                                                       [this](GtkEntry*) { replace_once(); }));
 }

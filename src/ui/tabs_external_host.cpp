@@ -72,7 +72,8 @@ std::shared_ptr<const std::string> TabsExternalHost::merge_base(DocumentId id) c
 
 std::optional<MergeTexts> TabsExternalHost::begin_merge(DocumentId id) {
     EditorPage* page = tabs_.editor(id); // borrowed
-    std::optional<MergeTexts> texts = page != nullptr ? page->begin_merge() : std::nullopt;
+    const bool may = page != nullptr && !tabs_.held(id);
+    std::optional<MergeTexts> texts = may ? page->begin_merge() : std::nullopt;
     if (texts) {
         tabs_.note_lock();
     }
@@ -90,8 +91,15 @@ void TabsExternalHost::give_up_merge(DocumentId id) {
 bool TabsExternalHost::end_merge(DocumentId id, const GatheredEdits& edits, const FileStamp& stamp,
                                  FileText theirs, const std::vector<DiffPlace>& places) {
     EditorPage* page = tabs_.editor(id); // borrowed
+    if (page != nullptr && tabs_.held(id)) {
+        page->give_up_merge();
+        page = nullptr;
+    }
     const bool ended = page != nullptr && page->end_merge(edits, stamp, std::move(theirs), places);
     tabs_.note_lock();
+    if (ended) {
+        tabs_.baseline_moved(id); // the text holds the file's changes: its copies are to say so
+    }
     return ended;
 }
 
@@ -104,6 +112,7 @@ void TabsExternalHost::decide_all(DocumentId id) {
     EditorPage* page = tabs_.editor(id); // borrowed
     if (page != nullptr) {
         page->decide_all();
+        tabs_.baseline_moved(id); // as after end_merge()
     }
 }
 

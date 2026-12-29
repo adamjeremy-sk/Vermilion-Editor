@@ -27,6 +27,12 @@ void SaveController::save_to(DocumentId id, const std::string& path,
             others.push_back(record.path);
         }
     }
+    want_save(id);
+    const unsigned number = ++name_number_;
+    const std::optional<SaveHost::Page> page = host_.page(id);
+    NameLook& waiting = name_looks_[number]; // the text that the name is for stays until then
+    waiting.hold = list_.hold(id, DocumentList::HoldFor::Work);
+    waiting.limit.start(look_limit_ms_, [this, number] { name_looks_.erase(number); });
     looks_.run<Place>(
         [path, others = std::move(others), looker = looker_](const CancelCheck&) {
             Place place;
@@ -36,7 +42,21 @@ void SaveController::save_to(DocumentId id, const std::string& path,
             }
             return place;
         },
-        [this, id, path, done](Place place) {
+        [this, id, path, done, number, edits = page ? page->edits : 0](Place place) {
+            DocumentList::Hold hold;
+            if (const auto look = name_looks_.find(number); look != name_looks_.end()) {
+                hold = std::move(look->second.hold);
+                name_looks_.erase(look);
+            }
+            // After its limit nothing held the text, and another one was not meant.
+            const std::optional<SaveHost::Page> now = host_.page(id);
+            if (!hold && now && now->edits != edits) {
+                callbacks_.message(busy_message(list_.find(id)->title));
+                if (done) {
+                    done(false);
+                }
+                return;
+            }
             save_looked(id, path, place.look, place.open_as.value_or(path), done);
         },
         BackgroundPriority::Normal);

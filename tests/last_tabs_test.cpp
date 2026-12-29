@@ -258,6 +258,37 @@ TEST_F(LastTabsFile, OtherKeysAndGroupsSurvive) {
     EXPECT_TRUE(read_back() == tabs_of({"/home/me/a.txt"}, 0));
 }
 
+// Fifty tabs in deep folders whose names are not ASCII wrote a file that the next start did not
+// read.
+TEST_F(LastTabsFile, TheLongestPathsComeBack) {
+    std::string folder;
+    while (folder.size() < 4000) {
+        folder += "/" + std::string(255, '\xD1');
+    }
+    LastTabs tabs;
+    for (int i = 0; i < 50; ++i) {
+        tabs.paths.push_back(folder + "/" + std::to_string(i));
+    }
+    tabs.active = 49;
+    store(tabs);
+    EXPECT_TRUE(read_back() == tabs);
+}
+
+TEST_F(LastTabsFile, OfTooManyTabsTheLastAreLeftOutButNotTheActiveOne) {
+    LastTabs tabs;
+    for (int i = 0; i < 10000; ++i) {
+        tabs.paths.push_back("/home/me/" + std::string(200, 'x') + std::to_string(i));
+    }
+    tabs.active = 9998;
+    store(tabs);
+    const LastTabs back = read_back();
+    ASSERT_GT(back.paths.size(), 2000u);
+    ASSERT_LT(back.paths.size(), 10000u);
+    EXPECT_EQ(back.paths[1999], tabs.paths[1999]);
+    EXPECT_EQ(back.active, back.paths.size() - 1);
+    EXPECT_EQ(back.paths[back.active], tabs.paths[9998]);
+}
+
 TEST_F(LastTabsFile, ADamagedFileGivesNoTabs) {
     put("this is not [ a key file\ntabs=file:///a.txt\n");
     EXPECT_TRUE(read_back() == LastTabs{});

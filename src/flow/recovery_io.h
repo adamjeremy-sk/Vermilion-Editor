@@ -10,6 +10,7 @@
 #include <string>
 
 #include "core/encrypted_place.h"
+#include "core/open_arguments.h"
 #include "core/recovery_store.h"
 
 namespace vermilion {
@@ -32,6 +33,8 @@ struct CopyRead {
     // With a copy: the open encrypted project its file lies inside, if it does. Such a copy is
     // left for Madder IDE.
     std::optional<EncryptedPlace> place;
+    // With a copy of a file that is in none: the look at that file.
+    PathLook file;
 };
 
 // Where a copy's file lies: the open encrypted project it is inside, or nothing. Called on a worker

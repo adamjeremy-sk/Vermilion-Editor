@@ -3,6 +3,7 @@
 // The main window's part of the start-up question about recovery copies: the prompt's Host, and
 // its Compare shown in the diff window; the walk and its rules are in recovery_prompt.cpp.
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -14,6 +15,7 @@
 #include "core/diff_job.h"
 #include "core/editor_program.h"
 #include "core/recovery_store.h"
+#include "core/save_watch.h"
 #include "ui/close_dialog.h"
 #include "ui/main_window.h"
 
@@ -29,12 +31,15 @@ void MainWindow::offer_recovery() {
         ask(window_, message, detail, buttons, std::move(on_answer));
     };
     host.close_blank = [this] { session_.close_blank(); };
+    host.may_be_same = [this](const PathLook& look) {
+        return list_.may_be_same(look.target, look.several_names);
+    };
     host.add_document = [this](RecoveryPrompt::Document document) {
         return add_recovered_document(std::move(document));
     };
     host.claim = [this](const std::string& recovery_id) { return recovery_.claim(recovery_id); };
     host.adopt = [this](DocumentId id, const std::string& recovery_id,
-                        std::optional<FileVersion> file_version) {
+                        std::optional<CopyVersion> file_version) {
         return recovery_.adopt(id, recovery_id, file_version);
     };
     // Lasting: the tabs of the last quit open right after it, and say so.
@@ -55,6 +60,7 @@ RecoveryPrompt::Added MainWindow::add_recovered_document(RecoveryPrompt::Documen
     recovered.mixed_line_endings = document.mixed_line_endings;
     recovered.file_version = document.file_version;
     recovered.place = std::move(document.place);
+    recovered.open_already = document.open_already;
     recovered.text = std::move(document.text);
     DocumentId id = tabs_.add_recovered(std::move(recovered));
     const DocumentRecord* record = list_.find(id); // borrowed
@@ -77,6 +83,12 @@ void MainWindow::compare_recovered(RecoveryPrompt::Comparison comparison) {
     };
     request.closed = std::move(comparison.closed);
     diff_.compare(std::move(request));
+}
+
+void MainWindow::write_last_copies() {
+    constexpr std::chrono::milliseconds kLongest(2000);
+    recovery_.write_now(kLongest);
+    end_saves(kLongest);
 }
 
 } // namespace vermilion::ui

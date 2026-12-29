@@ -137,6 +137,9 @@ void TextScanner::check_utf8(unsigned char byte) {
 }
 
 void TextScanner::feed_unit(std::uint32_t unit) {
+    if (unit == 0x0D || unit == 0x0A) {
+        after_high_ = false;
+    }
     if (unit == 0x0D) {
         if (pending_cr_) {
             ++endings_.cr;
@@ -169,7 +172,9 @@ void TextScanner::feed_unit(std::uint32_t unit) {
         binary_ = true;
     }
     ++line_units_;
-    if (!(mode_ == Mode::Bytes && (unit & 0xC0) == 0x80)) {
+    const bool pair = mode_ == Mode::Utf16 && after_high_ && (unit & 0xFC00) == 0xDC00;
+    after_high_ = mode_ == Mode::Utf16 && (unit & 0xFC00) == 0xD800;
+    if (!pair && !(mode_ == Mode::Bytes && (unit & 0xC0) == 0x80)) {
         ++line_points_;
     }
 }
@@ -204,7 +209,9 @@ ScanResult TextScanner::finish() {
     result.format.line_ending = majority_line_ending(endings_, LineEnding::Lf);
     result.endings = endings_;
     result.mixed_line_endings = has_mixed_line_endings(endings_);
-    result.longest_line = format_.encoding == TextEncoding::Utf8 ? longest_points_ : longest_units_;
+    const bool one_byte_each =
+        format_.encoding == TextEncoding::Windows1252 || format_.encoding == TextEncoding::Latin1;
+    result.longest_line = one_byte_each ? longest_units_ : longest_points_;
     result.binary = binary_;
     result.size = size_;
     result.hash = hasher_.digest();

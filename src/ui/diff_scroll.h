@@ -15,7 +15,7 @@ namespace vermilion::ui {
 // link never shares one, it sets values. Both panes have the same rows, folded alike and all of one
 // height, so the same value is the same place, up and down as well as sideways. GTK keeps every
 // value within its view's bounds, so a view that cannot go as far stops at its end, and the other
-// keeps its value.
+// keeps its value; the panes can go equally far (RowScroll::join_across()).
 //
 // The link keeps the value it wants on each axis: the one the user scrolled to last, taken from the
 // view that moved last. Every value change of that view is a move. A value change of the other one,

@@ -34,6 +34,7 @@
 #include "flow/external_change_controller.h"
 #include "flow/file_probe.h"
 #include "flow/glib_timer.h"
+#include "flow/idle_call.h"
 #include "flow/save_controller.h"
 #include "own_text_util.h"
 #include "test_environment.h"
@@ -179,6 +180,14 @@ protected:
                         external_->check(id);
                     }
                 }});
+        list_.set_released([this](DocumentId id) { // as MainWindow does
+            released_.start([this, id] {
+                tabs_->released(id);
+                if (external_) {
+                    external_->settled(id);
+                }
+            });
+        });
         SaveController::Callbacks callbacks;
         callbacks.changed = [] {};
         callbacks.message = [this](const std::string& text) { messages_.push_back(text); };
@@ -203,6 +212,8 @@ protected:
     }
 
     void TearDown() override {
+        list_.set_released({});
+        released_.stop();
         external_.reset();
         host_.reset();
         saves_.reset();
@@ -327,6 +338,7 @@ protected:
     std::string path_;
     GtkWindow* parent_ = nullptr;
     DocumentList list_;
+    vermilion::IdleCall released_;
     std::unique_ptr<DocumentTabs> tabs_;                     // after list_, which it uses
     std::unique_ptr<vermilion::ui::TabsSaveHost> save_host_; // after tabs_, which it uses
     std::unique_ptr<SaveController> saves_;                  // after its host

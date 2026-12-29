@@ -18,7 +18,15 @@ constexpr double kFar = 3; // pages
 } // namespace
 
 RowScroll::~RowScroll() {
+    if (beside_it_ != nullptr) {
+        beside_it_->beside_it_ = nullptr;
+    }
     drop_adjustments();
+}
+
+void RowScroll::join_across(RowScroll& one, RowScroll& other) {
+    one.beside_it_ = &other;
+    other.beside_it_ = &one;
 }
 
 void RowScroll::set_text(OwnText& text, TextLayout& layout) {
@@ -137,6 +145,28 @@ void RowScroll::settle() {
     keep_place();
 }
 
+// How far to the right the text goes on beyond the view.
+double RowScroll::reach() const {
+    if (layout_ == nullptr || layout_->room().wrap) {
+        return 0;
+    }
+    const double width = std::max(1, gtk_widget_get_width(view_) - beside_);
+    return std::max(0.0, layout_->widest() + 2 * kEdge - width);
+}
+
+void RowScroll::tell_across() {
+    if (!across_.adjustment) {
+        return;
+    }
+    const bool was = std::exchange(telling_, true);
+    const double width = std::max(1, gtk_widget_get_width(view_) - beside_);
+    const double most = std::max(reach(), beside_it_ != nullptr ? beside_it_->reach() : 0);
+    const double value = std::clamp(gtk_adjustment_get_value(across_.adjustment.get()), 0.0, most);
+    gtk_adjustment_configure(across_.adjustment.get(), value, 0, most + width, width * 0.1,
+                             width * 0.9, width);
+    telling_ = was;
+}
+
 void RowScroll::tell() {
     telling_ = true;
     if (down_.adjustment) {
@@ -146,16 +176,11 @@ void RowScroll::tell() {
         gtk_adjustment_configure(down_.adjustment.get(), value(), 0, most * height_ + page(),
                                  height_, page() * 0.9, page());
     }
-    if (across_.adjustment) {
-        const double width = std::max(1, gtk_widget_get_width(view_) - beside_);
-        const double widest = layout_->room().wrap ? 0 : layout_->widest() + 2 * kEdge;
-        const double upper = std::max(width, widest);
-        const double value =
-            std::clamp(gtk_adjustment_get_value(across_.adjustment.get()), 0.0, upper - width);
-        gtk_adjustment_configure(across_.adjustment.get(), value, 0, upper, width * 0.1,
-                                 width * 0.9, width);
-    }
     telling_ = false;
+    tell_across();
+    if (beside_it_ != nullptr) {
+        beside_it_->tell_across();
+    }
 }
 
 void RowScroll::allocate() {

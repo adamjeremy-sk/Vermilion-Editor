@@ -203,6 +203,19 @@ ReloadQuestion reload_question(const std::string& title, ReloadAsk kind, std::ui
     return question;
 }
 
+std::string changes_lost_for_good(const std::string& title) {
+    return fill(
+        tr("Your unsaved changes to “{title}” will be lost, and Undo cannot bring them back."),
+        {{"title", title}});
+}
+
+ReloadQuestion not_text_question(const std::string& title) {
+    ReloadQuestion question = reload_question(title, ReloadAsk::DiscardChanges, 0);
+    question.detail = tr("Some of the file's bytes are not text.") + std::string(" ") +
+                      changes_lost_for_good(title);
+    return question;
+}
+
 std::string dont_ask_again_label() {
     return tr("Do not ask again");
 }
