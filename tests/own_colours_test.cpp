@@ -336,6 +336,19 @@ TEST(OwnColoursTest, ADrawingDoesNotWaitForManySlowLines) {
     EXPECT_TRUE(left.empty());
     EXPECT_TRUE(draw(0, kLines).empty());
 
+    // One slow line in each drawing: none pays for those of the drawings before.
+    OwnColours calm(text, [](int, int) {});
+    calm.set_scheme(editor_scheme(false));
+    calm.set_language(languages().find("js"));
+    ASSERT_TRUE(calm.know(kLines - 1, 60 * G_USEC_PER_SEC));
+    for (int line = 0; line < kLines; ++line) {
+        while (g_main_context_iteration(nullptr, FALSE) != FALSE) {
+        }
+        PangoAttrList* list = calm.letters(line);
+        EXPECT_NE(list, nullptr) << line;
+        g_clear_pointer(&list, pango_attr_list_unref);
+    }
+
     OwnColours paper(text, [](int, int) {});
     paper.wait_for_looks();
     paper.set_scheme(editor_scheme(false));

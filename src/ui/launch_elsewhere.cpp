@@ -11,11 +11,11 @@ namespace {
 constexpr int kTries = 50;
 constexpr gulong kPauseUs = 100000;
 
-bool ended = false; // while hand_over() runs
+std::string ended; // what was said while hand_over() ran, when the other program has ended
 
 void on_printerr(const char* text) {
     if (says_it_ended(text)) {
-        ended = true;
+        ended = text;
     } else {
         g_set_printerr_handler(nullptr); // which knows how the terminal writes its letters
         g_printerr("%s", text);
@@ -43,14 +43,14 @@ std::optional<int> hand_over(GtkApplication* app, std::vector<std::string> argum
         argv.push_back(argument.data());
     }
     argv.push_back(nullptr);
-    ended = false;
+    ended.clear();
     GDBusConnection* bus = g_application_get_dbus_connection(G_APPLICATION(app)); // borrowed
     const guint first = next_object(bus);
     const GPrintFunc before = g_set_printerr_handler(&on_printerr);
     const int status =
         g_application_run(G_APPLICATION(app), static_cast<int>(argv.size()) - 1, argv.data());
     g_set_printerr_handler(before);
-    if (status == 0 || !ended) {
+    if (status == 0 || ended.empty()) {
         return status;
     }
     const guint behind = next_object(bus);
@@ -96,6 +96,7 @@ std::optional<int> launch_elsewhere(GtkApplication*& app,
             if (const std::optional<int> status = hand_over(app, arguments)) {
                 return status;
             }
+            last = g_strchomp(ended.data());
             continue;
         }
         last = error->message;

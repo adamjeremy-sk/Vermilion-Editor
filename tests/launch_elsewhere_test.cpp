@@ -115,6 +115,18 @@ TEST(LaunchElsewhere, ALaunchThatNobodyTakesBeginsAnew) {
     GDBusConnection* shared = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
     ASSERT_NE(shared, nullptr);
     g_dbus_connection_set_exit_on_close(shared, FALSE); // it outlives the bus
+    { // one that never goes: the launch gives up and says why
+        const Ending ending(g_test_dbus_get_bus_address(bus), 1000);
+        const auto make = [] {
+            return gtk_application_new(kId, G_APPLICATION_HANDLES_COMMAND_LINE);
+        };
+        GtkApplication* app = make();
+        testing::internal::CaptureStderr();
+        EXPECT_EQ(launch_elsewhere(app, make, {"vermilion", "a.txt"}), 1);
+        const std::string said = testing::internal::GetCapturedStderr();
+        EXPECT_NE(said.find("Failed to register: GDBus.Error"), std::string::npos) << said;
+        g_object_unref(app);
+    }
     {
         const auto make = [] {
             return gtk_application_new(kId, G_APPLICATION_HANDLES_COMMAND_LINE);

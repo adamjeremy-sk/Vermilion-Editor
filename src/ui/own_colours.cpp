@@ -227,7 +227,10 @@ const OwnColours::Ready& OwnColours::made(int line) {
 
 void OwnColours::spent(std::int64_t since) {
     const std::int64_t took = g_get_monotonic_time() - since;
-    spent_us_ += took > kSlowUs ? took : 0;
+    if (took > kSlowUs) {
+        spent_us_ += took;
+        schedule(); // the next turn of work() forgets it: this is about one drawing
+    }
 }
 
 bool OwnColours::waited_enough() const {
