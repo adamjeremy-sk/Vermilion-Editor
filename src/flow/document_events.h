@@ -16,7 +16,9 @@
 #include "core/document_list.h"
 #include "core/file_place.h"
 #include "core/text_format.h"
+#include "core/text_merge.h"
 #include "core/text_scan.h"
+#include "flow/background_task.h"
 #include "flow/document_observer.h"
 #include "flow/document_saver.h"
 #include "flow/file_probe.h"
@@ -55,6 +57,8 @@ public:
     virtual void set_locked(DocumentId id, bool locked) = 0;
     virtual void mark_modified(DocumentId id) = 0;
     virtual void note_file_mode(DocumentId id, unsigned mode) = 0;
+    // The file as it is on the disk, which may be the version that a recovered text is made from.
+    virtual void know_base(DocumentId /*id*/, const FileStamp& /*stamp*/, FileText /*file*/) {}
     // Where the person is looking: kept before a reload, and put back after it.
     virtual void keep_view(DocumentId id) = 0;
     // The list is about to take the format of a reload; the old one stays with the old text.
@@ -98,6 +102,9 @@ public:
     void expect_first_load(DocumentId id, bool quiet = false) { first_loads_[id] = quiet; }
     // A recovered document knows where its file was.
     void placed(DocumentId id, const FilePlace& place);
+    // And so that the text can be merged when the file changes, the file is read, while it is still
+    // the version that the copy names.
+    void read_base(DocumentId id);
     // The tab closes; its page still exists. A Reopen as that is under way ends.
     void closing(DocumentId id);
 
@@ -161,6 +168,7 @@ public:
 private:
     void report_baseline(DocumentId id);
     void reopen_with(DocumentId id, TextEncoding encoding, const ScanResult& scan);
+    void on_base_probed(DocumentId id, const FileProbe::Result& result);
     void on_reopen_probed(DocumentId id, TextEncoding encoding, const FileProbe::Result& result);
 
     DocumentList& list_;
@@ -171,7 +179,8 @@ private:
     // The status line of a reload from disk, until its load has ended.
     std::map<DocumentId, std::string> reloads_;
     // The probes of Reopen as, while they read the file.
-    std::map<DocumentId, std::unique_ptr<FileProbe>> reopens_;
+    std::map<DocumentId, std::unique_ptr<FileProbe>> reopens_; // and those of read_base()
+    BackgroundScope bases_;                                    // last member: it goes first
 };
 
 } // namespace vermilion

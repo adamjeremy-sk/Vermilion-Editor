@@ -6,6 +6,7 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <gtk/gtk.h>
+#include <sys/stat.h>
 
 #include <cstdint>
 #include <filesystem>
@@ -134,6 +135,40 @@ TEST_F(TabsRecoveryTest, ARecoveredDocumentTellsWhereItsFileWas) {
     listener_.told.clear();
     tabs_->note_deleted_on_disk(id);
     EXPECT_EQ(listener_.told, std::vector<std::string>{"deleted 5"}) << "characters, not bytes";
+}
+
+// Its text can be merged with the file when the copy names the version that is still there.
+TEST_F(TabsRecoveryTest, ARecoveredDocumentKnowsTheTextItWasMadeFrom) {
+    const std::string path = cache() + "/base.txt";
+    ASSERT_TRUE(g_file_set_contents(path.c_str(), "one\r\ntwo\r\n", -1, nullptr));
+    struct stat now {};
+    ASSERT_EQ(stat(path.c_str(), &now), 0);
+    const auto us = [](const timespec& at) {
+        return static_cast<std::int64_t>(at.tv_sec) * 1000000 + at.tv_nsec / 1000;
+    };
+    for (const bool changed : {false, true}) {
+        DocumentTabs::Recovered recovered;
+        recovered.path = path;
+        recovered.text = "mine\none\ntwo\n";
+        vermilion::FileVersion version;
+        version.mtime_us = us(now.st_mtim) - (changed ? 5000000 : 0);
+        version.changed_us = us(now.st_ctim);
+        version.size = static_cast<std::uint64_t>(now.st_size);
+        recovered.file_version = version;
+        const DocumentId id = tabs_->add_recovered(recovered);
+        const gint64 end = g_get_monotonic_time() + (changed ? 300 : 5000) * 1000;
+        while (g_get_monotonic_time() < end && tabs_->editor(id)->merge_base() == nullptr) {
+            g_main_context_iteration(nullptr, FALSE);
+            g_usleep(1000);
+        }
+        if (changed) {
+            EXPECT_EQ(tabs_->editor(id)->merge_base(), nullptr);
+        } else {
+            ASSERT_NE(tabs_->editor(id)->merge_base(), nullptr);
+            EXPECT_EQ(*tabs_->editor(id)->merge_base(), "one\ntwo\n");
+        }
+        tabs_->close(id);
+    }
 }
 
 } // namespace

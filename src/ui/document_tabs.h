@@ -222,6 +222,7 @@ private:
         void mark_modified(DocumentId id) override;
         void note_file_mode(DocumentId id, unsigned mode) override;
         void keep_view(DocumentId id) override;
+        void know_base(DocumentId id, const FileStamp& stamp, FileText file) override;
         void keep_format(DocumentId id) override;
         void restore_view(DocumentId id) override;
         void refresh_tab(DocumentId id) override;

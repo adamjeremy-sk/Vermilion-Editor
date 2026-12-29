@@ -240,6 +240,15 @@ void DocumentFile::set_baseline_stamp(const FileStamp& stamp) {
     accepted_ = Accepted{stamp, true};
 }
 
+void DocumentFile::know_base(const FileStamp& stamp, FileText file) {
+    if (!baseline_ || accepted_ || saving() || merge_base_.text != nullptr ||
+        match(version_of(baseline_->stamp), version_of(stamp)) != FileMatch::Same) {
+        return;
+    }
+    baseline_->stamp = stamp;
+    set_merge_base(std::move(file));
+}
+
 // A text too large for the diff window is not kept: it is not merged either.
 void DocumentFile::set_merge_base(FileText file) {
     if (file.text != nullptr && file.text->size() > kDiffMaxBytes) {

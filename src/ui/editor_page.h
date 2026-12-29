@@ -243,6 +243,9 @@ public:
     std::optional<Baseline> baseline_for_copy() const {
         return file_->baseline_for_copy(places_hold());
     }
+    void know_base(const FileStamp& stamp, FileText file) {
+        file_->know_base(stamp, std::move(file));
+    }
     void keep_format() { file_->keep_format(); }
 
     // Makes this stamp the baseline; its path stays. Does nothing for a page without a baseline.

@@ -154,6 +154,9 @@ public:
 
     // The text that the baseline is about, for a merge; null when there is none.
     const FileText& merge_base() const { return merge_base_; }
+    // The file has this stamp and holds this. When that is the version that the text is known to be
+    // made from, a merge can start from it.
+    void know_base(const FileStamp& stamp, FileText file);
     // The text took the changes of the file, which is `theirs` with this stamp. Needs a baseline.
     void merged(const FileStamp& stamp, FileText theirs);
 

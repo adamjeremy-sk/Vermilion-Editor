@@ -117,6 +117,7 @@ DocumentId DocumentTabs::add_recovered(Recovered recovered) {
         }
         page.editor.expect_file_place(recovered.place);
         events_.placed(id, recovered.place);
+        events_.read_base(id);
     }
     callbacks_.changed();
     return id;
