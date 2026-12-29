@@ -158,19 +158,32 @@ protected:
         [this] { return std::vector<WordCompletion::Source>{{1, text_->state()}}; }};
 };
 
+// The windows of tests that run at the same time take the keyboard away for a moment: then it is
+// waited for, and what was typed without it is typed again.
 TEST_F(SuggestionsTest, TheListOpensOnlyWhereTheFocusIs) {
     completion_.add_to(view_, *text_);
     completion_.set_while_typing(true);
-    put("result r");
-    gtk_widget_grab_focus(view_);
-    diff_pixels::spin(50);
-    if (gtk_widget_has_focus(view_) == FALSE) {
+    const gint64 end = g_get_monotonic_time() + 30 * G_USEC_PER_SEC;
+    const auto focused = [this] { return gtk_widget_has_focus(view_) != FALSE; };
+    bool open = false;
+    while (!open && g_get_monotonic_time() < end) {
+        put("result r");
+        gtk_widget_grab_focus(view_);
+        if (!focused()) {
+            gtk_window_present(window_);
+            diff_pixels::spin(200);
+            continue;
+        }
+        type("e");
+        ASSERT_TRUE(diff_pixels::spin_until([&] { return list_is_open() || !focused(); }));
+        open = focused();
+        type("s"); // it follows the word
+        diff_pixels::spin(100);
+        open = open && (list_is_open() || focused());
+    }
+    if (!open) {
         GTEST_SKIP() << "the window has no focus here";
     }
-    type("e");
-    EXPECT_TRUE(diff_pixels::spin_until([this] { return list_is_open(); }));
-    type("s"); // it follows the word
-    diff_pixels::spin(100);
     EXPECT_TRUE(list_is_open());
     put("result r");
     EXPECT_TRUE(diff_pixels::spin_until([this] { return !list_is_open(); }));
