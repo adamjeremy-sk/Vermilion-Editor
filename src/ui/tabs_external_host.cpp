@@ -92,6 +92,9 @@ bool TabsExternalHost::end_merge(DocumentId id, const GatheredEdits& edits, cons
     EditorPage* page = tabs_.editor(id); // borrowed
     const bool ended = page != nullptr && page->end_merge(edits, stamp, std::move(theirs), places);
     tabs_.note_lock();
+    if (ended) {
+        tabs_.baseline_moved(id); // the text holds the file's changes: its copies are to say so
+    }
     return ended;
 }
 
