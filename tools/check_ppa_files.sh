@@ -23,7 +23,8 @@ trap 'rm -rf "$root"' EXIT
 
 sources=$root/etc/apt/sources.list.d
 ours=$sources/adamjeremy-sk-ubuntu-vermilion-noble.sources
-pin=$root/etc/apt/preferences.d/adamjeremy-sk-ubuntu-vermilion.pref
+prefs=$root/etc/apt/preferences.d
+pin=$prefs/adamjeremy-sk-ubuntu-vermilion.pref
 mark='# Added by the vermilion package; purging the package removes this file.'
 fail=0
 
@@ -45,8 +46,7 @@ expect() {
 # An empty system of the release $1.
 fresh() {
   rm -rf "$root/etc" "$root/usr"
-  mkdir -p "$sources" "$root/etc/apt/preferences.d" "$root/usr/share/debconf" \
-    "$root/usr/share/vermilion" || exit 2
+  mkdir -p "$sources" "$prefs" "$root"/usr/share/{debconf,vermilion} || exit 2
   printf 'VERSION_CODENAME=%s\n' "$1" >"$root/etc/os-release"
   printf 'KEY\n\nEND\n' >"$root/usr/share/vermilion/ppa-signing-key.asc"
   printf 'db_get() { RET=$(cat "%s/etc/answer"); }\n' "$root" >"$root/usr/share/debconf/confmodule"
@@ -112,6 +112,7 @@ holds() {
 }
 
 fresh noble
+rmdir "$sources" "$prefs" # apt can do without them
 expect 'Yes prints nothing' "$(install true)" ''
 holds 'Yes' "$mark
 $entry" "$mark
@@ -435,21 +436,23 @@ holds 'a file that apt passes over for its name' "$mark
 $entry" "$mark
 $pins"
 
-# SYSTEM-4: the answer is kept until it is carried out.
+# SYSTEM-4: the answer is kept until it is carried out. A file stands where apt's folder belongs.
+block() { mv "$prefs" "$root/etc/apt/away" && : >"$prefs"; }
+unblock() { rm "$prefs" && mv "$root/etc/apt/away" "$prefs"; }
 fresh jammy; install true
 codename noble
 sh "$root/config" >/dev/null 2>&1
-mv "$root/etc/apt/preferences.d" "$root/etc/apt/away"
+block
 expect 'a run that fails says so' "$(upgrade | grep -c '^exit=')" 1
-mv "$root/etc/apt/away" "$root/etc/apt/preferences.d"
+unblock
 upgrade
 holds 'the Yes after a run that failed' "$mark
 $entry" "$mark
 $pins"
 rm -f "$ours"
-mv "$root/etc/apt/preferences.d" "$root/etc/apt/away"
+block
 expect 'dpkg-reconfigure that fails says so' "$(reconfigure true | grep -c '^exit=')" 1
-mv "$root/etc/apt/away" "$root/etc/apt/preferences.d"
+unblock
 upgrade
 holds 'and so for dpkg-reconfigure' "$mark
 $entry" "$mark
@@ -493,7 +496,5 @@ done
 expect 'rest_of is the same in postrm and postinst' "$(function_of "$1" rest_of postrm)" \
   "$(function_of "$1" rest_of postinst)"
 
-if [ "$fail" -eq 0 ]; then
-  printf 'check_ppa_files: every check passed\n'
-fi
+[ "$fail" -ne 0 ] || printf 'check_ppa_files: every check passed\n'
 exit "$fail"

@@ -59,8 +59,10 @@ if [ "$1" = configure ]; then
         }'
     }
 
-    # Writes the file $1: the mark, the entry on standard input, if any, and what else it held.
+    # Writes the file $1: the mark, the entry on standard input, if any, and what else it held. Its
+    # folder is apt's, which can do without: a person may have removed an empty one.
     put_ours() {
+        mkdir -p "${1%/*}"
         rest=
         if [ -f "$1" ]; then
             rest=$(rest_of "$1")
