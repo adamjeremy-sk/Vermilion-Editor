@@ -185,6 +185,9 @@ private:
     bool start();
     bool is_open(const std::string& path) const;
     // The disk has said whether the file is open under another name.
+    void open_checked(const std::string& path, const std::string& title, const ScanResult& scan);
+    // The file of the turn is this one, which has a tab: shows it, and goes on.
+    bool show_open(const std::string& path);
     void after_same(const std::string& path, const std::optional<std::string>& same);
     // The look has ended: refuses the file, asks first when it is over the large-file limit, or
     // starts its check. False when it is done with that.

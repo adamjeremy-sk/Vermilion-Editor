@@ -54,6 +54,8 @@ public:
 
     // The file's type and permission bits (st_mode) at the open.
     unsigned mode() const { return mode_; }
+    // Whether it had more than one name (hard links) then.
+    bool several_names() const { return several_names_; }
 
     // Reads at most `capacity` bytes into `buffer`, never past size(): the number of bytes read,
     // or 0 at the end (the file ended, or size() bytes were read, or nothing is open). A read cut
@@ -78,6 +80,7 @@ private:
     std::string path_;       // as given to open(), for the messages
     std::uint64_t size_ = 0; // fstat's size at the open
     unsigned mode_ = 0;
+    bool several_names_ = false;
     std::int64_t mtime_us_ = 0; // fstat's modified time at the open, in microseconds
     std::int64_t changed_us_ = 0;
     std::uint64_t done_ = 0; // bytes read so far

@@ -106,6 +106,7 @@ FileProbe::Result FileProbe::read_file(const std::string& path, std::uint64_t li
             result.scan.changed_us = file.version().changed_us;
             result.scan.read_us = opened_us;
             result.scan.mode = file.mode();
+            result.scan.several_names = file.several_names();
             result.scan.target = target ? target.value() : std::string();
             g_usleep(settle_ms * 1000UL);
             result.changed = file.changed_since_open();

@@ -150,4 +150,18 @@ TEST_F(FileOpenerSameTest, OrdinaryFilesAreNotComparedOnTheDisk) {
     EXPECT_EQ(asked_, 0u);
 }
 
+// The disk is slow, so the check of the first is set aside and the second goes ahead of it: both
+// were looked at before either was open.
+TEST_F(FileOpenerSameTest, AlsoWhenTheDiskGivesBothLate) {
+    opener_->set_check_start([](const std::string&) { g_usleep(150 * 1000); });
+    opener_->set_waits(10, 60000, 20);
+    EXPECT_EQ(open({"real/f.txt", "link.txt"}).size(), 1u);
+    const gint64 end = g_get_monotonic_time() + 1 * G_USEC_PER_SEC;
+    while (g_get_monotonic_time() < end) {
+        g_main_context_iteration(nullptr, FALSE);
+        g_usleep(500);
+    }
+    EXPECT_EQ(list_.records().size(), 1u);
+}
+
 } // namespace

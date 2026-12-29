@@ -55,6 +55,7 @@ struct ScanResult {
     std::int64_t read_us = 0;    // when that was
     unsigned mode = 0;           // the file's type and permission bits then (st_mode)
     std::string target;          // where the name led (file_place() in core/file_place.h)
+    bool several_names = false;  // the file had more than one (hard links)
 };
 
 // The stamp of the bytes a scan read (core/file_stamp.h): the file's time at the open, the number
