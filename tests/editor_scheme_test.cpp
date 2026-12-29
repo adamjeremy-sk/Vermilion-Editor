@@ -55,9 +55,9 @@ TEST(EditorSchemeTest, EveryOtherStyleComesFromTheClassicParents) {
 }
 
 TEST(EditorSchemeTest, TheRowsOfTheCompareWindowHaveTheirColours) {
-    EXPECT_EQ(row(false, "vermilion:diff-removed"), "#FFE7EA");
-    EXPECT_EQ(row(false, "vermilion:diff-added"), "#D3F6D8");
-    EXPECT_EQ(row(false, "vermilion:diff-changed"), "#FFEE9E");
+    EXPECT_EQ(row(false, "vermilion:diff-removed"), "#FFC8C8");
+    EXPECT_EQ(row(false, "vermilion:diff-added"), "#C8F0C8");
+    EXPECT_EQ(row(false, "vermilion:diff-changed"), "#FFEC9E");
     EXPECT_EQ(row(false, "vermilion:diff-filler"), "#E2E2E2");
     EXPECT_EQ(row(false, "vermilion:diff-marker"), "#CFCFCF");
     EXPECT_EQ(row(true, "vermilion:diff-removed"), "#461529");
@@ -71,8 +71,8 @@ TEST(EditorSchemeTest, TheRowsOfTheCompareWindowHaveTheirColours) {
 }
 
 TEST(EditorSchemeTest, TheBandOfTheCurrentChangeHasItsStrongerColours) {
-    EXPECT_EQ(row(false, "vermilion:diff-current-removed"), "#FFC4C9");
-    EXPECT_EQ(row(false, "vermilion:diff-current-added"), "#9AE6A6");
+    EXPECT_EQ(row(false, "vermilion:diff-current-removed"), "#FF9494");
+    EXPECT_EQ(row(false, "vermilion:diff-current-added"), "#8CDC8C");
     EXPECT_EQ(row(false, "vermilion:diff-current-changed"), "#FFD84D");
     EXPECT_EQ(row(false, "vermilion:diff-current-filler"), "#CACACA");
     EXPECT_EQ(row(true, "vermilion:diff-current-removed"), "#651C3A");

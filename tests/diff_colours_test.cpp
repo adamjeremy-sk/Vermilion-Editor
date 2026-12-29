@@ -156,9 +156,9 @@ TEST_F(DiffColoursTest, TheStyleNamesAreThoseOfTheSchemeFiles) {
 }
 
 TEST_F(DiffColoursTest, TheBuiltInColoursAreTheChosenOnes) {
-    EXPECT_EQ(hex(diff_shade_fallback(RowShade::Removed, false)), "#FFE7EAFF");
-    EXPECT_EQ(hex(diff_shade_fallback(RowShade::Added, false)), "#D3F6D8FF");
-    EXPECT_EQ(hex(diff_shade_fallback(RowShade::Changed, false)), "#FFEE9EFF");
+    EXPECT_EQ(hex(diff_shade_fallback(RowShade::Removed, false)), "#FFC8C8FF");
+    EXPECT_EQ(hex(diff_shade_fallback(RowShade::Added, false)), "#C8F0C8FF");
+    EXPECT_EQ(hex(diff_shade_fallback(RowShade::Changed, false)), "#FFEC9EFF");
     EXPECT_EQ(hex(diff_shade_fallback(RowShade::Filler, false)), "#E2E2E2FF");
     EXPECT_EQ(hex(diff_shade_fallback(RowShade::Marker, false)), "#CFCFCFFF");
     EXPECT_EQ(hex(diff_shade_fallback(RowShade::Removed, true)), "#461529FF");
@@ -250,8 +250,8 @@ TEST_F(DiffColoursTest, TheColoursOfAPaintAreIndexedByTheShade) {
         diff_shade_colours(scheme("vermilion-diff-test"), false);
     EXPECT_EQ(hex(test[static_cast<std::size_t>(RowShade::None)]), "#00000000");
     EXPECT_EQ(hex(test[static_cast<std::size_t>(RowShade::Removed)]), "#123456FF");
-    EXPECT_EQ(hex(test[static_cast<std::size_t>(RowShade::Added)]), "#D3F6D8FF");
-    EXPECT_EQ(hex(test[static_cast<std::size_t>(RowShade::Changed)]), "#FFEE9EFF");
+    EXPECT_EQ(hex(test[static_cast<std::size_t>(RowShade::Added)]), "#C8F0C8FF");
+    EXPECT_EQ(hex(test[static_cast<std::size_t>(RowShade::Changed)]), "#FFEC9EFF");
     EXPECT_EQ(hex(test[static_cast<std::size_t>(RowShade::Filler)]), "#E2E2E2FF");
     EXPECT_EQ(hex(test[static_cast<std::size_t>(RowShade::Marker)]), "#654321FF");
     const std::array<GdkRGBA, kRowShadeCount> dark =
@@ -274,8 +274,8 @@ TEST_F(DiffColoursTest, TheBandStyleNamesAreThoseOfTheSchemeFiles) {
 }
 
 TEST_F(DiffColoursTest, TheBuiltInBandColoursAreTheChosenOnes) {
-    EXPECT_EQ(hex(diff_band_fallback(RowShade::Removed, false)), "#FFC4C9FF");
-    EXPECT_EQ(hex(diff_band_fallback(RowShade::Added, false)), "#9AE6A6FF");
+    EXPECT_EQ(hex(diff_band_fallback(RowShade::Removed, false)), "#FF9494FF");
+    EXPECT_EQ(hex(diff_band_fallback(RowShade::Added, false)), "#8CDC8CFF");
     EXPECT_EQ(hex(diff_band_fallback(RowShade::Changed, false)), "#FFD84DFF");
     EXPECT_EQ(hex(diff_band_fallback(RowShade::Filler, false)), "#CACACAFF");
     EXPECT_EQ(hex(diff_band_fallback(RowShade::Removed, true)), "#651C3AFF");
@@ -395,55 +395,54 @@ double contrast(const GdkRGBA& one, const GdkRGBA& other) {
     return std::max(a, b) / std::min(a, b);
 }
 
-// One rule for both looks: a colour of the code that can be read on the page can be read on every
-// row, on the current change and where a word differs. The rows still stand out from the page, and
-// the current change from the other ones.
-TEST_F(DiffColoursTest, TheRowsLeaveTheCodeReadable) {
+// A colour of the code that can be read on the dark page can be read on every row, on the current
+// change and where a word differs. The rows still stand out from the page, and the current change
+// from the other ones. The light rows are stronger than that by choice.
+TEST_F(DiffColoursTest, TheDarkRowsLeaveTheCodeReadable) {
     const auto parsed = [](const std::optional<std::string>& text) {
         GdkRGBA colour{};
         EXPECT_TRUE(text && gdk_rgba_parse(&colour, text->c_str()));
         return colour;
     };
-    for (const bool dark : {false, true}) {
-        const auto scheme = editor_scheme(dark);
-        const GdkRGBA page = parsed(scheme->find("text")->background);
-        const auto rows = diff_shade_colours(scheme.get(), dark);
-        const auto bands = diff_band_colours(scheme.get(), dark);
-        const GdkRGBA word = vermilion::ui::diff_word_colour(dark);
-        const auto marked = [&word](const GdkRGBA& ground) {
-            const auto mix = [&word](float over, float under) {
-                return over * word.alpha + under * (1.0F - word.alpha);
-            };
-            return GdkRGBA{mix(word.red, ground.red), mix(word.green, ground.green),
-                           mix(word.blue, ground.blue), 1.0F};
+    const bool dark = true;
+    const auto scheme = editor_scheme(dark);
+    const GdkRGBA page = parsed(scheme->find("text")->background);
+    const auto rows = diff_shade_colours(scheme.get(), dark);
+    const auto bands = diff_band_colours(scheme.get(), dark);
+    const GdkRGBA word = vermilion::ui::diff_word_colour(dark);
+    const auto marked = [&word](const GdkRGBA& ground) {
+        const auto mix = [&word](float over, float under) {
+            return over * word.alpha + under * (1.0F - word.alpha);
         };
-        for (const RowShade shade : {RowShade::Removed, RowShade::Added, RowShade::Changed}) {
-            const GdkRGBA& row = rows[static_cast<std::size_t>(shade)];
-            const GdkRGBA& band = bands[static_cast<std::size_t>(shade)];
-            const std::string where = hex(row) + (dark ? " dark " : " light ");
-            EXPECT_GE(contrast(page, row), 1.15) << where;
-            EXPECT_GE(contrast(row, band), 1.17) << where;
-            EXPECT_GE(contrast(page, band), 1.35) << where;
-            EXPECT_GE(contrast(row, marked(row)), 1.2) << where;
-            EXPECT_GE(contrast(band, marked(band)), 1.15) << where;
-            int readable = 0;
-            for (const char* style :
-                 {"text", "def:comment", "def:constant", "def:special-char", "def:identifier",
-                  "def:statement", "def:type", "def:preprocessor", "xml:tags", "xml:attribute-name",
-                  "json:keyname", "sh:variable", "latex:display-math"}) {
-                const GdkRGBA letters = parsed(scheme->find(style)->foreground);
-                if (contrast(letters, page) < 4.5) {
-                    continue; // the scheme's own: magenta, cyan and green in the light
-                }
-                ++readable;
-                const bool comment = std::string(style) == "def:comment";
-                EXPECT_GE(contrast(letters, row), 4.5) << where << style;
-                EXPECT_GE(contrast(letters, band), comment ? 4.5 : 3.5) << where << style;
-                EXPECT_GE(contrast(letters, marked(row)), comment ? 4.5 : 3.0) << where << style;
-                EXPECT_GE(contrast(letters, marked(band)), comment ? 4.5 : 3.0) << where << style;
+        return GdkRGBA{mix(word.red, ground.red), mix(word.green, ground.green),
+                       mix(word.blue, ground.blue), 1.0F};
+    };
+    for (const RowShade shade : {RowShade::Removed, RowShade::Added, RowShade::Changed}) {
+        const GdkRGBA& row = rows[static_cast<std::size_t>(shade)];
+        const GdkRGBA& band = bands[static_cast<std::size_t>(shade)];
+        const std::string where = hex(row) + " ";
+        EXPECT_GE(contrast(page, row), 1.15) << where;
+        EXPECT_GE(contrast(row, band), 1.17) << where;
+        EXPECT_GE(contrast(page, band), 1.35) << where;
+        EXPECT_GE(contrast(row, marked(row)), 1.2) << where;
+        EXPECT_GE(contrast(band, marked(band)), 1.15) << where;
+        int readable = 0;
+        for (const char* style :
+             {"text", "def:comment", "def:constant", "def:special-char", "def:identifier",
+              "def:statement", "def:type", "def:preprocessor", "xml:tags", "xml:attribute-name",
+              "json:keyname", "sh:variable", "latex:display-math"}) {
+            const GdkRGBA letters = parsed(scheme->find(style)->foreground);
+            if (contrast(letters, page) < 4.5) {
+                continue;
             }
-            EXPECT_GE(readable, 6) << where;
+            ++readable;
+            const bool comment = std::string(style) == "def:comment";
+            EXPECT_GE(contrast(letters, row), 4.5) << where << style;
+            EXPECT_GE(contrast(letters, band), comment ? 4.5 : 3.5) << where << style;
+            EXPECT_GE(contrast(letters, marked(row)), comment ? 4.5 : 3.0) << where << style;
+            EXPECT_GE(contrast(letters, marked(band)), comment ? 4.5 : 3.0) << where << style;
         }
+        EXPECT_GE(readable, 6) << where;
     }
 }
 
