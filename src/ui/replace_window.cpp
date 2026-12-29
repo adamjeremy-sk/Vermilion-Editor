@@ -15,6 +15,7 @@
 #include "gtkx/object_ptr.h"
 #include "ui/own_view.h"
 #include "ui/quick_press.h"
+#include "ui/reader_name.h"
 
 namespace vermilion::ui {
 namespace {
@@ -152,12 +153,11 @@ void ReplaceWindow::build_buttons(GtkWidget* grid) {
 }
 
 void ReplaceWindow::build_options(GtkWidget* grid) {
-    match_case_ =
-        gtk_check_button_new_with_mnemonic(tr("Match _case")); // floating; the grid takes it over
+    match_case_ = check_box(tr("Match _case")); // floating; the grid takes it over
     gtk_grid_attach(GTK_GRID(grid), match_case_, 0, 2, 2, 1);
-    whole_word_ = gtk_check_button_new_with_mnemonic(tr("Match _whole word only"));
+    whole_word_ = check_box(tr("Match _whole word only"));
     gtk_grid_attach(GTK_GRID(grid), whole_word_, 0, 3, 2, 1);
-    regex_ = gtk_check_button_new_with_mnemonic(tr("Regular e_xpression"));
+    regex_ = check_box(tr("Regular e_xpression"));
     gtk_grid_attach(GTK_GRID(grid), regex_, 0, 4, 2, 1);
 }
 
@@ -167,9 +167,9 @@ void ReplaceWindow::build_scope(GtkWidget* grid) {
     gtk_label_set_xalign(GTK_LABEL(scope_label), 0.0f);
     gtk_grid_attach(GTK_GRID(grid), scope_label, 0, 5, 2, 1);
 
-    whole_document_ = gtk_check_button_new_with_mnemonic(tr("Whole _document"));
+    whole_document_ = check_box(tr("Whole _document"));
     gtk_grid_attach(GTK_GRID(grid), whole_document_, 0, 6, 2, 1);
-    selection_only_ = gtk_check_button_new_with_mnemonic(tr("_Selection only"));
+    selection_only_ = check_box(tr("_Selection only"));
     gtk_grid_attach(GTK_GRID(grid), selection_only_, 0, 7, 2, 1);
     gtk_check_button_set_group(GTK_CHECK_BUTTON(selection_only_),
                                GTK_CHECK_BUTTON(whole_document_));

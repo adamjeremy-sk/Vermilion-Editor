@@ -143,14 +143,14 @@ AppearancePage::AppearancePage() {
     colour_ = gtk_drop_down_new_from_strings(modes); // floating; the grid takes it over
     add_row(GTK_GRID(grid_), settings_label(tr("_Theme:"), colour_), colour_);
     add_language_row();
-    highlight_ = gtk_check_button_new_with_mnemonic(tr("_Highlight current line")); // floating
+    highlight_ = check_box(tr("_Highlight current line")); // floating
     settings_grid_wide_row(GTK_GRID(grid_), highlight_);
-    word_count_ = gtk_check_button_new_with_mnemonic(tr("_Word count in the status bar"));
-    settings_grid_wide_row(GTK_GRID(grid_), word_count_);                      // floating until now
-    system_font_ = gtk_check_button_new_with_mnemonic(tr("Use _system font")); // floating
-    font_button_ = build_font_button(); // floating; the grid takes it over
+    word_count_ = check_box(tr("_Word count in the status bar"));
+    settings_grid_wide_row(GTK_GRID(grid_), word_count_); // floating until now
+    system_font_ = check_box(tr("Use _system font"));     // floating
+    font_button_ = build_font_button();                   // floating; the grid takes it over
     add_row(GTK_GRID(grid_), system_font_, font_button_);
-    maximized_ = gtk_check_button_new_with_mnemonic(tr("Start ma_ximized")); // floating
+    maximized_ = check_box(tr("Start ma_ximized")); // floating
     add_row(GTK_GRID(grid_), maximized_, build_size_row());
 
     for (GtkWidget* dropdown : {colour_, language_}) {

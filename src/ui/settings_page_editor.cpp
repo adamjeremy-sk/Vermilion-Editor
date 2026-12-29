@@ -31,20 +31,18 @@ EditorSettingsPage::EditorSettingsPage() {
     gtk_box_append(GTK_BOX(row), settings_label(tr("_Tab width:"), dropdown_));
     gtk_box_append(GTK_BOX(row), dropdown_);
     add_row(GTK_GRID(grid_), settings_label(tr("Indent _with:"), indent_with_), row);
-    auto_indent_ =
-        gtk_check_button_new_with_mnemonic(tr("Auto-_indent")); // floating; the grid takes it over
+    auto_indent_ = check_box(tr("Auto-_indent")); // floating; the grid takes it over
     settings_grid_wide_row(GTK_GRID(grid_), auto_indent_);
-    brackets_ = gtk_check_button_new_with_mnemonic(
-        tr("_Matching brackets")); // floating; the grid takes it over
+    brackets_ = check_box(tr("_Matching brackets")); // floating; the grid takes it over
     settings_grid_wide_row(GTK_GRID(grid_), brackets_);
-    lens_ = gtk_check_button_new_with_mnemonic(tr("Scope le_ns")); // floating; the grid takes both
+    lens_ = check_box(tr("Scope le_ns")); // floating; the grid takes both
     const char* const bands[] = {tr("Soft"), tr("Medium"), tr("Strong"), nullptr};
     lens_band_ = gtk_drop_down_new_from_strings(bands);
     set_reader_name(lens_band_, tr("Lens strength")); // the box beside it says it to the eye
     add_row(GTK_GRID(grid_), lens_, lens_band_);
     g_object_bind_property(lens_, "active", lens_band_, "sensitive", G_BINDING_SYNC_CREATE);
-    personal_languages_ = gtk_check_button_new_with_mnemonic(
-        tr("Personal language _files")); // floating; the grid takes it over
+    personal_languages_ =
+        check_box(tr("Personal language _files")); // floating; the grid takes it over
     settings_grid_wide_row(GTK_GRID(grid_), personal_languages_);
 
     for (GtkWidget* dropdown : {dropdown_, indent_with_, lens_band_}) {

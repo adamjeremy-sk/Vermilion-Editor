@@ -14,7 +14,9 @@
 
 #include "diff_pixels.h"
 #include "flow/glib_timer.h"
+#include "gtkx/object_ptr.h"
 #include "own_text_util.h"
+#include "ui/reader_name.h"
 #include "ui/replace_window.h"
 
 namespace {
@@ -253,6 +255,16 @@ TEST_F(ReplaceWindowTabsTest, EveryPressCountsHoweverQuicklyTheyCome) {
         gtk_widget_mnemonic_activate(next, FALSE);
     }
     EXPECT_EQ(at(), first + 6);
+}
+
+// GTK 4.14 gave it the text with the underscore of the access letter.
+TEST_F(ReplaceWindowTabsTest, AScreenReaderHearsTheTextOfACheckBox) {
+    const auto box = vermilion::gtkx::ObjectPtr<GtkWidget>::adopt_floating(
+        vermilion::ui::check_box("Match _case"));
+    g_autofree char* wrong = gtk_test_accessible_check_property(
+        GTK_ACCESSIBLE(box.get()), GTK_ACCESSIBLE_PROPERTY_LABEL, "Match case");
+    EXPECT_EQ(wrong, nullptr) << wrong;
+    EXPECT_STREQ(gtk_check_button_get_label(GTK_CHECK_BUTTON(box.get())), "Match _case");
 }
 
 } // namespace

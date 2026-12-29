@@ -111,7 +111,7 @@ GtkWidget* PrintPreviewWindow::build_ticks() {
     GtkWidget* row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 18);
     gtk_widget_add_css_class(row, "vm-preview-bar");
     const auto tick = [this, row](const char* label) {
-        GtkWidget* check = gtk_check_button_new_with_mnemonic(label); // floating: the row has it
+        GtkWidget* check = check_box(label); // floating: the row has it
         gtk_box_append(GTK_BOX(row), check);
         signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
             check, "toggled", [this](GtkCheckButton*) { take_ticks(); }));

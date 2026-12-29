@@ -14,6 +14,7 @@
 #include "gtkx/string.h"
 #include "ui/own_view.h"
 #include "ui/quick_press.h"
+#include "ui/reader_name.h"
 
 namespace vermilion::ui {
 namespace {
@@ -98,12 +99,11 @@ void FindWindow::build(GtkWindow* parent) {
 }
 
 void FindWindow::build_options(GtkWidget* grid) {
-    match_case_ =
-        gtk_check_button_new_with_mnemonic(tr("Match _case")); // floating; the grid takes it over
+    match_case_ = check_box(tr("Match _case")); // floating; the grid takes it over
     gtk_grid_attach(GTK_GRID(grid), match_case_, 0, 1, 2, 1);
-    whole_word_ = gtk_check_button_new_with_mnemonic(tr("Match _whole word only"));
+    whole_word_ = check_box(tr("Match _whole word only"));
     gtk_grid_attach(GTK_GRID(grid), whole_word_, 0, 2, 2, 1);
-    regex_ = gtk_check_button_new_with_mnemonic(tr("Regular e_xpression"));
+    regex_ = check_box(tr("Regular e_xpression"));
     gtk_grid_attach(GTK_GRID(grid), regex_, 0, 3, 2, 1);
 
     status_ = gtk_label_new(""); // floating; the grid takes it over
