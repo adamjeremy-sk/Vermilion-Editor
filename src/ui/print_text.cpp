@@ -16,6 +16,7 @@ namespace vermilion::ui {
 PrintText::PrintText(const OwnText& document, const LanguageInfo* language) {
     copy_.load_state(document.state());
     colours_ = std::make_unique<OwnColours>(copy_, [](int, int) {});
+    colours_->wait_for_looks();
     colours_->set_scheme(editor_scheme(false));
     colours_->set_language(language);
     selection_begin_ = document.selection().start();

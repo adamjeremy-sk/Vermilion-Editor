@@ -18,6 +18,10 @@ namespace {
 // How long the reading may hold a drawing up, and how long each of its turns is after that.
 constexpr std::int64_t kDrawUs = 8000;
 constexpr std::int64_t kTurnUs = 8000;
+// Looks that take longer count: a line may take a fifth of a second (core/highlight_line.cpp), and
+// some screens have a hundred lines.
+constexpr std::int64_t kSlowUs = 2000;
+constexpr std::int64_t kLongTurnUs = 50000;
 constexpr std::size_t kMostReady = 500; // lines
 
 std::optional<GdkRGBA> colour_of(const std::optional<std::string>& value) {
@@ -87,6 +91,7 @@ void OwnColours::set_scheme(std::shared_ptr<const StyleScheme> scheme) {
         scheme_ = std::move(scheme);
         styles_.clear();
         ready_.clear();
+        unmade_.clear();
         again_(0, text_.state().lines());
     }
 }
@@ -95,6 +100,7 @@ void OwnColours::restart() {
     read_.reset();
     styles_.clear(); // another language gives the numbers of its looks anew
     ready_.clear();
+    unmade_.clear();
     plain_to_ = plain_from_;
     told_stopped_ = false;
     ChangedLines::Change old;
@@ -133,6 +139,13 @@ void OwnColours::take_edits() {
         at = ready_.erase(at);
     }
     ready_.merge(behind);
+    std::set<int> unmade;
+    for (const int line : unmade_) {
+        if (line < change.first || line >= change.first + change.gone) {
+            unmade.insert(line < change.first ? line : line + change.come - change.gone);
+        }
+    }
+    unmade_ = std::move(unmade);
     if (plain_from_ < plain_to_) { // where they are now does not matter much: more are asked again
         plain_from_ = std::min(plain_from_, change.first);
         plain_to_ = std::max(plain_to_ + change.come - change.gone, change.first + change.come);
@@ -178,20 +191,62 @@ const OwnColours::Ready* OwnColours::ready(int line) {
     if (line >= read_->known()) {
         // Once in a drawing it is waited for; those that come after it are asked for again too.
         const bool waited = plain_from_ < plain_to_;
-        if (waited || !read_to(line, kDrawUs)) {
+        const std::int64_t begin = g_get_monotonic_time();
+        if (waited || waited_enough() || !read_to(line, kDrawUs)) {
             plain_from_ = waited ? std::min(plain_from_, line) : line;
             plain_to_ = waited ? std::max(plain_to_, line + 1) : line + 1;
             schedule();
             return nullptr;
         }
+        spent(begin);
     }
+    if (waited_enough() && ready_.count(line) == 0) {
+        if (std::exchange(new_drawing_, false)) {
+            unmade_from_ = line;
+        }
+        unmade_.insert(line);
+        schedule();
+        return nullptr;
+    }
+    return &made(line);
+}
+
+// Of a known line, whatever it takes.
+const OwnColours::Ready& OwnColours::made(int line) {
     if (const auto known = ready_.find(line); known != ready_.end()) {
-        return &known->second;
+        return known->second;
     }
     if (ready_.size() >= kMostReady) {
         ready_.clear();
     }
-    return &ready_.emplace(line, made_ready(line)).first->second;
+    const std::int64_t begin = g_get_monotonic_time();
+    const Ready& one = ready_.emplace(line, made_ready(line)).first->second;
+    spent(begin);
+    return one;
+}
+
+void OwnColours::spent(std::int64_t since) {
+    const std::int64_t took = g_get_monotonic_time() - since;
+    spent_us_ += took > kSlowUs ? took : 0;
+}
+
+bool OwnColours::waited_enough() const {
+    return spent_us_ >= kDrawUs && !waits_;
+}
+
+// Some of the lines that were left plain.
+void OwnColours::make_some() {
+    const std::int64_t end = g_get_monotonic_time() + kTurnUs;
+    while (!unmade_.empty() && g_get_monotonic_time() < end) {
+        auto next = unmade_.lower_bound(unmade_from_);
+        next = next == unmade_.end() ? unmade_.begin() : next;
+        const int line = *next;
+        unmade_.erase(next);
+        if (line < read_->known()) { // or it is among the plain ones that wait to be read
+            made(line);
+        }
+        again_(line, line + 1);
+    }
 }
 
 const OwnColours::Style& OwnColours::style_of(LookId look) {
@@ -267,7 +322,7 @@ const std::vector<LineLooks::Classes>& OwnColours::classes_of(int line) {
         take_edits();
     }
     const bool known = read_ != nullptr && line >= 0 && line < read_->known();
-    return known ? ready(line)->classes : kNone;
+    return known ? made(line).classes : kNone;
 }
 
 int OwnColours::classes_at(int place) {
@@ -295,6 +350,7 @@ int OwnColours::classes_at(int place) {
 }
 
 void OwnColours::finish() {
+    wait_for_looks();
     while (read_ != nullptr && !read_to(read_->lines() - 1, G_USEC_PER_SEC)) {
     }
 }
@@ -318,9 +374,24 @@ void OwnColours::work() {
     if (read_ == nullptr) {
         return;
     }
+    spent_us_ = 0;
+    new_drawing_ = true;
     // First what is in view and plain, then the rest.
     const bool waited = plain_from_ < plain_to_;
-    if (!read_to((waited ? plain_to_ : read_->lines()) - 1, kTurnUs) || !read_->complete()) {
+    take_edits();
+    if (!waited && !unmade_.empty()) {
+        make_some();
+        schedule();
+        return;
+    }
+    const std::int64_t begin = g_get_monotonic_time();
+    const bool done = read_to((waited ? plain_to_ : read_->lines()) - 1, kTurnUs);
+    if (!done && waited && read_->known() > plain_from_ &&
+        g_get_monotonic_time() - begin > kLongTurnUs) {
+        const int from = std::exchange(plain_from_, read_->known()); // these need not wait for all
+        again_(from, plain_from_);
+    }
+    if (!done || !read_->complete()) {
         schedule();
     } else if (read_->highlighter().stopped() && !std::exchange(told_stopped_, true)) {
         tell_stopped_language(language_->name);
