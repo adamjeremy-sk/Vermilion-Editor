@@ -3,6 +3,98 @@
 # Changelog
 Every release of Vermilion Editor, newest first.
 
+## 0.10.0 (2026-12-28)
+The editing window is our own now, from the text and its Undo to the colours. Files look as they did; typing, Undo and Replace All are faster, and large files open many times faster. Four more rounds of tests found 154 faults, most of them in rare cases; this version corrects all but one, which lies in GTK.
+### Added
+- Language files of your own, for the colours of a language that Vermilion does not know: with Personal language files in Settings, Editor tab, it reads the `.lang` files in `~/.config/vermilion/languages/`. The box is off until you turn it on, and until then Vermilion does not look for the folder.
+- Replace All works in all open tabs too: a list shows how many matches each has, and you tick the ones you want.
+- Scope lens, a box in Settings, Editor tab: the block of code around the cursor stands on a pale band, soft or stronger, and every line outside it is dimmed. The block is found from the indentation, in any language. It is off until you turn it on.
+- Undo works across a reload. When a file changed on disk and was read again, one Undo brings back your text from before, and every step before that stays. The bar returns then, and saving asks before it writes over the file, also when you have saved in between.
+### Changed
+- Settings have a Writing tab: typewriter mode, the list of words and spell checking moved there from the Editor tab, and what belongs together stands in one row. Your settings stay as they are.
+- The text, its Undo, highlighting and all of the editing window are our own now, with the same languages and colours, and GtkSourceView is no longer needed. A text of 50 MB is on the screen after half a second instead of 2, and nothing goes on in the background after that, where it took 10 seconds more. A C file of 20 MB has all its colours after 3 seconds instead of 13, with a quarter of the memory. Replace All with 252,000 matches takes 1 second instead of 21, and its Undo less than one instead of 28. To build it, `libpcre2-dev` is needed and `libgtksourceview-5-dev` is not.
+- A file with one enormous line can be edited: a letter typed in a line of 180,000 characters takes less than half the time it took, and the window no longer stands still.
+- You can go on typing while a large document is saved; the window no longer stops at the start of a save, nor for a recovery copy.
+- The text scrolls by whole lines, and all lines are equally high: a tall letter of another script reaches a little into the next line.
+- Undo takes a word back together with the blank after it.
+- A double or triple click leaves the cursor at the end of what it selects, so Shift and an arrow key go on from there.
+- Text stays selected in a tab when you select something elsewhere.
+- Pasted text with the line ends of Windows or of old Macs gets the document's at once.
+- A file with millions of short lines opens without a question about memory, because a line costs almost none any more.
+- Language files that you made for GtkSourceView are no longer found in its folder. Copy them to `~/.config/vermilion/languages/` and turn Personal language files on.
+- The program is a third smaller: its language files are compressed, and each is unpacked when it is used.
+- Lines stay selected after Tab and Shift+Tab, so you can press the key again.
+- The Compare window draws its text itself. In long files Show All and Find answer at once, it needs a third less memory, and lines with Japanese or Arabic letters no longer push the two sides apart.
+- When many files open at once, the window goes on drawing and answering keys, the status bar counts them, and what you type stays in the tab where you type it. Until now the window stood still, with 1,000 files for a quarter of a minute.
+- A line that is short enough but takes long to display, with thousands of tabs, piled accents or scripts that alternate from letter to letter, asks before it opens, as one over the Long line limit does. So does Reopen as, when the text has an enormous line in the other encoding, and Word Wrap, when a line takes long to wrap.
+- A paste, and Compare with Clipboard, give up after 5 seconds when the program that holds the clipboard does not answer, and say so.
+- An upgrade of the .deb leaves the two apt files that it wrote as you have changed them, and a source that you put in a comment stays off after an upgrade of Ubuntu. On a release that the PPA does not build for, the package switches its source off instead of removing it, so that the updates come back with the next release.
+- A document over 100 million characters keeps its last recovery copy, and the status bar says that no newer one is written.
+- Spell checking a long text takes less than half the time and a sixth of the memory.
+### Fixed
+- An input method, such as those for Japanese or Chinese, could leave its unfinished word in the wrong place or lose it when you clicked, saved, switched tabs or when the file was read again.
+- Text in some fonts and scripts was drawn a little beside where the cursor and the selection were.
+- Save Anyway wrote over a version of the file that had come while the question was open, and that you had not been told of.
+- The place in the text, the encoding and the line ends come back with an Undo behind a reload.
+- Copying a large text to the clipboard took over a gigabyte of memory.
+- A tab opened with others at the start could move your view when its file came in after you had begun to work.
+- Alt+Left and Alt+Right, which move a word, could lose or double some letters when a part of the word was selected.
+- A paste that took a moment to arrive went to where the cursor was by then. It goes where you asked for it now, and one that does not arrive whole is reported.
+- Letters typed while files were opening could land in another file, or answer a question that came up at that moment.
+- A file whose time was set back after a change, as `cp -p` does, was taken for unchanged, and a save wrote over it without asking.
+- Messages about recovery copies stayed after their reason had gone.
+- A personal language file with a costly pattern, or an enormous line, could stop the editor for a long time.
+- Ordinary Japanese text was asked about as a line that takes long to display.
+- Settings, recent files and default programs that another program or a second Vermilion had changed meanwhile were written over with older ones. A key with a language in brackets in the settings file was dropped.
+- `--revert-default` forgot your earlier programs when the list of default programs could not be read.
+- `..` behind a link opened the wrong file.
+- The .deb took a source of the PPA that was switched off for one that is read, and then no updates came. Purging it could remove an entry of your own when a remark in it named the PPA.
+- Replace, one match at a time, now and then did not select the next match.
+- Ctrl+End, Ctrl+Home, Go to Line and Find could show another place than the cursor's while a long text was still being measured.
+- Undo after text was moved with the mouse left it there twice. One Undo takes the move back now.
+- A wrong question of a screen reader, about a place outside the text, ended the program.
+- Comparing files with a few enormous lines held the window up for seconds and took 1.5 GB of memory.
+- "Discard and Reload" could do nothing while another program kept writing to the file.
+- Changing many selected lines at once, and taking that back, took up to half a minute.
+- In the Compare window, the right side could turn blank after Use Left. A comparison with part of a line never came to an end when only one side ended with a line break. A row below the last fold had a number.
+- A file with a colon in its name, such as `backup-12:30.txt`, opens from the command line.
+- A file opened at the moment when Vermilion ends opens in a new window. Until now it could be lost.
+- Vermilion started with its output closed no longer ends at once.
+- `--make-default` and `--revert-default` leave as they were the types that you had given to Vermilion yourself, and no longer undo what another program changes in the list at the same moment. The same holds for the settings and for a word list that other programs write to.
+- A message about the settings or about recovery copies is no longer covered by "Opened ..." at the start.
+- The program no longer ends when a screen reader asks for a window that has just been closed, or for a list of more than 128 fonts in the settings.
+- The memory of a large text that is closed, of a paste and of each closed tab is given back.
+- One very long line switched the colours of the whole file off. Now the file keeps them, and the line has them in its first part.
+- A comment of many lines could turn black after an insertion above it.
+- Page Down, held down, sometimes jumped back a page.
+- In a file with bytes that are not text, the text between two of them was shown as codes too. It stays readable now.
+- Reload could take unsaved text for good, without a word, when the file had bytes that are not text. Vermilion asks first now and says so, and a text that you have open is no longer exchanged for such a file by itself.
+- Save Anyway could write the other program's text when the file changed right before you saved. While a question about a document is open, its text stays as it is.
+- After a merge, a line that you moved, cut or pasted could lose its place: a save then undid another program's deletion without asking, or Use Left kept both versions.
+- A change to a file, or its deletion, while it was being opened went unnoticed.
+- A file opens in the tab that it already has also when you name it by a link, a linked folder or a second hard link.
+- Files on some network shares and other unusual file systems could be opened but never saved.
+- Enter deleted the spaces and tabs behind the cursor, so that a Python line lost its block. Now it takes nothing away, copies only spaces and tabs, and indents also where it replaces a selection.
+- Ctrl+Shift+X writes numbers of any length rightly, and the hyphen of a date is no minus.
+- In the Replace window, Tab goes from "Find what" to "Replace with". Enter pressed quickly in Find and Replace counts every time.
+- Paper and preview had hyphens that are not in the text, where a very long word was broken.
+- A blank between a Hebrew or Arabic word and a Latin one was drawn on the wrong side.
+- A search with a costly regular expression, or a file with many costly lines, could stop the window for many seconds.
+- Text copied from the Compare window had captions and empty lines in it that are in neither file. Its dark rows are darker, so that comments can be read on them.
+- A recovered document can be merged when its file changes later, and the question after a crash no longer says that the file has changed when a merge had already taken its changes in.
+- Where a disk knows no file locks, a second Vermilion could take the recovery copy of one that was still running.
+- With a relative path in `XDG_STATE_HOME`, no recovery copies were made. Such a path is ignored now, as the specification asks.
+- `/dev/stdin` and the like showed a file of the running editor instead of yours.
+- "Create it?" on the command line makes the file that it named, and no other. A name that ends in a slash is a folder and is not asked about.
+- Undone steps that nothing leads back to, and the memory of many closed tabs, are given back.
+- After a logout, a shutdown or `kill`, the text of the last seconds was in no recovery copy. The copies are written first now.
+- "Save", answered while another encoding was still being read with Reopen as, was refused, and the text went. The last answer counts now.
+- After a crash, a file of which only the permissions had changed was taken for a changed one.
+- In the Compare window both sides go equally far to the right, also when the lines of one are shorter.
+- Characters that show nothing in a file name are made visible, unless a script or an emoji needs them.
+- A page break takes the place of what is selected.
+- `--make-default` waited for ever when the list of default programs was a pipe, and the .deb did not install where apt's folders were missing.
+
 ## 0.9.2 (2026-12-26)
 A second round of tests found 47 faults in 0.9.1, most of them in rare cases. This version corrects them by their causes, and counts and completes words.
 ### Added
