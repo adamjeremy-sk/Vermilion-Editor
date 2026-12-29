@@ -46,19 +46,11 @@ SettingsLoad read_into(GKeyFile* keys, const std::string& path) {
     if (file.size() > kSettingsFileLimit) {
         return SettingsLoad::Damaged;
     }
-    std::string text(static_cast<std::size_t>(file.size()), '\0');
-    std::size_t done = 0;
-    while (done < text.size()) {
-        const Result<std::size_t> got = file.read(&text[done], text.size() - done);
-        if (!got.is_ok()) {
-            return SettingsLoad::Unreadable;
-        }
-        if (got.value() == 0) {
-            break;
-        }
-        done += got.value();
+    const Result<std::string> read = file.read_all();
+    if (!read.is_ok()) {
+        return SettingsLoad::Unreadable;
     }
-    text.resize(done);
+    const std::string& text = read.value();
     GError* raw = nullptr;
     if (g_key_file_load_from_data(keys, text.data(), text.size(), kKeepAll, &raw)) {
         return SettingsLoad::Loaded;

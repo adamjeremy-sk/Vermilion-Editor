@@ -6,10 +6,13 @@
 
 #include <gio/gdesktopappinfo.h>
 #include <gio/gio.h>
+#include <sys/stat.h>
 
+#include <cerrno>
 #include <memory>
 #include <optional>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "core/default_choices.h"
@@ -18,6 +21,8 @@
 #include "core/last_tabs.h"
 #include "core/make_default.h"
 #include "core/path_error.h"
+#include "core/regular_file.h"
+#include "core/result.h"
 #include "core/settings_file.h"
 #include "core/translate.h"
 
@@ -35,17 +40,22 @@ AppInfo find_app(const std::string& id) {
 // All of the text of `path`, NUL bytes included: an empty string when the file is missing, `error`
 // set and nullopt otherwise.
 std::optional<std::string> read_text(const std::string& path, std::string& error) {
-    g_autoptr(GError) failure = nullptr;
-    g_autofree char* text = nullptr;
-    gsize length = 0;
-    if (!g_file_get_contents(path.c_str(), &text, &length, &failure)) {
-        if (g_error_matches(failure, G_FILE_ERROR, G_FILE_ERROR_NOENT)) {
+    RegularFile file;
+    const Status opened = file.open(path);
+    if (!opened.is_ok()) {
+        struct stat now {};
+        if (::stat(path.c_str(), &now) != 0 && errno == ENOENT) {
             return std::string();
         }
-        error = read_error(path, failure->message).message + "\n";
+        error = opened.error().message + "\n";
         return std::nullopt;
     }
-    return std::string(text, length);
+    Result<std::string> text = file.read_all();
+    if (!text.is_ok()) {
+        error = text.error().message + "\n";
+        return std::nullopt;
+    }
+    return std::move(text).value();
 }
 
 // The types of kDefaultTypes whose default GIO now gives as `own_id`.
@@ -64,17 +74,40 @@ int defaults_now(const std::string& own_id) {
     return count;
 }
 
+// The user's desktop-specific mimeapps.list files (desktop_mimeapps_names()).
+std::vector<std::string> desktop_paths() {
+    std::vector<std::string> paths;
+    const char* desktop = g_getenv("XDG_CURRENT_DESKTOP");
+    for (const std::string& name :
+         desktop_mimeapps_names(desktop != nullptr ? std::string_view(desktop) : "")) {
+        g_autofree char* path = g_build_filename(g_get_user_config_dir(), name.c_str(), nullptr);
+        paths.emplace_back(path);
+    }
+    return paths;
+}
+
+// What is wrong with one of the user's lists that is there and no regular file, or an empty text.
+// GIO reads them all as soon as it is asked for a program, and waits for ever at a pipe.
+std::string odd_list() {
+    std::vector<std::string> paths = desktop_paths();
+    paths.push_back(user_mimeapps_path());
+    for (const std::string& path : paths) {
+        struct stat now {};
+        if (::stat(path.c_str(), &now) == 0 && !S_ISREG(now.st_mode) && !S_ISDIR(now.st_mode)) {
+            return read_error(path, tr(RegularFile::kNotRegularReason)).message + "\n";
+        }
+    }
+    return {};
+}
+
 // The choices of the user's desktop-specific mimeapps.list files, in the order
 // desktop_mimeapps_names() gives over XDG_CURRENT_DESKTOP; a file that is missing or cannot be read
 // gives no choices.
 std::vector<DefaultChoices> desktop_lists() {
     std::vector<DefaultChoices> lists;
-    const char* desktop = g_getenv("XDG_CURRENT_DESKTOP");
-    const std::string_view xdg = desktop != nullptr ? desktop : "";
-    for (const std::string& name : desktop_mimeapps_names(xdg)) {
-        g_autofree char* path = g_build_filename(g_get_user_config_dir(), name.c_str(), nullptr);
+    for (const std::string& path : desktop_paths()) {
         std::string error;
-        const std::optional<std::string> text = read_text(std::string(path), error);
+        const std::optional<std::string> text = read_text(path, error);
         if (text.has_value()) {
             lists.push_back(read_default_choices(*text));
         } else {
@@ -242,6 +275,9 @@ std::optional<DefaultsOutcome> try_revert_default(const std::string& own_id, con
 } // namespace
 
 DefaultsOutcome make_default(const std::string& own_id, const char* group) {
+    if (const std::string odd = odd_list(); !odd.empty()) {
+        return {{}, odd, 1};
+    }
     std::optional<DefaultsOutcome> outcome;
     for (int i = 1; !outcome; ++i) {
         outcome = try_make_default(own_id, group, i >= kMostRewrites);
@@ -250,6 +286,9 @@ DefaultsOutcome make_default(const std::string& own_id, const char* group) {
 }
 
 DefaultsOutcome revert_default(const std::string& own_id, const char* group) {
+    if (const std::string odd = odd_list(); !odd.empty()) {
+        return {{}, odd, 1};
+    }
     std::optional<DefaultsOutcome> outcome;
     for (int i = 1; !outcome; ++i) {
         outcome = try_revert_default(own_id, group, i >= kMostRewrites);

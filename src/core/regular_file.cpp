@@ -12,6 +12,7 @@
 
 #include <cerrno>
 #include <optional>
+#include <utility>
 
 #include "core/file_stamp.h"
 #include "core/open_file.h"
@@ -122,6 +123,23 @@ Result<std::size_t> RegularFile::read(char* buffer, std::size_t capacity) {
     }
     done_ += static_cast<std::size_t>(n);
     return Result<std::size_t>::ok(static_cast<std::size_t>(n));
+}
+
+Result<std::string> RegularFile::read_all() {
+    std::string text(static_cast<std::size_t>(size_ - done_), '\0');
+    std::size_t have = 0;
+    while (have < text.size()) {
+        const Result<std::size_t> got = read(&text[have], text.size() - have);
+        if (!got.is_ok()) {
+            return Result<std::string>::err(got.error());
+        }
+        if (got.value() == 0) {
+            break;
+        }
+        have += got.value();
+    }
+    text.resize(have);
+    return Result<std::string>::ok(std::move(text));
 }
 
 bool RegularFile::changed_since_open() const {

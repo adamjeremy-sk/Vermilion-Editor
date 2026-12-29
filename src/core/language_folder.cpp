@@ -30,20 +30,7 @@ Result<std::string> text_of(const std::string& path) {
     if (file.size() > kLargestLanguageFile) {
         return Text::err(Error{tr("It is too large")});
     }
-    std::string text(static_cast<std::size_t>(file.size()), '\0');
-    std::size_t have = 0;
-    while (have < text.size()) {
-        const Result<std::size_t> got = file.read(text.data() + have, text.size() - have);
-        if (!got.is_ok()) {
-            return Text::err(got.error());
-        }
-        if (got.value() == 0) {
-            break;
-        }
-        have += got.value();
-    }
-    text.resize(have);
-    return Text::ok(std::move(text));
+    return file.read_all();
 }
 
 } // namespace

@@ -366,4 +366,16 @@ TEST_F(RegularFileTest, TellsThatTheFileWasWrittenSinceTheOpen) {
     EXPECT_TRUE(again.changed_since_open()) << "its size and its time are the old ones";
 }
 
+TEST_F(RegularFileTest, TheWholeFileComesAtOnce) {
+    const std::string bytes = sample_bytes(200000);
+    const std::string there = path("whole");
+    ASSERT_TRUE(g_file_set_contents(there.c_str(), bytes.data(), 200000, nullptr));
+    RegularFile file;
+    ASSERT_TRUE(file.open(there).is_ok());
+    const Result<std::string> read = file.read_all();
+    ASSERT_TRUE(read.is_ok());
+    EXPECT_EQ(read.value(), bytes);
+    EXPECT_EQ(file.read_all().value(), "");
+}
+
 } // namespace
