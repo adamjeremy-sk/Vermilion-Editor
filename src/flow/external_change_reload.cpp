@@ -201,8 +201,9 @@ void ExternalChangeController::on_scanned(DocumentId id, bool silent,
             check(id);
             return;
         }
-        // The text of a file that was gone is nowhere else.
-        const bool for_good = record->deleted_on_disk && scanned.scan.not_all_text;
+        // The text would go for good, and all that an Undo leads back to. A document that shows no
+        // text already has neither.
+        const bool for_good = !record->read_only && scanned.scan.not_all_text;
         if (warning != OpenWarning::None || for_good) {
             show_banner(id, record->deleted_on_disk ? BannerKind::Returned : BannerKind::Changed,
                         file_stamp(scanned.scan));

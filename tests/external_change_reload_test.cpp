@@ -654,6 +654,33 @@ TEST_F(ExternalChangeReloadTest, AFileThatComesBackAsNoTextIsNotTakenUnasked) {
     EXPECT_EQ(host_.questions.size(), 1u);
 }
 
+// Its text and all that an Undo leads back to would go, without a word.
+TEST_F(ExternalChangeReloadTest, ATextWhoseFileIsNoneAnyLongerIsNotReloadedByItself) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_encoding_chosen(id, true);
+    write_file(path_of(id), "th\xE9irs\n");
+    controller_->check(id);
+    ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+    EXPECT_TRUE(host_.reloads.empty());
+    ASSERT_TRUE(host_.banner);
+    EXPECT_EQ(host_.banner->text, vermilion::banner_text(vermilion::BannerKind::Changed, "a.txt"));
+    host_.banner->on_primary(); // nothing is unsaved, so nothing is asked
+    ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+    EXPECT_EQ(host_.reloads.size(), 1u);
+    EXPECT_TRUE(host_.questions.empty());
+}
+
+TEST_F(ExternalChangeReloadTest, ADocumentThatShowsNoTextGoesOnFollowingItsFile) {
+    DocumentId id = open("a.txt", "th\xE9irs\n");
+    list_.set_encoding_chosen(id, true);
+    list_.set_read_only(id, true);
+    write_file(path_of(id), "th\xE9irs\nand more\xE9\n");
+    controller_->check(id);
+    ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+    EXPECT_EQ(host_.reloads.size(), 1u);
+    EXPECT_FALSE(host_.banner);
+}
+
 // The tab is there before its text: a look asked for then was forgotten, and with it what had been
 // written while the file was read.
 TEST_F(ExternalChangeReloadTest, ALookBeforeTheLoadHasEndedIsDoneAfterIt) {

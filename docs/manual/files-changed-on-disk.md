@@ -23,8 +23,10 @@ acts automatically, as described below.
 - **A file that resembles a binary file or contains an excessively long line** is not reloaded by itself either: the bar
   appears, and Reload first asks "Reload Anyway" or "Cancel", exactly as when opening a file. If the detected encoding differs from the document's previous
   one, the status bar indicates it, unless you selected the encoding yourself.
-- When the file contains bytes that are not valid text, before or after the reload, the undo history starts anew.
-  With unsaved modifications, Reload therefore asks first and says that Undo cannot bring them back.
+- When the file contains bytes that are not valid text, before or after the reload, the undo history starts anew. A
+  file that was text until then is therefore not reloaded by itself: the bar appears, and with unsaved modifications
+  Reload asks first and says that Undo cannot bring them back. A document that was opened with such bytes, and is
+  read-only for that reason, goes on being reloaded automatically.
 
 ## Merging the two
 Merge compares both your text and the file with the text you last loaded or saved, and takes every change of the file
