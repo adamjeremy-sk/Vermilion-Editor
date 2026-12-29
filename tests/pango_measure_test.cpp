@@ -74,9 +74,24 @@ bool turned(const MeasuredLine& line) {
                        [](const vermilion::Letter& letter) { return letter.level > 0; });
 }
 
+// A package can be built where there is no font at all (openSUSE): Pango then draws a box for every
+// character, also for those that have no width, and nothing here means anything.
+class PangoMeasureTest : public ::testing::Test {
+protected:
+    void SetUp() override {
+        const auto context = context_with("Monospace 11");
+        const auto font = ObjectPtr<PangoFont>::adopt(
+            pango_font_map_load_font(pango_cairo_font_map_get_default(), context.get(),
+                                     pango_context_get_font_description(context.get())));
+        if (font.get() == nullptr) {
+            GTEST_SKIP() << "no font";
+        }
+    }
+};
+
 // Within letters that are drawn as one (ffi) the font may say where the cursor stands; we part
-// them evenly, which is less than a pixel beside it.
-TEST(PangoMeasureTest, EveryPlaceStandsWherePangoPutsIt) {
+// them evenly, which is about a pixel beside it (1.05 in one font of Rocky Linux).
+TEST_F(PangoMeasureTest, EveryPlaceStandsWherePangoPutsIt) {
     for (const char* font : {"Monospace 11", "Sans 11", "Serif Italic 13"}) {
         const auto context = context_with(font);
         std::mt19937 random(7);
@@ -102,7 +117,7 @@ TEST(PangoMeasureTest, EveryPlaceStandsWherePangoPutsIt) {
                     int x = 0;
                     pango_layout_line_index_to_x(line, static_cast<int>(at - text.c_str()), FALSE,
                                                  &x);
-                    EXPECT_NEAR(ours.x_of(place), x / static_cast<double>(PANGO_SCALE), 1)
+                    EXPECT_NEAR(ours.x_of(place), x / static_cast<double>(PANGO_SCALE), 1.5)
                         << font << ", round " << round << ", place " << place << ": " << text;
                 }
             }
@@ -110,7 +125,7 @@ TEST(PangoMeasureTest, EveryPlaceStandsWherePangoPutsIt) {
     }
 }
 
-TEST(PangoMeasureTest, RowsBeginWherePangoWraps) {
+TEST_F(PangoMeasureTest, RowsBeginWherePangoWraps) {
     const auto context = context_with("Sans 11");
     std::mt19937 random(11);
     int same = 0;
@@ -147,7 +162,7 @@ TEST(PangoMeasureTest, RowsBeginWherePangoWraps) {
 }
 
 // Lines of ordinary letters are not shaped: what comes out is the same.
-TEST(PangoMeasureTest, OrdinaryLettersNeedNoShaping) {
+TEST_F(PangoMeasureTest, OrdinaryLettersNeedNoShaping) {
     const std::vector<std::string> words = {"value(size)",
                                             "a",
                                             "x+=1;",
@@ -208,7 +223,7 @@ TEST(PangoMeasureTest, OrdinaryLettersNeedNoShaping) {
     }
 }
 
-TEST(PangoMeasureTest, AnEnormousOrdinaryLineIsMeasuredAtOnce) {
+TEST_F(PangoMeasureTest, AnEnormousOrdinaryLineIsMeasuredAtOnce) {
     const auto context = context_with("Monospace 11");
     std::string text;
     while (text.size() < 1000000) {
@@ -224,7 +239,7 @@ TEST(PangoMeasureTest, AnEnormousOrdinaryLineIsMeasuredAtOnce) {
 }
 
 // Pango's own layout takes seconds for some of these, and GTK's text with it.
-TEST(PangoMeasureTest, TheTimeGrowsWithTheLineAndNoFaster) {
+TEST_F(PangoMeasureTest, TheTimeGrowsWithTheLineAndNoFaster) {
     const auto context = context_with("Monospace 11");
     for (const char* unit : {"if (value.size() > most) { return first; } ", "a\t", "a天bא",
                              "a\u0301", "مرحبا بالعالم 123 ", "x"}) {
@@ -248,7 +263,7 @@ TEST(PangoMeasureTest, TheTimeGrowsWithTheLineAndNoFaster) {
 }
 
 // The windows in which the places to wrap are looked for leave no trace.
-TEST(PangoMeasureTest, ALongLineWrapsAsItsPartsDo) {
+TEST_F(PangoMeasureTest, ALongLineWrapsAsItsPartsDo) {
     const auto context = context_with("Monospace 11");
     std::mt19937 random(3);
     const std::string text = some_line(random, 4000);
@@ -293,7 +308,7 @@ double widest_gap(PangoContext* context, const std::string& text) {
 
 // A part of a line by itself does not have the letters before it, which gave the blanks and signs
 // at its start their font (DRAW-2 of the third round).
-TEST(PangoMeasureTest, EachPartIsPaintedAsWideAsItWasMeasured) {
+TEST_F(PangoMeasureTest, EachPartIsPaintedAsWideAsItWasMeasured) {
     for (const char* font : {"Monospace 11", "Sans 11", "Noto Sans Mono 12"}) {
         const auto context = context_with(font);
         EXPECT_LT(widest_gap(context.get(), "日本語\t" + std::string(40, ' ') + "value = 1"), 1.5)
@@ -314,7 +329,7 @@ TEST(PangoMeasureTest, EachPartIsPaintedAsWideAsItWasMeasured) {
 
 // What turned the letters stands before the part (DRAW-1): their order on the screen is that of
 // their places.
-TEST(PangoMeasureTest, LettersThatWereTurnedArePaintedTurned) {
+TEST_F(PangoMeasureTest, LettersThatWereTurnedArePaintedTurned) {
     const auto context = context_with("Monospace 11");
     const std::string text = "x\u202Eabc\u202Cy";
     const LineLayout line(pango_measure(context.get(), text, nullptr, false),
@@ -331,7 +346,7 @@ TEST(PangoMeasureTest, LettersThatWereTurnedArePaintedTurned) {
 
 // The base direction is the program's language's. A blank at the end of a part would go to the end
 // of a layout of the other direction: the Hebrew word and the Latin one touched.
-TEST(PangoMeasureTest, BlanksAtTheEndOfAPartStayBehindItsLetters) {
+TEST_F(PangoMeasureTest, BlanksAtTheEndOfAPartStayBehindItsLetters) {
     const auto context = context_with("Monospace 11");
     for (const PangoDirection base : {PANGO_DIRECTION_LTR, PANGO_DIRECTION_RTL}) {
         pango_context_set_base_dir(context.get(), base);
@@ -351,7 +366,7 @@ TEST(PangoMeasureTest, BlanksAtTheEndOfAPartStayBehindItsLetters) {
 }
 
 // Nimbus Mono PS draws "fi" as one letter as wide as any other (DRAW-6).
-TEST(PangoMeasureTest, AFontThatJoinsLettersIsShaped) {
+TEST_F(PangoMeasureTest, AFontThatJoinsLettersIsShaped) {
     const auto context = context_with("Nimbus Mono PS 14");
     const std::string text = "offer efficient fluffy office files end";
     const LineLayout line(pango_measure(context.get(), text, nullptr, false),

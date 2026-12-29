@@ -206,6 +206,7 @@ TEST(OwnColoursTest, WhatIsLaidOutHasTheRightLooksThroughAnyEdits) {
                 kept->measure_again(first, last);
             }
         });
+        colours.wait_for_looks(); // on a slow computer some lines would be plain at first
         colours.set_scheme(editor_scheme(false));
         colours.set_language(languages().find("c"));
         TextLayout layout(text, LineRoom{0, 40, false}, [&](std::string_view line, int number) {

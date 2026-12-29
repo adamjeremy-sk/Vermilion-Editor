@@ -345,14 +345,15 @@ install() {
   printf 'To remove it: %s/install.sh --uninstall\n' "$keep_dir"
 }
 
-# Removes the folders below data_dir that held a file of the list $1 and are empty now, and the MIME
-# cache when no menu entry is left for it.
+# Removes the folders below data_dir that held a file of the list $1 and are empty now, and what
+# update-desktop-database made of the menu entries (desktop-file-utils 0.29 also makes an
+# intent.cache) when none is left.
 remove_empty_folders() {
   local path entry menu="$data_dir/applications"
   # -L: the folder, or one in it, can be a link, as dotfiles managers make them.
-  if [ -f "$menu/mimeinfo.cache" ] && entry=$(find -L "$menu" -name '*.desktop' -print -quit) &&
+  if [ -d "$menu" ] && entry=$(find -L "$menu" -name '*.desktop' -print -quit) &&
     [ -z "$entry" ]; then
-    rm -f "$menu/mimeinfo.cache"
+    rm -f "$menu/mimeinfo.cache" "$menu/intent.cache"
   fi
   while IFS= read -r path; do
     path=${path%/*}
