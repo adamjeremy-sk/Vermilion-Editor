@@ -6,6 +6,8 @@
 
 #include <glib.h>
 
+#include <algorithm>
+#include <cstdint>
 #include <memory>
 #include <random>
 #include <string>
@@ -178,6 +180,32 @@ TEST(PatternWalkTest, ALongMatchOfARepeatedGroupIsFound) {
     EXPECT_EQ(walked(regex_of("/\\*(.|\n)*?\\*/"), text, "-", &count), "one - two -");
     EXPECT_EQ(count, 2);
     EXPECT_EQ(walked(regex_of("\"([^\"\\\\]|\\\\.)*\""), quoted + "x", "-", &count), "-x");
+}
+
+// Each start reads the text to its end, and more than the quick way has memory for: none is long,
+// but all of them take minutes. Behind much that is quick it is noticed as well.
+TEST(PatternWalkTest, ManyCostlyStartsAreStoppedSoon) {
+    std::string text;
+    for (int i = 0; i < 300000; ++i) {
+        text += "some ordinary words\n";
+    }
+    for (int i = 0; i < 9000; ++i) {
+        text += "START of a job that has no other end here\n";
+    }
+    PatternWalk walk(regex_of("(?s)START(?:(?!END).)*STOP|words\\b(?<=x)"), text, 0);
+    const std::int64_t begin = g_get_monotonic_time();
+    std::int64_t last = begin;
+    std::int64_t longest = 0;
+    walk.ask([&] {
+        const std::int64_t now = g_get_monotonic_time();
+        longest = std::max(longest, now - last);
+        last = now;
+        return now - begin > 1500000;
+    });
+    EXPECT_FALSE(walk.next());
+    EXPECT_TRUE(walk.stopped());
+    EXPECT_FALSE(walk.gave_up());
+    EXPECT_LT(longest, 1000000); // about 100000 with nothing else to do
 }
 
 // Each call of the library runs to the end of the text here: many small parts would take minutes.

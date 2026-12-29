@@ -19,11 +19,14 @@ namespace {
 
 // One call of the library looks at so many bytes for the start of a match (the match itself may be
 // as long as it wants): a call for the whole text cannot be stopped, and a pattern that finds
-// nothing can take minutes for it. The number starts here and goes on with the time that the calls
-// take, which is to be about kCallUs, or, where each call has costs of its own (its first start
-// runs to the end of the text), about twice those: smaller parts would only pay them more often.
-constexpr std::size_t kPart = 16384;
+// nothing can take minutes for it. While the calls are quick the parts stay at kPart: what each
+// start behind them costs is not known, and may be a look at the whole text. Where they are not,
+// the number goes on with the time that the calls take, which is to be about kCallUs, or, where
+// each call has costs of its own (its first start runs to the end of the text), about twice those:
+// smaller parts would only pay them more often.
+constexpr std::size_t kPart = 1024;
 constexpr std::size_t kPartMin = 16;
+constexpr double kQuickUs = 500;
 constexpr double kCallUs = 60000;
 
 // What a long match may take beside the program's own stack.
@@ -116,7 +119,9 @@ void PatternWalk::fit_part(double size, double took_us) {
     }
     last_size_ = size;
     last_took_us_ = took_us;
-    if (took_us < std::max(kCallUs, 2 * own_us_)) {
+    if (took_us < kQuickUs) {
+        part_ = std::min(part_ * 2, kPart);
+    } else if (took_us < std::max(kCallUs, 2 * own_us_)) {
         part_ *= 2;
     } else if (part_ > kPartMin) {
         part_ /= 2;
@@ -137,6 +142,10 @@ PatternWalk::Look PatternWalk::search() {
         const std::int64_t before = g_get_monotonic_time();
         int found = call(0);
         if (found == PCRE2_ERROR_JIT_STACKLIMIT) {
+            if (in_parts_ && part_ > kPartMin) {
+                part_ = kPartMin; // the way around is slow: only for as few starts as can be
+                continue;
+            }
             found = call(PCRE2_NO_JIT); // slower, with memory from the heap
         }
         if (found >= 0) {
