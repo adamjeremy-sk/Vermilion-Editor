@@ -111,6 +111,9 @@ protected:
         });
     }
 
+    // As the main window does: a question that is open to the end lets go after what is told of it.
+    void TearDown() override { list_.set_released({}); }
+
     DocumentId file(const std::string& name, bool modified) {
         const DocumentId id = list_.add_file("/d/" + name, name, TextFormat{}, false);
         list_.set_modified(id, modified);
