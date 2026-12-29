@@ -185,6 +185,20 @@ TEST_F(SaveFlowTest, ACloseSavesFirstAndClosesAfterAGoodSave) {
     EXPECT_EQ(window_.did, (Did{"save /d/a", "close a"}));
 }
 
+TEST_F(SaveFlowTest, ACloseAskedForAgainAsksOneQuestion) {
+    const DocumentId id = file("a", true);
+    saves_->request_close(id);
+    saves_->request_close(id); // before the look at its file has ended
+    settle();
+    saves_->request_close(id);
+    settle();
+    EXPECT_EQ(window_.questions.size(), 1U);
+    answer(2);
+    saves_->request_close(id);
+    settle();
+    EXPECT_EQ(window_.questions.size(), 1U) << "after the answer it may be asked again";
+}
+
 TEST_F(SaveFlowTest, ACloseStopsAtAFailedSaveAndAtCancel) {
     const DocumentId id = file("a", true);
     saves_->request_close(id);

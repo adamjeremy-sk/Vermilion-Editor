@@ -123,6 +123,9 @@ void SaveController::answered(DocumentId id) {
 }
 
 void SaveController::request_close(DocumentId id) {
+    if (asking(id)) {
+        return; // one question about it is enough: it is still open
+    }
     host_.settle_typing(id);
     const DocumentRecord* record = list_.find(id);
     const std::optional<SaveHost::Page> page = host_.page(id);
