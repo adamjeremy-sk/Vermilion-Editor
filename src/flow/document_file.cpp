@@ -240,9 +240,9 @@ void DocumentFile::set_baseline_stamp(const FileStamp& stamp) {
     accepted_ = Accepted{stamp, true};
 }
 
-void DocumentFile::know_base(const FileStamp& stamp, FileText file) {
+void DocumentFile::know_base(const FileStamp& stamp, FileText file, bool same) {
     if (!baseline_ || accepted_ || saving() || merge_base_.text != nullptr ||
-        match(version_of(baseline_->stamp), version_of(stamp)) != FileMatch::Same) {
+        (!same && match(version_of(baseline_->stamp), version_of(stamp)) != FileMatch::Same)) {
         return;
     }
     baseline_->stamp = stamp;

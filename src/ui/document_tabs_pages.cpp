@@ -78,10 +78,11 @@ void DocumentTabs::Pages::keep_view(DocumentId id) {
     }
 }
 
-void DocumentTabs::Pages::know_base(DocumentId id, const FileStamp& stamp, FileText file) {
+void DocumentTabs::Pages::know_base(DocumentId id, const FileStamp& stamp, FileText file,
+                                    bool same) {
     EditorPage* editor = tabs_.editor(id); // borrowed
     if (editor != nullptr) {
-        editor->know_base(stamp, std::move(file));
+        editor->know_base(stamp, std::move(file), same);
     }
 }
 

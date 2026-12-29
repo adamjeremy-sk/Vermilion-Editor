@@ -1172,7 +1172,7 @@ msgstr ""
 
 #: src/core/recovery_question.cpp
 #, python-brace-format
-msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask before it overwrites the file."
+msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask first if its content may have changed."
 msgstr ""
 
 #: src/core/recovery_question.cpp
@@ -1576,6 +1576,10 @@ msgstr ""
 
 #: src/flow/recovery_controller.cpp
 msgid "Could not write a recovery copy."
+msgstr ""
+
+#: src/flow/recovery_controller.cpp
+msgid "Could not delete a recovery copy: it will be offered again at the next start."
 msgstr ""
 
 #: src/flow/recovery_controller.cpp

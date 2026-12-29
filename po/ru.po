@@ -1207,8 +1207,8 @@ msgstr "Файл изменён после той версии, на котор�
 
 #: src/core/recovery_question.cpp
 #, python-brace-format
-msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask before it overwrites the file."
-msgstr "С файлом что-то произошло {time}: возможно, изменились только его права доступа или имя. При сохранении появится вопрос, прежде чем файл будет перезаписан."
+msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask first if its content may have changed."
+msgstr "С файлом что-то произошло {time}: возможно, изменились только его права доступа или имя. При сохранении сначала появится вопрос, если его содержимое могло измениться."
 
 #: src/core/recovery_question.cpp
 msgid "The file no longer exists or cannot be read. Saving will write it again."
@@ -1624,6 +1624,10 @@ msgstr "Слишком большой документ для копий вос�
 #: src/flow/recovery_controller.cpp
 msgid "Could not write a recovery copy."
 msgstr "Не удалось записать копию для восстановления."
+
+#: src/flow/recovery_controller.cpp
+msgid "Could not delete a recovery copy: it will be offered again at the next start."
+msgstr "Не удалось удалить копию для восстановления: она будет снова предложена при следующем запуске."
 
 #: src/flow/recovery_controller.cpp
 msgid "Recovery copies are working again."

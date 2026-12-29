@@ -58,7 +58,8 @@ public:
     virtual void mark_modified(DocumentId id) = 0;
     virtual void note_file_mode(DocumentId id, unsigned mode) = 0;
     // The file as it is on the disk, which may be the version that a recovered text is made from.
-    virtual void know_base(DocumentId /*id*/, const FileStamp& /*stamp*/, FileText /*file*/) {}
+    virtual void know_base(DocumentId /*id*/, const FileStamp& /*stamp*/, FileText /*file*/,
+                           bool /*same*/) {}
     // Where the person is looking: kept before a reload, and put back after it.
     virtual void keep_view(DocumentId id) = 0;
     // The list is about to take the format of a reload; the old one stays with the old text.
@@ -103,8 +104,9 @@ public:
     // A recovered document knows where its file was.
     void placed(DocumentId id, const FilePlace& place);
     // And so that the text can be merged when the file changes, the file is read, while it is still
-    // the version that the copy names.
-    void read_base(DocumentId id);
+    // the version that the copy names: by its times, or else by its `content`, when only its
+    // permissions or its name have changed. Then a save has nothing to ask either.
+    void read_base(DocumentId id, std::optional<KeptHash> content);
     // The tab closes; its page still exists. A Reopen as that is under way ends.
     void closing(DocumentId id);
 
@@ -168,7 +170,8 @@ public:
 private:
     void report_baseline(DocumentId id);
     void reopen_with(DocumentId id, TextEncoding encoding, const ScanResult& scan);
-    void on_base_probed(DocumentId id, const FileProbe::Result& result);
+    void on_base_probed(DocumentId id, std::optional<KeptHash> content,
+                        const FileProbe::Result& result);
     void on_reopen_probed(DocumentId id, TextEncoding encoding, const FileProbe::Result& result);
 
     DocumentList& list_;

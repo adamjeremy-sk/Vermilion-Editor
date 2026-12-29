@@ -1167,8 +1167,8 @@ msgstr "Berkas terakhir diubah {time}, setelah versi yang menjadi dasar teks sal
 
 #: src/core/recovery_question.cpp
 #, python-brace-format
-msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask before it overwrites the file."
-msgstr "Ada yang berubah pada berkas ini pada {time}, mungkin hanya izin atau namanya. Saat menyimpan, Anda akan ditanya sebelum berkas ditimpa."
+msgid "Something was done to the file {time}, perhaps only to its permissions or its name. Saving will ask first if its content may have changed."
+msgstr "Ada yang berubah pada berkas ini pada {time}, mungkin hanya izin atau namanya. Saat menyimpan, Anda akan ditanya dulu jika isinya mungkin telah berubah."
 
 #: src/core/recovery_question.cpp
 msgid "The file no longer exists or cannot be read. Saving will write it again."
@@ -1564,6 +1564,10 @@ msgstr "Terlalu besar untuk salinan pemulihan: yang terakhir tetap ada, tanpa ap
 #: src/flow/recovery_controller.cpp
 msgid "Could not write a recovery copy."
 msgstr "Tidak dapat menulis salinan pemulihan."
+
+#: src/flow/recovery_controller.cpp
+msgid "Could not delete a recovery copy: it will be offered again at the next start."
+msgstr "Salinan pemulihan tidak dapat dihapus: salinan itu akan ditawarkan lagi saat program dibuka berikutnya."
 
 #: src/flow/recovery_controller.cpp
 msgid "Recovery copies are working again."

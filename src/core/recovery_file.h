@@ -40,6 +40,10 @@ namespace vermilion {
 //   file-changed The time of its last change of any kind then, and its size in bytes: together
 //   file-size    they tell a file that was put back with its old time. Optional, and only after
 //                file-mtime; since 0.10.0. One that is no number is as if it were not there.
+//   file-hash    The hash of its bytes then: the key of 32 hexadecimal digits, a blank and the
+//                hash of 16 (KeptHash in core/file_stamp.h). It tells a file whose permissions
+//                alone have changed. Optional, and only after file-mtime; since 0.10.0. One that is
+//                none is as if it were not there.
 //   leads-to     Percent-encoded URI of the file that the name in uri led to when the document was
 //                read (core/file_place.h): a save after the recovery goes nowhere else. Optional;
 //                since 0.9.2.

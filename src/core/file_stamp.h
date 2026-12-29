@@ -8,6 +8,8 @@
 #include <cstdint>
 #include <optional>
 
+#include "core/hash_key.h"
+
 namespace vermilion {
 
 // A file's modified time in microseconds since the Unix epoch (UTC), from the seconds and the
@@ -20,6 +22,14 @@ constexpr std::int64_t file_time_us(std::int64_t seconds, std::int64_t microseco
     return std::clamp(seconds, -kLimit, kLimit) * 1000000 + microseconds;
 }
 
+// The hash of a file's bytes for another process, a later one: a hash means something only with the
+// key it was made with, which is new at every start. Only for a recovery copy, which nobody else
+// can read.
+struct KeptHash {
+    HashKey key;
+    std::uint64_t hash = 0;
+};
+
 // What the system says of a file without reading it. No program can set `changed_us`: it is the
 // time of the last change to the file or to what is known of it (st_ctime), its name and rights
 // too.
@@ -27,6 +37,7 @@ struct FileVersion {
     std::int64_t mtime_us = 0;
     std::int64_t changed_us = 0; // 0 when it is not known
     std::optional<std::uint64_t> size;
+    std::optional<KeptHash> content; // of a version that was read; no part of match() and ==
 
     FileVersion() = default;
     FileVersion(std::int64_t modified_us) : mtime_us(modified_us) {} // only its time is known

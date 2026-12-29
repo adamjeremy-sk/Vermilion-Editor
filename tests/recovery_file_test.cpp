@@ -69,6 +69,30 @@ TEST(RecoveryFile, KnowsWhereTheFileWasAndItsMode) {
     EXPECT_EQ(vermilion::encode_header(header)->find("leads-to"), std::string::npos);
 }
 
+TEST(RecoveryFile, KnowsWhatTheFileHeld) {
+    RecoveryHeader header = file_header(7);
+    header.file_version = vermilion::FileVersion(1000, 2000, 5);
+    header.file_version->content =
+        vermilion::KeptHash{vermilion::HashKey{0x0123456789ABCDEF, 7}, 0xFEDCBA9876543210};
+    const std::string encoded = vermilion::encode_header(header).value();
+    const std::string line = "file-hash: 0123456789abcdef0000000000000007 fedcba9876543210";
+    const std::size_t at = encoded.find(line);
+    ASSERT_NE(at, std::string::npos) << encoded;
+    const auto content = [](const std::string& text) {
+        const Result<RecoveryParse> parsed = parse_whole(text + "abcdefg");
+        EXPECT_TRUE(parsed.is_ok());
+        return parsed.value().header.file_version->content;
+    };
+    const auto read = content(encoded);
+    ASSERT_TRUE(read.has_value());
+    EXPECT_EQ(read->key.k0, 0x0123456789ABCDEFU);
+    EXPECT_EQ(read->key.k1, 7U);
+    EXPECT_EQ(read->hash, 0xFEDCBA9876543210U);
+    std::string bad = encoded;
+    bad[at + 20] = 'x';
+    EXPECT_FALSE(content(bad).has_value()) << "and the copy can be read";
+}
+
 TEST(RecoveryFile, RoundTripsBothKinds) {
     for (RecoveryHeader header : {untitled_header(7), file_header(7)}) {
         std::optional<std::string> encoded = vermilion::encode_header(header);

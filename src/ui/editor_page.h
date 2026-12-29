@@ -243,8 +243,8 @@ public:
     std::optional<Baseline> baseline_for_copy() const {
         return file_->baseline_for_copy(places_hold());
     }
-    void know_base(const FileStamp& stamp, FileText file) {
-        file_->know_base(stamp, std::move(file));
+    void know_base(const FileStamp& stamp, FileText file, bool same) {
+        file_->know_base(stamp, std::move(file), same);
     }
     void keep_format() { file_->keep_format(); }
 
@@ -332,8 +332,8 @@ public:
     // in editor_page_look.cpp.
     void apply_look(const EditorLook& look);
 
-    // Puts `text` in at the cursor, or where the selection begins, which stays in the text, and the
-    // cursor after it.
+    // Puts `text` in at the cursor, or in the place of the selection as typing does, and the cursor
+    // after it.
     void insert(const std::string& text);
     // The cursor's line, or the lines that the selection touches, change places with the line below
     // or above. The cursor and the selection go with them; at the edge of the text nothing happens.

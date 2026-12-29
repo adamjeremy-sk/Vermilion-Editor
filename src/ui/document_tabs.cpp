@@ -119,7 +119,8 @@ DocumentId DocumentTabs::add_recovered(Recovered recovered) {
         }
         page.editor.expect_file_place(recovered.place);
         events_.placed(id, recovered.place);
-        events_.read_base(id);
+        events_.read_base(id,
+                          recovered.file_version ? recovered.file_version->content : std::nullopt);
     }
     callbacks_.changed();
     return id;

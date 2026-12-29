@@ -147,7 +147,7 @@ RecoveryQuestion recovery_question(const RecoveryItem& item, std::size_t number,
         std::string now = format_recovery_time(last_change(header, *current), local_time);
         question.detail +=
             fill(tr("Something was done to the file {time}, perhaps only to its permissions or its "
-                    "name. Saving will ask before it overwrites the file."),
+                    "name. Saving will ask first if its content may have changed."),
                  {{"time", now}});
         break;
     }

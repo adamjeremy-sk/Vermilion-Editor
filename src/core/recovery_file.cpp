@@ -7,6 +7,7 @@
 #include <glib.h>
 
 #include <algorithm>
+#include <cinttypes>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -115,6 +116,39 @@ std::optional<unsigned> parse_mode(std::string_view value) {
     return mode;
 }
 
+std::optional<std::uint64_t> parse_hex(std::string_view value) {
+    std::uint64_t number = 0;
+    for (const char c : value) {
+        const int digit = g_ascii_xdigit_value(c);
+        if (digit < 0) {
+            return std::nullopt;
+        }
+        number = number * 16 + static_cast<std::uint64_t>(digit);
+    }
+    return number;
+}
+
+// The two words of the key, a blank and the hash, 16 digits each.
+std::optional<KeptHash> parse_hash(std::string_view value) {
+    if (value.size() != 49 || value[32] != ' ') {
+        return std::nullopt;
+    }
+    const auto k0 = parse_hex(value.substr(0, 16));
+    const auto k1 = parse_hex(value.substr(16, 16));
+    const auto hash = parse_hex(value.substr(33));
+    if (!k0 || !k1 || !hash) {
+        return std::nullopt;
+    }
+    return KeptHash{HashKey{*k0, *k1}, *hash};
+}
+
+std::string hash_text(const KeptHash& content) {
+    char text[64];
+    std::snprintf(text, sizeof text, "%016" PRIx64 "%016" PRIx64 " %016" PRIx64, content.key.k0,
+                  content.key.k1, content.hash);
+    return text;
+}
+
 bool time_can_be_written(std::int64_t time_us) {
     constexpr std::int64_t limit = 1000000000000000000; // kMaxTimeDigits digits
     return time_us > -limit && time_us < limit;
@@ -189,6 +223,10 @@ std::optional<std::string> apply_plain(std::string_view key, std::string_view va
         if (bytes && *bytes >= 0) {
             header.file_version->size = static_cast<std::uint64_t>(*bytes);
         }
+        return std::nullopt;
+    }
+    if (key == "file-hash" && header.file_version) {
+        header.file_version->content = parse_hash(value);
         return std::nullopt;
     }
     if (key == "leads-to") {
@@ -312,6 +350,9 @@ std::optional<std::string> encode_header(const RecoveryHeader& header) {
         if (version.size && version.changed_us != 0 && time_can_be_written(version.changed_us)) {
             text += "file-changed: " + std::to_string(version.changed_us) + "\n";
             text += "file-size: " + std::to_string(*version.size) + "\n";
+        }
+        if (version.content) {
+            text += "file-hash: " + hash_text(*version.content) + "\n";
         }
     }
     // What cannot be written is left out: the text matters more.

@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "core/diff_source.h"
+#include "core/file_hash.h"
 #include "core/open_messages.h"
 #include "core/reload_format.h"
 #include "core/save_messages.h"
@@ -270,39 +271,55 @@ void DocumentEvents::note_back_on_disk(DocumentId id) {
     callbacks_.changed();
 }
 
-void DocumentEvents::read_base(DocumentId id) {
+void DocumentEvents::read_base(DocumentId id, std::optional<KeptHash> content) {
     const DocumentRecord* record = list_.find(id);
     if (!pages_.page(id) || record == nullptr || record->path.empty()) {
         return;
     }
     reopens_[id] = std::make_unique<FileProbe>(
         record->path,
-        FileProbe::Callbacks{
-            [](int) {},
-            [this, id](const FileProbe::Result& result) { on_base_probed(id, result); }},
+        FileProbe::Callbacks{[](int) {},
+                             [this, id, content](const FileProbe::Result& result) {
+                                 on_base_probed(id, content, result);
+                             }},
         FileProbe::kProgressMs, std::function<void()>(), kDiffMaxBytes);
 }
 
 // A text in another encoding than the file has now is one that nobody else's version compares to.
-void DocumentEvents::on_base_probed(DocumentId id, const FileProbe::Result& result) {
+void DocumentEvents::on_base_probed(DocumentId id, std::optional<KeptHash> content,
+                                    const FileProbe::Result& result) {
+    struct Read {
+        DiffSide side;
+        bool same = false;
+    };
     const FileProbe::Result probed = result; // the probe goes
     reopens_.erase(id);
     if (!probed.ok || probed.changed || probed.scan.bytes == nullptr) {
         return;
     }
-    bases_.run<DiffSide>(
-        [bytes = probed.scan.bytes](const CancelCheck&) {
-            return side_from_file(*bytes, std::numeric_limits<std::uint64_t>::max());
-        },
-        [this, id, stamp = file_stamp(probed.scan)](DiffSide side) {
-            const DocumentRecord* record = list_.find(id);
-            if (record != nullptr && side.problem == SideProblem::None &&
-                side.format.encoding == record->format.encoding) {
-                FileText file;
-                file.format = side.format;
-                file.text = std::make_shared<const std::string>(std::move(side.text));
-                pages_.know_base(id, stamp, std::move(file));
+    bases_.run<Read>(
+        [bytes = probed.scan.bytes, content](const CancelCheck&) {
+            Read read{side_from_file(*bytes, std::numeric_limits<std::uint64_t>::max())};
+            if (content) {
+                StreamHasher hasher(content->key);
+                hasher.update(bytes->data(), bytes->size());
+                read.same = hasher.digest() == content->hash;
             }
+            return read;
+        },
+        [this, id, stamp = file_stamp(probed.scan)](Read read) {
+            const DocumentRecord* record = list_.find(id);
+            if (record == nullptr) {
+                return;
+            }
+            FileText file;
+            if (read.side.problem == SideProblem::None &&
+                read.side.format.encoding == record->format.encoding) {
+                file.format = read.side.format;
+                file.text = std::make_shared<const std::string>(std::move(read.side.text));
+            }
+            pages_.know_base(id, stamp, std::move(file), read.same);
+            baseline_moved(id);
         },
         BackgroundPriority::Normal);
 }

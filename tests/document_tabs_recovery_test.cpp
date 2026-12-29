@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "core/document_list.h"
+#include "core/file_hash.h"
 #include "core/file_place.h"
 #include "flow/document_observer.h"
 #include "test_resource.h"
@@ -180,6 +181,35 @@ TEST_F(TabsRecoveryTest, AFileThatAnotherTabHasGivesAnUntitledDocument) {
     EXPECT_TRUE(list_.find(id)->path.empty());
     EXPECT_TRUE(list_.find(id)->modified);
     EXPECT_EQ(tabs_->editor(id)->text(), "text");
+}
+
+// As by chmod: the times are others, but the bytes are the ones that the copy names.
+TEST_F(TabsRecoveryTest, AFileWithTheSameBytesIsTheVersionOfTheCopy) {
+    const std::string path = cache() + "/touched.txt";
+    const std::string bytes = "one\n";
+    ASSERT_TRUE(g_file_set_contents(path.c_str(), bytes.c_str(), -1, nullptr));
+    const vermilion::HashKey key{3, 4}; // of the process that made the copy
+    vermilion::StreamHasher hasher(key);
+    hasher.update(bytes.data(), bytes.size());
+    for (const bool same : {true, false}) {
+        DocumentTabs::Recovered recovered;
+        recovered.path = path;
+        recovered.text = "mine\n";
+        recovered.file_version = vermilion::FileVersion(1000000, 1000000, 4);
+        recovered.file_version->content =
+            vermilion::KeptHash{key, hasher.digest() + (same ? 0U : 1U)};
+        const DocumentId id = tabs_->add_recovered(recovered);
+        const gint64 end = g_get_monotonic_time() + (same ? 5000 : 300) * 1000;
+        while (g_get_monotonic_time() < end && tabs_->editor(id)->baseline()->stamp.time_only) {
+            g_main_context_iteration(nullptr, FALSE);
+            g_usleep(1000);
+        }
+        const vermilion::FileStamp stamp = tabs_->editor(id)->baseline()->stamp;
+        EXPECT_EQ(stamp.time_only, !same);
+        EXPECT_EQ(stamp.hash.has_value(), same) << "then a save compares with it";
+        EXPECT_EQ(tabs_->editor(id)->merge_base() != nullptr, same);
+        tabs_->close(id);
+    }
 }
 
 } // namespace
