@@ -72,6 +72,7 @@ DiffView::DiffView()
     right_title_ = make_title();
     gtk_widget_add_css_class(left_.widget(), "vm-editor-well");
     gtk_widget_add_css_class(right_.widget(), "vm-editor-well");
+    RowScroll::join_across(own_view_scroll(left_.view()), own_view_scroll(right_.view()));
     GtkWidget* left_column = make_column(left_title_, left_.widget());
     GtkWidget* right_column = make_column(right_title_, right_.widget());
     GtkWidget* row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, kColumnGap);

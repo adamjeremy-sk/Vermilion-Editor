@@ -131,6 +131,30 @@ TEST_F(DiffViewScrollTest, ThePanesScrollTogetherBothWaysUpAndDownAndSideways) {
     EXPECT_EQ(gtk_adjustment_get_value(across(left)), 40.0);
 }
 
+// The side with the shorter lines goes on beyond their end, or the columns would not match.
+TEST_F(DiffViewScrollTest, ThePaneWithShorterLinesGoesAsFarAsTheOther) {
+    std::string narrow;
+    std::string wide;
+    for (int n = 0; n < 40; ++n) {
+        narrow += "line " + std::to_string(n) + "\n";
+        wide += "line " + std::to_string(n) + (n == 5 ? std::string(600, 'x') : "") + "\n";
+    }
+    DiffView view;
+    Shown shown(view.widget());
+    show_all(view, report_of(narrow, wide));
+    DiffPane& left = view.left();
+    DiffPane& right = view.right();
+    const auto most = [](DiffPane& pane) {
+        return gtk_adjustment_get_upper(across(pane)) - gtk_adjustment_get_page_size(across(pane));
+    };
+    EXPECT_GT(most(right), 1000.0);
+    EXPECT_DOUBLE_EQ(most(left), most(right));
+    gtk_adjustment_set_value(across(right), most(right));
+    EXPECT_DOUBLE_EQ(gtk_adjustment_get_value(across(left)), most(right));
+    spin(100);
+    EXPECT_DOUBLE_EQ(gtk_adjustment_get_value(across(left)), most(right)) << "and stays there";
+}
+
 TEST_F(DiffViewScrollTest, WithTallLettersTheCurrentChangeIsAQuarterDownInBoth) {
     const DiffReport report = two_changes(true);
     ASSERT_EQ(report.layout.changes.size(), 2U);

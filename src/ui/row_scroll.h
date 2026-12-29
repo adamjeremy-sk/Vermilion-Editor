@@ -37,6 +37,10 @@ public:
     // The room for a row of text.
     double room() const;
 
+    // The two views of a comparison: each can be scrolled to the right as far as the wider one, so
+    // that the same place is above the other in both. Until one of them goes.
+    static void join_across(RowScroll& one, RowScroll& other);
+
     void set_adjustment(GtkOrientation orientation, GtkAdjustment* adjustment);
     GtkAdjustment* adjustment(GtkOrientation orientation) const;
     void drop_adjustments();
@@ -88,8 +92,11 @@ private:
     void walk(double distance);
     void settle();
     void tell();
+    double reach() const;
+    void tell_across();
 
     GtkWidget* view_;
+    RowScroll* beside_it_ = nullptr; // join_across()
     OwnText* text_ = nullptr;
     TextLayout* layout_ = nullptr;
     double height_ = 1; // of a row
