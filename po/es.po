@@ -2049,7 +2049,7 @@ msgstr "_Rehacer"
 
 #: src/ui/own_view_input.cpp
 msgid "Insert _Emoji"
-msgstr "Insertar _emoji"
+msgstr "Insertar e_moji"
 
 #: src/ui/print_job.cpp
 msgid "Text"

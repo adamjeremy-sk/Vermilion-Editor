@@ -2015,7 +2015,7 @@ msgstr "_Jadi Lagi"
 
 #: src/ui/own_view_input.cpp
 msgid "Insert _Emoji"
-msgstr "Sisipkan _Emoji"
+msgstr "Sisipkan E_moji"
 
 #: src/ui/print_job.cpp
 msgid "Text"

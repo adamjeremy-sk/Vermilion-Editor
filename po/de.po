@@ -2049,7 +2049,7 @@ msgstr "W_iederholen"
 
 #: src/ui/own_view_input.cpp
 msgid "Insert _Emoji"
-msgstr "_Emoji einfügen"
+msgstr "E_moji einfügen"
 
 #: src/ui/print_job.cpp
 msgid "Text"

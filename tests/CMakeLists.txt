@@ -671,6 +671,7 @@ target_link_libraries(vermilion_translations_tests PRIVATE
     vermilion_warnings)
 target_compile_definitions(vermilion_translations_tests PRIVATE
     VERMILION_TEST_LOCALES="${test_locales}"
+    VERMILION_TEST_TRANSLATION_SOURCES="${PROJECT_SOURCE_DIR}/po"
     VERMILION_TEST_TRANSLATIONS="${PROJECT_BINARY_DIR}/po")
 gtest_discover_tests(vermilion_translations_tests)
 
