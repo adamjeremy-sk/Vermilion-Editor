@@ -73,6 +73,7 @@ std::optional<DocumentId> DocumentTabs::add_file(const std::string& path, const 
     }
     const std::optional<DocumentId> active = list_.active();
     DocumentId id = list_.add_file(path, title, scan.format, scan.mixed_line_endings);
+    list_.set_target(id, scan.target);
     if (scan.binary) {
         list_.set_read_only(id, true);
     }

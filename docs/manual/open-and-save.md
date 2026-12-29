@@ -2,7 +2,8 @@
 
 ## Opening
 - File → Open… (Ctrl+O) displays the file dialog, which starts in your home folder, and opens the selected file in a
-  new tab; a file that is already open merely becomes the active tab.
+  new tab; a file that is already open merely becomes the active tab, also when you ask for it by another name of it,
+  such as a link, a path through a linked folder or a second hard link.
 - Files that you drag from a file manager and drop anywhere on Vermilion's window open in the same way, each in its own
   tab and in the order in which they arrive. A dragged piece of text, or a link from a web browser, is inserted into
   the document instead.

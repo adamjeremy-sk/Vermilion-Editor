@@ -195,10 +195,47 @@ bool FileOpener::start() {
         return true;
     }
     if (turn_->look) {
-        return on_looked(path, *turn_->look);
+        return look_for_same(path, *turn_->look) || on_looked(path, *turn_->look);
     }
     queue_.look_again(); // its tab was closed since
     return false;
+}
+
+bool FileOpener::look_for_same(const std::string& path, const PathLook& look) {
+    if (look.place || look.kind != PathKind::File || !callbacks_.may_be_same) {
+        return false;
+    }
+    std::vector<std::string> others = callbacks_.may_be_same(look);
+    if (others.empty()) {
+        return false;
+    }
+    const auto answered = std::make_shared<bool>(false);
+    const auto end = [this, path, answered](const std::optional<std::string>& same) {
+        if (!std::exchange(*answered, true)) {
+            same_wait_.stop();
+            after_same(path, same);
+        }
+    };
+    same_wait_.start(check_wait_ms_, [end] { end(std::nullopt); });
+    looks_.run<std::optional<std::string>>(
+        [path, others = std::move(others)](const CancelCheck&) {
+            return same_file_among(path, others);
+        },
+        end, BackgroundPriority::Own);
+    return true;
+}
+
+// Its tab may have been closed since.
+void FileOpener::after_same(const std::string& path, const std::optional<std::string>& same) {
+    if (same && (turn_->late || long_row_ ? is_open(*same) : callbacks_.select_if_open(*same))) {
+        came(*same);
+        file_done();
+        return;
+    }
+    const PathLook look = *turn_->look;
+    if (!on_looked(path, look)) {
+        file_done();
+    }
 }
 
 void FileOpener::came(const std::string& path) {

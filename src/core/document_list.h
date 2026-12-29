@@ -32,6 +32,10 @@ struct DocumentRecord {
     // of detecting the encoding again.
     bool encoding_chosen = false;
 
+    // Where the path led when the file was read last (ScanResult::target); empty when that is not
+    // known. Only may_be_same() asks for it.
+    std::string target;
+
     // True when closing must ask: the text has unsaved changes, or its file is gone.
     bool needs_save() const { return modified || deleted_on_disk; }
 };
@@ -83,6 +87,13 @@ public:
 
     // The open document with this path, or nullptr; an empty path finds nothing.
     const DocumentRecord* find_by_path(const std::string& path) const;
+
+    bool set_target(DocumentId id, const std::string& target);
+
+    // The paths of the open documents that may be the file at `target` (file_place()), by another
+    // name: only the disk can tell for certain (same_file_among() in core/open_arguments.h).
+    // `several_names`: the file has more than one, so it may be any of them.
+    std::vector<std::string> may_be_same(const std::string& target, bool several_names) const;
 
     std::optional<std::size_t> index_of(DocumentId id) const;
 

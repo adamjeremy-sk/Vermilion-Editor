@@ -133,7 +133,10 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                       show_error(problem.message, problem.detail);
                   },
                   [this](const std::string& path) { return list_.find_by_path(path) != nullptr; },
-                  [this] { session_.before_next_file(); }},
+                  [this] { session_.before_next_file(); },
+                  [this](const PathLook& look) {
+                      return list_.may_be_same(look.target, look.several_names);
+                  }},
               [this](const std::string& message, const std::string& detail,
                      const std::vector<std::string>& buttons, std::function<void(int)> on_answer) {
                   ask(window_, message, detail, buttons, std::move(on_answer));

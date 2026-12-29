@@ -51,6 +51,10 @@ public:
         // before it is known whether it comes to the front: the receiver may still say
         // open_behind(). It has a tab already, or gets one.
         std::function<void()> next = {};
+        // The open files that may be the one looked at, under another name: a link, a linked
+        // folder, a second hard link. When one is, its tab is the file's (select_if_open()).
+        // Without one, a file is known by its name alone.
+        std::function<std::vector<std::string>(const PathLook&)> may_be_same = {};
     };
 
     // How a question is put: its message, its detail, its buttons (the last is Cancel) and what to
@@ -179,6 +183,10 @@ private:
     // went back into the queue.
     bool start();
     bool is_open(const std::string& path) const;
+    // Asks the disk whether the file is one of `others`; false when there is nothing to ask. For at
+    // most check_wait_ms_: another file's share may not answer, and this one opens then.
+    bool look_for_same(const std::string& path, const PathLook& look);
+    void after_same(const std::string& path, const std::optional<std::string>& same);
     // The look has ended: refuses the file, asks first when it is over the large-file limit, or
     // starts its check. False when it is done with that.
     bool on_looked(const std::string& path, const PathLook& look);
@@ -237,6 +245,7 @@ private:
     Asker asker_;                                         // puts the questions
     Looker looker_ = look_at_path;                        // set_looker()
     std::function<void(const std::string&)> check_start_; // set_check_start()
+    GlibTimer same_wait_;                                 // runs while look_for_same() waits
     BackgroundScope looks_; // the looks on their way; no answer after this object
 };
 

@@ -230,6 +230,7 @@ bool DocumentEvents::reload(DocumentId id, const ScanResult& scan, const std::st
     // With a chosen encoding on_loaded() decides, by whether every byte can be shown.
     list_.set_read_only(id, scan.binary && !record->encoding_chosen);
     list_.set_deleted_on_disk(id, false);
+    list_.set_target(id, scan.target);
     reloads_[id] = message;
     pages_.keep_view(id);
     if (observer_ != nullptr) {

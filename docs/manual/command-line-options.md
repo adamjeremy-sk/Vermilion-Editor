@@ -3,8 +3,8 @@
 ## Opening files from a terminal
 `vermilion file1 file2 ...` starts the editor and opens every file in a separate tab, in the order given. A relative
 name is resolved from the directory in which the command was typed, `..` behind a link leads to the folder above the
-one that the link points to, as for every other command, and a file that is already open under
-that name merely becomes the active tab. Without a name, `vermilion` starts as On start in Settings specifies, with a blank page or with the tabs
+one that the link points to, as for every other command, and a file that is already open, also under another name such
+as a link, merely becomes the active tab. Without a name, `vermilion` starts as On start in Settings specifies, with a blank page or with the tabs
 of the previous quit (see [The window and tabs](window-and-tabs.md)), and files named on the command line open instead
 of those tabs. Every file that opens moves to the top of File → Open Recent (see [Opening and saving
 files](open-and-save.md)).

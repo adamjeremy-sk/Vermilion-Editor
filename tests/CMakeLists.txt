@@ -466,7 +466,7 @@ target_link_libraries(vermilion_start_report_tests PRIVATE
 gtest_discover_tests(vermilion_start_report_tests)
 
 # FileOpener on a real main loop and real files, no window and no display.
-add_executable(vermilion_file_opener_tests file_opener_test.cpp file_opener_large_test.cpp)
+add_executable(vermilion_file_opener_tests file_opener_test.cpp file_opener_same_test.cpp file_opener_large_test.cpp)
 target_link_libraries(vermilion_file_opener_tests PRIVATE
     GTest::gtest_main
     vermilion_flow
