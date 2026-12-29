@@ -22,12 +22,14 @@
 
 #include "core/result.h"
 #include "ui/ask_missing.h"
+#include "ui/own_names.h"
 
 namespace {
 
 namespace fs = std::filesystem;
 using vermilion::ui::ask_about_missing;
 using vermilion::ui::AskedLaunch;
+using vermilion::ui::without_own_names;
 using Names = std::vector<std::string>;
 
 struct Asked {
@@ -260,6 +262,42 @@ TEST_F(AskMissingTest, AComparisonIsNotAskedAbout) {
     const Asked asked = ask({"--diff", "no.txt", "none.txt"}, "");
     EXPECT_EQ(asked.arguments, (Names{"vermilion", "--diff", "no.txt", "none.txt"}));
     EXPECT_EQ(asked.screen, "");
+}
+
+// Names that only this process understands: the editor that runs would open its own.
+TEST_F(AskMissingTest, TheFilesOfThisProcessGetTheNamesOfEverybody) {
+    const std::string file = folder_ + "/a.txt";
+    std::ofstream(file) << "a";
+    const int number = open(file.c_str(), O_RDONLY | O_CLOEXEC);
+    const std::string name = "/dev/fd/" + std::to_string(number);
+    const std::string address = "file://" + name;
+    int ends[2];
+    ASSERT_EQ(pipe(ends), 0);
+    const std::string tube = "/proc/self/fd/" + std::to_string(ends[0]);
+    const auto settled = [](const Names& names) {
+        std::vector<const char*> argv;
+        for (const std::string& one : names) {
+            argv.push_back(one.c_str());
+        }
+        return without_own_names(static_cast<int>(argv.size()), argv.data());
+    };
+    EXPECT_EQ(settled({"vermilion", "b.txt"}).arguments, (Names{"vermilion", "b.txt"}));
+    AskedLaunch launch = settled({"vermilion", "-x", name, address});
+    EXPECT_EQ(launch.arguments, (Names{"vermilion", "--", "-x", file, file}));
+    EXPECT_FALSE(launch.ends);
+    testing::internal::CaptureStderr();
+    launch = settled({"vermilion", tube, "b.txt"});
+    EXPECT_EQ(testing::internal::GetCapturedStderr(), tube + " is not a regular file\n");
+    EXPECT_EQ(launch.arguments, (Names{"vermilion", "--", "b.txt"}));
+    EXPECT_FALSE(launch.ends);
+    EXPECT_TRUE(settled({"vermilion", tube}).ends);
+    launch = settled({"vermilion", name, "--diff", "b.txt"});
+    EXPECT_EQ(launch.arguments, (Names{"vermilion", "--diff", "--", file, "b.txt"}));
+    EXPECT_FALSE(launch.ends);
+    EXPECT_TRUE(settled({"vermilion", "--diff", name, tube}).ends);
+    close(number);
+    close(ends[0]);
+    close(ends[1]);
 }
 
 // Without a terminal nobody can be asked: the editor says what does not exist.

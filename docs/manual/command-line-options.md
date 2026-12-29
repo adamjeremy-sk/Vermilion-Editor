@@ -33,6 +33,12 @@ either: the other files open, and that one follows when the share answers, or is
 A folder ("name is a directory, not a file"), a device or any other entry that is not a regular file, and a location
 that is not on this computer, are not opened; the reason appears in the terminal and, once every other file is
 finished, in the status bar.
+
+`/dev/stdin`, `/dev/fd/3` and similar names mean something else in every process. The command replaces them with the
+name of the file behind them, so that an editor that is already running opens yours. When it is a pipe, as in
+`command | vermilion /dev/stdin` or `vermilion --diff <(one) <(two)`, the terminal says that it is not a regular file,
+and with nothing else to open the command ends with exit status 1.
+
 In the terminal, a control character within a name appears as a backslash code, such as `\u001b` for Escape, so that
 a file name cannot send commands to the terminal, and so does a character that reverses the direction of writing. A name
 of more than 200 characters loses its middle.

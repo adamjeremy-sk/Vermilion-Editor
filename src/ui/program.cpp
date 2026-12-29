@@ -42,6 +42,7 @@
 #include "ui/font_style.h"
 #include "ui/main_window.h"
 #include "ui/manual_library.h"
+#include "ui/own_names.h"
 #include "ui/program.h"
 #include "ui/start_language.h"
 #include "ui/start_report.h"
@@ -276,9 +277,18 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
     if (early != vermilion::EarlyOption::None) {
         return answer_early(early, info);
     }
-    // The command itself asks, never an editor that runs already.
-    AskedLaunch launch = ask_about_missing(
-        argc, argv, [&info] { return vermilion::ui::can_show_window(info.application_id); });
+    // The command itself asks, never an editor that runs already, and knows its own /dev/stdin.
+    const AskedLaunch named = without_own_names(argc, argv);
+    if (named.ends) {
+        return 1;
+    }
+    std::vector<const char*> names;
+    for (const std::string& argument : named.arguments) {
+        names.push_back(argument.c_str());
+    }
+    AskedLaunch launch = ask_about_missing(static_cast<int>(names.size()), names.data(), [&info] {
+        return vermilion::ui::can_show_window(info.application_id);
+    });
     if (launch.ends) {
         return launch.failed ? 1 : 0;
     }
