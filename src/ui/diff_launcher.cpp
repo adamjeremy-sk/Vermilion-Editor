@@ -144,10 +144,10 @@ void DiffLauncher::start() {
     });
 }
 
-void DiffLauncher::start_again(std::size_t right_line, std::string message) {
+void DiffLauncher::start_again(std::size_t right_line, std::string message, bool last_place) {
     scope_ = std::make_unique<BackgroundScope>();
     prepared_.reset();
-    again_ = Again{right_line, std::move(message), window_->view().has_open_place()};
+    again_ = Again{right_line, std::move(message), last_place, window_->view().has_open_place()};
     take_sides();
 }
 
@@ -168,7 +168,8 @@ void DiffLauncher::choose(const DiffChange& change, DiffChoice choice) {
         return;
     }
     chosen_lines_.push_back(change.b_begin);
-    start_again(after, std::string());
+    const bool last_place = change.place != kNoPlace && window_->view().open_place_count() == 1;
+    start_again(after, std::string(), last_place);
 }
 
 void DiffLauncher::take_back() {
@@ -253,7 +254,9 @@ void DiffLauncher::on_report(DiffReport report) {
                                    [](const DiffChange& c) { return c.place != kNoPlace; });
     if (message.empty() && again.had_place && !place) {
         const bool open = current_.target.places_open && current_.target.places_open();
-        message = std::string(tr(open ? kDiffPlacesHiddenMessage : kDiffAllDecidedMessage));
+        if (open || again.last_place) {
+            message = std::string(tr(open ? kDiffPlacesHiddenMessage : kDiffAllDecidedMessage));
+        } // else a save has ended the merge: what still differs is a change like any other
     }
     window_->view().show_again(report, again.right_line, message, [this] { set_busy(false); });
 }

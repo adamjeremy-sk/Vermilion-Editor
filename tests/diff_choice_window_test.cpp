@@ -417,4 +417,14 @@ INSTANTIATE_TEST_SUITE_P(Ends, DiffChoiceEndTest, ::testing::Bool(),
                              return info.param ? "TheProgramEnds" : "TheWindowCloses";
                          });
 
+// A save under another name ends the merge between two choices: what differs still is a change.
+TEST_F(DiffChoiceWindowTest, PlacesThatASaveEndedAreNotCalledDecided) {
+    places_ = {{1, 2, 1, 2}, {4, 5, 4, 5}};
+    open();
+    places_.pop_back();
+    press("win.use-left");
+    ASSERT_TRUE(places_.empty());
+    EXPECT_EQ(view().message().rfind("Change ", 0), 0U) << view().message();
+}
+
 } // namespace

@@ -206,7 +206,7 @@ private:
     void start();
     // The same after a choice: nothing is prepared again (the clipboard may hold another text by
     // now), and the window shows what it shows until the report is there.
-    void start_again(std::size_t right_line, std::string message);
+    void start_again(std::size_t right_line, std::string message, bool last_place = false);
     // Takes both sides and has the worker read them.
     void take_sides();
     // On the main loop after the worker has read both sides: calls the read, then compares them
@@ -242,7 +242,9 @@ private:
     struct Again {
         std::size_t right_line = 0;
         std::string message;
-        bool had_place = false; // the report before it had an open place
+        // The report before it had an open place, and none but the one chosen for.
+        bool last_place = false;
+        bool had_place = false;
     };
     std::optional<Again> again_;
     std::shared_ptr<const DiffSnapshot> compared_; // the sides of the report shown, or to come

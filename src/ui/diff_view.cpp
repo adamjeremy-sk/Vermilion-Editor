@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -251,10 +252,15 @@ void DiffView::offer_choices(bool offered, bool on) {
     }
 }
 
-bool DiffView::has_open_place() const {
-    const std::vector<DiffChange>& changes = changes_.layout.changes;
-    return ready_ && std::any_of(changes.begin(), changes.end(),
-                                 [](const DiffChange& c) { return c.place != kNoPlace; });
+// A place that shows as several changes is one.
+std::size_t DiffView::open_place_count() const {
+    std::set<std::size_t> places;
+    for (const DiffChange& change : changes_.layout.changes) {
+        if (ready_ && change.place != kNoPlace) {
+            places.insert(change.place);
+        }
+    }
+    return places.size();
 }
 
 bool DiffView::can_choose(DiffChoice choice) const {
