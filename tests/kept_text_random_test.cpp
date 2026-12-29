@@ -112,7 +112,9 @@ private:
         explicit Outside(World& world) : of(world) {}
         std::optional<PageState> page_state(DocumentId id) const override;
         void set_baseline(DocumentId, const FileStamp& stamp) override {
-            of.baseline_->stamp = stamp;
+            if (of.baseline_) { // as DocumentFile: a page whose file is being read has none yet
+                of.baseline_->stamp = stamp;
+            }
         }
         void show_banner(DocumentId, vermilion::BannerOffer offer) override {
             of.banner_ = std::move(offer);
