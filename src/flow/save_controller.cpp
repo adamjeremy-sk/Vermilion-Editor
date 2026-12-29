@@ -138,9 +138,6 @@ bool SaveController::wait_for_load(DocumentId id, bool quit) {
 }
 
 void SaveController::request_close(DocumentId id) {
-    if (list_.held(id)) {
-        return; // one question about it is enough: it is still open
-    }
     host_.settle_typing(id);
     const DocumentRecord* record = list_.find(id);
     const std::optional<SaveHost::Page> page = host_.page(id);
@@ -190,7 +187,8 @@ void SaveController::continue_close(DocumentId id, FileLook look) {
         return;
     }
     if (list_.held(id) || wait_for_load(id, false)) {
-        return; // a question about it is open: a quit was quicker
+        return; // one question about it is enough: a quit was quicker, or the close was asked for
+                // again
     }
     OpenQuestion question = close_question_for(
         record->title, close_case(record->modified, record->deleted_on_disk, look), undecided(id));
