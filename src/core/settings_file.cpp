@@ -238,6 +238,9 @@ Result<bool> SettingsFile::try_save(bool last) {
 
     gsize length = 0;
     g_autofree char* text = g_key_file_to_data(merged.get(), &length, nullptr);
+    if (length > kSettingsFileLimit) { // load() would take it for damaged
+        return Result<bool>::err(write_error(path_, g_strerror(EFBIG)));
+    }
     const Result<bool> written = rewrite_file_as_seen(target.value(), std::string(text, length),
                                                       last ? FileMark::of(path_) : seen);
     if (!written.is_ok()) {

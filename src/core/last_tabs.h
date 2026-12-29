@@ -19,6 +19,10 @@ namespace vermilion {
 inline constexpr const char* kStateTabs = "tabs";     // the files' URIs, one per line
 inline constexpr const char* kStateActive = "active"; // the place of the active line, from 0
 
+// The most bytes that kStateTabs gets. The fifty tabs that come back (kReopenLimit) fit in with the
+// longest paths there are, each byte of which takes three in a URI: 50 * 4096 * 3 = 614,400.
+inline constexpr std::size_t kStateTabsLimit = 640 * 1024;
+
 // $XDG_STATE_HOME/vermilion/state.ini (g_get_user_state_dir()).
 std::string default_state_path();
 
@@ -78,6 +82,7 @@ LastTabs load_last_tabs(const SettingsFile& file, const char* group);
 // with no line feed after the last; a path that has no URI (a relative one, say) is left out.
 // kStateActive gets the place of the active path among the lines written, or 0 when that path was
 // left out or `tabs.active` is out of range. No paths give an empty kStateTabs and 0.
+// What would be more than kStateTabsLimit is left out, the last tabs first, but never the active.
 void store_last_tabs(const LastTabs& tabs, SettingsFile& file, const char* group);
 
 } // namespace vermilion

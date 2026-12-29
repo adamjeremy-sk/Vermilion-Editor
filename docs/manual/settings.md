@@ -124,7 +124,7 @@ the file it points to is written.
 | `[window]` | `height` | 400 to 4320 | 700 |
 
 An invalid value is replaced by its default, and a number outside its permitted range moves to the nearest end of that
-range. A settings file that is not valid, or exceeds 256 KiB, is ignored for that run and replaced by a new one the
+range. A settings file that is not valid, or exceeds 1 MiB, is ignored for that run and replaced by a new one the
 next time you apply a modification, with the previous file preserved as `settings.ini.bad`. A settings file that
 cannot be opened at all, such as one without read permission, a folder or a pipe, is ignored too but never replaced.
 If the file cannot be written, the status bar reports "Could not save the settings" and the application continues
@@ -159,6 +159,6 @@ The same file holds the list of File → Open Recent, saved every time it change
 files](open-and-save.md)); when it cannot be saved, the status bar reports "Could not keep the recent files" with the
 reason, once per session, and the menu continues to display the list until Vermilion closes.
 
-A damaged state file, or one exceeding 256 KiB, reopens nothing and yields an empty recent list, and Vermilion
+A damaged state file, or one exceeding 1 MiB, reopens nothing and yields an empty recent list, and Vermilion
 preserves it as `state.ini.bad` the next time it writes the file. Vermilion remembers neither the window's size and
 position nor the cursor's line.

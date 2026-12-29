@@ -133,12 +133,24 @@ LastTabs load_last_tabs(const SettingsFile& file, const char* group) {
 }
 
 void store_last_tabs(const LastTabs& tabs, SettingsFile& file, const char* group) {
+    std::vector<std::optional<std::string>> uris;
+    std::size_t bytes = 0;
+    for (const std::string& path : tabs.paths) {
+        uris.push_back(uri_of_path(path));
+        bytes += uris.back() ? uris.back()->size() + 2 : 0; // with "\\n"
+    }
+    for (std::size_t i = uris.size(); i > 0 && bytes > kStateTabsLimit; --i) {
+        std::optional<std::string>& uri = uris[i - 1];
+        if (uri && i - 1 != tabs.active) {
+            bytes -= uri->size() + 2;
+            uri.reset();
+        }
+    }
     std::string text;
     std::size_t active = 0;
     std::size_t written = 0;
-    for (std::size_t i = 0; i < tabs.paths.size(); ++i) {
-        const std::optional<std::string> uri = uri_of_path(tabs.paths[i]);
-        if (!uri.has_value()) {
+    for (std::size_t i = 0; i < uris.size(); ++i) {
+        if (!uris[i]) {
             continue;
         }
         if (i == tabs.active) {
@@ -147,7 +159,7 @@ void store_last_tabs(const LastTabs& tabs, SettingsFile& file, const char* group
         if (written > 0) {
             text.push_back('\n');
         }
-        text += *uri;
+        text += *uris[i];
         ++written;
     }
     file.set_string(group, kStateTabs, text);
