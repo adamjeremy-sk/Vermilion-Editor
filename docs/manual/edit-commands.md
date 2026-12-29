@@ -5,7 +5,7 @@ displays every command's shortcut beside it.
 | Command | Shortcut | What it does |
 |---|---|---|
 | Undo | Ctrl+Z | Takes back the last change, or while you type, a word at a time. It also reaches behind a reload (see [Files changed on disk](files-changed-on-disk.md)). The steps are kept until the tab closes. |
-| Redo | Ctrl+Y or Ctrl+Shift+Z | Makes an undone change again. |
+| Redo | Ctrl+Y or Ctrl+Shift+Z | Makes an undone change again, until something else is written: then the undone steps are gone for good. |
 | Cut | Ctrl+X | Moves the selected text to the clipboard. |
 | Copy | Ctrl+C | Copies the selected text to the clipboard. |
 | Paste | Ctrl+V | Inserts the clipboard's text at the cursor, or in the place of the selected text: where that was when you pressed the key, even if the text arrives later. When the program that holds the text does not answer within five seconds, when only a part of the text arrives, when something else is copied meanwhile, or when the document is just being read again, the status bar says so and nothing is inserted. |

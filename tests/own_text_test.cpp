@@ -192,16 +192,25 @@ TEST(OwnTextTest, AStepIsNotJoinedByWhatHasNothingToDoWithIt) {
     EXPECT_TRUE(text.modified());
 }
 
-TEST(OwnTextTest, WhoTypesAfterAnUndoLeavesTheOtherBranchWhereItIs) {
+TEST(OwnTextTest, WhatWasUndoneGoesWhenSomethingElseIsWritten) {
     OwnText text;
     text.replace(0, 0, "one");
     text.undo();
     text.replace(0, 0, "two");
     EXPECT_FALSE(text.can_redo());
-    EXPECT_EQ(text.history().states(), 3u);
+    EXPECT_EQ(text.history().states(), 2u); // nothing leads back to "one"
     text.undo();
     text.redo();
     EXPECT_EQ(text.all(), "two");
+    text.mark_saved();
+    text.undo();
+    text.replace(0, 0, "two");
+    EXPECT_TRUE(text.modified()); // the saved one is gone, and this is another
+    for (int i = 0; i < 100; ++i) {
+        text.replace(0, 0, "again and again");
+        text.undo();
+    }
+    EXPECT_EQ(text.history().states(), 3u);
 }
 
 TEST(OwnTextTest, ItSaysWhenItHasChangedAndWhatIsSelected) {

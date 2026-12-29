@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
-// Keeps the states of a text as a tree in the order in which they came.
+// Keeps the states of a text in the order in which they came.
 
 #include "text/text_history.h"
 
@@ -24,7 +24,7 @@ void TextHistory::read_again(TextState state, TextSelection before) {
         add(steps_[current_].state, {}, before, {});
     }
     Step& step = steps_[current_];
-    step.changes = {change_between(steps_[step.before].state, state)};
+    step.changes = {change_between(steps_[current_ - 1].state, state)};
     step.state = std::move(state);
     step.number = ++last_number_;
     step.epoch = ++last_epoch_;
@@ -36,13 +36,12 @@ void TextHistory::add(TextState state, std::vector<TextChange> changes, TextSele
     Step step;
     step.state = std::move(state);
     step.number = ++last_number_;
-    step.before = current_;
     step.epoch = steps_[current_].epoch;
     step.changes = std::move(changes);
     step.selected_before = before;
     step.selected_after = after;
-    steps_[current_].next = steps_.size();
-    current_ = steps_.size();
+    ++current_;
+    steps_.resize(current_);
     steps_.push_back(std::move(step));
 }
 
@@ -63,13 +62,13 @@ TextHistory::Way TextHistory::undo() {
                        return TextChange{change.at, change.added, change.removed};
                    });
     way.selection = step.selected_before;
-    current_ = step.before;
+    --current_;
     way.state = steps_[current_].state;
     return way;
 }
 
 TextHistory::Way TextHistory::redo() {
-    current_ = steps_[current_].next;
+    ++current_;
     const Step& step = steps_[current_];
     return {step.changes, step.state, step.selected_after};
 }
