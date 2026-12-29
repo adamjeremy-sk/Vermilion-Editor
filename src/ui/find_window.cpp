@@ -13,6 +13,7 @@
 #include "core/translate.h"
 #include "gtkx/string.h"
 #include "ui/own_view.h"
+#include "ui/quick_press.h"
 
 namespace vermilion::ui {
 namespace {
@@ -23,10 +24,6 @@ constexpr int kMargin = 10;
 constexpr int kRowSpacing = 6;
 constexpr int kColumnSpacing = 10;
 constexpr int kStatusWidthChars = 40;
-
-bool is_enter(guint keyval) {
-    return keyval == GDK_KEY_Return || keyval == GDK_KEY_KP_Enter || keyval == GDK_KEY_ISO_Enter;
-}
 
 } // namespace
 
@@ -81,7 +78,6 @@ void FindWindow::build(GtkWindow* parent) {
     entry_ = gtk_entry_new(); // floating; the grid takes it over
     gtk_editable_set_width_chars(GTK_EDITABLE(entry_), kEntryWidthChars);
     gtk_widget_set_hexpand(entry_, TRUE);
-    gtk_entry_set_activates_default(GTK_ENTRY(entry_), TRUE);
     gtk_label_set_mnemonic_widget(GTK_LABEL(label), entry_);
     gtk_grid_attach(GTK_GRID(grid), label, 0, 0, 1, 1);
     gtk_grid_attach(GTK_GRID(grid), entry_, 1, 0, 1, 1);
@@ -92,6 +88,9 @@ void FindWindow::build(GtkWindow* parent) {
     gtk_grid_attach(GTK_GRID(grid), find_previous_, 2, 1, 1, 1);
     close_ = gtk_button_new_with_mnemonic(tr("Cl_ose"));
     gtk_grid_attach(GTK_GRID(grid), close_, 2, 2, 1, 1);
+
+    take_every_press(find_next_);
+    take_every_press(find_previous_);
 
     gtk_window_set_default_widget(window_, find_next_);
     build_options(grid);
@@ -118,6 +117,10 @@ void FindWindow::build_options(GtkWidget* grid) {
 void FindWindow::connect_signals() {
     signals_.push_back(gtkx::connect<void(GtkEditable*)>(
         entry_, "changed", [this](GtkEditable*) { on_text_changed(); }));
+    // Not by way of the default button: GTK holds one that a key has pressed for a quarter of a
+    // second, and it takes no other press then.
+    signals_.push_back(
+        gtkx::connect<void(GtkEntry*)>(entry_, "activate", [this](GtkEntry*) { find_next(); }));
     signals_.push_back(gtkx::connect<void(GtkCheckButton*)>(
         match_case_, "toggled", [this](GtkCheckButton* button) {
             if (!syncing_) {
