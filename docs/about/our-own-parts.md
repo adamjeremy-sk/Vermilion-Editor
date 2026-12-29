@@ -13,6 +13,15 @@ Lower is better, everywhere.
 - One costly line no longer switches the whole file's colours off.
 - GtkSourceView is no longer needed.
 
+## Large texts
+A plain text of 50 MB:
+
+| | Before | Ours |
+|---|---|---|
+| Open | 11.8 s | **0.5 s** |
+| Replace All, 252,000 matches | 29 s | **1.0 s** |
+| Undo of that | 33 s | **0.7 s** |
+
 ## Spell checking
 400,000 misspelt words:
 
@@ -62,12 +71,19 @@ What differs:
 
 What it costs: more code of our own to look after.
 
+## Regression tests against the old one
+- The version with GTK's text and ours get the same keys, and we compare what comes out: the text, the file, the cursor.
+- The colours of sample files were recorded from GtkSourceView. Every test run compares ours with them.
+- Random typing, saving, reloading and Undo, thousands of times, against a simple model of what should happen.
+- 188 cases from the faults that rounds of tests have found since 0.9.0. All are run again before a release.
+- What differs on purpose is on a list; the main points are above. Anything else that differs counts as a fault.
+
 ## Still GTK's
 Windows, menus, dialogs, input methods, and the text of the Help window. Pango shapes the letters.
 
 ## How it was measured
 - 27 and 28 December 2026, Ubuntu 24.04, GTK 4.14, one virtual machine.
-- Processor time. Only the 20 MB C file is time on the clock.
+- Processor time. The 20 MB C file and the 50 MB text are time on the clock.
 - "Before": Vermilion with the part that was replaced.
 - "GTK": a plain GTK text view, or Pango's layout for the letters and tabs.
 - GTK goes on measuring a large text after it has opened. The table leaves that out.
