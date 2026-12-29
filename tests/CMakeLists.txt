@@ -142,6 +142,15 @@ target_link_libraries(vermilion_glib_timer_tests PRIVATE
     vermilion_warnings)
 gtest_discover_tests(vermilion_glib_timer_tests)
 
+# The memory of closed texts.
+add_executable(vermilion_spare_memory_tests spare_memory_test.cpp)
+target_link_libraries(vermilion_spare_memory_tests PRIVATE
+    GTest::gtest_main
+    vermilion_flow
+    vermilion_core
+    vermilion_warnings)
+gtest_discover_tests(vermilion_spare_memory_tests)
+
 # inspect_file on a real GIO thread pool and main loop, no window and no display.
 add_executable(vermilion_file_inspector_tests file_inspector_test.cpp)
 target_link_libraries(vermilion_file_inspector_tests PRIVATE
