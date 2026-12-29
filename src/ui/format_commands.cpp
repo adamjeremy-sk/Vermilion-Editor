@@ -46,7 +46,7 @@ void FormatCommands::reopen_as(DocumentId id, const std::string& encoding_id) {
         return;
     }
     const OpenQuestion question = large_file_question(record->title, size);
-    put_question(question.message, question.detail, {tr("Reopen Anyway"), tr("Cancel")},
+    put_question(id, question.message, question.detail, {tr("Reopen Anyway"), tr("Cancel")},
                  [this, id, chosen = *format](int button) {
                      if (button == 0) {
                          reopen_checked(id, chosen);
@@ -66,12 +66,12 @@ void FormatCommands::reopen_checked(DocumentId id, const TextFormat& chosen) {
             tabs_.reopen(id, encoding);
         }
     };
-    if (!record->modified) {
+    if (!record->needs_save()) {
         reload();
         return;
     }
     OpenQuestion question = reopen_question(record->title, encoding_label(chosen));
-    put_question(question.message, question.detail,
+    put_question(id, question.message, question.detail,
                  {tr("Save and Reopen"), tr("Discard Changes and Reopen"), tr("Cancel")},
                  [this, id, reload](int button) {
                      if (button == 0) {
@@ -100,7 +100,7 @@ void FormatCommands::may_reopen(DocumentId id, const ScanResult& scan,
         return;
     }
     const OpenQuestion question = open_question(record->title, warning, scan.longest_line);
-    put_question(question.message, question.detail, {tr("Reopen Anyway"), tr("Cancel")},
+    put_question(id, question.message, question.detail, {tr("Reopen Anyway"), tr("Cancel")},
                  [go_on = std::move(go_on)](int button) { go_on(button == 0); });
 }
 
@@ -116,7 +116,7 @@ void FormatCommands::set_wrap(DocumentId id, bool wrap) {
         return;
     }
     const OpenQuestion question = wrap_question(record->title);
-    put_question(question.message, question.detail, {tr("Wrap Anyway"), tr("Cancel")},
+    put_question(id, question.message, question.detail, {tr("Wrap Anyway"), tr("Cancel")},
                  [this, id](int button) {
                      EditorPage* page = tabs_.editor(id); // borrowed
                      if (button == 0 && page != nullptr) {
@@ -159,14 +159,21 @@ void FormatCommands::set_line_ending(DocumentId id, const std::string& line_endi
     callbacks_.changed();
 }
 
-void FormatCommands::put_question(const std::string& message, const std::string& detail,
+// The text is held while the question about it is open.
+void FormatCommands::put_question(DocumentId id, const std::string& message,
+                                  const std::string& detail,
                                   const std::vector<std::string>& buttons,
                                   std::function<void(int)> on_answer) {
+    const auto hold = std::make_shared<DocumentList::Hold>(list_.hold(id));
+    const auto answered = [hold, on_answer = std::move(on_answer)](int button) {
+        hold->reset();
+        on_answer(button);
+    };
     if (asker_) {
-        asker_(message, detail, buttons, std::move(on_answer));
+        asker_(message, detail, buttons, answered);
         return;
     }
-    ask(parent_, message, detail, buttons, std::move(on_answer));
+    ask(parent_, message, detail, buttons, answered);
 }
 
 } // namespace vermilion::ui

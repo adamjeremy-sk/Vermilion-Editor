@@ -103,14 +103,15 @@ deliver no notifications, so Vermilion also looks at the active tab's file every
 
 ## Saving over a changed file
 If a file changed on disk since you opened or last saved it, saving asks "Save Anyway" or "Cancel" (see [Opening and
-saving files](open-and-save.md)). While a question about a document is open, its text is not reloaded, so that Save
-Anyway writes the text that you were asked about. After **Keep mine** or **Ignore**, this question does not reappear for that
+saving files](open-and-save.md)). While a question about a document is open, its text is neither reloaded nor
+merged, so that Save Anyway writes the text that you were asked about; a Reload or Merge that was still reading the file
+continues after your answer, unless that was to save. After **Keep mine** or **Ignore**, this question does not reappear for that
 particular version of the file.
 
 ## File → Reload from Disk (Ctrl+R)
 This command reloads the active document from its file manually, even when the file did not change, and the status bar
 reports "Reloaded “name” from disk".
-- A document with unsaved modifications first asks "Discard your changes and reload from disk?", which prevents an
+- A document with unsaved modifications, or whose file was deleted in the meantime, first asks "Discard your changes and reload from disk?", which prevents an
   accidental loss of your editing. One Undo (Ctrl+Z) returns the discarded text all the same.
 - A file over the Large file limit (100 MB, a setting; see [Settings](settings.md)) first asks "Reload Anyway" or
   "Cancel", as opening it does; the question below about files over 10 MB is then not asked.

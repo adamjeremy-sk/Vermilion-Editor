@@ -41,6 +41,7 @@ void DocumentEvents::closing(DocumentId id) {
     first_loads_.erase(id);
     reloads_.erase(id);
     reopens_.erase(id);
+    waiting_.erase(id);
 }
 
 void DocumentEvents::on_modified(DocumentId id, bool modified) {
@@ -158,6 +159,7 @@ void DocumentEvents::report_baseline(DocumentId id) {
     if (observer_ != nullptr) {
         observer_->document_place(id, pages_.place(id));
     }
+    reopen_waiting(id);
     if (callbacks_.settled) {
         callbacks_.settled(id);
     }
@@ -223,7 +225,7 @@ void DocumentEvents::on_read_back_late(DocumentId id) {
 bool DocumentEvents::reload(DocumentId id, const ScanResult& scan, const std::string& message) {
     const std::optional<DocumentPages::Page> page = pages_.page(id);
     const DocumentRecord* record = list_.find(id);
-    if (!page || record == nullptr || record->path.empty() || page->busy) {
+    if (!page || record == nullptr || record->path.empty() || page->busy || list_.held(id)) {
         return false;
     }
     const std::string path = record->path;
@@ -335,12 +337,13 @@ void DocumentEvents::reopen(DocumentId id, TextEncoding encoding) {
     if (!page || record == nullptr || record->path.empty() || page->busy) {
         return;
     }
+    const Reopen wish{encoding, page->edits, page->saves, record->needs_save()};
     pages_.set_locked(id, true);
     reopens_[id] = std::make_unique<FileProbe>(
         record->path,
         FileProbe::Callbacks{[](int) {},
-                             [this, id, encoding](const FileProbe::Result& result) {
-                                 on_reopen_probed(id, encoding, result);
+                             [this, id, wish](const FileProbe::Result& result) {
+                                 on_reopen_probed(id, wish, result);
                              }},
         FileProbe::kProgressMs, std::function<void()>(), FileProbe::kAnySize, 0, encoding);
     callbacks_.changed();
@@ -348,9 +351,10 @@ void DocumentEvents::reopen(DocumentId id, TextEncoding encoding) {
 
 // Runs from the probe's own callback, which allows destroying the probe here: the result is copied
 // first. A probe that failed changes nothing but the lock and says why.
-void DocumentEvents::on_reopen_probed(DocumentId id, TextEncoding encoding,
+void DocumentEvents::on_reopen_probed(DocumentId id, const Reopen& asked,
                                       const FileProbe::Result& result) {
     const FileProbe::Result probed = result;
+    const Reopen wish = asked;
     reopens_.erase(id);
     const DocumentRecord* record = list_.find(id);
     if (!pages_.page(id) || record == nullptr) {
@@ -365,28 +369,39 @@ void DocumentEvents::on_reopen_probed(DocumentId id, TextEncoding encoding,
         callbacks_.changed();
         return;
     }
-    const auto go_on = [this, id, encoding, scan = probed.scan](bool yes) {
+    const auto go_on = [this, id, wish, scan = probed.scan](bool yes) {
         if (!pages_.page(id)) {
             return; // closed meanwhile
         }
         pages_.set_locked(id, false);
         if (yes) {
-            reopen_with(id, encoding, scan);
+            reopen_with(id, wish, scan);
         } else {
             callbacks_.changed();
         }
     };
-    if (callbacks_.may_reopen) {
+    if (list_.held(id)) {
+        go_on(true); // to wait: no second question over the first
+    } else if (callbacks_.may_reopen) {
         callbacks_.may_reopen(id, probed.scan, go_on);
     } else {
         go_on(true);
     }
 }
 
-void DocumentEvents::reopen_with(DocumentId id, TextEncoding encoding, const ScanResult& scan) {
+// The page is unlocked: the answer of a question may be a save.
+void DocumentEvents::reopen_with(DocumentId id, const Reopen& wish, const ScanResult& scan) {
+    if (list_.held(id)) {
+        waiting_[id] = wish;
+        callbacks_.changed();
+        return;
+    }
+    if (!still_wanted(id, wish)) {
+        return;
+    }
     const DocumentRecord* record = list_.find(id);
     TextFormat format = record->format;
-    format.encoding = encoding;
+    format.encoding = wish.encoding;
     list_.set_format(id, format, record->mixed_line_endings);
     // Read-only again only if this encoding also leaves bytes that cannot be shown (on_loaded).
     list_.set_read_only(id, false);
@@ -394,8 +409,36 @@ void DocumentEvents::reopen_with(DocumentId id, TextEncoding encoding, const Sca
     if (observer_ != nullptr) {
         observer_->document_reloading(id);
     }
-    pages_.load(id, record->path, encoding, scan, false);
+    pages_.load(id, record->path, wish.encoding, scan, false);
     callbacks_.changed();
+}
+
+void DocumentEvents::reopen_waiting(DocumentId id) {
+    const auto found = waiting_.find(id);
+    const std::optional<DocumentPages::Page> page = pages_.page(id);
+    const DocumentRecord* record = list_.find(id);
+    if (found == waiting_.end() || !page || record == nullptr || page->busy || list_.held(id)) {
+        return;
+    }
+    const Reopen wish = found->second;
+    waiting_.erase(found);
+    if (still_wanted(id, wish)) {
+        reopen(id, wish.encoding);
+    }
+}
+
+// Right before the text goes: a text that is in no file by now (Keep mine, a file that was deleted)
+// is another matter than the one that the person has asked for, and so is a later save.
+bool DocumentEvents::still_wanted(DocumentId id, const Reopen& wish) {
+    const DocumentPages::Page page = *pages_.page(id);
+    const DocumentRecord* record = list_.find(id);
+    if (page.edits == wish.edits && page.saves == wish.saves &&
+        (wish.only_here || !record->needs_save())) {
+        return true;
+    }
+    callbacks_.message(fill(tr("Could not reopen “{title}”."), {{"title", record->title}}));
+    callbacks_.changed();
+    return false;
 }
 
 } // namespace vermilion

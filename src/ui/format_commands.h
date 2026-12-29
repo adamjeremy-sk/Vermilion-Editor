@@ -71,7 +71,7 @@ public:
 
 private:
     void reopen_checked(DocumentId id, const TextFormat& chosen);
-    void put_question(const std::string& message, const std::string& detail,
+    void put_question(DocumentId id, const std::string& message, const std::string& detail,
                       const std::vector<std::string>& buttons, std::function<void(int)> on_answer);
 
     GtkWindow* parent_; // borrowed

@@ -31,6 +31,7 @@ public:
     struct Page {
         bool saving = false;   // from the start of a save until its file is read back
         bool busy = false;     // it loads, saves or is locked: it takes no save now
+        bool loading = false;  // another text is on its way into it, which soon ends by itself
         bool modified = false; // the text's own flag: it may be newer than the list's
         ReadBack read_back = ReadBack::None;
         std::uint64_t edits = 0; // another number whenever the text is another one

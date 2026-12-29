@@ -12,6 +12,14 @@
 
 namespace vermilion {
 
+namespace {
+
+bool same_bytes(const FileStamp& a, const FileStamp& b) {
+    return a.hash == b.hash && a.size == b.size && (a.hash || a.mtime_us == b.mtime_us);
+}
+
+} // namespace
+
 // What waits is done from the main loop: whoever calls this still has work to do.
 void ExternalChangeController::look_ended(DocumentId id) {
     running_.erase(id);
@@ -28,15 +36,36 @@ void ExternalChangeController::when_looked(DocumentId id, std::function<void()> 
     }
 }
 
-void ExternalChangeController::agree(DocumentId id) {
+void ExternalChangeController::agree(DocumentId id, bool changes_lost) {
     const std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
-    agreed_[id] = state ? state->edits : 0;
+    agreed_[id] = Agreed{state ? state->edits : 0, changes_lost, std::nullopt};
 }
 
 bool ExternalChangeController::agreed(DocumentId id) const {
     const std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
     const auto at = agreed_.find(id);
-    return state && at != agreed_.end() && at->second == state->edits;
+    return state && at != agreed_.end() && at->second.edits == state->edits;
+}
+
+// What the person has asked for is judged anew then. A save (also one that they gave up at its
+// question) or Keep mine in between has settled the matter: the file is looked at instead, and the
+// bar comes when there still is something to tell.
+void ExternalChangeController::postpone(DocumentId id, std::function<void()> work) {
+    const std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
+    postponed_[id] = [this, id, known = state ? state->baseline : std::nullopt,
+                      saves = state ? state->saves : 0, work = std::move(work)] {
+        const std::optional<ExternalChangeHost::PageState> now = host_.page_state(id);
+        const bool settled = !now || now->saves != saves || !now->baseline || !known ||
+                             now->baseline->path != known->path ||
+                             !same_bytes(now->baseline->stamp, known->stamp);
+        if (settled) {
+            check(id);
+        } else {
+            work();
+        }
+    };
+    look_ended(id);
+    settled(id); // the hold may have ended by now
 }
 
 void ExternalChangeController::run_answers(gpointer ticket) {

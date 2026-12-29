@@ -8,6 +8,7 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -229,6 +230,42 @@ TEST_F(DocumentEventsTest, ReopenAsLocksThePageUntilTheFileIsRead) {
     EXPECT_EQ(taken(), (Did{"unlock", "r: reloading", "load"}));
     EXPECT_EQ(pages_.encoding_loaded, std::optional<TextEncoding>(TextEncoding::Latin1));
     EXPECT_TRUE(list_.find(id_)->encoding_chosen);
+}
+
+// A question about the text came up while the file was read: the text stays until the answer.
+TEST_F(DocumentEventsTest, ReopenAsWaitsForTheAnswerOfAQuestion) {
+    const auto wait = [this](const std::string& what) {
+        const gint64 end = g_get_monotonic_time() + 5 * G_USEC_PER_SEC;
+        while (std::find(did_.begin(), did_.end(), what) == did_.end() &&
+               g_get_monotonic_time() < end) {
+            g_main_context_iteration(nullptr, FALSE);
+            g_usleep(500);
+        }
+        return taken();
+    };
+    DocumentList::Hold hold = list_.hold(id_);
+    events_->reopen(id_, TextEncoding::Latin1);
+    EXPECT_EQ(wait("unlock"), (Did{"lock", "unlock"}));
+    EXPECT_FALSE(list_.find(id_)->encoding_chosen);
+    hold.reset();
+    events_->released(id_);
+    EXPECT_EQ(wait("load"), (Did{"lock", "unlock", "r: reloading", "load"}));
+    EXPECT_TRUE(list_.find(id_)->encoding_chosen);
+}
+
+// Keep mine was still looking at the file when Reopen as began: the text is the person's by the
+// time that the file is read.
+TEST_F(DocumentEventsTest, ReopenAsDoesNotTakeATextThatIsInNoFileSince) {
+    events_->reopen(id_, TextEncoding::Latin1);
+    list_.set_modified(id_, true);
+    const gint64 end = g_get_monotonic_time() + 5 * G_USEC_PER_SEC;
+    while (said_.empty() && g_get_monotonic_time() < end) {
+        g_main_context_iteration(nullptr, FALSE);
+        g_usleep(500);
+    }
+    EXPECT_EQ(taken(), (Did{"lock", "unlock"}));
+    EXPECT_EQ(said_, Did{"Could not reopen “a.txt”."});
+    EXPECT_TRUE(list_.find(id_)->modified);
 }
 
 TEST_F(DocumentEventsTest, ReopenAsOfAFileThatIsGoneChangesNothing) {

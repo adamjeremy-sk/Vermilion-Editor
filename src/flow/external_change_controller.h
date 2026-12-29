@@ -38,12 +38,12 @@ public:
     virtual ~ExternalChangeHost() = default;
 
     struct PageState {
-        // The page is not loading, saving, locked or recording its baseline, and no question about
-        // it is open: its text and its baseline can be trusted, and nobody is answering for them. A
-        // look at the file waits until this is true.
+        // The page is not loading, saving, locked or recording its baseline: its text and its
+        // baseline can be trusted. A look at the file waits until this is true.
         bool quiet = false;
         bool wrapped = false;    // Word Wrap is on
         std::uint64_t edits = 0; // the changes of the text so far, counted
+        std::uint64_t saves = 0; // and the saves that have begun
         // The file's path and stamp as they were when the text and the file were last equal.
         std::optional<Baseline> baseline;
         // The file does not hold what the page last saved to it (EditorPage::read_back()).
@@ -218,8 +218,9 @@ public:
     // (set_confirm_large_reload(false)) when the user goes on.
     void reload_from_disk(DocumentId id);
 
-    // The page of id may have become quiet (a load or a baseline read ended, a lock ended): runs
-    // the check that was waiting for it, if any.
+    // The page of id may have become quiet (a load or a baseline read ended, a lock ended, the last
+    // question was answered): goes on with the check, the reload or the merge that was waiting for
+    // it, if any.
     void settled(DocumentId id);
 
     // A choice was made in the diff window, or taken back: the banner of the open places follows.
@@ -286,6 +287,10 @@ private:
     void on_looked(DocumentId id, const std::string& path, const FileStamp& used, bool hashed,
                    const FileInspection& seen, LookDone done);
     void on_reload_inspected(DocumentId id, const std::string& path, const FileInspection& seen);
+    void ask_anyway(DocumentId id, const std::string& message, const std::string& detail,
+                    std::function<void()> go);
+    void ask_reload(DocumentId id, const std::string& message, const std::string& detail,
+                    const std::string& go_label, bool offer_dont_ask, std::function<void(bool)> go);
     void ask_before_reload(DocumentId id, std::uint64_t size, bool large_asked);
     void large_reload_confirmed(DocumentId id, std::uint64_t size);
     void reload_confirmed(DocumentId id, bool stop_asking);
@@ -306,11 +311,28 @@ private:
         std::int64_t since_us = 0;
     };
     std::map<DocumentId, Answer> answers_; // when_looked()
-    // PageState::edits when the person agreed to a reload: what is typed after that is not theirs
-    // to lose. A reload that comes later than the next change begins anew, with its questions.
-    void agree(DocumentId id);
+    // What the person agreed to when they asked for a reload or answered for one. What is typed
+    // after that is not theirs to lose: a reload that comes later than the next change begins anew,
+    // with its questions.
+    struct Agreed {
+        std::uint64_t edits = 0;   // PageState::edits then
+        bool changes_lost = false; // a question has said that the unsaved text will be lost
+        std::optional<std::uint64_t> version; // the file's bytes that a question told of, by hash
+    };
+    void agree(DocumentId id, bool changes_lost);
     bool agreed(DocumentId id) const;
-    std::map<DocumentId, std::uint64_t> agreed_;
+    std::map<DocumentId, Agreed> agreed_;
+    // Whether the text may not be replaced now, nor asked about: the page is not quiet, or a
+    // question about it is open (DocumentList::held()). A look goes on, and may show a bar.
+    bool must_wait(DocumentId id) const;
+    // A reload or a merge has read the file, and a question about the text is open, or a save is
+    // under way: `work` begins it anew once the page is quiet. Any other wish for the document ends
+    // it.
+    void postpone(DocumentId id, std::function<void()> work);
+    void postpone_reload(DocumentId id, bool by_hand);
+    void scan_again(DocumentId id, bool by_hand);
+    bool may_go_on(DocumentId id) const; // postpone() was called, and nobody is asked any longer
+    std::map<DocumentId, std::function<void()>> postponed_;
     unsigned answer_limit_ms_ = kAnswerLimitMs;
     std::map<DocumentId, std::size_t> merged_places_; // open places right after a merge
     std::map<DocumentId, FileStamp> shown_;           // the version of the file that a bar told of

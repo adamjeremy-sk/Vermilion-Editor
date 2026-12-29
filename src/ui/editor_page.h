@@ -292,6 +292,8 @@ public:
 
     // The number of changes of the text so far: the same number, the same text.
     std::uint64_t edits() const { return edits_; }
+    // How many saves have begun.
+    std::uint64_t saves() const { return saves_; }
 
     // Whether the text can be edited just now; a read-only page's never can.
     bool editable() const;
@@ -399,6 +401,7 @@ private:
     std::optional<IndentStyle> indented_with_;
     IndentStyle indent_with_ = IndentStyle::Spaces;
     std::uint64_t edits_ = 0;          // changes of the text, counted
+    std::uint64_t saves_ = 0;          // saves()
     std::uint64_t edits_at_merge_ = 0; // as many when begin_merge() gave it
     // The places that a merge left open. They count only while merge_base() is the text they name.
     std::unique_ptr<MergePlaces> places_;

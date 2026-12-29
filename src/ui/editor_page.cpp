@@ -297,6 +297,7 @@ void EditorPage::restore_text(const std::string& copied) {
 
 void EditorPage::save(const std::string& path, const TextFormat& format, bool overwrite_changes,
                       bool anywhere) {
+    ++saves_;
     file_->save(path, format, overwrite_changes, anywhere);
 }
 

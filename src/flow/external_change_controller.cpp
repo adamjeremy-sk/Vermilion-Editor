@@ -42,7 +42,7 @@ void ExternalChangeController::follow_active() {
     bool switched = watched_ != *active;
     watcher_.watch(record->path);
     watched_ = *active;
-    if (switched || wanted_.count(*active) != 0) {
+    if (switched || wanted_.count(*active) != 0 || may_go_on(*active)) {
         check(*active);
     }
 }
@@ -54,9 +54,18 @@ void ExternalChangeController::on_look() {
 }
 
 void ExternalChangeController::settled(DocumentId id) {
-    if (wanted_.count(id) != 0) {
+    if (wanted_.count(id) != 0 || may_go_on(id)) {
         check(id);
     }
+}
+
+bool ExternalChangeController::may_go_on(DocumentId id) const {
+    return postponed_.count(id) != 0 && !list_.held(id);
+}
+
+bool ExternalChangeController::must_wait(DocumentId id) const {
+    const std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
+    return state && (!state->quiet || list_.held(id));
 }
 
 void ExternalChangeController::check(DocumentId id) {
@@ -64,6 +73,7 @@ void ExternalChangeController::check(DocumentId id) {
     std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
     if (record == nullptr || record->path.empty() || !state) {
         wanted_.erase(id);
+        postponed_.erase(id);
         merged_places_.erase(id);
         return;
     }
@@ -73,6 +83,13 @@ void ExternalChangeController::check(DocumentId id) {
     }
     if (!state->baseline || state->baseline->path != record->path) {
         wanted_.insert(id); // it has yet to be loaded: what happens to its file until then counts
+        return;
+    }
+    if (may_go_on(id)) {
+        const auto late = postponed_.find(id);
+        const std::function<void()> work = std::move(late->second);
+        postponed_.erase(late);
+        work(); // it ends with a look at the file, or a reload
         return;
     }
     wanted_.erase(id);
@@ -199,9 +216,7 @@ void ExternalChangeController::conclude(DocumentId id, const FileStamp& stamp,
 
 void ExternalChangeController::finish(DocumentId id) {
     look_ended(id);
-    if (wanted_.count(id) != 0) {
-        check(id);
-    }
+    settled(id);
 }
 
 // The file has nothing to say; the places that a merge of it left open may have.
@@ -323,7 +338,8 @@ void ExternalChangeController::on_banner_reload(DocumentId id) {
     if (record == nullptr || running_.count(id) != 0) {
         return;
     }
-    agree(id);
+    postponed_.erase(id);
+    agree(id, false);
     running_.insert(id);
     // The size is looked at first (off the main loop): a file over the large-file limit asks first
     // (F12, on_banner_inspected in external_change_reload.cpp).
@@ -342,6 +358,7 @@ void ExternalChangeController::on_banner_secondary(DocumentId id, BannerKind kin
     if (record == nullptr || running_.count(id) != 0) {
         return;
     }
+    postponed_.erase(id); // Keep mine
     running_.insert(id);
     std::string path = record->path;
     gpointer ticket = guard_.ticket();

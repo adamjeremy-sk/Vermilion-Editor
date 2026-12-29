@@ -133,6 +133,10 @@ public:
 
     void note_lock() { events_.note_lock(); }
 
+    // DocumentList::held(), and what waited for the end of it here.
+    bool held(DocumentId id) const { return list_.held(id); }
+    void released(DocumentId id) { events_.released(id); }
+
     void note_back_on_disk(DocumentId id) { events_.note_back_on_disk(id); }
 
     void note_file_mode(DocumentId id, unsigned mode) { events_.note_file_mode(id, mode); }

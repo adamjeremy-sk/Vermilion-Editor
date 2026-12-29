@@ -68,8 +68,13 @@ void SaveController::save_as(DocumentId id, std::function<void(bool)> done) {
         report(done, false);
         return;
     }
+    if (const std::optional<SaveHost::Page> page = host_.page(id); page && page->loading) {
+        callbacks_.message(busy_message(record->title)); // another text is about to come
+        report(done, false);
+        return;
+    }
     choosing_ = id;
-    asked_.insert(id);
+    choosing_hold_ = list_.hold(id);
     choosing_done_ = std::move(done);
     host_.choose_name(*record, [this, here = std::weak_ptr<char>(here_)](const std::string& path) {
         if (!here.expired()) {
@@ -85,7 +90,7 @@ void SaveController::on_chosen(const std::string& path) {
     std::function<void(bool)> done = std::move(choosing_done_);
     choosing_ = 0;
     choosing_done_ = nullptr;
-    answered(id);
+    const DocumentList::Hold hold = std::move(choosing_hold_); // until save_to() has its own
     if (path.empty()) {
         report(done, false); // may be the end of this object
         return;
@@ -93,33 +98,43 @@ void SaveController::on_chosen(const std::string& path) {
     save_to(id, path, std::move(done));
 }
 
-// The questions about a document: until each has its answer, asking() holds its text. What waited
-// for that comes from the main loop, when the answer has done its work.
-
+// The hold ends when the answer has come; a save that the answer starts has one of its own by the
+// time anything else runs. A copy of the function that the host keeps holds nothing.
 void SaveController::ask_about(DocumentId id, const OpenQuestion& question,
                                const std::vector<std::string>& buttons,
                                std::function<void(int)> on_answer) {
-    asked_.insert(id);
+    const auto hold = std::make_shared<DocumentList::Hold>(list_.hold(id));
     host_.ask(question.message, question.detail, buttons,
-              [this, id, on_answer = std::move(on_answer)](int button) {
-                  answered(id);
+              [hold, on_answer = std::move(on_answer)](int button) {
+                  hold->reset();
                   on_answer(button);
               });
 }
 
-void SaveController::answered(DocumentId id) {
-    const auto one = asked_.find(id);
-    if (one == asked_.end()) {
-        return;
+bool SaveController::wait_for_load(DocumentId id, bool quit) {
+    const std::optional<SaveHost::Page> page = host_.page(id);
+    if (!page || !page->loading) {
+        return false;
     }
-    asked_.erase(one);
-    if (callbacks_.settled) {
-        defer([this, id] {
-            if (!asking(id)) {
-                callbacks_.settled(id);
+    if (quit) {
+        quit_after_load_ = true;
+    } else {
+        close_after_load_.insert(id);
+    }
+    constexpr unsigned kAgainMs = 50;
+    load_wait_.start(kAgainMs, [this] {
+        const std::set<DocumentId> closing = std::exchange(close_after_load_, {});
+        const bool quitting = std::exchange(quit_after_load_, false);
+        for (const DocumentId one : closing) {
+            if (!wait_for_load(one, false)) {
+                request_close(one);
             }
-        });
-    }
+        }
+        if (quitting) {
+            defer([this] { next_quit_question(); });
+        }
+    });
+    return true;
 }
 
 void SaveController::request_close(DocumentId id) {
@@ -174,6 +189,9 @@ void SaveController::continue_close(DocumentId id, FileLook look) {
         host_.close(id);
         return;
     }
+    if (list_.held(id) || wait_for_load(id, false)) {
+        return; // a question about it is open: a quit was quicker
+    }
     OpenQuestion question = close_question_for(
         record->title, close_case(record->modified, record->deleted_on_disk, look), undecided(id));
     ask_about(id, question, {tr("Save"), tr("Close Without Saving"), tr("Cancel")},
@@ -216,7 +234,7 @@ void SaveController::start(DocumentId id, const std::string& path, bool overwrit
         report(done, false);
         return;
     }
-    pending_[id] = Pending{path, record->format, std::move(done), anywhere};
+    pending_[id] = Pending{path, record->format, std::move(done), anywhere, list_.hold(id)};
     host_.save(id, path, record->format, overwrite_changes, anywhere);
     callbacks_.changed();
 }
@@ -229,6 +247,7 @@ void SaveController::finish(DocumentId id, DocumentSaver::Outcome outcome,
     }
     Pending pending = std::move(it->second);
     pending_.erase(it);
+    const DocumentList::Hold hold = std::move(pending.hold); // a question has its own by the end
     const DocumentRecord* record = list_.find(id);
     callbacks_.changed();
     if (record == nullptr) {

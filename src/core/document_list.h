@@ -6,7 +6,10 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -95,6 +98,19 @@ public:
     // `several_names`: the file has more than one, so it may be any of them.
     std::vector<std::string> may_be_same(const std::string& target, bool several_names) const;
 
+    // A question about the document's text is open, or its answer is being carried out: until the
+    // hold goes (with its last copy), nothing may put another text in the place of this one, or the
+    // answer is about a text that the person has not seen. Everything that replaces a text looks
+    // at held() right before it does (DocumentEvents, a merge), and begins again after
+    // set_released()'s function has run: that is told each time when the last hold of a document
+    // has gone, at once, so it only makes a note. It may outlive this object.
+    using Hold = std::shared_ptr<void>;
+    [[nodiscard]] Hold hold(DocumentId id) const;
+    bool held(DocumentId id) const { return holds_->ids.count(id) != 0; }
+    void set_released(std::function<void(DocumentId)> released) {
+        holds_->released = std::move(released);
+    }
+
     std::optional<std::size_t> index_of(DocumentId id) const;
 
     // How many documents have been closed so far: what is kept beside the list by id needs to be
@@ -116,6 +132,11 @@ private:
     // Notes the places of the records from `from` on.
     void place_from(std::size_t from);
 
+    struct Holds {
+        std::multiset<DocumentId> ids;
+        std::function<void(DocumentId)> released;
+    };
+    std::shared_ptr<Holds> holds_ = std::make_shared<Holds>();
     std::vector<DocumentRecord> records_;
     // Where each record is: with thousands of tabs, a search for each question about one of them
     // took most of the time of opening them.

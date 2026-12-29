@@ -88,6 +88,18 @@ void SaveController::wait_for_saves() {
     });
 }
 
+std::optional<DocumentId> SaveController::next_to_ask() const {
+    for (const DocumentRecord& record : list_.records()) {
+        const auto looked = quit_looks_.find(record.id);
+        const FileLook look = looked != quit_looks_.end() ? looked->second : FileLook::Unknown;
+        const bool ask = must_ask(record, look) || pending_.count(record.id) != 0;
+        if (ask && !given_up(record.id)) {
+            return record.id;
+        }
+    }
+    return std::nullopt;
+}
+
 // The quit itself is deferred: it destroys the window, and with it this object.
 void SaveController::next_quit_question() {
     // The save of a tab that was closed meanwhile never ends here.
@@ -98,28 +110,33 @@ void SaveController::next_quit_question() {
         wait_for_saves();
         return;
     }
-    std::vector<DocumentId> ids;
-    for (const DocumentRecord& record : list_.records()) {
-        const auto looked = quit_looks_.find(record.id);
-        const FileLook look = looked != quit_looks_.end() ? looked->second : FileLook::Unknown;
-        if (must_ask(record, look) || pending_.count(record.id) != 0) {
-            ids.push_back(record.id);
-        }
-    }
-    const auto next =
-        std::find_if(ids.begin(), ids.end(), [this](DocumentId id) { return !given_up(id); });
-    if (next == ids.end() && !quit_looks_fresh_) {
+    const std::optional<DocumentId> next = next_to_ask();
+    if (!next && !quit_looks_fresh_) {
         look_at_every_file(); // while somebody answered a file can have gone
         return;
     }
-    if (next == ids.end()) {
-        quitting_ = false;
-        quit_looks_.clear();
-        defer(std::move(quit_));
-        quit_ = nullptr;
+    if (!next) {
+        defer([this] {
+            if (next_to_ask()) { // typed in the last moment
+                next_quit_question();
+                return;
+            }
+            quitting_ = false;
+            quit_looks_.clear();
+            const std::function<void()> quit = std::exchange(quit_, nullptr);
+            quit();
+        });
         return;
     }
     DocumentId id = *next;
+    if (wait_for_load(id, true)) {
+        return;
+    }
+    if (pending_.count(id) == 0 &&
+        list_.held(id)) { // a close has asked about it, or its new name is asked for
+        quitting_ = false;
+        return;
+    }
     host_.select(id);
     const DocumentRecord* record = list_.find(id);
     auto looked = quit_looks_.find(id);

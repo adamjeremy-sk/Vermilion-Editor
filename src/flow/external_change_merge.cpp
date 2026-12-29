@@ -52,6 +52,7 @@ void ExternalChangeController::on_banner_merge(DocumentId id) {
     if (record == nullptr || running_.count(id) != 0) {
         return;
     }
+    postponed_.erase(id);
     const std::shared_ptr<const std::string> base = host_.merge_base(id);
     if (base == nullptr) {
         return;
@@ -89,6 +90,10 @@ void ExternalChangeController::on_merge_read(DocumentId id,
     if (list_.find(id) == nullptr || !host_.page_state(id)) {
         look_ended(id);
         wanted_.erase(id);
+        return;
+    }
+    if (must_wait(id)) { // a question about the text is open, or a save of it under way
+        postpone(id, [this, id] { on_banner_merge(id); });
         return;
     }
     if (read.too_large) {
@@ -165,6 +170,11 @@ void ExternalChangeController::on_merged(DocumentId id, const FileStamp& stamp,
     if (record == nullptr || !host_.page_state(id)) {
         look_ended(id);
         wanted_.erase(id);
+        return;
+    }
+    if (list_.held(id)) { // the page is let go for the answer, which may be a save
+        host_.give_up_merge(id);
+        postpone(id, [this, id] { on_banner_merge(id); });
         return;
     }
     if (!merged.problem.empty()) {

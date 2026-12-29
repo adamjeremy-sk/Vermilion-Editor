@@ -8,6 +8,7 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <functional>
 #include <map>
 #include <memory>
@@ -101,11 +102,8 @@ protected:
             done(look_);
         };
         callbacks.named = [this](const std::string& path) { named_.push_back(path); };
-        callbacks.settled = [this](DocumentId id) {
-            EXPECT_FALSE(saves_->asking(id));
-            settled_.push_back(id);
-        };
         saves_ = std::make_unique<SaveController>(window_, list_, std::move(callbacks), 200);
+        list_.set_released([this](DocumentId id) { released_.push_back(id); });
         saves_->set_looker([](const std::string&) {
             PathLook look;
             look.kind = PathKind::Missing;
@@ -161,7 +159,7 @@ protected:
     FakeWindow window_{list_};
     FileLook look_ = FileLook::Same;
     std::vector<std::string> errors_;
-    std::vector<DocumentId> settled_;
+    std::vector<DocumentId> released_;
     std::vector<std::string> named_;
     std::unique_ptr<SaveController> saves_; // after its host
 };
@@ -362,13 +360,15 @@ TEST_F(SaveFlowTest, NothingTouchesTheTextWhileAQuestionAboutItIsOpen) {
     saves_->save(id);
     end_save(id, Outcome::ChangedOnDisk);
     ASSERT_EQ(window_.questions.size(), 1u);
-    EXPECT_TRUE(saves_->asking(id));
-    EXPECT_FALSE(saves_->asking(other));
+    EXPECT_TRUE(list_.held(id));
+    EXPECT_FALSE(list_.held(other));
     window_.questions[0].answer(0);
     EXPECT_TRUE(window_.pages[id].busy); // the save has the text before anything else can come
     settle();
-    EXPECT_FALSE(saves_->asking(id));
-    EXPECT_EQ(settled_, std::vector<DocumentId>{id});
+    EXPECT_TRUE(list_.held(id));
+    end_save(id, Outcome::Saved);
+    EXPECT_FALSE(list_.held(id));
+    EXPECT_FALSE(released_.empty());
 }
 
 TEST_F(SaveFlowTest, WhatWaitedForAQuestionComesAfterACancel) {
@@ -376,32 +376,93 @@ TEST_F(SaveFlowTest, WhatWaitedForAQuestionComesAfterACancel) {
     window_.places = 1;
     saves_->save(id);
     ASSERT_EQ(window_.questions.size(), 1u);
-    EXPECT_TRUE(saves_->asking(id));
+    EXPECT_TRUE(list_.held(id));
     settle();
-    EXPECT_TRUE(settled_.empty());
+    EXPECT_TRUE(released_.empty());
     window_.questions[0].answer(2);
     settle();
-    EXPECT_FALSE(saves_->asking(id));
-    EXPECT_EQ(settled_, std::vector<DocumentId>{id});
+    EXPECT_FALSE(list_.held(id));
+    EXPECT_EQ(released_, std::vector<DocumentId>{id});
 }
 
 // From the dialog for the name until the save has begun, also while the name is looked at.
 TEST_F(SaveFlowTest, ANewNameIsForTheTextThatItWasAskedFor) {
     const DocumentId id = file("a", false);
     saves_->save_as(id);
-    EXPECT_TRUE(saves_->asking(id));
+    EXPECT_TRUE(list_.held(id));
     window_.chosen("/d/new");
-    EXPECT_TRUE(saves_->asking(id));
+    EXPECT_TRUE(list_.held(id));
     ASSERT_TRUE(wait_for([&] { return window_.pages[id].busy; }));
-    settle();
-    EXPECT_FALSE(saves_->asking(id));
+    end_save(id, Outcome::Saved);
+    EXPECT_FALSE(list_.held(id));
 
     const DocumentId second = file("b", false);
     saves_->save_as(second);
-    EXPECT_TRUE(saves_->asking(second));
+    EXPECT_TRUE(list_.held(second));
     window_.chosen("");
     settle();
-    EXPECT_FALSE(saves_->asking(second));
+    EXPECT_FALSE(list_.held(second));
+}
+
+// A share that never answers held the document for good.
+TEST_F(SaveFlowTest, ASilentNameHoldsTheTextForALimitedTime) {
+    const auto answer = std::make_shared<std::atomic<bool>>(false);
+    saves_->set_looker([answer](const std::string&) {
+        while (!*answer) {
+            g_usleep(1000);
+        }
+        PathLook look;
+        look.kind = PathKind::Missing;
+        return look;
+    });
+    const DocumentId id = file("a", false);
+    saves_->save_as(id);
+    window_.chosen("/share/new");
+    EXPECT_TRUE(list_.held(id));
+    ASSERT_TRUE(wait_for([&] { return !list_.held(id); }));
+    window_.pages[id].edits = 7; // another text has come
+    window_.did.clear();
+    *answer = true;
+    settle();
+    EXPECT_TRUE(window_.did.empty()) << "that one was not meant";
+}
+
+TEST_F(SaveFlowTest, ALateNameStillGetsTheTextThatItWasFor) {
+    const auto answer = std::make_shared<std::atomic<bool>>(false);
+    saves_->set_looker([answer](const std::string&) {
+        while (!*answer) {
+            g_usleep(1000);
+        }
+        PathLook look;
+        look.kind = PathKind::Missing;
+        return look;
+    });
+    const DocumentId id = file("a", false);
+    saves_->save_as(id);
+    window_.chosen("/share/new");
+    ASSERT_TRUE(wait_for([&] { return !list_.held(id); }));
+    window_.did.clear();
+    *answer = true;
+    settle();
+    EXPECT_EQ(window_.did, Did{"save /share/new anywhere"});
+}
+
+// Nobody is asked about a text that another one is about to replace.
+TEST_F(SaveFlowTest, ACloseAndAQuitWaitForALoad) {
+    const DocumentId id = file("a", true);
+    window_.pages[id].loading = window_.pages[id].busy = true;
+    saves_->request_close(id);
+    settle();
+    EXPECT_TRUE(window_.questions.empty());
+    window_.pages[id].loading = window_.pages[id].busy = false;
+    ASSERT_TRUE(wait_for([&] { return window_.questions.size() == 1; }));
+    window_.questions[0].answer(2);
+    window_.pages[id].loading = window_.pages[id].busy = true;
+    saves_->ask_before_quit([] {});
+    settle();
+    EXPECT_EQ(window_.questions.size(), 1u);
+    window_.pages[id].loading = window_.pages[id].busy = false;
+    ASSERT_TRUE(wait_for([&] { return window_.questions.size() == 2; }));
 }
 
 } // namespace

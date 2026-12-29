@@ -130,6 +130,20 @@ bool DocumentList::set_path(DocumentId id, const std::string& path, const std::s
     return true;
 }
 
+DocumentList::Hold DocumentList::hold(DocumentId id) const {
+    holds_->ids.insert(id);
+    return Hold(holds_.get(), [id, kept = std::weak_ptr<Holds>(holds_)](void*) {
+        const std::shared_ptr<Holds> holds = kept.lock();
+        if (!holds) {
+            return;
+        }
+        holds->ids.erase(holds->ids.find(id));
+        if (holds->ids.count(id) == 0 && holds->released) {
+            holds->released(id);
+        }
+    });
+}
+
 bool DocumentList::set_target(DocumentId id, const std::string& target) {
     const std::optional<std::size_t> index = index_of(id);
     if (!index) {

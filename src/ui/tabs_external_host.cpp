@@ -20,11 +20,10 @@ TabsExternalHost::TabsExternalHost(GtkWindow* parent, DocumentTabs& tabs, Settin
                                    std::function<void(const std::string&)> message,
                                    std::function<void(DocumentId)> show_diff,
                                    std::function<void(DocumentId)> save_again,
-                                   std::function<void(DocumentId)> save_as,
-                                   std::function<bool(DocumentId)> asking)
+                                   std::function<void(DocumentId)> save_as)
     : parent_(parent), tabs_(tabs), settings_(settings), message_(std::move(message)),
       show_diff_(std::move(show_diff)), save_again_(std::move(save_again)),
-      save_as_(std::move(save_as)), asking_(std::move(asking)) {}
+      save_as_(std::move(save_as)) {}
 
 std::optional<ExternalChangeHost::PageState> TabsExternalHost::page_state(DocumentId id) const {
     EditorPage* page = tabs_.editor(id); // borrowed
@@ -34,9 +33,9 @@ std::optional<ExternalChangeHost::PageState> TabsExternalHost::page_state(Docume
     ExternalChangeHost::PageState state;
     state.wrapped = page->wraps();
     state.edits = page->edits();
-    // While somebody writes a word the file waits: a reload would take the letters with it. And
-    // while a question is open, or "Save Anyway" would write what the reload brought.
-    state.quiet = page->quiet() && !page->has_unfinished() && !(asking_ && asking_(id));
+    state.saves = page->saves();
+    // While somebody writes a word the file waits: a reload would take the letters with it.
+    state.quiet = page->quiet() && !page->has_unfinished();
     state.baseline = page->baseline();
     state.not_as_saved = page->read_back() == EditorPage::ReadBack::Differs;
     state.half_saved = page->read_back() == EditorPage::ReadBack::Half;
@@ -74,7 +73,8 @@ std::shared_ptr<const std::string> TabsExternalHost::merge_base(DocumentId id) c
 
 std::optional<MergeTexts> TabsExternalHost::begin_merge(DocumentId id) {
     EditorPage* page = tabs_.editor(id); // borrowed
-    std::optional<MergeTexts> texts = page != nullptr ? page->begin_merge() : std::nullopt;
+    const bool may = page != nullptr && !tabs_.held(id);
+    std::optional<MergeTexts> texts = may ? page->begin_merge() : std::nullopt;
     if (texts) {
         tabs_.note_lock();
     }
@@ -92,6 +92,10 @@ void TabsExternalHost::give_up_merge(DocumentId id) {
 bool TabsExternalHost::end_merge(DocumentId id, const GatheredEdits& edits, const FileStamp& stamp,
                                  FileText theirs, const std::vector<DiffPlace>& places) {
     EditorPage* page = tabs_.editor(id); // borrowed
+    if (page != nullptr && tabs_.held(id)) {
+        page->give_up_merge();
+        page = nullptr;
+    }
     const bool ended = page != nullptr && page->end_merge(edits, stamp, std::move(theirs), places);
     tabs_.note_lock();
     if (ended) {

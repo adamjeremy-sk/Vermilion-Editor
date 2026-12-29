@@ -46,8 +46,6 @@ public:
         // Show Diff on the question about undecided places: the document against its file. May be
         // empty.
         std::function<void(DocumentId)> show_diff = {};
-        // asking() has ended for the document. May be empty.
-        std::function<void(DocumentId)> settled = {};
     };
 
     // host and list are borrowed and must outlive this object. look_limit_ms: how long a
@@ -102,17 +100,13 @@ public:
     // Called by DocumentTabs when the file of a save is read back late (wired in MainWindow).
     void on_read_back_late(DocumentId id);
 
-    // Whether a question about the document, or the dialog for its new name, is open, or its answer
-    // is being carried out. It is about the text of this moment, so nothing may put another one in
-    // its place until then.
-    bool asking(DocumentId id) const { return asked_.count(id) != 0; }
-
 private:
     struct Pending {
         std::string path;
         TextFormat format;
         std::function<void(bool)> done;
         bool anywhere = false;
+        DocumentList::Hold hold; // from the start of the save until finish() has done its work
     };
 
     // `anywhere`: the person has just chosen the name, so the save goes where it leads now.
@@ -133,10 +127,12 @@ private:
     void ask_undecided(DocumentId id, std::size_t places, bool anywhere,
                        std::function<void(bool)> done);
     std::size_t undecided(DocumentId id) const;
-    // SaveHost::ask() about a document, which asking() tells of until the answer.
+    // SaveHost::ask() about a document, whose text is held until the answer (DocumentList::hold()).
     void ask_about(DocumentId id, const OpenQuestion& question,
                    const std::vector<std::string>& buttons, std::function<void(int)> on_answer);
-    void answered(DocumentId id);
+    // A document whose new text is on its way into the page is not asked about before it is there:
+    // the close or the quit comes again a moment later. True when it has to wait.
+    bool wait_for_load(DocumentId id, bool quit);
     void wait_for_saves();
     void look_at(DocumentId id, std::function<void(FileLook)> done);
     static bool must_ask(const DocumentRecord& record, FileLook look);
@@ -145,6 +141,7 @@ private:
     void quit_looked(DocumentId id, FileLook look);
     bool given_up(DocumentId id) const;
     void next_quit_question();
+    std::optional<DocumentId> next_to_ask() const; // the first that a quit still has to ask about
     void defer(std::function<void()> work);
     void on_chosen(const std::string& path);
     static void run_deferred(gpointer ticket);
@@ -153,9 +150,17 @@ private:
     DocumentList& list_;
     Callbacks callbacks_;
     std::map<DocumentId, Pending> pending_; // saves in progress
-    std::multiset<DocumentId> asked_;       // asking()
     DocumentId choosing_ = 0;               // the document the Save As dialog is for
     std::function<void(bool)> choosing_done_;
+    DocumentList::Hold choosing_hold_;
+    // The latest save_to(): the text is held until its name has been looked at, but no longer than
+    // look_limit_ms_, for a share that never answers.
+    DocumentList::Hold name_hold_;
+    unsigned name_number_ = 0;
+    GlibTimer name_wait_;
+    std::set<DocumentId> close_after_load_;
+    bool quit_after_load_ = false;
+    GlibTimer load_wait_;
     bool quitting_ = false;
     // Answered Close Without Saving while quitting, and the text that this was about, by its edits.
     std::map<DocumentId, std::uint64_t> quit_skipped_;

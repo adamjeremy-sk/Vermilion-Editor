@@ -188,12 +188,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
                          external_->check(id);
                      }
                  },
-                 [this](DocumentId id) { compare_document(id); },
-                 [this](DocumentId id) {
-                     if (external_) {
-                         external_->settled(id);
-                     }
-                 }}),
+                 [this](DocumentId id) { compare_document(id); }}),
       formats_(window_, list_, tabs_,
                FormatCommands::Callbacks{
                    [this] { refresh(); },
@@ -228,6 +223,10 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
         window_, "close-request",
         [this](GtkWindow*) -> gboolean { return on_close_request() ? TRUE : FALSE; });
     tabs_.set_observer(&recovery_);
+    list_.set_released([this](DocumentId id) {
+        released_.insert(id);
+        after_release_.start([this] { go_on_after_release(); });
+    });
     const SettingsLoad settings_state = settings_.load();
     // The size of Settings, made to fit the screens, or maximized; set before the window is shown.
     apply_start_size(window_, load_settings(settings_),
@@ -236,8 +235,7 @@ MainWindow::MainWindow(GtkApplication* app, Style* style, FontStyle* font_style,
         window_, tabs_, settings_,
         [this](const std::string& message) { status_.show_message(message); },
         [this](DocumentId id) { compare_document(id); }, [this](DocumentId id) { saves_.save(id); },
-        [this](DocumentId id) { saves_.save_as(id); },
-        [this](DocumentId id) { return saves_.asking(id); });
+        [this](DocumentId id) { saves_.save_as(id); });
     external_ = std::make_unique<ExternalChangeController>(list_, *external_host_,
                                                            std::make_unique<GlibTimer>());
     start_appearance(style, font_style);
@@ -288,6 +286,8 @@ MainWindow::~MainWindow() {
     file_drop_.reset();
     clipboard_changed_.disconnect();
     tabs_.set_observer(nullptr);
+    list_.set_released({});
+    after_release_.stop();
     listen_for_stopped_language({});
     listen_for_missed_pastes({});
     // The Settings window first: its functions reach the look and the file.
@@ -299,6 +299,17 @@ MainWindow::~MainWindow() {
     // The controller first (it cancels its looks and drops its answers), then its host.
     external_.reset();
     external_host_.reset();
+}
+
+// The answers about these documents have done their work: what waited to replace a text looks
+// again.
+void MainWindow::go_on_after_release() {
+    for (const DocumentId id : std::exchange(released_, {})) {
+        tabs_.released(id);
+        if (external_) {
+            external_->settled(id);
+        }
+    }
 }
 
 void MainWindow::present() {

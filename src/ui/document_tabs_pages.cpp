@@ -12,7 +12,8 @@ std::optional<DocumentPages::Page> DocumentTabs::Pages::page(DocumentId id) cons
     if (editor == nullptr) {
         return std::nullopt;
     }
-    return DocumentPages::Page{editor->busy(), editor->char_count(), editor->read_back()};
+    return DocumentPages::Page{editor->busy(), editor->char_count(), editor->read_back(),
+                               editor->edits(), editor->saves()};
 }
 
 std::optional<Baseline> DocumentTabs::Pages::baseline(DocumentId id) const {

@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -24,6 +25,7 @@
 #include "flow/external_change_controller.h"
 #include "flow/file_opener.h"
 #include "flow/glib_timer.h"
+#include "flow/idle_call.h"
 #include "flow/recovery_controller.h"
 #include "flow/recovery_prompt.h"
 #include "flow/replace_controller.h"
@@ -185,6 +187,7 @@ private:
     // The search follows the active document, then the actions and the status bar are brought up
     // to date.
     void refresh();
+    void go_on_after_release();
     // The second half of refresh(): the state of the actions and the status bar. It does not touch
     // the search, so a Replace All job's end can call it from inside a change of buffer.
     void update_state();
@@ -311,6 +314,8 @@ private:
     ManualLibrary& manual_;       // borrowed; the application owns it for the whole session
     DiffLauncher& diff_;          // borrowed; the application owns it for the whole session
     DocumentList list_;
+    std::set<DocumentId> released_; // DocumentList::set_released(), until go_on_after_release()
+    IdleCall after_release_;
     // The order in which the person was in the tabs (LB-41); before tabs_, which may call refresh()
     // while they are destroyed.
     TabHistory tab_history_;

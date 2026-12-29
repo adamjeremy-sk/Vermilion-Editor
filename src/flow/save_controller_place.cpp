@@ -27,7 +27,10 @@ void SaveController::save_to(DocumentId id, const std::string& path,
             others.push_back(record.path);
         }
     }
-    asked_.insert(id); // the text that the name is for stays until it is written there
+    const unsigned number = ++name_number_;
+    const std::optional<SaveHost::Page> page = host_.page(id);
+    name_hold_ = list_.hold(id); // the text that the name is for stays until it is written there
+    name_wait_.start(look_limit_ms_, [this] { name_hold_.reset(); });
     looks_.run<Place>(
         [path, others = std::move(others), looker = looker_](const CancelCheck&) {
             Place place;
@@ -37,8 +40,21 @@ void SaveController::save_to(DocumentId id, const std::string& path,
             }
             return place;
         },
-        [this, id, path, done](Place place) {
-            answered(id);
+        [this, id, path, done, number, edits = page ? page->edits : 0](Place place) {
+            DocumentList::Hold hold;
+            if (number == name_number_) {
+                name_wait_.stop();
+                hold = std::move(name_hold_);
+            }
+            // After its limit nothing held the text, and another one was not meant.
+            const std::optional<SaveHost::Page> now = host_.page(id);
+            if (!hold && now && now->edits != edits) {
+                callbacks_.message(busy_message(list_.find(id)->title));
+                if (done) {
+                    done(false);
+                }
+                return;
+            }
             save_looked(id, path, place.look, place.open_as.value_or(path), done);
         },
         BackgroundPriority::Normal);

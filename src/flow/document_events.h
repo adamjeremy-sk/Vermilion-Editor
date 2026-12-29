@@ -36,6 +36,8 @@ public:
         bool busy = false; // it loads, saves or is locked
         std::uint64_t characters = 0;
         ReadBack read_back = ReadBack::None;
+        std::uint64_t edits = 0; // another number whenever the text is another one
+        std::uint64_t saves = 0; // how many saves of it have begun
     };
     // The format that the bytes of the latest load had.
     struct Loaded {
@@ -137,6 +139,12 @@ public:
     // untitled one or a busy page; closing the tab stops the reopen.
     void reopen(DocumentId id, TextEncoding encoding);
 
+    // While a question about the document is open (DocumentList::held()) its text stays, here as in
+    // reload(). A reopen that has read its file by then lets go of the page and begins anew when
+    // the question is answered, if the text is still the one that it was asked for and no save of
+    // it has been asked for since.
+    void released(DocumentId id) { reopen_waiting(id); }
+
     // Reloads the document from its file because the file changed on disk. scan is the scan of the
     // new content (by FileProbe, with its bytes): the text becomes exactly those bytes and their
     // stamp the baseline, as in DocumentTabs::add_file(). The text is replaced (the undo history is
@@ -144,7 +152,7 @@ public:
     // usual "loaded" line on the status bar when the load has ended. The encoding stays as it is
     // when the user chose it with Reopen as (core/reload_format.h). The document stops counting as
     // deleted on disk. False, and nothing changes, for an unknown document, an untitled one or a
-    // page that loads, saves or is locked.
+    // page that loads, saves, is locked or is held.
     bool reload(DocumentId id, const ScanResult& scan, const std::string& message);
 
     // The document's text now counts as edited: its modified flag turns on (the tab shows the
@@ -169,10 +177,18 @@ public:
 
 private:
     void report_baseline(DocumentId id);
-    void reopen_with(DocumentId id, TextEncoding encoding, const ScanResult& scan);
-    void on_base_probed(DocumentId id, std::optional<KeptHash> content,
-                        const FileProbe::Result& result);
-    void on_reopen_probed(DocumentId id, TextEncoding encoding, const FileProbe::Result& result);
+    // What the person has asked for, and the text that it was about.
+    struct Reopen {
+        TextEncoding encoding = TextEncoding::Utf8;
+        std::uint64_t edits = 0;
+        std::uint64_t saves = 0;
+        bool only_here = false; // the text was in no file, which has been asked about
+    };
+    void reopen_with(DocumentId id, const Reopen& wish, const ScanResult& scan);
+    bool still_wanted(DocumentId id, const Reopen& wish);
+    void on_base_probed(DocumentId id, const FileProbe::Result& result);
+    void reopen_waiting(DocumentId id);
+    void on_reopen_probed(DocumentId id, const Reopen& asked, const FileProbe::Result& result);
 
     DocumentList& list_;
     DocumentPages& pages_;
@@ -183,7 +199,8 @@ private:
     std::map<DocumentId, std::string> reloads_;
     // The probes of Reopen as, while they read the file.
     std::map<DocumentId, std::unique_ptr<FileProbe>> reopens_; // and those of read_base()
-    BackgroundScope bases_;                                    // last member: it goes first
+    std::map<DocumentId, Reopen> waiting_;
+    BackgroundScope bases_; // last member: it goes first
 };
 
 } // namespace vermilion

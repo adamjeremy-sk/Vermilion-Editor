@@ -52,6 +52,7 @@ std::optional<SaveHost::Page> TabsSaveHost::page(DocumentId id) const {
     Page page;
     page.saving = editor->saving();
     page.busy = editor->busy();
+    page.loading = editor->loading();
     page.modified = editor->modified();
     page.read_back = editor->read_back();
     page.edits = editor->edits();

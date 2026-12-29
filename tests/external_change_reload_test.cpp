@@ -287,9 +287,12 @@ TEST_F(ExternalChangeReloadTest, CancellingTheQuestionLeavesEverythingAlone) {
     list_.set_modified(id, true);
     reload_by_hand(id);
     ASSERT_EQ(host_.questions.size(), 1u);
+    EXPECT_TRUE(list_.held(id));
     pump_for(50);
     EXPECT_TRUE(host_.reloads.empty());
     EXPECT_FALSE(controller_->busy());
+    host_.questions[0].go = nullptr; // dismissed
+    EXPECT_FALSE(list_.held(id));
     reload_by_hand(id);
     EXPECT_EQ(host_.questions.size(), 2u);
 }
@@ -617,6 +620,7 @@ TEST_F(ExternalChangeReloadTest, TheQuestionAboutABinaryFileTellsOfTheUnsavedTex
     EXPECT_NE(host_.open_asks[0].detail.find(vermilion::changes_lost_for_good("a.txt")),
               std::string::npos);
     // File > Reload from Disk has asked about the changes before it reads the file.
+    host_.open_asks[0].go = nullptr;
     reload_by_hand(id);
     answer(false);
     ASSERT_EQ(host_.open_asks.size(), 2u);
@@ -679,6 +683,61 @@ TEST_F(ExternalChangeReloadTest, ADocumentThatShowsNoTextGoesOnFollowingItsFile)
     ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
     EXPECT_EQ(host_.reloads.size(), 1u);
     EXPECT_FALSE(host_.banner);
+}
+
+// The bar's Reload was reading a slow disk when a question about the text came up: the text went
+// under it, and the answer saved the file's own.
+TEST_F(ExternalChangeReloadTest, AReloadWaitsForTheAnswerOfAQuestion) {
+    DocumentId id = open("a.txt", "one\n");
+    vermilion::DocumentList::Hold hold = list_.hold(id);
+    reload_from_the_bar(id, "theirs\n");
+    EXPECT_TRUE(host_.reloads.empty());
+    write_file(path_of(id), "theirs, later\n");
+    hold.reset();
+    controller_->settled(id);
+    ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+    ASSERT_EQ(host_.reloads.size(), 1u);
+    EXPECT_EQ(*host_.reloads[0].scan.bytes, "theirs, later\n");
+}
+
+TEST_F(ExternalChangeReloadTest, ASaveSinceEndsTheWishForAReload) {
+    DocumentId id = open("a.txt", "one\n");
+    vermilion::DocumentList::Hold hold = list_.hold(id);
+    reload_from_the_bar(id, "theirs\n");
+    host_.banner.reset();
+    ++host_.pages[id].saves; // the answer was a save, which then was given up
+    hold.reset();
+    controller_->settled(id);
+    ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+    EXPECT_TRUE(host_.reloads.empty());
+    EXPECT_TRUE(host_.banner) << "there still is something to tell";
+}
+
+// Its text is in no file, though nobody has changed it.
+TEST_F(ExternalChangeReloadTest, ReloadFromDiskAsksAboutATextWhoseFileWasGone) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_deleted_on_disk(id, true);
+    write_file(path_of(id), std::string("a\0b\n", 4));
+    reload_by_hand(id);
+    ASSERT_EQ(host_.questions.size(), 1u);
+    EXPECT_NE(host_.questions[0].detail.find("will be lost"), std::string::npos);
+    EXPECT_TRUE(host_.open_asks.empty());
+}
+
+TEST_F(ExternalChangeReloadTest, ReloadAnywayTakesTheFileAsItIsThen) {
+    DocumentId id = open("a.txt", "one\n");
+    reload_from_the_bar(id, std::string("ab\0cd\n", 6));
+    ASSERT_EQ(host_.open_asks.size(), 1u);
+    write_file(path_of(id), std::string("another \0 one\n", 14));
+    host_.open_asks[0].go(); // about a version that is there no more
+    ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+    EXPECT_TRUE(host_.reloads.empty());
+    ASSERT_EQ(host_.open_asks.size(), 2u);
+    write_file(path_of(id), "text again\n");
+    host_.open_asks[1].go();
+    ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+    ASSERT_EQ(host_.reloads.size(), 1u);
+    EXPECT_EQ(*host_.reloads[0].scan.bytes, "text again\n");
 }
 
 // The tab is there before its text: a look asked for then was forgotten, and with it what had been
