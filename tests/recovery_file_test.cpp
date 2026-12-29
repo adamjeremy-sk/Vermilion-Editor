@@ -71,7 +71,7 @@ TEST(RecoveryFile, KnowsWhereTheFileWasAndItsMode) {
 
 TEST(RecoveryFile, KnowsWhatTheFileHeld) {
     RecoveryHeader header = file_header(7);
-    header.file_version = vermilion::FileVersion(1000, 2000, 5);
+    header.file_version = vermilion::CopyVersion({1000, 2000, 5}, true);
     header.file_version->content =
         vermilion::KeptHash{vermilion::HashKey{0x0123456789ABCDEF, 7}, 0xFEDCBA9876543210};
     const std::string encoded = vermilion::encode_header(header).value();
@@ -277,6 +277,22 @@ TEST(RecoveryFile, OnlyTheMarkOfTheFormatIsTakenOffTheText) {
     header.format.bom = false;
     EXPECT_EQ(vermilion::recovery_text(header, mark + "abc"), mark + "abc");
     EXPECT_EQ(vermilion::encode_header(header).value_or("").find("mark:"), std::string::npos);
+}
+
+// Whether the text is made from the version that the copy names. An older copy does not say.
+TEST(RecoveryFile, SaysWhetherTheTextIsMadeFromTheVersion) {
+    RecoveryHeader header;
+    header.uri = "file:///home/adam/a.txt";
+    for (const bool made_from : {true, false}) {
+        header.file_version = vermilion::CopyVersion({5000, 6000, 7}, made_from);
+        const std::string text = vermilion::encode_header(header).value_or("");
+        EXPECT_EQ(text.find("\nmade-from: yes\n") != std::string::npos, made_from);
+        const auto parsed = vermilion::parse_header(text, text.size());
+        ASSERT_TRUE(parsed.is_ok());
+        ASSERT_TRUE(parsed.value().header.file_version);
+        EXPECT_EQ(parsed.value().header.file_version, header.file_version);
+        EXPECT_EQ(parsed.value().header.file_version->made_from, made_from);
+    }
 }
 
 } // namespace

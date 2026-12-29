@@ -39,7 +39,7 @@ void MainWindow::offer_recovery() {
     };
     host.claim = [this](const std::string& recovery_id) { return recovery_.claim(recovery_id); };
     host.adopt = [this](DocumentId id, const std::string& recovery_id,
-                        std::optional<FileVersion> file_version) {
+                        std::optional<CopyVersion> file_version) {
         return recovery_.adopt(id, recovery_id, file_version);
     };
     // Lasting: the tabs of the last quit open right after it, and say so.

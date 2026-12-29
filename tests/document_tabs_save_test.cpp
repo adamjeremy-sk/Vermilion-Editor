@@ -90,7 +90,7 @@ public:
     void document_saved(DocumentId /*id*/) override {}
     void document_reloading(DocumentId /*id*/) override {}
     void document_synced(DocumentId id,
-                         std::optional<vermilion::FileVersion> file_version) override {
+                         std::optional<vermilion::CopyVersion> file_version) override {
         synced.emplace_back(id, (file_version ? std::optional<std::int64_t>(file_version->mtime_us)
                                               : std::nullopt));
     }

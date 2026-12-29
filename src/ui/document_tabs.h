@@ -102,7 +102,7 @@ public:
         TextFormat format;
         bool mixed_line_endings = false;
         // The file's time the copy's text was based on (the header's file-mtime), when recorded.
-        std::optional<FileVersion> file_version;
+        std::optional<CopyVersion> file_version;
         // Where that file was and its mode, when recorded (the header's leads-to and mode).
         FilePlace place;
         // Another tab has the file, maybe under another name.

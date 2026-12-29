@@ -44,6 +44,9 @@ namespace vermilion {
 //                hash of 16 (KeptHash in core/file_stamp.h). It tells a file whose permissions
 //                alone have changed. Optional, and only after file-mtime; since 0.10.0. One that is
 //                none is as if it were not there.
+//   made-from    "yes" when the text is made from that version of the file, so that a merge can
+//                start from it. Written only then, after the times: a version that the person only
+//                chose to write over has changes that the text does not have. Since 0.10.0.
 //   leads-to     Percent-encoded URI of the file that the name in uri led to when the document was
 //                read (core/file_place.h): a save after the recovery goes nowhere else. Optional;
 //                since 0.9.2.
@@ -69,7 +72,7 @@ struct RecoveryHeader {
     std::optional<std::string> uri;
     std::optional<std::string> title;
     std::int64_t copied_us = 0;
-    std::optional<FileVersion> file_version;
+    std::optional<CopyVersion> file_version;
     std::optional<std::string> leads_to; // a uri
     std::optional<unsigned> mode;
     TextFormat format;

@@ -98,7 +98,7 @@ RecoveryEffects RecoveryTracker::note_closed(DocumentId id) {
     return effects;
 }
 
-void RecoveryTracker::set_file_version(DocumentId id, std::optional<FileVersion> version,
+void RecoveryTracker::set_file_version(DocumentId id, std::optional<CopyVersion> version,
                                        std::optional<Millis> now) {
     const DocumentRecord* record = list_.find(id);
     if (record == nullptr) {
@@ -120,7 +120,7 @@ void RecoveryTracker::set_file_place(DocumentId id, const FilePlace& place) {
 }
 
 bool RecoveryTracker::adopt_copy(DocumentId id, const std::string& recovery_id,
-                                 std::optional<FileVersion> file_version) {
+                                 std::optional<CopyVersion> file_version) {
     if (list_.find(id) == nullptr || !valid_recovery_id(recovery_id)) {
         return false;
     }

@@ -134,7 +134,7 @@ RecoveryQuestion recovery_question(const RecoveryItem& item, std::size_t number,
     question.detail += "\n" + fill(tr("File: {path}"), {{"path", file}}) + "\n";
     switch (state) {
     case FileState::Unchanged:
-        question.detail += tr("The file has not changed since the copy's text was based on it.");
+        question.detail += tr("The file has not changed since the copy was made.");
         break;
     case FileState::Changed: {
         std::string now = format_recovery_time(last_change(header, *current), local_time);

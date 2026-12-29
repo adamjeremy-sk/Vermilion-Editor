@@ -45,7 +45,7 @@ public:
         std::optional<std::string> path; // the local file the copy belongs to; none when untitled
         TextFormat format;
         bool mixed_line_endings = false;
-        std::optional<FileVersion> file_version; // the file time the copy's text was based on
+        std::optional<CopyVersion> file_version; // the file time the copy's text was based on
         FilePlace place;                         // where that file was, and its mode
         bool open_already = false; // another tab has the file, maybe under another name
         std::string text;
@@ -96,7 +96,7 @@ public:
         // The window's RecoveryController::adopt: the document now owns the copy with this id.
         // False when the copy was not taken over, so it stays on disk.
         std::function<bool(DocumentId, const std::string& recovery_id,
-                           std::optional<FileVersion> file_version)>
+                           std::optional<CopyVersion> file_version)>
             adopt;
         // A line for the status bar.
         std::function<void(const std::string&)> message;

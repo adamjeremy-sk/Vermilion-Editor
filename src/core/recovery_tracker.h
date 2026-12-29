@@ -94,7 +94,7 @@ public:
     // for a document that is not in the list.
     // With a time, a copy that names another version is written anew: the text may be the same, but
     // the question about it after a crash would say the wrong thing of the file.
-    void set_file_version(DocumentId id, std::optional<FileVersion> version,
+    void set_file_version(DocumentId id, std::optional<CopyVersion> version,
                           std::optional<Millis> now = std::nullopt);
 
     // Where the document's file is and its mode, for its next copies, like the time.
@@ -107,7 +107,7 @@ public:
     // nothing changes, for an unknown document, an id that is not valid_recovery_id(), a document
     // that already has an id, and an id that another document uses.
     bool adopt_copy(DocumentId id, const std::string& recovery_id,
-                    std::optional<FileVersion> file_version);
+                    std::optional<CopyVersion> file_version);
 
     // When begin_next() can next name a document (RecoverySchedule::wake_at), or nothing.
     std::optional<Millis> wake_at() const;
@@ -151,7 +151,7 @@ public:
 private:
     struct Entry {
         std::string recovery_id; // empty until the first copy is needed
-        std::optional<FileVersion> file_version;
+        std::optional<CopyVersion> file_version;
         FilePlace place;
         bool copy_exists = false; // a copy was written and has not been deleted
         bool too_large_announced = false;

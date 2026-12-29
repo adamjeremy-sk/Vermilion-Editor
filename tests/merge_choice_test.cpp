@@ -351,13 +351,13 @@ TEST_F(MergePlacesTest, TheCopiesAreToldOfAMerge) {
         void document_modified(DocumentId, bool) override {}
         void document_saved(DocumentId) override {}
         void document_reloading(DocumentId) override {}
-        void document_synced(DocumentId, std::optional<vermilion::FileVersion> version) override {
+        void document_synced(DocumentId, std::optional<vermilion::CopyVersion> version) override {
             last = version;
         }
         void document_place(DocumentId, const vermilion::FilePlace&) override {}
         void document_deleted_on_disk(DocumentId, std::uint64_t) override {}
         void document_closing(DocumentId) override {}
-        std::optional<vermilion::FileVersion> last;
+        std::optional<vermilion::CopyVersion> last;
     } told;
     tabs_->set_observer(&told);
     type_over(1, "two");
@@ -377,6 +377,12 @@ TEST_F(MergePlacesTest, TheCopiesAreToldOfAMerge) {
     EXPECT_EQ(told.last->size, before);
     host_->decide_all(id_);
     EXPECT_EQ(told.last->size, read_file(path_).size());
+    EXPECT_TRUE(told.last->made_from);
+    // The person writes over a version whose changes the text does not have: no merge starts there.
+    others_write("1\nmore of theirs\n");
+    g_signal_emit_by_name(button_in(page()->widget(), "Keep mine"), "clicked");
+    ASSERT_TRUE(pump_until([&] { return told.last->size == read_file(path_).size(); }));
+    EXPECT_FALSE(told.last->made_from);
     tabs_->set_observer(nullptr);
 }
 

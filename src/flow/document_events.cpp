@@ -168,8 +168,11 @@ void DocumentEvents::baseline_moved(DocumentId id) {
         return;
     }
     const std::optional<Baseline> baseline = pages_.baseline(id);
-    observer_->document_synced(
-        id, baseline ? std::optional<FileVersion>(version_of(baseline->stamp)) : std::nullopt);
+    std::optional<CopyVersion> version;
+    if (baseline) {
+        version = CopyVersion(version_of(baseline->stamp), baseline->made_from);
+    }
+    observer_->document_synced(id, version);
 }
 
 void DocumentEvents::on_other_version(DocumentId id) {

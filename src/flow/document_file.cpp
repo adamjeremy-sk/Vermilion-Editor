@@ -93,6 +93,7 @@ std::optional<Baseline> DocumentFile::baseline() const {
     std::optional<Baseline> known = baseline_;
     if (known && accepted_) {
         known->stamp = accepted_->stamp;
+        known->made_from = false;
     }
     return known;
 }
@@ -137,7 +138,7 @@ bool DocumentFile::look_behind_reload() {
         then = *saved_;
     }
     if (!then.baseline && baseline_) { // nobody knows: no file is as it was, and a save asks
-        then.baseline = Baseline{baseline_->path, FileStamp{}};
+        then.baseline = Baseline{baseline_->path, FileStamp{}, false};
         then.baseline->stamp.mtime_us = 1; // long ago
     }
     bar_ends(); // it was about the other text
@@ -212,13 +213,13 @@ void DocumentFile::note_mode(unsigned mode) {
     }
 }
 
-void DocumentFile::expect_version(const std::string& path, const FileVersion& version) {
+void DocumentFile::expect_version(const std::string& path, const CopyVersion& version) {
     FileStamp stamp;
     stamp.mtime_us = version.mtime_us;
     stamp.changed_us = version.size ? version.changed_us : 0;
     stamp.size = version.size.value_or(0);
     stamp.time_only = true;
-    made_from(Baseline{path, stamp});
+    made_from(Baseline{path, stamp, version.made_from});
     set_merge_base(FileText{}); // the text the document was made from is not known
     before_merge_.reset();
 }
@@ -246,7 +247,9 @@ void DocumentFile::know_base(const FileStamp& stamp, FileText file, bool same) {
         return;
     }
     baseline_->stamp = stamp;
-    set_merge_base(std::move(file));
+    if (baseline_->made_from) {
+        set_merge_base(std::move(file));
+    }
 }
 
 // A text too large for the diff window is not kept: it is not merged either.

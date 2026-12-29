@@ -103,7 +103,7 @@ std::string RecoveryController::claim(const std::string& recovery_id) {
 }
 
 bool RecoveryController::adopt(DocumentId id, const std::string& recovery_id,
-                               std::optional<FileVersion> file_version) {
+                               std::optional<CopyVersion> file_version) {
     return active() && tracker_.adopt_copy(id, recovery_id, file_version);
 }
 
@@ -187,7 +187,7 @@ void RecoveryController::document_reloading(DocumentId id) {
     clean(id);
 }
 
-void RecoveryController::document_synced(DocumentId id, std::optional<FileVersion> file_version) {
+void RecoveryController::document_synced(DocumentId id, std::optional<CopyVersion> file_version) {
     if (active()) {
         tracker_.set_file_version(id, file_version, now_ms());
         arm();

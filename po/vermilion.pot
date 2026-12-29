@@ -1162,7 +1162,7 @@ msgid "File: {path}"
 msgstr ""
 
 #: src/core/recovery_question.cpp
-msgid "The file has not changed since the copy's text was based on it."
+msgid "The file has not changed since the copy was made."
 msgstr ""
 
 #: src/core/recovery_question.cpp

@@ -1157,8 +1157,8 @@ msgid "File: {path}"
 msgstr "Berkas: {path}"
 
 #: src/core/recovery_question.cpp
-msgid "The file has not changed since the copy's text was based on it."
-msgstr "Berkas tidak berubah sejak versi yang menjadi dasar teks salinan ini."
+msgid "The file has not changed since the copy was made."
+msgstr "Berkas tidak berubah sejak salinan ini dibuat."
 
 #: src/core/recovery_question.cpp
 #, python-brace-format

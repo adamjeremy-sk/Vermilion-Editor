@@ -1177,8 +1177,8 @@ msgid "File: {path}"
 msgstr "Fichier : {path}"
 
 #: src/core/recovery_question.cpp
-msgid "The file has not changed since the copy's text was based on it."
-msgstr "Le fichier n’a pas changé depuis la version sur laquelle repose le texte de la copie."
+msgid "The file has not changed since the copy was made."
+msgstr "Le fichier n’a pas changé depuis que la copie a été faite."
 
 #: src/core/recovery_question.cpp
 #, python-brace-format

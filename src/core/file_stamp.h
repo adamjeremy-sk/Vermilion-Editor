@@ -49,6 +49,19 @@ struct FileVersion {
     }
 };
 
+// The version of its file that a recovery copy names: the one that the next save may write over.
+struct CopyVersion : FileVersion {
+    bool made_from = false; // Baseline::made_from; no when it is not known
+
+    using FileVersion::FileVersion;
+    CopyVersion(const FileVersion& version, bool from) : FileVersion(version), made_from(from) {}
+
+    friend bool operator==(const CopyVersion& a, const CopyVersion& b) {
+        return static_cast<const FileVersion&>(a) == static_cast<const FileVersion&>(b) &&
+               a.made_from == b.made_from;
+    }
+};
+
 // What a document remembers about its file after every load, reload and own save. The time is in
 // microseconds since the Unix epoch (UTC), as everywhere else in the program.
 struct FileStamp {

@@ -81,7 +81,7 @@ public:
     // refuses (an unknown document, an invalid id, a document that already has an id, an id that
     // another document uses): the copy then stays on disk and is offered again at the next start.
     bool adopt(DocumentId id, const std::string& recovery_id,
-               std::optional<FileVersion> file_version);
+               std::optional<CopyVersion> file_version);
 
     // The program is about to be ended from outside: writes every copy that is not written yet, now
     // and not when it is due, and waits for that, at most `limit`. False when it took longer.
@@ -92,7 +92,7 @@ public:
     void document_saved(DocumentId id) override;
     void document_at_risk(DocumentId id, std::function<void()> go_on) override;
     void document_reloading(DocumentId id) override;
-    void document_synced(DocumentId id, std::optional<FileVersion> file_version) override;
+    void document_synced(DocumentId id, std::optional<CopyVersion> file_version) override;
     void document_place(DocumentId id, const FilePlace& place) override;
     void document_deleted_on_disk(DocumentId id, std::uint64_t chars) override;
     void document_closing(DocumentId id) override;

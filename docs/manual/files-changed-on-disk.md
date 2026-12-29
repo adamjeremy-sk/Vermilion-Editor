@@ -56,9 +56,9 @@ Some details:
 - Line endings are not merged: if the other application converted them, the status bar mentions it, and saving writes
   those of your document.
 - Merge does nothing until you press it. It is not offered for a file over 10 MB or a document that you reopened in
-  another encoding, nor, until its next save, for a recovered one whose file changed before you recovered it, and it is
-  refused, with the reason in the status bar, when the file cannot be read, resembles a binary file, has acquired a
-  different encoding or is still being written.
+  another encoding, nor, until its next save, for a document whose changed file you answered with **Keep mine**, or for a
+  recovered one whose file changed before you recovered it. It is refused, with the reason in the status bar, when the
+  file cannot be read, resembles a binary file, has acquired a different encoding or is still being written.
 
 ## When nothing happens
 Saving from Vermilion, `touch`, and an application that writes the identical text again produce no visible reaction,

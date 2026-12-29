@@ -15,6 +15,7 @@
 #include <optional>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #include "core/document_list.h"
@@ -44,7 +45,7 @@ public:
     void document_saved(DocumentId /*id*/) override {}
     void document_reloading(DocumentId /*id*/) override {}
     void document_synced(DocumentId /*id*/,
-                         std::optional<vermilion::FileVersion> /*time*/) override {}
+                         std::optional<vermilion::CopyVersion> /*time*/) override {}
     void document_place(DocumentId /*id*/, const FilePlace& place) override {
         told.push_back("place " + place.target);
     }
@@ -147,14 +148,17 @@ TEST_F(TabsRecoveryTest, ARecoveredDocumentKnowsTheTextItWasMadeFrom) {
     const auto us = [](const timespec& at) {
         return static_cast<std::int64_t>(at.tv_sec) * 1000000 + at.tv_nsec / 1000;
     };
-    for (const bool changed : {false, true}) {
+    enum class Copy { Names, NamesAnother, WasOnlyKept }; // the version that the copy names
+    for (const Copy copy : {Copy::Names, Copy::NamesAnother, Copy::WasOnlyKept}) {
+        const bool changed = copy != Copy::Names;
         DocumentTabs::Recovered recovered;
         recovered.path = path;
         recovered.text = "mine\none\ntwo\n";
-        vermilion::FileVersion version;
-        version.mtime_us = us(now.st_mtim) - (changed ? 5000000 : 0);
+        vermilion::CopyVersion version;
+        version.mtime_us = us(now.st_mtim) - (copy == Copy::NamesAnother ? 5000000 : 0);
         version.changed_us = us(now.st_ctim);
         version.size = static_cast<std::uint64_t>(now.st_size);
+        version.made_from = copy != Copy::WasOnlyKept;
         recovered.file_version = version;
         const DocumentId id = tabs_->add_recovered(recovered);
         const gint64 end = g_get_monotonic_time() + (changed ? 300 : 5000) * 1000;
@@ -191,11 +195,14 @@ TEST_F(TabsRecoveryTest, AFileWithTheSameBytesIsTheVersionOfTheCopy) {
     const vermilion::HashKey key{3, 4}; // of the process that made the copy
     vermilion::StreamHasher hasher(key);
     hasher.update(bytes.data(), bytes.size());
-    for (const bool same : {true, false}) {
+    // The last one: a version that the person only chose to write over is no base of a merge.
+    for (const auto& [same, made_from] :
+         {std::pair(true, true), std::pair(false, true), std::pair(true, false)}) {
         DocumentTabs::Recovered recovered;
         recovered.path = path;
         recovered.text = "mine\n";
-        recovered.file_version = vermilion::FileVersion(1000000, 1000000, 4);
+        recovered.file_version =
+            vermilion::CopyVersion(vermilion::FileVersion(1000000, 1000000, 4), made_from);
         recovered.file_version->content =
             vermilion::KeptHash{key, hasher.digest() + (same ? 0U : 1U)};
         const DocumentId id = tabs_->add_recovered(recovered);
@@ -207,7 +214,7 @@ TEST_F(TabsRecoveryTest, AFileWithTheSameBytesIsTheVersionOfTheCopy) {
         const vermilion::FileStamp stamp = tabs_->editor(id)->baseline()->stamp;
         EXPECT_EQ(stamp.time_only, !same);
         EXPECT_EQ(stamp.hash.has_value(), same) << "then a save compares with it";
-        EXPECT_EQ(tabs_->editor(id)->merge_base() != nullptr, same);
+        EXPECT_EQ(tabs_->editor(id)->merge_base() != nullptr, same && made_from);
         tabs_->close(id);
     }
 }
