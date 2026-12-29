@@ -7,8 +7,11 @@
 #include <glib.h>
 #include <gtest/gtest.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -24,12 +27,26 @@
 #include "core/baseline.h"
 #include "core/document_list.h"
 #include "core/file_stamp.h"
+#include "core/open_arguments.h"
 #include "core/text_merge.h"
 #include "core/text_scan.h"
 #include "flow/document_events.h"
 #include "flow/external_change_controller.h"
 #include "flow/glib_timer.h"
 #include "flow/save_controller.h"
+
+namespace {
+
+std::atomic<unsigned> slow_us{0}; // how long the disk takes for each read of a worker thread
+
+} // namespace
+
+extern "C" ssize_t read(int fd, void* bytes, size_t size) {
+    if (const unsigned wait = slow_us; wait != 0 && ::syscall(SYS_gettid) != ::getpid()) {
+        g_usleep(wait);
+    }
+    return ::syscall(SYS_read, fd, bytes, size);
+}
 
 namespace {
 
@@ -103,7 +120,7 @@ private:
         void hide_banner(DocumentId) override { of.banner_.reset(); }
         Text merge_base(DocumentId) const override { return of.escapes_ ? nullptr : of.base_; }
         std::optional<vermilion::MergeTexts> begin_merge(DocumentId) override;
-        void give_up_merge(DocumentId) override { of.locked_ = false; }
+        void give_up_merge(DocumentId) override { of.locked_ = of.merging_ = false; }
         bool end_merge(DocumentId, const vermilion::GatheredEdits& edits, const FileStamp& stamp,
                        FileText theirs, const std::vector<vermilion::DiffPlace>&) override;
         bool reload(DocumentId id, const ScanResult& scan, const std::string& line) override {
@@ -132,6 +149,7 @@ private:
                   bool) override {
             of.save(id, path, over);
         }
+        void give_up_reopen(DocumentId id) override { of.events_->give_up_reopen(id); }
         void guess_language(DocumentId, const std::string&) override {}
         void hide_banner(DocumentId) override { of.banner_.reset(); }
         void refresh_tab(DocumentId) override {}
@@ -165,6 +183,7 @@ private:
     void person(int which);
     void reopen();
     void set_modified(DocumentId id);
+    void wants_to_save();
     void ask_outside(const std::string& text, std::function<void()> go);
     void put(Question question);
     void answer();
@@ -191,10 +210,10 @@ private:
     bool escapes_ = false; // the text stands for bytes that are none
     bool modified_ = false;
     bool locked_ = false;
+    bool merging_ = false;
     bool loading_ = false;
     bool saving_ = false;
     std::uint64_t edits_ = 1;
-    std::uint64_t saves_begun_ = 0;
     ReadBack read_back_ = ReadBack::None;
     std::optional<Baseline> baseline_;
     Text base_;
@@ -205,6 +224,7 @@ private:
     std::uint64_t given_up_ = 0;  // and the one of Close Without Saving
     std::optional<std::uint64_t> answered_; // while an answer is carried out
     bool only_here_ = false; // the text that a reload is about to replace is nowhere else
+    bool leaving_ = false;   // a close or a quit is asked for, and nobody has heard of it since
     int writes_ = 0;
     std::string wrong_;
     std::string done_;
@@ -263,6 +283,13 @@ World::World(const std::string& folder, unsigned seed) : folder_(folder), random
     };
     saves.not_as_saved = [this](DocumentId id) { external_->check(id); };
     saves_ = std::make_unique<SaveController>(window_, list_, std::move(saves), 300);
+    // The share of a new name takes its time too, now and then longer than anybody waits.
+    saves_->set_looker([](const std::string& name) {
+        if (const unsigned wait = slow_us; wait != 0) {
+            g_usleep(wait > 10000 ? 350 * 1000 : 10 * wait);
+        }
+        return vermilion::look_at_path(name);
+    });
     id_ = list_.add_file(path, "a.txt", TextFormat{}, false);
     text_ = *read_file(path);
     base_ = std::make_shared<const std::string>(text_);
@@ -308,8 +335,13 @@ std::string World::play() {
         }
     }
     // Every question gets its answer, and everything comes to its end.
+    slow_us = 0;
     const gint64 end = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
+    const gint64 heard = g_get_monotonic_time() + 1500 * 1000;
     for (int still = 0; open_ && wrong_.empty() && still < 15; still = at_rest() ? still + 1 : 0) {
+        if (still == 14 && leaving_ && g_get_monotonic_time() < heard) {
+            still = 0; // the file is being looked at for it
+        }
         if (!questions_.empty()) {
             answer();
         }
@@ -319,10 +351,15 @@ std::string World::play() {
                   ", looks " + (external_->busy() ? "1" : "0") + ", page " + (busy() ? "1" : "0"));
         }
     }
+    if (open_ && leaving_) {
+        fault("a close or a quit was forgotten without a word");
+    }
     return wrong_.empty() ? std::string() : wrong_ + "\nafter: " + done_;
 }
 
 void World::step() {
+    const int disk = pick(20);
+    slow_us = disk == 0 ? 15000 : disk < 7 ? 3000 : 0;
     const int which = pick(18);
     if (which < 5) {
         foreign();
@@ -388,6 +425,7 @@ void World::person(int which) {
         break;
     case 14:
         did("Ctrl+S");
+        wants_to_save();
         saves_->save(id_);
         break;
     case 15:
@@ -396,10 +434,12 @@ void World::person(int which) {
         break;
     case 16:
         did("Ctrl+W");
+        leaving_ = true;
         saves_->request_close(id_);
         break;
     default:
         did("quit");
+        leaving_ = true;
         saves_->ask_before_quit([this] { close(); });
     }
 }
@@ -412,7 +452,8 @@ void World::reopen() {
         events_->reopen(id_, encoding);
         return;
     }
-    const auto hold = std::make_shared<DocumentList::Hold>(list_.hold(id_));
+    const auto hold =
+        std::make_shared<DocumentList::Hold>(list_.hold(id_, DocumentList::HoldFor::Question));
     put(Question{"Discard Changes and Reopen?", 2, edits_, [this, hold, encoding](int button) {
                      hold->reset();
                      if (button == 0) {
@@ -427,6 +468,12 @@ void World::set_modified(DocumentId id) {
     events_->on_modified(id, true);
 }
 
+// The last word counts: whoever saves a text does not want to lose it any longer. Once the bytes of
+// another one are being loaded it is too late, which the status line says.
+void World::wants_to_save() {
+    lost_told_ = loading_ ? lost_told_ : 0;
+}
+
 void World::ask_outside(const std::string& text, std::function<void()> go) {
     const bool told = text.find("will be lost") != std::string::npos;
     put(Question{text, 2, edits_, [this, told, go = std::move(go)](int button) {
@@ -439,6 +486,7 @@ void World::ask_outside(const std::string& text, std::function<void()> go) {
 
 void World::put(Question question) {
     did("[" + question.text + "]");
+    leaving_ = false;
     questions_.push_back(std::move(question));
 }
 
@@ -481,14 +529,15 @@ std::optional<DocumentPages::Page> World::Pages::page(DocumentId) const {
     if (!of.open_) {
         return std::nullopt;
     }
-    return Page{of.busy(), of.text_.size(), of.read_back_, of.edits_, of.saves_begun_};
+    return Page{of.busy(), of.text_.size(), of.read_back_, of.edits_};
 }
 
 // A large file takes its time, and the old text stays until it is there.
 void World::Pages::load(DocumentId /*id*/, const std::string& /*path*/, TextEncoding /*encoding*/,
                         const ScanResult& scan, bool at_once) {
     if (!at_once) {
-        of.only_here_ = of.list_.find(of.id_)->needs_save();
+        of.replace("", of.list_.find(of.id_)->needs_save(), false); // it is emptied at once
+        of.only_here_ = false;
     }
     of.baseline_.reset();
     if (at_once && of.pick(2) == 0) {
@@ -517,7 +566,6 @@ std::optional<ExternalChangeHost::PageState> World::Outside::page_state(Document
     PageState state;
     state.quiet = !of.busy();
     state.edits = of.edits_;
-    state.saves = of.saves_begun_;
     state.baseline = of.baseline_;
     return state;
 }
@@ -526,7 +574,7 @@ std::optional<vermilion::MergeTexts> World::Outside::begin_merge(DocumentId) {
     if (of.busy()) {
         return std::nullopt;
     }
-    of.locked_ = true;
+    of.locked_ = of.merging_ = true;
     return vermilion::MergeTexts{FileText{of.base_, of.list_.find(of.id_)->format},
                                  std::make_shared<const std::string>(of.text_)};
 }
@@ -539,7 +587,7 @@ bool World::Outside::end_merge(DocumentId, const vermilion::GatheredEdits& edits
         text.replace(edit->begin, edit->end - edit->begin, edit->text);
     }
     of.replace(text, true, true);
-    of.locked_ = false;
+    of.locked_ = of.merging_ = false;
     of.base_ = theirs.text;
     of.baseline_->stamp = stamp;
     return true;
@@ -552,7 +600,7 @@ std::optional<SaveHost::Page> World::Window::page(DocumentId) const {
     Page page;
     page.saving = of.saving_;
     page.busy = of.busy();
-    page.loading = of.loading_;
+    page.loading = of.loading_ || of.merging_;
     page.modified = of.modified_;
     page.read_back = of.read_back_;
     page.edits = of.edits_;
@@ -566,6 +614,9 @@ void World::Window::ask(const std::string& message, const std::string&,
     of.put(Question{message, static_cast<int>(buttons.size()), of.edits_,
                     [this, closing, on_answer = std::move(on_answer)](int button) {
                         of.given_up_ = closing && button == 1 ? of.edits_ : of.given_up_;
+                        if (button == 0) { // Save, or Save Anyway
+                            of.wants_to_save();
+                        }
                         on_answer(button);
                     }});
 }
@@ -573,7 +624,10 @@ void World::Window::ask(const std::string& message, const std::string&,
 void World::Window::choose_name(const DocumentRecord&,
                                 std::function<void(const std::string&)> chosen) {
     const std::string name = of.path() + "+";
-    of.put(Question{"Save As", 2, of.edits_, [chosen = std::move(chosen), name](int button) {
+    of.put(Question{"Save As", 2, of.edits_, [this, chosen = std::move(chosen), name](int button) {
+                        if (button == 0) {
+                            of.wants_to_save();
+                        }
                         chosen(button == 0 ? name : std::string());
                     }});
 }
@@ -582,7 +636,6 @@ void World::save(DocumentId id, const std::string& path, bool over) {
     if (answered_ && *answered_ != edits_) {
         fault("the answer saves another text");
     }
-    ++saves_begun_;
     saving_ = true;
     later([this, id, path, over, text = text_, edits = edits_] {
         const bool own = baseline_ && baseline_->path == path;

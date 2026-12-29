@@ -37,7 +37,6 @@ public:
         std::uint64_t characters = 0;
         ReadBack read_back = ReadBack::None;
         std::uint64_t edits = 0; // another number whenever the text is another one
-        std::uint64_t saves = 0; // how many saves of it have begun
     };
     // The format that the bytes of the latest load had.
     struct Loaded {
@@ -89,6 +88,9 @@ public:
         std::function<void(DocumentId, const ScanResult&, std::function<void(bool)>)> may_reopen =
             {};
         std::function<void()> edited = {}; // a text changes, by whomever; may be empty
+        // The file is known better than when it was looked at last: it is to be looked at again.
+        // May be empty.
+        std::function<void(DocumentId)> look_again = {};
     };
 
     // list and pages are borrowed and must outlive this object.
@@ -145,6 +147,10 @@ public:
     // it has been asked for since.
     void released(DocumentId id) { reopen_waiting(id); }
 
+    // A save of the text is wanted while a Reopen as still reads the file, or waits: that one is
+    // over, and the page is free with its text.
+    void give_up_reopen(DocumentId id);
+
     // Reloads the document from its file because the file changed on disk. scan is the scan of the
     // new content (by FileProbe, with its bytes): the text becomes exactly those bytes and their
     // stamp the baseline, as in DocumentTabs::add_file(). The text is replaced (the undo history is
@@ -181,8 +187,8 @@ private:
     struct Reopen {
         TextEncoding encoding = TextEncoding::Utf8;
         std::uint64_t edits = 0;
-        std::uint64_t saves = 0;
-        bool only_here = false; // the text was in no file, which has been asked about
+        std::uint64_t saves = 0; // DocumentList::save_wishes() then
+        bool only_here = false;  // the text was in no file, which has been asked about
     };
     void reopen_with(DocumentId id, const Reopen& wish, const ScanResult& scan);
     bool still_wanted(DocumentId id, const Reopen& wish);
@@ -201,7 +207,8 @@ private:
     // The probes of Reopen as, while they read the file.
     std::map<DocumentId, std::unique_ptr<FileProbe>> reopens_; // and those of read_base()
     std::map<DocumentId, Reopen> waiting_;
-    BackgroundScope bases_; // last member: it goes first
+    std::set<DocumentId> reading_; // reopens_ has a Reopen as for them, whose page is locked
+    BackgroundScope bases_;        // last member: it goes first
 };
 
 } // namespace vermilion

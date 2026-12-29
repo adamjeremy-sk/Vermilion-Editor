@@ -8,6 +8,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
@@ -130,9 +131,11 @@ private:
     // SaveHost::ask() about a document, whose text is held until the answer (DocumentList::hold()).
     void ask_about(DocumentId id, const OpenQuestion& question,
                    const std::vector<std::string>& buttons, std::function<void(int)> on_answer);
-    // A document whose new text is on its way into the page is not asked about before it is there:
-    // the close or the quit comes again a moment later. True when it has to wait.
-    bool wait_for_load(DocumentId id, bool quit);
+    // While another text is on its way into the page, or work for its text is under way, a close or
+    // a quit waits, and comes again by itself. True when it has to; the status line says so.
+    bool wait_until_free(DocumentId id, bool quit);
+    void want_save(DocumentId id);
+    void look_whether_free();
     void wait_for_saves();
     void look_at(DocumentId id, std::function<void(FileLook)> done);
     static bool must_ask(const DocumentRecord& record, FileLook look);
@@ -153,14 +156,17 @@ private:
     DocumentId choosing_ = 0;               // the document the Save As dialog is for
     std::function<void(bool)> choosing_done_;
     DocumentList::Hold choosing_hold_;
-    // The latest save_to(): the text is held until its name has been looked at, but no longer than
-    // look_limit_ms_, for a share that never answers.
-    DocumentList::Hold name_hold_;
+    // The save_to() whose names are being looked at, by number: each holds its text until then, but
+    // no longer than look_limit_ms_, for a share that never answers.
+    struct NameLook {
+        DocumentList::Hold hold;
+        GlibTimer limit;
+    };
+    std::map<unsigned, NameLook> name_looks_;
     unsigned name_number_ = 0;
-    GlibTimer name_wait_;
-    std::set<DocumentId> close_after_load_;
-    bool quit_after_load_ = false;
-    GlibTimer load_wait_;
+    std::set<DocumentId> close_when_free_;
+    std::optional<DocumentId> quit_when_free_; // the document that a quit waits for
+    GlibTimer free_wait_;
     bool quitting_ = false;
     // Answered Close Without Saving while quitting, and the text that this was about, by its edits.
     std::map<DocumentId, std::uint64_t> quit_skipped_;

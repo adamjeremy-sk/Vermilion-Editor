@@ -243,7 +243,7 @@ TEST_F(DocumentEventsTest, ReopenAsWaitsForTheAnswerOfAQuestion) {
         }
         return taken();
     };
-    DocumentList::Hold hold = list_.hold(id_);
+    DocumentList::Hold hold = list_.hold(id_, DocumentList::HoldFor::Question);
     events_->reopen(id_, TextEncoding::Latin1);
     EXPECT_EQ(wait("unlock"), (Did{"lock", "unlock"}));
     EXPECT_FALSE(list_.find(id_)->encoding_chosen);
@@ -251,6 +251,21 @@ TEST_F(DocumentEventsTest, ReopenAsWaitsForTheAnswerOfAQuestion) {
     events_->released(id_);
     EXPECT_EQ(wait("load"), (Did{"lock", "unlock", "r: reloading", "load"}));
     EXPECT_TRUE(list_.find(id_)->encoding_chosen);
+}
+
+// Who saves the text does not want another one in its place any more.
+TEST_F(DocumentEventsTest, ASaveEndsAReopenThatStillReads) {
+    events_->reopen(id_, TextEncoding::Latin1);
+    events_->give_up_reopen(id_);
+    EXPECT_EQ(taken(), (Did{"lock", "unlock"}));
+    const gint64 end = g_get_monotonic_time() + 100 * 1000;
+    while (g_get_monotonic_time() < end) {
+        g_main_context_iteration(nullptr, FALSE);
+        g_usleep(500);
+    }
+    EXPECT_TRUE(taken().empty());
+    events_->give_up_reopen(id_); // nothing to give up
+    EXPECT_TRUE(taken().empty());
 }
 
 // Keep mine was still looking at the file when Reopen as began: the text is the person's by the

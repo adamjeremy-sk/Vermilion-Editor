@@ -38,7 +38,8 @@ void ExternalChangeController::when_looked(DocumentId id, std::function<void()> 
 
 void ExternalChangeController::agree(DocumentId id, bool changes_lost) {
     const std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
-    agreed_[id] = Agreed{state ? state->edits : 0, changes_lost, std::nullopt};
+    agreed_[id] =
+        Agreed{state ? state->edits : 0, list_.save_wishes(id), changes_lost, std::nullopt};
 }
 
 bool ExternalChangeController::agreed(DocumentId id) const {
@@ -47,15 +48,20 @@ bool ExternalChangeController::agreed(DocumentId id) const {
     return state && at != agreed_.end() && at->second.edits == state->edits;
 }
 
+bool ExternalChangeController::saved_since(DocumentId id) const {
+    const auto at = agreed_.find(id);
+    return at != agreed_.end() && at->second.saves != list_.save_wishes(id);
+}
+
 // What the person has asked for is judged anew then. A save (also one that they gave up at its
 // question) or Keep mine in between has settled the matter: the file is looked at instead, and the
 // bar comes when there still is something to tell.
 void ExternalChangeController::postpone(DocumentId id, std::function<void()> work) {
     const std::optional<ExternalChangeHost::PageState> state = host_.page_state(id);
     postponed_[id] = [this, id, known = state ? state->baseline : std::nullopt,
-                      saves = state ? state->saves : 0, work = std::move(work)] {
+                      saves = list_.save_wishes(id), work = std::move(work)] {
         const std::optional<ExternalChangeHost::PageState> now = host_.page_state(id);
-        const bool settled = !now || now->saves != saves || !now->baseline || !known ||
+        const bool settled = !now || list_.save_wishes(id) != saves || !now->baseline || !known ||
                              now->baseline->path != known->path ||
                              !same_bytes(now->baseline->stamp, known->stamp);
         if (settled) {

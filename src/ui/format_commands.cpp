@@ -164,7 +164,8 @@ void FormatCommands::put_question(DocumentId id, const std::string& message,
                                   const std::string& detail,
                                   const std::vector<std::string>& buttons,
                                   std::function<void(int)> on_answer) {
-    const auto hold = std::make_shared<DocumentList::Hold>(list_.hold(id));
+    const auto hold =
+        std::make_shared<DocumentList::Hold>(list_.hold(id, DocumentList::HoldFor::Question));
     const auto answered = [hold, on_answer = std::move(on_answer)](int button) {
         hold->reset();
         on_answer(button);

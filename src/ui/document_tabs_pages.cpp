@@ -13,7 +13,7 @@ std::optional<DocumentPages::Page> DocumentTabs::Pages::page(DocumentId id) cons
         return std::nullopt;
     }
     return DocumentPages::Page{editor->busy(), editor->char_count(), editor->read_back(),
-                               editor->edits(), editor->saves()};
+                               editor->edits()};
 }
 
 std::optional<Baseline> DocumentTabs::Pages::baseline(DocumentId id) const {

@@ -74,7 +74,7 @@ void SaveController::save_as(DocumentId id, std::function<void(bool)> done) {
         return;
     }
     choosing_ = id;
-    choosing_hold_ = list_.hold(id);
+    choosing_hold_ = list_.hold(id, DocumentList::HoldFor::Question);
     choosing_done_ = std::move(done);
     host_.choose_name(*record, [this, here = std::weak_ptr<char>(here_)](const std::string& path) {
         if (!here.expired()) {
@@ -103,7 +103,8 @@ void SaveController::on_chosen(const std::string& path) {
 void SaveController::ask_about(DocumentId id, const OpenQuestion& question,
                                const std::vector<std::string>& buttons,
                                std::function<void(int)> on_answer) {
-    const auto hold = std::make_shared<DocumentList::Hold>(list_.hold(id));
+    const auto hold =
+        std::make_shared<DocumentList::Hold>(list_.hold(id, DocumentList::HoldFor::Question));
     host_.ask(question.message, question.detail, buttons,
               [hold, on_answer = std::move(on_answer)](int button) {
                   hold->reset();
@@ -111,30 +112,54 @@ void SaveController::ask_about(DocumentId id, const OpenQuestion& question,
               });
 }
 
-bool SaveController::wait_for_load(DocumentId id, bool quit) {
+// Looked at again and again, since a load, a merge and a name's look end in different places; a
+// save under way tells of its end itself (go_on_after_save()).
+bool SaveController::wait_until_free(DocumentId id, bool quit) {
     const std::optional<SaveHost::Page> page = host_.page(id);
-    if (!page || !page->loading) {
+    const bool working = list_.worked_on(id) && pending_.count(id) == 0;
+    if (!page || (!page->loading && !working)) {
         return false;
     }
     if (quit) {
-        quit_after_load_ = true;
+        quit_when_free_ = id;
     } else {
-        close_after_load_.insert(id);
+        close_when_free_.insert(id);
     }
+    callbacks_.message(busy_message(list_.find(id)->title));
+    look_whether_free();
+    return true;
+}
+
+void SaveController::look_whether_free() {
     constexpr unsigned kAgainMs = 50;
-    load_wait_.start(kAgainMs, [this] {
-        const std::set<DocumentId> closing = std::exchange(close_after_load_, {});
-        const bool quitting = std::exchange(quit_after_load_, false);
-        for (const DocumentId one : closing) {
-            if (!wait_for_load(one, false)) {
-                request_close(one);
+    free_wait_.start(kAgainMs, [this] {
+        const auto busy = [this](DocumentId id) {
+            const std::optional<SaveHost::Page> page = host_.page(id);
+            return page && (page->loading || (list_.worked_on(id) && pending_.count(id) == 0));
+        };
+        std::vector<DocumentId> closing;
+        for (auto one = close_when_free_.begin(); one != close_when_free_.end();) {
+            if (busy(*one)) {
+                ++one;
+                continue;
             }
+            closing.push_back(*one);
+            one = close_when_free_.erase(one);
         }
-        if (quitting) {
+        const bool quit = quit_when_free_ && !busy(*quit_when_free_);
+        if (quit) {
+            quit_when_free_.reset();
+        }
+        if (quit_when_free_ || !close_when_free_.empty()) {
+            look_whether_free();
+        }
+        for (const DocumentId id : closing) {
+            request_close(id);
+        }
+        if (quit) {
             defer([this] { next_quit_question(); });
         }
     });
-    return true;
 }
 
 void SaveController::request_close(DocumentId id) {
@@ -182,13 +207,16 @@ void SaveController::continue_close(DocumentId id, FileLook look) {
         callbacks_.message(busy_message(record->title));
         return;
     }
+    if (list_.asked(id)) {
+        return; // a quit has asked about it, or the close was asked for twice
+    }
+    // A file that nobody has changed goes at once, also while it still loads.
+    if ((list_.worked_on(id) || must_ask(*record, look)) && wait_until_free(id, false)) {
+        return;
+    }
     if (!must_ask(*record, look)) {
         host_.close(id);
         return;
-    }
-    if (list_.held(id) || wait_for_load(id, false)) {
-        return; // one question about it is enough: a quit was quicker, or the close was asked for
-                // again
     }
     OpenQuestion question = close_question_for(
         record->title, close_case(record->modified, record->deleted_on_disk, look), undecided(id));
@@ -218,21 +246,31 @@ void SaveController::on_saved(DocumentId id, DocumentSaver::Outcome outcome,
     defer([this, id, outcome, error] { finish(id, outcome, error); });
 }
 
+// Whoever saves the text does not want another one in its place any more, whatever was asked for
+// before.
+void SaveController::want_save(DocumentId id) {
+    list_.want_save(id);
+    host_.give_up_reopen(id);
+}
+
 void SaveController::start(DocumentId id, const std::string& path, bool overwrite_changes,
                            bool anywhere, std::function<void(bool)> done) {
     const DocumentRecord* record = list_.find(id);
-    const std::optional<SaveHost::Page> page = host_.page(id);
+    std::optional<SaveHost::Page> page = host_.page(id);
     if (record == nullptr || !page) {
         report(done, false);
         return;
     }
+    want_save(id);
+    page = host_.page(id);
     // A save that has ended in the page still has its ending here to come (finish()).
     if (page->busy || pending_.count(id) != 0) {
         callbacks_.message(busy_message(record->title));
         report(done, false);
         return;
     }
-    pending_[id] = Pending{path, record->format, std::move(done), anywhere, list_.hold(id)};
+    pending_[id] = Pending{path, record->format, std::move(done), anywhere,
+                           list_.hold(id, DocumentList::HoldFor::Work)};
     host_.save(id, path, record->format, overwrite_changes, anywhere);
     callbacks_.changed();
 }

@@ -19,12 +19,14 @@ std::optional<MergeTexts> EditorPage::begin_merge() {
         return std::nullopt;
     }
     set_locked(true);
+    merging_ = true;
     edits_at_merge_ = edits_;
     return MergeTexts{file_->merge_base(), std::make_shared<const std::string>(text()),
                       open_places()};
 }
 
 void EditorPage::give_up_merge() {
+    merging_ = false;
     set_locked(false);
 }
 
@@ -51,6 +53,7 @@ void EditorPage::make_edits(const GatheredEdits& gathered) {
 // The page is unlocked last: until then its edits are held back, and told once.
 bool EditorPage::end_merge(const GatheredEdits& edits, const FileStamp& stamp, FileText theirs,
                            const std::vector<DiffPlace>& places) {
+    merging_ = false;
     if (edits_ != edits_at_merge_ || !file_->baseline()) {
         set_locked(false);
         return false;

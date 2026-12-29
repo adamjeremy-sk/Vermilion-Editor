@@ -92,7 +92,7 @@ std::optional<DocumentId> SaveController::next_to_ask() const {
     for (const DocumentRecord& record : list_.records()) {
         const auto looked = quit_looks_.find(record.id);
         const FileLook look = looked != quit_looks_.end() ? looked->second : FileLook::Unknown;
-        const bool ask = must_ask(record, look) || pending_.count(record.id) != 0;
+        const bool ask = must_ask(record, look) || list_.worked_on(record.id);
         if (ask && !given_up(record.id)) {
             return record.id;
         }
@@ -129,11 +129,10 @@ void SaveController::next_quit_question() {
         return;
     }
     DocumentId id = *next;
-    if (wait_for_load(id, true)) {
+    if (wait_until_free(id, true)) {
         return;
     }
-    if (pending_.count(id) == 0 &&
-        list_.held(id)) { // a close has asked about it, or its new name is asked for
+    if (list_.asked(id)) { // a close has asked about it, or its new name is asked for
         quitting_ = false;
         return;
     }

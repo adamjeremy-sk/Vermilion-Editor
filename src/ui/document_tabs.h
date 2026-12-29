@@ -136,6 +136,7 @@ public:
     // DocumentList::held(), and what waited for the end of it here.
     bool held(DocumentId id) const { return list_.held(id); }
     void released(DocumentId id) { events_.released(id); }
+    void give_up_reopen(DocumentId id) { events_.give_up_reopen(id); }
 
     void note_back_on_disk(DocumentId id) { events_.note_back_on_disk(id); }
 

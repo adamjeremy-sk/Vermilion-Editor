@@ -14,7 +14,7 @@ namespace vermilion {
 
 std::size_t SaveController::undecided(DocumentId id) const {
     const std::optional<SaveHost::Page> page = host_.page(id);
-    return page && !page->busy ? host_.undecided(id) : 0;
+    return page && !page->loading && !page->saving ? host_.undecided(id) : 0;
 }
 
 // The save of a question that has told of the undecided places.

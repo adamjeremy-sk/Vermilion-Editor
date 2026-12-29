@@ -33,7 +33,6 @@ std::optional<ExternalChangeHost::PageState> TabsExternalHost::page_state(Docume
     ExternalChangeHost::PageState state;
     state.wrapped = page->wraps();
     state.edits = page->edits();
-    state.saves = page->saves();
     // While somebody writes a word the file waits: a reload would take the letters with it.
     state.quiet = page->quiet() && !page->has_unfinished();
     state.baseline = page->baseline();

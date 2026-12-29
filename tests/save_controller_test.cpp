@@ -468,4 +468,54 @@ TEST_F(SaveFlowTest, ACloseAndAQuitWaitForALoad) {
     ASSERT_TRUE(wait_for([&] { return window_.questions.size() == 2; }));
 }
 
+// The name for Save As was still being looked at: a close and a quit went by without a word.
+TEST_F(SaveFlowTest, ACloseAndAQuitWaitForANameThatIsLookedAt) {
+    for (const bool quit : {false, true}) {
+        const auto answer = std::make_shared<std::atomic<bool>>(false);
+        saves_->set_looker([answer](const std::string&) {
+            while (!*answer) {
+                g_usleep(1000);
+            }
+            PathLook look;
+            look.kind = PathKind::Missing;
+            return look;
+        });
+        const DocumentId id = file(quit ? "b" : "a", quit); // changed or not
+        window_.did.clear();
+        saves_->save_as(id);
+        window_.chosen(quit ? "/share/b" : "/share/a");
+        bool gone = false;
+        if (quit) {
+            saves_->ask_before_quit([&gone] { gone = true; });
+        } else {
+            saves_->request_close(id);
+        }
+        settle();
+        EXPECT_TRUE(window_.questions.empty());
+        EXPECT_NE(list_.find(id), nullptr);
+        EXPECT_FALSE(gone);
+        *answer = true;
+        ASSERT_TRUE(wait_for([&] { return window_.pages[id].busy; }));
+        settle();
+        end_save(id, Outcome::Saved);
+        ASSERT_TRUE(wait_for([&] { return quit ? gone : list_.find(id) == nullptr; }));
+        EXPECT_TRUE(window_.questions.empty());
+    }
+}
+
+// A quit that comes while the person is asked is one from before the question.
+TEST_F(SaveFlowTest, ACloseWhileAQuestionIsOpenAsksNoSecondOne) {
+    const DocumentId id = file("a", true);
+    saves_->request_close(id);
+    settle();
+    ASSERT_EQ(window_.questions.size(), 1u);
+    saves_->request_close(id);
+    settle();
+    EXPECT_EQ(window_.questions.size(), 1u);
+    window_.questions[0].answer(2);
+    settle();
+    EXPECT_EQ(window_.questions.size(), 1u);
+    EXPECT_NE(list_.find(id), nullptr);
+}
+
 } // namespace

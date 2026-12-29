@@ -43,7 +43,8 @@ private:
 // The host drops the function of a question that is dismissed, and the hold with it.
 void ExternalChangeController::ask_anyway(DocumentId id, const std::string& message,
                                           const std::string& detail, std::function<void()> go) {
-    const auto hold = std::make_shared<DocumentList::Hold>(list_.hold(id));
+    const auto hold =
+        std::make_shared<DocumentList::Hold>(list_.hold(id, DocumentList::HoldFor::Question));
     host_.ask_reload_anyway(message, detail, [hold, go = std::move(go)] {
         hold->reset();
         go();
@@ -53,7 +54,8 @@ void ExternalChangeController::ask_anyway(DocumentId id, const std::string& mess
 void ExternalChangeController::ask_reload(DocumentId id, const std::string& message,
                                           const std::string& detail, const std::string& go_label,
                                           bool offer_dont_ask, std::function<void(bool)> go) {
-    const auto hold = std::make_shared<DocumentList::Hold>(list_.hold(id));
+    const auto hold =
+        std::make_shared<DocumentList::Hold>(list_.hold(id, DocumentList::HoldFor::Question));
     host_.ask_reload(message, detail, go_label, offer_dont_ask,
                      [hold, go = std::move(go)](bool dont_ask) {
                          hold->reset();
@@ -238,6 +240,11 @@ void ExternalChangeController::on_scanned(DocumentId id, bool silent,
     }
     if (must_wait(id)) { // a question about the text is open, or a save of it under way
         postpone_reload(id, by_hand);
+        return;
+    }
+    if (saved_since(id)) { // the last word counts: the bar comes when there still is one to say
+        look_ended(id);
+        check(id);
         return;
     }
     if (!agreed(id)) { // typed since, while the file was read

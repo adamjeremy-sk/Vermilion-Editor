@@ -689,7 +689,7 @@ TEST_F(ExternalChangeReloadTest, ADocumentThatShowsNoTextGoesOnFollowingItsFile)
 // under it, and the answer saved the file's own.
 TEST_F(ExternalChangeReloadTest, AReloadWaitsForTheAnswerOfAQuestion) {
     DocumentId id = open("a.txt", "one\n");
-    vermilion::DocumentList::Hold hold = list_.hold(id);
+    vermilion::DocumentList::Hold hold = list_.hold(id, DocumentList::HoldFor::Question);
     reload_from_the_bar(id, "theirs\n");
     EXPECT_TRUE(host_.reloads.empty());
     write_file(path_of(id), "theirs, later\n");
@@ -702,15 +702,29 @@ TEST_F(ExternalChangeReloadTest, AReloadWaitsForTheAnswerOfAQuestion) {
 
 TEST_F(ExternalChangeReloadTest, ASaveSinceEndsTheWishForAReload) {
     DocumentId id = open("a.txt", "one\n");
-    vermilion::DocumentList::Hold hold = list_.hold(id);
+    vermilion::DocumentList::Hold hold = list_.hold(id, DocumentList::HoldFor::Question);
     reload_from_the_bar(id, "theirs\n");
     host_.banner.reset();
-    ++host_.pages[id].saves; // the answer was a save, which then was given up
+    list_.want_save(id); // the answer was a save, which then was given up
     hold.reset();
     controller_->settled(id);
     ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
     EXPECT_TRUE(host_.reloads.empty());
     EXPECT_TRUE(host_.banner) << "there still is something to tell";
+}
+
+// The same without a question open by the time that the file is read.
+TEST_F(ExternalChangeReloadTest, ASaveWhileTheFileIsReadEndsTheReload) {
+    DocumentId id = open("a.txt", "one\n");
+    list_.set_modified(id, true);
+    write_file(path_of(id), "theirs\n");
+    reload_by_hand(id);
+    ASSERT_EQ(host_.questions.size(), 1u);
+    host_.questions[0].go(false);
+    list_.want_save(id);
+    ASSERT_TRUE(pump_until([this] { return !controller_->busy(); }));
+    EXPECT_TRUE(host_.reloads.empty());
+    EXPECT_TRUE(host_.banner);
 }
 
 // Its text is in no file, though nobody has changed it.

@@ -52,7 +52,7 @@ std::optional<SaveHost::Page> TabsSaveHost::page(DocumentId id) const {
     Page page;
     page.saving = editor->saving();
     page.busy = editor->busy();
-    page.loading = editor->loading();
+    page.loading = editor->loading() || editor->merging();
     page.modified = editor->modified();
     page.read_back = editor->read_back();
     page.edits = editor->edits();
@@ -77,6 +77,10 @@ void TabsSaveHost::save(DocumentId id, const std::string& path, const TextFormat
     if (editor != nullptr) {
         editor->save(path, format, overwrite_changes, anywhere);
     }
+}
+
+void TabsSaveHost::give_up_reopen(DocumentId id) {
+    tabs_.give_up_reopen(id);
 }
 
 void TabsSaveHost::guess_language(DocumentId id, const std::string& path) {

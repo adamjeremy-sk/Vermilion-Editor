@@ -130,15 +130,28 @@ bool DocumentList::set_path(DocumentId id, const std::string& path, const std::s
     return true;
 }
 
-DocumentList::Hold DocumentList::hold(DocumentId id) const {
-    holds_->ids.insert(id);
-    return Hold(holds_.get(), [id, kept = std::weak_ptr<Holds>(holds_)](void*) {
+void DocumentList::want_save(DocumentId id) {
+    if (const std::optional<std::size_t> index = index_of(id)) {
+        ++records_[*index].save_wishes;
+    }
+}
+
+std::uint64_t DocumentList::save_wishes(DocumentId id) const {
+    const DocumentRecord* record = find(id);
+    return record != nullptr ? record->save_wishes : 0;
+}
+
+DocumentList::Hold DocumentList::hold(DocumentId id, HoldFor what) const {
+    holds_->all.insert({id, what});
+    return Hold(holds_.get(), [id, what, kept = std::weak_ptr<Holds>(holds_)](void*) {
         const std::shared_ptr<Holds> holds = kept.lock();
         if (!holds) {
             return;
         }
-        holds->ids.erase(holds->ids.find(id));
-        if (holds->ids.count(id) == 0 && holds->released) {
+        holds->all.erase(holds->all.find({id, what}));
+        const bool held =
+            holds->count(id, HoldFor::Question) + holds->count(id, HoldFor::Work) != 0;
+        if (!held && holds->released) {
             holds->released(id);
         }
     });

@@ -43,7 +43,6 @@ public:
         bool quiet = false;
         bool wrapped = false;    // Word Wrap is on
         std::uint64_t edits = 0; // the changes of the text so far, counted
-        std::uint64_t saves = 0; // and the saves that have begun
         // The file's path and stamp as they were when the text and the file were last equal.
         std::optional<Baseline> baseline;
         // The file does not hold what the page last saved to it (EditorPage::read_back()).
@@ -315,12 +314,15 @@ private:
     // after that is not theirs to lose: a reload that comes later than the next change begins anew,
     // with its questions.
     struct Agreed {
-        std::uint64_t edits = 0;   // PageState::edits then
+        std::uint64_t edits = 0; // PageState::edits then
+        std::uint64_t saves =
+            0; // DocumentList::save_wishes() then: a save asked for since ends the wish
         bool changes_lost = false; // a question has said that the unsaved text will be lost
         std::optional<std::uint64_t> version; // the file's bytes that a question told of, by hash
     };
     void agree(DocumentId id, bool changes_lost);
     bool agreed(DocumentId id) const;
+    bool saved_since(DocumentId id) const;
     std::map<DocumentId, Agreed> agreed_;
     // Whether the text may not be replaced now, nor asked about: the page is not quiet, or a
     // question about it is open (DocumentList::held()). A look goes on, and may show a bar.

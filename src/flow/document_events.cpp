@@ -42,6 +42,7 @@ void DocumentEvents::closing(DocumentId id) {
     reloads_.erase(id);
     reopens_.erase(id);
     waiting_.erase(id);
+    reading_.erase(id);
 }
 
 void DocumentEvents::on_modified(DocumentId id, bool modified) {
@@ -325,6 +326,9 @@ void DocumentEvents::on_base_probed(DocumentId id, std::optional<KeptHash> conte
             }
             pages_.know_base(id, stamp, std::move(file), read.same);
             baseline_moved(id);
+            if (callbacks_.look_again) {
+                callbacks_.look_again(id); // a bar may tell of a change that is none
+            }
         },
         BackgroundPriority::Normal);
 }
@@ -337,8 +341,9 @@ void DocumentEvents::reopen(DocumentId id, TextEncoding encoding) {
     if (!page || record == nullptr || record->path.empty() || page->busy) {
         return;
     }
-    const Reopen wish{encoding, page->edits, page->saves, record->needs_save()};
+    const Reopen wish{encoding, page->edits, record->save_wishes, record->needs_save()};
     pages_.set_locked(id, true);
+    reading_.insert(id);
     reopens_[id] = std::make_unique<FileProbe>(
         record->path,
         FileProbe::Callbacks{[](int) {},
@@ -356,6 +361,7 @@ void DocumentEvents::on_reopen_probed(DocumentId id, const Reopen& asked,
     const FileProbe::Result probed = result;
     const Reopen wish = asked;
     reopens_.erase(id);
+    reading_.erase(id);
     const DocumentRecord* record = list_.find(id);
     if (!pages_.page(id) || record == nullptr) {
         return;
@@ -413,6 +419,14 @@ void DocumentEvents::reopen_with(DocumentId id, const Reopen& wish, const ScanRe
     callbacks_.changed();
 }
 
+void DocumentEvents::give_up_reopen(DocumentId id) {
+    waiting_.erase(id);
+    if (reading_.erase(id) != 0) {
+        reopens_.erase(id);
+        pages_.set_locked(id, false);
+    }
+}
+
 void DocumentEvents::reopen_waiting(DocumentId id) {
     const auto found = waiting_.find(id);
     const std::optional<DocumentPages::Page> page = pages_.page(id);
@@ -432,7 +446,7 @@ void DocumentEvents::reopen_waiting(DocumentId id) {
 bool DocumentEvents::still_wanted(DocumentId id, const Reopen& wish) {
     const DocumentPages::Page page = *pages_.page(id);
     const DocumentRecord* record = list_.find(id);
-    if (page.edits == wish.edits && page.saves == wish.saves &&
+    if (page.edits == wish.edits && record->save_wishes == wish.saves &&
         (wish.only_here || !record->needs_save())) {
         return true;
     }
