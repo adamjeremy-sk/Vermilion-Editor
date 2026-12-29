@@ -883,6 +883,16 @@ target_link_libraries(vermilion_ask_missing_tests PRIVATE
     util)
 gtest_discover_tests(vermilion_ask_missing_tests)
 
+# A launch that meets an editor just ending (a session bus of its own).
+add_executable(vermilion_launch_elsewhere_tests launch_elsewhere_test.cpp)
+target_link_libraries(vermilion_launch_elsewhere_tests PRIVATE
+    GTest::gtest_main
+    vermilion_editor
+    vermilion_core
+    vermilion_warnings
+    PkgConfig::GTK4)
+gtest_discover_tests(vermilion_launch_elsewhere_tests)
+
 # The passage of a text that Compare with Clipboard keeps (no display needed).
 add_executable(vermilion_text_passage_tests text_passage_test.cpp)
 target_link_libraries(vermilion_text_passage_tests PRIVATE

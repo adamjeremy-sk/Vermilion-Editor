@@ -40,6 +40,7 @@
 #include "ui/diff_launcher.h"
 #include "ui/early_answer.h"
 #include "ui/font_style.h"
+#include "ui/launch_elsewhere.h"
 #include "ui/main_window.h"
 #include "ui/manual_library.h"
 #include "ui/own_names.h"
@@ -133,32 +134,6 @@ void keep_standard_streams() {
             return; // the lowest free number is this one, so there is no /dev/null either
         }
     }
-}
-
-// Makes the program the one that runs, or finds the one that does. One that is just ending is still
-// known by its name, but answers no more: then it is tried again until that is gone.
-// Any other failure is told here: g_application_run() would only try the same once more, which took
-// 50 seconds beside a program that does not answer.
-bool register_program(GtkApplication** app, const std::function<GtkApplication*()>& make) {
-    constexpr int kTries = 50;
-    constexpr gulong kPauseUs = 100000;
-    for (int i = 0; i < kTries; ++i) {
-        g_autoptr(GError) error = nullptr;
-        if (g_application_register(G_APPLICATION(*app), nullptr, &error) != FALSE) {
-            return true;
-        }
-        if (g_dbus_error_is_remote_error(error) == FALSE) {
-            g_printerr("Failed to register: %s\n", error->message);
-            return false;
-        }
-        g_object_unref(*app);
-        g_usleep(kPauseUs);
-        *app = make();
-        if (i + 1 == kTries) {
-            g_printerr("Failed to register: %s\n", error->message);
-        }
-    }
-    return false;
 }
 
 // Brings the window forward; the first call creates it and starts it. `plain` is a start without
@@ -302,10 +277,10 @@ int run_program(const ProgramInfo& info, int argc, char** argv) {
         return gtk_application_new(info.application_id, G_APPLICATION_HANDLES_COMMAND_LINE);
     };
     GtkApplication* made = make();
-    const bool registered = register_program(&made, make);
+    const std::optional<int> done = launch_elsewhere(made, make, launch.arguments);
     const auto app = vermilion::gtkx::ObjectPtr<GtkApplication>::adopt(made);
-    if (!registered) {
-        return 1;
+    if (done) {
+        return *done;
     }
     g_application_set_option_context_parameter_string(G_APPLICATION(app.get()), "[FILE...]");
     GtkApplication* application = app.get();
