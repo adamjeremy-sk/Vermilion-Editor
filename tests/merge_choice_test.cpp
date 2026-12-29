@@ -7,6 +7,7 @@
 
 #include <string>
 
+#include "flow/code_edit.h"
 #include "merge_choice_test_util.h"
 
 using namespace merge_test; // NOLINT: the names of the fixture
@@ -317,6 +318,55 @@ TEST_F(MergePlacesTest, NothingIsChosenInAReadOnlyDocument) {
     EXPECT_FALSE(request_.target.can_change());
     EXPECT_FALSE(choose(0, DiffChoice::UseLeft));
     EXPECT_EQ(text(), first_text());
+}
+
+// A line that is moved away and back is the same place still: a save that asked before asks again,
+// and Use Left puts the file's line in the place of the document's.
+TEST_F(MergePlacesTest, APlaceMovedAwayAndBackIsStillOpen) {
+    two_places();
+    const std::string before = text();
+    const std::size_t open = page()->undecided();
+    ASSERT_GT(open, 0U);
+    const int line = static_cast<int>(page()->open_places()[0].b_begin);
+    document().select({document().line_start(line), document().line_start(line)});
+    vermilion::move_lines(document(), false);
+    EXPECT_EQ(page()->undecided(), open);
+    vermilion::move_lines(document(), true);
+    ASSERT_EQ(text(), before);
+    EXPECT_EQ(page()->undecided(), open);
+    EXPECT_EQ(page()->open_places()[0].b_begin, static_cast<std::size_t>(line));
+    EXPECT_EQ(page()->open_places()[0].b_end, static_cast<std::size_t>(line) + 1);
+    document().select({0, document().characters()});
+    const std::string all = text();
+    document().replace(0, document().characters(), {});
+    document().replace(0, 0, all);
+    EXPECT_EQ(page()->undecided(), open);
+}
+
+// A recovery copy names the version of the file that its text holds: after a merge that left
+// nothing open that is the merged one.
+TEST_F(MergePlacesTest, TheCopiesAreToldOfAMerge) {
+    struct Told : vermilion::DocumentObserver {
+        void document_edited(DocumentId, std::uint64_t) override {}
+        void document_modified(DocumentId, bool) override {}
+        void document_saved(DocumentId) override {}
+        void document_reloading(DocumentId) override {}
+        void document_synced(DocumentId, std::optional<vermilion::FileVersion> version) override {
+            last = version;
+        }
+        void document_place(DocumentId, const vermilion::FilePlace&) override {}
+        void document_deleted_on_disk(DocumentId, std::uint64_t) override {}
+        void document_closing(DocumentId) override {}
+        std::optional<vermilion::FileVersion> last;
+    } told;
+    tabs_->set_observer(&told);
+    type_over(1, "two");
+    others_write("1\n2\n3\n4\n5\n6\n7\neight\n9\n");
+    merge();
+    ASSERT_EQ(page()->undecided(), 0U);
+    ASSERT_TRUE(told.last);
+    EXPECT_EQ(told.last->size, read_file(path_).size());
+    tabs_->set_observer(nullptr);
 }
 
 } // namespace

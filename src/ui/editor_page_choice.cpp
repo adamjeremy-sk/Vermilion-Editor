@@ -23,7 +23,7 @@ void EditorPage::note_places() {
 // The text is of another reading of its file now: a reload has come, or an Undo or a Redo has gone
 // behind one, which always comes to the very text that was there when the reload came.
 void EditorPage::change_epoch() {
-    if (places_now_.places.empty()) {
+    if (places_now_.spots.empty()) {
         places_then_.erase(places_epoch_);
     } else {
         places_then_[places_epoch_] = std::move(places_now_);
