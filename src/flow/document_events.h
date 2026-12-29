@@ -186,7 +186,8 @@ private:
     };
     void reopen_with(DocumentId id, const Reopen& wish, const ScanResult& scan);
     bool still_wanted(DocumentId id, const Reopen& wish);
-    void on_base_probed(DocumentId id, const FileProbe::Result& result);
+    void on_base_probed(DocumentId id, std::optional<KeptHash> content,
+                        const FileProbe::Result& result);
     void reopen_waiting(DocumentId id);
     void on_reopen_probed(DocumentId id, const Reopen& asked, const FileProbe::Result& result);
 

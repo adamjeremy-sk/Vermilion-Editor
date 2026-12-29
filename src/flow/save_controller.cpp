@@ -138,7 +138,7 @@ bool SaveController::wait_for_load(DocumentId id, bool quit) {
 }
 
 void SaveController::request_close(DocumentId id) {
-    if (asking(id)) {
+    if (list_.held(id)) {
         return; // one question about it is enough: it is still open
     }
     host_.settle_typing(id);
@@ -358,7 +358,10 @@ void SaveController::finish_written(DocumentId id, DocumentSaver::Outcome outcom
     if (!saved) {
         tell_read_back(id);
     }
-    report(pending.done, saved && !modified);
+    // Typed since, or the file has been deleted in this very moment: neither a tab nor the window
+    // goes.
+    const DocumentRecord* now = list_.find(id);
+    report(pending.done, saved && now != nullptr && !now->needs_save());
     // Asked for during the save, so what was typed since is meant too.
     if (again_.erase(id) != 0 && saved && modified && list_.find(id) != nullptr) {
         save(id);
