@@ -115,6 +115,11 @@ TEST(LaunchElsewhere, ALaunchThatNobodyTakesBeginsAnew) {
     GDBusConnection* shared = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
     ASSERT_NE(shared, nullptr);
     g_dbus_connection_set_exit_on_close(shared, FALSE); // it outlives the bus
+    // The launch becomes the editor in the end. Not asked before: GTK would take the other bus.
+    if (gtk_init_check() == FALSE) {
+        g_test_dbus_stop(bus);
+        GTEST_SKIP() << "no display";
+    }
     { // one that never goes: the launch gives up and says why
         const Ending ending(g_test_dbus_get_bus_address(bus), 1000);
         const auto make = [] {
