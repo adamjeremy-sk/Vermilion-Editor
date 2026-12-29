@@ -47,10 +47,10 @@ std::vector<PlaceRange> ViewClipboard::parts() const {
     TextLayout& layout = own_view_layout(view_);
     std::vector<PlaceRange> parts;
     int from = selection.start();
-    if (layout.has_folds()) {
+    if (given_ || layout.has_folds()) {
         const int last = text_.line_of(selection.end());
         for (int line = text_.line_of(from); line <= last; ++line) {
-            if (layout.hidden(line)) {
+            if (given_ ? !given_(line) : layout.hidden(line)) {
                 parts.push_back({from, std::max(from, text_.line_start(line))});
                 from = std::min(text_.line_start(line + 1), selection.end());
             }

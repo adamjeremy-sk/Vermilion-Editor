@@ -6,8 +6,10 @@
 
 #include <gtk/gtk.h>
 
+#include <functional>
 #include <list>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include "flow/late_paste.h"
@@ -38,6 +40,9 @@ public:
     // selected the desktop keeps what it has.
     void tell_primary();
 
+    // Whether a line is given away when it is selected; instead of the rule about folds.
+    void set_given(std::function<bool(int line)> given) { given_ = std::move(given); }
+
     // What is selected, to be given away.
     gtkx::ObjectPtr<GdkContentProvider> selected() const;
 
@@ -48,6 +53,8 @@ private:
     bool editable() const;
     void paste_from(GdkClipboard* clipboard, int at);
     void middle_click(double x, double y);
+
+    std::function<bool(int line)> given_;
 
     GtkWidget* view_;
     OwnText& text_;

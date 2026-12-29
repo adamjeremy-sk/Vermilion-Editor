@@ -49,6 +49,8 @@ is smaller; you can resize it, and its size is not remembered.
   for example "No newline at the end of the file on disk".
 - The text has the editor's font, tab width and theme, and syntax colours determined individually by each side's
   file name, or by the document's beside the clipboard; lines never wrap, and you can select text but not type.
+- Text you copy contains the lines of its side only, folded ones included: neither the grey captions nor the blank
+  rows that keep both sides level.
 - Identical texts still open the window, and the status line reports "The two texts are identical."
 
 ## Taking changes into the document
