@@ -54,8 +54,8 @@ failure or a terminated process you get your text back, except for what you type
   window and tabs](window-and-tabs.md)), and a file that you have just recovered is not opened a second time.
 
 ## A recovered document
-- It opens under its own name when it had one; if that file is already open in another tab, the text opens as an
-  untitled document instead, and the status bar indicates it.
+- It opens under its own name when it had one; if that file is already open in another tab, also under another name such as
+  a link, the text opens as an untitled document instead, and the status bar indicates it.
 - The blank "Untitled 1" with which Vermilion starts closes automatically when the first copy is recovered, provided
   that you have not typed in it.
 - A recovered document has no undo history; its recovery copy remains, and is renewed continually as you type, until

@@ -96,7 +96,8 @@ std::optional<DocumentId> DocumentTabs::add_file(const std::string& path, const 
 DocumentId DocumentTabs::add_recovered(Recovered recovered) {
     static_assert(kRecoveryMaxFileBytes < (std::uint64_t{1} << 31),
                   "the buffer takes the text in one call, with an int length");
-    bool as_file = recovered.path && list_.find_by_path(*recovered.path) == nullptr;
+    bool as_file =
+        recovered.path && !recovered.open_already && list_.find_by_path(*recovered.path) == nullptr;
     DocumentId id = 0;
     if (as_file) {
         std::string title = shown_basename(*recovered.path);

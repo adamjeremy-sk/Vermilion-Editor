@@ -29,6 +29,9 @@ void MainWindow::offer_recovery() {
         ask(window_, message, detail, buttons, std::move(on_answer));
     };
     host.close_blank = [this] { session_.close_blank(); };
+    host.may_be_same = [this](const PathLook& look) {
+        return list_.may_be_same(look.target, look.several_names);
+    };
     host.add_document = [this](RecoveryPrompt::Document document) {
         return add_recovered_document(std::move(document));
     };
@@ -55,6 +58,7 @@ RecoveryPrompt::Added MainWindow::add_recovered_document(RecoveryPrompt::Documen
     recovered.mixed_line_endings = document.mixed_line_endings;
     recovered.file_version = document.file_version;
     recovered.place = std::move(document.place);
+    recovered.open_already = document.open_already;
     recovered.text = std::move(document.text);
     DocumentId id = tabs_.add_recovered(std::move(recovered));
     const DocumentRecord* record = list_.find(id); // borrowed

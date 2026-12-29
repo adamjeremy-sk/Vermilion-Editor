@@ -171,4 +171,15 @@ TEST_F(TabsRecoveryTest, ARecoveredDocumentKnowsTheTextItWasMadeFrom) {
     }
 }
 
+TEST_F(TabsRecoveryTest, AFileThatAnotherTabHasGivesAnUntitledDocument) {
+    DocumentTabs::Recovered recovered;
+    recovered.path = cache() + "/link.txt";
+    recovered.text = "text";
+    recovered.open_already = true; // under the name that the link leads to
+    const DocumentId id = tabs_->add_recovered(recovered);
+    EXPECT_TRUE(list_.find(id)->path.empty());
+    EXPECT_TRUE(list_.find(id)->modified);
+    EXPECT_EQ(tabs_->editor(id)->text(), "text");
+}
+
 } // namespace
