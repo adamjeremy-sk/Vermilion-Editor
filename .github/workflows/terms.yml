@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Adam Hainstock (@adamjeremy-sk)
+# The contributor terms (docs/CONTRIBUTING.md): a pull request from anyone but the owner fails
+# until its description has their box ticked. It runs again when the description is edited.
+# pull_request_target takes this file and the script from the target branch, so a pull request
+# cannot change its own check. Nothing of the pull request is checked out or run; its description
+# reaches the script as data, on standard input.
+name: Terms
+
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+    branches: [main, 'gate/**', 'release/**']
+
+permissions:
+  contents: read
+
+jobs:
+  terms:
+    name: Contributor terms
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the target branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the description
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          OWNER: ${{ github.repository_owner }}
+        run: printf '%s\n' "$BODY" | tools/check_terms.sh "$AUTHOR" "$OWNER"

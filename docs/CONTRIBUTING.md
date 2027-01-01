@@ -20,7 +20,13 @@ A feature gets a gate of its own: once the maintainer's open gate has merged, th
 
 ## Licence and sign-off
 
-Every contribution comes in under the project's licence, GPL-3.0-or-later, and every commit in it carries a `Signed-off-by:` line, which `git commit -s` adds. That line certifies the [Developer Certificate of Origin](https://developercertificate.org/): that you wrote the change, or otherwise have the right to submit it under that licence. It must match the commit's author, name and email alike, and the project's `Sign-off` check fails any commit that lacks it; `git rebase --signoff` adds the line to commits already made, and GitHub adds it to edits made on its website. You keep the copyright in your work, so moving the project away from the GPL would need the consent of every contributor, while the words "or later" already allow later versions of the GPL.
+Every contribution comes in under the project's licence, GPL-3.0-or-later, and every commit in it carries a `Signed-off-by:` line, which `git commit -s` adds. That line certifies the [Developer Certificate of Origin](https://developercertificate.org/): that you wrote the change, or otherwise have the right to submit it under that licence. It must match the commit's author, name and email alike, and the project's `Sign-off` check fails any commit that lacks it; `git rebase --signoff` adds the line to commits already made, and GitHub adds it to edits made on its website. You keep the copyright in your work, and the contributor terms below say what else you grant.
+
+## Contributor terms
+
+By submitting a contribution you confirm that you have the right to submit it. You keep your copyright. You grant Adam Hainstock a perpetual, worldwide, royalty-free, irrevocable right to use, change and distribute it, and to license it to others under any terms, including proprietary ones, and a licence to any patents of yours that it needs. A contribution accepted into Vermilion Editor also remains available under GPL-3.0-or-later.
+
+You accept these terms by ticking their box in the pull request template, and the project's `Terms` check fails a pull request without that tick.
 
 ## Copyright lines
 
@@ -46,4 +52,4 @@ AI help is welcome, and the pull request says which tools you used and for what,
 
 ## The pull request
 
-The pull request template lists what to give: the accepted issue for a feature, the target branch, the sign-off, the AI line, the build and the test count you ran, and any copyright lines you added. Continuous integration runs on a contributor's pull request only after the maintainer approves the run.
+The pull request template lists what to give: the accepted issue for a feature, the target branch, the sign-off, your agreement to the contributor terms, the AI line, the build and the test count you ran, and any copyright lines you added. Continuous integration runs on a contributor's pull request only after the maintainer approves the run.

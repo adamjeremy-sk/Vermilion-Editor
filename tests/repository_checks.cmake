@@ -125,4 +125,9 @@ set_tests_properties(InstallCheck.Vermilion InstallScript.Home PROPERTIES
 add_test(NAME SignOff.Check
     COMMAND ${PROJECT_SOURCE_DIR}/tools/check_signoff_test.sh
     ${PROJECT_SOURCE_DIR}/tools/check_signoff.sh)
+# The contributor terms: a pull request from anyone but the owner carries the ticked box.
+add_test(NAME Terms.Check
+    COMMAND ${PROJECT_SOURCE_DIR}/tools/check_terms_test.sh
+    ${PROJECT_SOURCE_DIR}/tools/check_terms.sh
+    ${PROJECT_SOURCE_DIR}/.github/pull_request_template.md)
 set_tests_properties(SignOff.Check PROPERTIES SKIP_RETURN_CODE 77)

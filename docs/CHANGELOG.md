@@ -4,6 +4,8 @@
 Every release of Vermilion Editor, newest first.
 
 ## 0.10.0 (2026-12-28)
+> **About "Fixed" in 0.9.0 to 0.10.0:** these lists hold every fault we corrected while making a release, including in new code that was never published. That was inaccurate: correcting those is ordinary development, and listing them as fixes suggests you had bugs that you could never have had. We have left the lists as they were. From 0.10.1 on, "Fixed" lists only faults that were in the release before.
+
 The editing window is our own now, from the text and its Undo to the colours. Files look as they did; typing, Undo and Replace All are faster, and large files open many times faster. Four more rounds of tests found 154 faults, most of them in rare cases; this version corrects all but one, which lies in GTK.
 ### Added
 - Language files of your own, for the colours of a language that Vermilion does not know: with Personal language files in Settings, Editor tab, it reads the `.lang` files in `~/.config/vermilion/languages/`. The box is off until you turn it on, and until then Vermilion does not look for the folder.
@@ -96,6 +98,8 @@ The editing window is our own now, from the text and its Undo to the colours. Fi
 - `--make-default` waited for ever when the list of default programs was a pipe, and the .deb did not install where apt's folders were missing.
 
 ## 0.9.2 (2026-12-26)
+> **About "Fixed" in 0.9.0 to 0.10.0:** these lists hold every fault we corrected while making a release, including in new code that was never published. That was inaccurate: correcting those is ordinary development, and listing them as fixes suggests you had bugs that you could never have had. We have left the lists as they were. From 0.10.1 on, "Fixed" lists only faults that were in the release before.
+
 A second round of tests found 47 faults in 0.9.1, most of them in rare cases. This version corrects them by their causes, and counts and completes words.
 ### Added
 - Tools > Statistics counts the words, characters and lines of the text and of what is selected, and keeps up while you write.
@@ -139,6 +143,8 @@ A second round of tests found 47 faults in 0.9.1, most of them in rare cases. Th
 - `install.sh` works when the system's loader prints a warning, and refuses an `XDG_DATA_HOME` with a line break.
 
 ## 0.9.1 (2026-12-25)
+> **About "Fixed" in 0.9.0 to 0.10.0:** these lists hold every fault we corrected while making a release, including in new code that was never published. That was inaccurate: correcting those is ordinary development, and listing them as fixes suggests you had bugs that you could never have had. We have left the lists as they were. From 0.10.1 on, "Fixed" lists only faults that were in the release before.
+
 A round of tests that tried to break 0.9.0 found 56 faults. This version corrects them, and holds the recipes for packages for Fedora, RHEL 10, openSUSE, Debian and Arch, which follow it.
 ### Changed
 - Typing goes on while a file is saved. Until now the document was locked, and what was typed then was lost.
@@ -177,6 +183,8 @@ A round of tests that tried to break 0.9.0 found 56 faults. This version correct
 - Smaller ones: the name in the message when Save As fails, the warning about an unreadable settings file, which "Opened" covered at once, the number of pages after printing a range, dialogs with very long file names, line breaks in file names, Apply in Settings while a number is typed, and files such as `/proc/version`, which opened empty.
 
 ## 0.9.0 (2026-12-24)
+> **About "Fixed" in 0.9.0 to 0.10.0:** these lists hold every fault we corrected while making a release, including in new code that was never published. That was inaccurate: correcting those is ordinary development, and listing them as fixes suggests you had bugs that you could never have had. We have left the lists as they were. From 0.10.1 on, "Fixed" lists only faults that were in the release before.
+
 The version goes from 0.1.8 to 0.9.0 because almost everything that the 1.0.0 needs is in it now.
 ### Added
 - A new look, and it is the default: rounded, flat controls in the style of GTK 4, light or dark as your desktop is. The look so far stays, as Classic System, Classic Light and Classic Dark in Settings, Appearance tab.

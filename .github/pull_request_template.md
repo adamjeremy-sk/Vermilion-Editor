@@ -12,6 +12,7 @@
 
 
 ## Checklist
+- [ ] I agree to the [contributor terms](https://github.com/adamjeremy-sk/Vermilion-Editor/blob/main/docs/CONTRIBUTING.md#contributor-terms).
 - [ ] Every commit carries a `Signed-off-by:` line (`git commit -s`) that matches its author.
 - [ ] I ran the build and the full test run: `ctest` reported ___ tests, all passing.
 - [ ] I added my own copyright line only to files where my change passes about 15 lines of original work, or added none (docs/CONTRIBUTING.md, "Copyright lines").
